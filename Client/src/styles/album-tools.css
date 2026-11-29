@@ -70,6 +70,4 @@
 .vw-zoom { display: inline-flex; align-items: center; gap: .3rem; margin-right: .35rem; }
 .vw-zoom-level { min-width: 3.6rem; font-size: .84rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .vw-btn:disabled { opacity: .38; cursor: default; }
-/* Phones and tablets pinch to zoom instead */
-@media (hover: none) { .vw-zoom { display: none; } }
 @media (prefers-reduced-motion: reduce) { .ab-btn.ab-chip { transition: none; } }
