@@ -69,5 +69,7 @@
 /* ---------- The viewer's zoom ---------- */
 .vw-zoom { display: inline-flex; align-items: center; gap: .3rem; margin-right: .35rem; }
 .vw-zoom-level { min-width: 3.6rem; font-size: .84rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* Phones: the zoom buttons sit on their own row under the top bar, so the photo number and who added it keep their room */
+@media (max-width: 600px) { .vw-zoom { position: absolute; top: calc(100% - 1.1rem); right: max(.75rem, env(safe-area-inset-right)); margin: 0; } }
 .vw-btn:disabled { opacity: .38; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .ab-btn.ab-chip { transition: none; } }
