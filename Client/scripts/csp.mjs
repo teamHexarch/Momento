@@ -17,6 +17,8 @@ const API = ['https://api.hexarch.org', 'http://localhost:4000'];
 const PHOTO_STORAGE = ['https://*.amazonaws.com', 'https://*.cloudfront.net', 'https://*.hexarch.org'];
 // Google: Maps (the venue search, when the server has a Maps key), sign-in with Google, and reCAPTCHA at sign-up.
 // The Maps entries are Google's own list for an allowlist policy (developers.google.com/maps/documentation/javascript/content-security-policy)
+// Scripts don't get the Maps list: those whole Google domains include places anyone can upload a file to, which would
+// get around this policy. The live server sends no Maps key. If it ever does, add ...GOOGLE_MAPS to script-src again
 const GOOGLE_MAPS = ['https://*.googleapis.com', 'https://*.gstatic.com', 'https://*.google.com', 'https://*.ggpht.com', 'https://*.googleusercontent.com'];
 const GOOGLE_SIGN_IN = ['https://accounts.google.com/gsi/'];
 const RECAPTCHA = ['https://www.google.com/recaptcha/', 'https://www.gstatic.com/recaptcha/', 'https://recaptcha.google.com/recaptcha/'];
@@ -28,7 +30,7 @@ const GLOBE_DATA = ['https://server.arcgisonline.com', 'https://photon.komoot.io
 export function policy(inlineHashes = []) {
   const d = {
     'default-src': ["'self'"],
-    'script-src': ["'self'", ...inlineHashes.map((h) => `'sha256-${h}'`), ...GLOBE_SCRIPT, ...GOOGLE_MAPS, ...GOOGLE_SIGN_IN, ...RECAPTCHA, 'blob:'],
+    'script-src': ["'self'", ...inlineHashes.map((h) => `'sha256-${h}'`), ...GLOBE_SCRIPT, ...GOOGLE_SIGN_IN, ...RECAPTCHA, 'blob:'],
     'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', ...GOOGLE_SIGN_IN],
     'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
     'img-src': ["'self'", 'data:', 'blob:', ...API, ...PHOTO_STORAGE, ...GLOBE_DATA, ...GOOGLE_MAPS],
