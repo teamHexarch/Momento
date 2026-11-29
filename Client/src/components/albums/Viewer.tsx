@@ -1,7 +1,7 @@
 export default function Viewer() {
   return (
     <>
-      <dialog className="viewer" id="viewer" aria-label="Photo at full size">
+      <dialog className="viewer" id="viewer" tabIndex={-1} aria-label="Photo at full size">
         {/* The dark behind the photo: its own layer, so it can fade while the photo moves (open, close, swipe down) */}
         <div className="vw-bg" id="vwBg" aria-hidden="true"><img className="vw-amb" alt="" /><img className="vw-amb" alt="" /></div>
         <div className="vw-top">

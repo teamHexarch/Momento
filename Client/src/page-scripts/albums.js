@@ -1660,7 +1660,13 @@ export default function start() {
       const cover = coverOf(M.a);
       document.getElementById('pbCover').hidden = !(cover && cover.id === p.id);
       // The arrows (computers only) stop at the first and last photo, like a swipe does
-      document.getElementById('vwPrev').hidden = stepTarget(-1) == null; document.getElementById('vwNext').hidden = stepTarget(1) == null;
+      const prevBtn = document.getElementById('vwPrev'), nextBtn = document.getElementById('vwNext'), held = document.activeElement;
+      prevBtn.hidden = stepTarget(-1) == null; nextBtn.hidden = stepTarget(1) == null;
+      // Hiding the arrow that has the keyboard would drop focus to the page, and the viewer's keys would stop working
+      if ((held === prevBtn || held === nextBtn) && held.hidden) {
+        const other = held === prevBtn ? nextBtn : prevBtn;
+        (other.hidden ? document.getElementById('viewer') : other).focus({ preventScroll: true });
+      }
       // Delete is for photos you added (or any, as the host); Hide is for other people's photos
       document.getElementById('vwDel').hidden = !canDel(M.a, p);
       document.getElementById('vwHide').hidden = !canHide(M.a, p);
