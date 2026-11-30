@@ -1,0 +1,9 @@
+# Momento (momento.hexarch.org). Search engines may read the public pages; signed-in and staff pages are kept out.
+User-agent: *
+Allow: /
+Disallow: /albums
+Disallow: /settings
+Disallow: /review.html
+Disallow: /groups.html
+
+Sitemap: https://momento.hexarch.org/sitemap.xml
