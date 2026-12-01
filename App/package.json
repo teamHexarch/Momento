@@ -1,0 +1,19 @@
+{
+  "name": "momento-app",
+  "version": "0.1.0",
+  "description": "Momento for Android: the website in a native app (Capacitor)",
+  "scripts": {
+    "sync": "cap sync android",
+    "icons": "capacitor-assets generate --android --iconBackgroundColor \"#2B2940\" --splashBackgroundColor \"#ECECF3\" --splashBackgroundColorDark \"#121119\""
+  },
+  "type": "commonjs",
+  "dependencies": {
+    "@capacitor/android": "9.0.0",
+    "@capacitor/core": "9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "4.0.0",
+    "@capacitor/cli": "9.0.0"
+  },
+  "private": true
+}

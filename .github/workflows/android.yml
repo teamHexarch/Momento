@@ -1,0 +1,53 @@
+# Builds the Momento Android app (App/: Capacitor, opening the live site in a native shell) into a test APK.
+# No one needs Android Studio for this: GitHub's machines have the Android SDK. The APK is attached to the run
+# (Actions > Android app > the run > Artifacts > momento-android-test), ready to install on a phone.
+# It's a debug build (signed with a throwaway key): fine for testing, not for the Play Store. Release builds, with
+# the real signing key kept in GitHub's secrets, come later.
+
+name: Android app
+
+on:
+  push:
+    paths: ['App/**', '.github/workflows/android.yml']
+  pull_request:
+    paths: ['App/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: App
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: App/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - name: Install
+        run: npm ci
+      - name: Copy the app's settings and pages into the Android project
+        run: npx cap sync android
+      - name: Build the test APK
+        working-directory: App/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+      - name: Keep the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: momento-android-test
+          path: App/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+          if-no-files-found: error
