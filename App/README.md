@@ -9,6 +9,27 @@ The Android app, made with [Capacitor](https://capacitorjs.com). For now it open
 
 If the phone is offline when the app opens, it shows `www/offline.html` with a Try again button.
 
+## What the app adds to the website
+
+`www/app-bridge.js` runs inside the website, only in the app (`MainActivity` adds it to momento.hexarch.org pages
+natively, so the website's security policy doesn't block it and the website itself is unchanged):
+
+- **Back button:** closes the window on top (an album, a photo, a menu) the way Escape does on a computer, then goes
+  back a page, then puts the app in the background
+- **Status bar:** light or dark icons, following the site's theme
+- **Share:** the site's Share buttons open Android's share sheet
+- **Links:** other sites, and links that would open a new tab (the Terms, for example), open in a browser tab over
+  the app, so an open album or upload window isn't lost
+- **Downloads:** a photo or an album zip from the server goes through Android's download manager (signed in);
+  photos downloaded from a selection are saved by `MomentoFilesPlugin`. Photos land in Pictures/Momento (so they
+  show in the gallery), other files in Downloads/Momento
+- **Permissions** for the camera (QR codes, taking photos), location (venue checks, events nearby) and the small
+  vibrations the site gives; each is asked for only when the site needs it
+- `<html class="is-app">` and `window.MomentoApp`, so the website can tell it's in the app
+
+Not yet: push notifications, join links and QR codes that open the app, Google sign-in, and uploads that keep going
+after you leave the app (they need server work or a release key: see the plan in the pull request).
+
 ## Settings
 
 - App name **Momento**, app ID **org.hexarch.momento** (`capacitor.config.json`; the ID can't change once the app

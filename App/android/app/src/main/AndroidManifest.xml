@@ -29,7 +29,17 @@
         </provider>
     </application>
 
-    <!-- Permissions -->
+    <!-- Permissions. Each is asked for only when the website needs it, as on the web -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The camera: QR codes (joining an event) and taking photos in the album -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Where you are: event venue checks, "Use my location" and events nearby -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- The small taps the website gives (swiping photos, winning a game) -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Not every device has these; the app works without them -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 </manifest>
