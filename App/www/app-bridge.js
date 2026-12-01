@@ -21,6 +21,22 @@
   const whenPage = (fn) => (document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', fn, { once: true }) : fn());
   whenPage(() => document.documentElement.classList.add('is-app'));
 
+  // ---- Room for the status bar ----
+  // The app runs edge to edge (the page goes under the status bar). The site's header already moves down by the
+  // status bar's height (env(safe-area-inset-top)), but the page under it didn't, so the header covered each page's
+  // title. The whole page moves down by the same amount: header and page line up as in a browser, where the inset
+  // is 0. Added as soon as <head> exists, so the page doesn't jump after it first shows.
+  const CSS = 'html body { padding-top: env(safe-area-inset-top, 0px); }';
+  const addCss = () => {
+    if (document.getElementById('momento-app-css')) return;
+    const s = document.createElement('style');
+    s.id = 'momento-app-css';
+    s.textContent = CSS;
+    document.head.append(s);
+  };
+  if (document.head) addCss();
+  else new MutationObserver((_, watch) => { if (document.head) { watch.disconnect(); addCss(); } }).observe(document, { childList: true, subtree: true });
+
   // ---- Share sheet ----
   if (P.Share) {
     navigator.share = async (data = {}) => {
