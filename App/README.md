@@ -23,7 +23,7 @@ It's a debug build, for testing only; Play Store builds need the release signing
 
 ## Building on your own computer (optional)
 
-Needs Node 22+, JDK 21 and Android Studio (for the Android SDK).
+Needs Node 24+ (Capacitor 9), JDK 21 and Android Studio (for the Android SDK).
 
 ```
 cd App

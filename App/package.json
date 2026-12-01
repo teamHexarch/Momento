@@ -15,5 +15,8 @@
     "@capacitor/assets": "4.0.0",
     "@capacitor/cli": "9.0.0"
   },
-  "private": true
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  }
 }
