@@ -1,6 +1,6 @@
 // The Content-Security-Policy (scripts/csp.mjs) blocks nothing the site needs: every page, signed out and signed in,
 // and the flows that load from other addresses (sign-up's reCAPTCHA and Google sign-in, the Events globe and its
-// tiles, the album and its Games, the event form's venue search with Google Maps). Any block fails the test. Also
+// tiles, the album and its Games, the event form's venue search, which works without Google Maps, as on the live site). Any block fails the test. Also
 // checks that the policy is really there and that an injected inline script can't run.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -72,7 +72,7 @@ test('signed in: every page, an album with its Games, the globe and the event fo
   await expect(page.locator('#evMap canvas')).toBeAttached({ timeout: 30000 });
   await settle(page, 5000);
 
-  // The event form's venue search: Google Maps (the server has a Maps key)
+  // The event form's venue search: without a Maps key (as on the live server) it doesn't load Google Maps at all
   await page.goto('/albums');
   await page.waitForFunction(() => typeof window.Momento?.createAlbum === 'function');
   await page.evaluate(() => window.Momento.createAlbum(document.body, { kind: 'event' }));
@@ -81,7 +81,8 @@ test('signed in: every page, an album with its Games, the globe and the event fo
   await expect(page.locator('#mCreate .ev-venue')).toBeVisible();
   await settle(page, 5000);
   expect(blocks, 'nothing blocked by the Content-Security-Policy').toEqual([]);
-  for (const host of ['unpkg.com', 'server.arcgisonline.com', 'maps.googleapis.com']) expect(reached.has(host), `${host} was reached`).toBe(true);
+  for (const host of ['unpkg.com', 'server.arcgisonline.com']) expect(reached.has(host), `${host} was reached`).toBe(true);
+  expect(reached.has('maps.googleapis.com'), 'Google Maps not loaded without a key').toBe(false);
 });
 
 test('an inline script that isn\'t part of the page is blocked', async ({ page }) => {

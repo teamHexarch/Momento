@@ -33,11 +33,11 @@ Object.assign(process.env, {
   // Uploads need the upload agreement on record (the website records it when the box is ticked)
   UPLOAD_CONSENT: 'on',
   // Google's scripts load for real, so the Content-Security-Policy check (e2e/csp.spec.mjs) sees them: reCAPTCHA's
-  // public test keys (they work on localhost and always pass), and placeholder sign-in and Maps keys (their scripts
-  // load, then report the key isn't valid; nothing else needs them here)
+  // public test keys (they work on localhost and always pass), and a placeholder sign-in key (its script loads, then
+  // reports the key isn't valid; nothing else needs it here). No Maps key, as on the live server: the policy no
+  // longer lets Google Maps' script in (scripts/csp.mjs), and the venue search works without it
   RECAPTCHA_SITE_KEY: '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI', RECAPTCHA_SECRET_KEY: '6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe',
   GOOGLE_CLIENT_ID: '000000000000-momentoe2e.apps.googleusercontent.com', GOOGLE_CLIENT_SECRET: 'e2e-placeholder',
-  GOOGLE_MAPS_API_KEY: 'e2e-placeholder-maps-key',
 });
 
 const mongoose = (await load('mongoose')).default;
