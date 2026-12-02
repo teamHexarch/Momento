@@ -179,4 +179,6 @@ The current mark and wordmark are placeholders. The new logo should:
 - The site has its own light/dark switch. HIG prefers following the system setting only
   (`dark-mode.md › Avoid offering an app-specific appearance setting`). Worth deciding whether to keep it.
 - Screens are checked in Chromium here; SF Pro and Safari's glass need a look on a real Mac or iPhone.
-- Spacing tokens above are the target; page CSS still uses some one-off values to fold in later.
+- The spacing standard is applied through the "Spacing standard" block at the end of `glass.css` (tokens,
+  one shared edge, 44-point header, button sizes, page rhythm, concentric rows). Page stylesheets still hold
+  older rem values underneath it; fold them into `--space-*` tokens as each page is next touched.

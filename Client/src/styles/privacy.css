@@ -32,7 +32,7 @@
     table { width: 100%; border-collapse: collapse; margin: .4rem 0 1.2rem; font-size: .95rem; }
     th, td { text-align: left; vertical-align: top; padding: .65rem .5rem; border-bottom: 1px solid var(--line); }
     th { color: var(--slate); font-weight: 600; font-size: .85rem; }
-    td:first-child { font-weight: 600; white-space: nowrap; padding-right: 1rem; }
+    td:first-child { width: 34%; font-weight: 600; padding-right: 1rem; }   /* wraps, so the "why" column keeps room */
     footer { max-width: 46rem; margin: 0 auto; padding: 1.5rem 16px 3rem; border-top: 1px solid var(--line); color: var(--slate); font-size: .9rem; }
     @media (pointer: coarse) { footer a { display: inline-block; padding-block: 12px; } }   /* 44px rows for a thumb */
     @media (max-width: 560px) {

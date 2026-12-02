@@ -1523,3 +1523,99 @@ html .header { top: env(safe-area-inset-top, 0px); left: env(safe-area-inset-lef
 }
 body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 :root .btn { font-weight: 600; letter-spacing: -.01em; }
+
+/* =====================================================================================================
+   Spacing standard (design-reference/Momento-Spacing-Standard.pdf)
+   A 4-point grid; one content edge shared by the header and every page; 44-point controls; three button
+   sizes; the same vertical rhythm on every page; concentric corners. Later in the file on purpose: it
+   overrides the one-off rem values in the page stylesheets.
+   ===================================================================================================== */
+:root {
+  --space-1: .25rem; --space-2: .5rem; --space-3: .75rem; --space-4: 1rem; --space-5: 1.25rem; --space-6: 1.5rem;
+  --space-8: 2rem; --space-10: 2.5rem; --space-12: 3rem; --space-16: 4rem; --space-20: 5rem; --space-24: 6rem;
+  --margin: 16px;
+  --content-max: 1200px;
+  --text-max: 680px;
+  --edge: max(var(--margin), (100% - var(--content-max)) / 2);   /* the one left/right content edge */
+  --tap: 44px; --btn-sm: 32px; --btn: 44px; --btn-lg: 52px;
+  --bar-pad: 12px;                                                 /* above and below the header controls */
+  --head-top: calc(var(--bar-pad) * 2 + var(--tap) + var(--space-8));   /* window top → page title: 100 */
+  --r-row: calc(var(--r-card) - var(--space-2));                   /* 28 − 8 = 20 */
+  /* The pages' own steps, snapped to the grid (8 / 16 / 24 / 40 / 64 / 96) */
+  --s1: .5rem; --s2: 1rem; --s3: 1.5rem; --s4: 2.5rem; --s5: 4rem; --s6: 6rem;
+}
+@media (min-width: 428px)  { :root { --margin: 20px; } }
+@media (min-width: 600px)  { :root { --margin: 24px; --bar-pad: 16px; --head-top: calc(var(--bar-pad) * 2 + var(--tap) + var(--space-12)); } }
+@media (min-width: 1024px) { :root { --margin: 40px; } }
+@media (min-width: 1700px) { :root { --content-max: 80rem; } }
+
+/* ---- One edge: header and page share it ---- */
+html body .header {
+  padding: var(--bar-pad) max(var(--margin), (100% - var(--content-max)) / 2) !important;
+  gap: var(--space-3) !important;
+}
+html body .page { width: min(var(--content-max), 100% - 2 * var(--margin)); }
+html body .site-foot { width: min(var(--content-max), 100% - 2 * var(--margin)); }
+/* Home's hero hangs from the same edge */
+html body .hero-left { left: max(var(--margin), (100% - var(--content-max)) / 2); }
+@media (max-width: 599px) { html body .hero-left { left: var(--margin); right: var(--margin); } }
+
+/* ---- Header controls: 44 tall. The tab group is 44, each tab 36 ---- */
+/* 1px glass rim + 3px inset + 36 tab + 3 + 1 = 44 */
+html body .header .nav { padding: 3px !important; gap: 4px; height: var(--tap); box-sizing: border-box; align-items: center; }
+html body .header .nav > .nav-item, html body .header .nav .nav-split { height: 36px; min-height: 0; box-sizing: border-box; }
+html body .header .nav .nav-item { padding-inline: var(--space-4); }
+html body .header .nav .nav-split > .nav-item { padding-inline: var(--space-4) var(--space-1); }
+html body :is(.acct-btn, .inbox-btn) { min-height: var(--tap); box-sizing: border-box; }
+html body .inbox-btn { width: var(--tap); height: var(--tap); }
+html body .acct-btn { height: var(--tap); padding: 4px var(--space-3) 4px 4px; }
+@media (max-width: 900px) { html body .acct-btn { width: var(--tap); padding: 4px; justify-content: center; } }
+@media (max-width: 599px) {
+  html body .header .nav { gap: 0 !important; }
+  html body .header .nav .nav-item { padding-inline: 10px !important; }
+  html body .header .nav .nav-split > .nav-item { padding-inline: 10px 2px !important; }
+}
+@media (max-width: 400px) {
+  html body .header { gap: var(--space-2) !important; }
+  html body .header .nav .nav-item { padding-inline: 8px !important; }
+}
+
+/* ---- Buttons: 32 / 44 / 52, 12 apart ---- */
+:root .btn { min-height: var(--btn); padding-inline: var(--space-5); font-size: .9375rem; }
+:root :is(.hero-cta, .ev-scan--cta) .btn { min-height: var(--btn-lg); padding-inline: 1.75rem; font-size: 1.0625rem; }
+:root :is(.hero-cta, .actions, .live-actions, .album-actions) { gap: var(--space-3); }
+:root .hero-cta { margin-top: var(--space-8); }
+@media (max-width: 599px) {
+  :root .hero-cta { margin-top: var(--space-6); }
+  :root .hero-cta .btn { min-height: var(--btn); font-size: .9375rem; padding-inline: var(--space-4); }
+}
+/* Small buttons inside rows: 32 with a pointer, still a 44 target on touch */
+:root :is(.todo-act, .s-change, .as-mini, .live-actions .btn) { min-height: var(--btn-sm); padding-inline: 14px; font-size: .8125rem; }
+@media (pointer: coarse) { :root :is(.todo-act, .s-change, .as-mini) { min-height: var(--tap); } }
+
+/* ---- Page rhythm: every title starts at the same height; title → subhead 16 (12), subhead → actions 32 (24) ---- */
+html body :is(.s-head, .sp-head, .so-head) { padding-top: var(--head-top) !important; }
+html body .hero:not(.home-hero) { padding-top: var(--head-top); align-items: start; }
+html body :is(.lede.intro, .hero-copy) { margin-top: var(--space-4); }
+html body .actions { margin-top: var(--space-8); }
+@media (max-width: 599px) {
+  html body :is(.lede.intro, .hero-copy) { margin-top: var(--space-3); }
+  html body .actions { margin-top: var(--space-6); }
+}
+html body :is(.s-head, .sp-head) { padding-bottom: var(--space-10) !important; }
+
+/* ---- Cards and grouped lists: 24 padding (16 on phones), rows nest with concentric corners ---- */
+html body .s-list { padding: var(--space-2); }
+html body .s-row { border-radius: var(--r-row); padding: var(--space-3) var(--space-4); min-height: var(--tap); }
+html body .s-row + .s-row::before { left: calc(var(--space-4) + 3rem); right: var(--space-4); }
+html body .s-group > h2 { margin: 0 0 var(--space-4); padding: 0 var(--space-4); }
+html body .s-group + .s-group { margin-top: var(--space-10); }
+html body .pulse .panel { padding: var(--space-3); }
+html body .todo-list .todo-row { border-radius: calc(var(--r-card) - var(--space-3)); padding: var(--space-3) var(--space-4); }
+html body .todo-list { gap: var(--space-2); }
+@media (max-width: 599px) {
+  html body .pulse .panel { padding: var(--space-2); }
+  html body .todo-list .todo-row { border-radius: var(--r-row); }
+}
+/* The logo sits in the same 44 row as the controls, so the bar zone is 16 + 44 + 16 (12 + 44 + 12 on phones) */
+html body .header .brand { height: var(--tap); padding-block: 0; box-sizing: border-box; align-items: center; }
