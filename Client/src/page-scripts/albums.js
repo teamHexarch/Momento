@@ -3400,6 +3400,15 @@ export default function start() {
     const PAGE = 200;
     const thumbOf = (p) => p.thumbnailUrl || p.url + '?size=thumb';
     const albumUrl = (a, q) => '/api/albums/' + encodeURIComponent(a.id) + (q ? '?' + new URLSearchParams(q) : '');
+    // Takes an album's details (name, counts, cover...) from the server's list or live check. Those only carry a dozen
+    // preview pictures: once the album's own photos are loaded they must NOT replace a.pics, or the full-size viewer
+    // shrinks to "of 12" and stops at the 12th photo while the strip still shows them all
+    function adoptDetails(a, item) {
+      const loaded = a.photoItems && a.photoItems.length ? a.pics : null;
+      Object.assign(a, fromStore(item));
+      if (loaded) a.pics = loaded;
+      return a;
+    }
     function setPhotos(a, photos) {
       a.photoItems = photos;
       a.photoItems.forEach((p, i) => { p._o = i; });   // the server's order (newest first), kept for ties
@@ -3448,7 +3457,7 @@ export default function start() {
       if (a._since == null) return fetchAlbum(a);
       const [changes, head] = await Promise.all([momentoApi(albumUrl(a, { since: a._since })), momentoApi(albumUrl(a, { limit: 1 }))]);
       if (!Array.isArray(changes.removed) || changes.tooMany || changes.nextSince == null) return fetchAlbum(a);
-      Object.assign(a, fromStore(head.album));
+      adoptDetails(a, head.album);
       showChecks(a, changes.checks || head.checks || []);
       const headNow = JSON.stringify(head.album), headSame = headNow === a._head;
       a._head = headNow;
@@ -3481,7 +3490,7 @@ export default function start() {
       if (me && !me.emailVerified) return;
       const result = await momentoApi('/api/albums');
       cards.clear();
-      const updated = result.albums.map((item) => Object.assign(byId(item.id) || {}, fromStore(item)));
+      const updated = result.albums.map((item) => adoptDetails(byId(item.id) || {}, item));
       ALBUMS.splice(0, ALBUMS.length, ...updated);
       albumsLoaded = true;
       ALBUMS.forEach((a, i) => cards.set(a.id, makeCard(a, i)));
