@@ -143,8 +143,9 @@ Code: the "Momento redesign" blocks at the end of `Client/src/styles/glass.css`,
 
 - **Radii:** capsules for buttons and tabs (`999px`), 28px for cards and sheets, 22px for menus, 16px for
   grouped lists, 10px for chips, 6px for thumbnails. Photo prints have barely-rounded corners (2px), like paper.
-- **Spacing:** a 4px base, used in steps of 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64. Page gutter 16px on
-  phones, 24px on tablets, up to 64px on desktop.
+- **Spacing:** a 4px base: 4 / 8 / 12 / 16 / 20 / 24 / 32 / 40 / 48 / 64 / 80 / 96. Side margins 16 on phones
+  (20 from 428 wide), 24 on tablets, 40 on desktop, content max 1200. Full standard, with the measured
+  audit of the current site: `design-reference/Momento-Spacing-Standard.pdf`.
 - **Targets:** 44×44px minimum on touch, 28×28px with a pointer (`accessibility.md`).
 - **Depth:** three layers. The water (moving, content) → paper and prints (solid, lifted with soft cool
   shadows) → glass controls (floating, blurring and bending what's under them).
