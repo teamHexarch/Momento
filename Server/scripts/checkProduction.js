@@ -23,6 +23,10 @@ check(Boolean(config.security.alertEmail || config.security.alertWebhook), 'Secu
 check(Boolean(e.ADMIN_OWNER_EMAIL || e.ADMIN_STAFF_JSON), 'The staff owner is set up', 'set ADMIN_OWNER_EMAIL');
 check(!config.features.push || Boolean(config.push.publicKey), 'Push is off, or has its keys', 'leave FEATURE_PUSH off, or set the VAPID keys');
 check(!/^(change-me|test|secret)$/i.test(e.MONGODB_URI || ''), 'MONGODB_URI is set', 'set MONGODB_URI');
+// The database is the name after the host in MONGODB_URI. Without it the server silently uses an empty database called
+// "test" (this took the live API down on 3 Dec 2026 once the Atlas user was limited to the momento database).
+const dbName = (() => { try { return new URL(config.mongoUri).pathname.replace(/^\//, ''); } catch { return ''; } })();
+check(dbName === 'momento', 'MONGODB_URI names the database "momento" (not the empty default "test")', 'put /momento after the host: ...mongodb.net/momento?retryWrites=true&w=majority');
 
 try {
   const res = await fetch(`${config.publicUrl || 'https://api.hexarch.org'}/api/health`, { signal: AbortSignal.timeout(8000) });
@@ -35,7 +39,7 @@ add('ASK', 'The old 1 GB Lightsail instance is deleted', 'Lightsail console');
 add('ASK', 'SSH (port 22) is restricted to the browser SSH or your IP', 'Lightsail > Networking > IPv4 firewall');
 add('ASK', 'The backup bucket has Versioning and Object Lock, and a restore was rehearsed (node scripts/restoreBackup.js --into <spare db>)', 'S3 console, then run the restore once');
 add('ASK', 'An external uptime check watches /api/health, and a named person receives the alert', 'UptimeRobot or similar');
-add('ASK', 'Lightsail CPU and memory alarms, and an AWS billing alarm, exist', 'Lightsail > Metrics > Alarms; AWS Billing > Budgets');
+add('ASK', 'Lightsail CPU and status-check alarms, and an AWS billing alarm, exist (Lightsail has no memory alarm)', 'Lightsail > Metrics > Alarms; AWS Billing > Budgets');
 
 const colour = { PASS: '\x1b[32m', FAIL: '\x1b[31m', ASK: '\x1b[33m' };
 for (const r of rows) console.log(`${colour[r.state]}${r.state}\x1b[0m  ${r.what}${r.hint ? `\n      -> ${r.hint}` : ''}`);
