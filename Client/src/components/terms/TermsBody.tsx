@@ -22,7 +22,7 @@ export default function TermsBody() {
         <p>Momento gives each event one shared photo album: the host creates it, guests join with a code, link or QR code, and everyone adds, comments on and reacts to photos. Events can also have games (polls, quizzes, photo battles, scavenger bingo, mystery crop and photo competitions) with a leaderboard. Momento is free to use. We may change or stop features, and we&apos;ll tell you in good time before anything that affects your photos.</p>
 
         <h2>Who can use Momento</h2>
-        <p>You must be <strong>at least 13 years old</strong> to create an account. When you sign up (with your email or with Google) we ask for your date of birth; we keep only the result of the check, not the date. If you&apos;re 13 to 17 (or under the age of adulthood where you live), a parent or guardian must know you&apos;re using Momento and agree to these terms, and you confirm that when you sign up. If we learn an account belongs to someone under 13, we delete it.</p>
+        <p>You must be <strong>at least 16 years old</strong> to create an account. When you sign up (with your email or with Google) we ask for your date of birth; we keep only the result of the check, not the date. If you&apos;re 16 or 17 (or under the age of adulthood where you live), a parent or guardian must know you&apos;re using Momento and agree to these terms, and you confirm that when you sign up. If we learn an account belongs to someone under 16, we delete it.</p>
 
         <h2>Your account</h2>
         <ul>

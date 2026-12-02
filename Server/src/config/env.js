@@ -121,10 +121,12 @@ export const config = {
     // The game types hosts can start. On: scavenger bingo, mystery crop and the photo competition. Parked: poll, quiz and photo battle
     gameTypes: (env.GAME_TYPES || (env.NODE_ENV === 'test' ? 'poll,trivia,battle,bingo,crop,contest' : 'bingo,crop,contest')).split(',').map((t) => t.trim()).filter(Boolean),
   },
-  // The age check at sign-up (email and Google): under 13s are refused, 13 to 17 need a parent or guardian's OK.
+  // Unused albums (24 months) and accounts (36 months) are deleted after two warning emails (services/retention.js)
+  retention: env.RETENTION !== 'off',
+  // The age check at sign-up (email and Google): under 16s are refused, 16 and 17 need a parent or guardian's OK.
   // The birth date is required for every new account since 28 Nov 2026 (REQUIRE_AGE=off turns that off; the test
   // scripts run with NODE_ENV=test, where it's off unless REQUIRE_AGE=on)
-  age: { required: env.REQUIRE_AGE ? env.REQUIRE_AGE === 'on' : env.NODE_ENV !== 'test', minimum: 13, adult: 18 },
+  age: { required: env.REQUIRE_AGE ? env.REQUIRE_AGE === 'on' : env.NODE_ENV !== 'test', minimum: 16, adult: 18 },
   // Where security alerts go (both optional; they're always in the server log too)
   security: { alertEmail: env.SECURITY_ALERT_EMAIL || '', alertWebhook: env.SECURITY_ALERT_WEBHOOK || '' },
   // The admin team (photo moderation, reports, thresholds): at most 6 people, each signing in to their own account and

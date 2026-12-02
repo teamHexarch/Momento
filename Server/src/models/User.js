@@ -20,11 +20,11 @@ const userSchema = new mongoose.Schema({
   strikes: { type: Number, default: 0 },
   suspendedAt: Date,
   suspendedReason: String,
-  // Ages 13 to 17 (from the age check at sign-up): kept out of public places such as the Events map
+  // Ages under 18 (from the age check at sign-up): kept out of public places such as the Events map
   isMinor: { type: Boolean, default: false },
   // When they confirmed their age at sign-up (the birth date itself is never stored)
   ageConfirmedAt: Date,
-  // 13 to 17: when they confirmed at sign-up that a parent or guardian knows and agrees
+  // Under 18: when they confirmed at sign-up that a parent or guardian knows and agrees
   guardianConfirmedAt: Date,
   // The latest Terms and Privacy Policy versions they accepted (the proof is in the Consent collection)
   accepted: { type: new mongoose.Schema({ tos: String, privacy: String }, { _id: false }), select: false },
@@ -32,6 +32,9 @@ const userSchema = new mongoose.Schema({
   deletingAt: { type: Date, select: false },
   googleId: { type: String, unique: true, sparse: true },
   lastLoginAt: Date,
+  // Warnings sent before an unused account is deleted (services/retention.js)
+  retentionWarned1: Date,
+  retentionWarned2: Date,
   verificationResendAt: Date,
   // The album code from the invite link they signed up through. Joined (and cleared) once they
   // confirm their email, so the confirm link takes them into the album on any device

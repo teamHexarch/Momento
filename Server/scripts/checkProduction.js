@@ -16,7 +16,7 @@ check(config.aws.hasKeys || e.AWS_ROLE_ARN, 'AWS keys (or a role) are set for ph
 check(Boolean(config.aws.s3Bucket), 'Photos are in S3 (S3_BUCKET set)', 'set S3_BUCKET');
 check(Boolean(config.aws.backupBucket) && config.aws.backupBucket !== config.aws.s3Bucket, 'Backups go to their own bucket (BACKUP_BUCKET differs from S3_BUCKET)', 'create a separate bucket (another AWS account is best), Versioning + Object Lock, and set BACKUP_BUCKET');
 check(Boolean(config.aws.backupKeyId && config.aws.backupSecret), 'The backup bucket has its own write-only key (BACKUP_ACCESS_KEY_ID / BACKUP_SECRET_ACCESS_KEY)', 'make an IAM user that has only s3:PutObject on the backup bucket');
-check(config.age.required, 'The 13+ age check is on (REQUIRE_AGE not off)', 'remove REQUIRE_AGE=off');
+check(config.age.required, 'The 16+ age check is on (REQUIRE_AGE not off)', 'remove REQUIRE_AGE=off');
 check(config.policies.uploadConsent, 'Upload agreement is required (UPLOAD_CONSENT=on)', 'set UPLOAD_CONSENT=on');
 check(config.policies.enforce, 'Terms re-accept is enforced (REQUIRE_CONSENT=on)', 'set REQUIRE_CONSENT=on');
 check(Boolean(config.security.alertEmail || config.security.alertWebhook), 'Security alerts go somewhere (SECURITY_ALERT_EMAIL or SECURITY_ALERT_WEBHOOK)', 'set SECURITY_ALERT_EMAIL to a mailbox someone reads');

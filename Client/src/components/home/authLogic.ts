@@ -98,7 +98,7 @@ export function setUpAuth(): () => void {
   // The server's current version (/api/config termsVersion, audit 9); public/assets/api.js is the fallback until it answers
   let termsVersion: string = (window as unknown as { MOMENTO_TERMS_VERSION?: string }).MOMENTO_TERMS_VERSION || '2026-11-20';
   const consent = () => ({ acceptTerms: true, termsVersion });
-  // ---- The age check: date of birth on Sign up (and before a new Google account). Under 13 can't join; 13 to 17
+  // ---- The age check: date of birth on Sign up (and before a new Google account). Under 16 can't join; 16 and 17
   // tick the parent/guardian box. The server checks the same and keeps only the result, never the date ----
   const guardianRow = $('guardianRow');
   const ageOf = (iso: string) => {
@@ -109,14 +109,14 @@ export function setUpAuth(): () => void {
     if (now.getMonth() + 1 < +m[2] || (now.getMonth() + 1 === +m[2] && now.getDate() < +m[3])) age--;
     return age;
   };
-  const showGuardian = () => { const a = ageOf(field('birthDate').value); guardianRow.hidden = !(a != null && a >= 13 && a < 18); };
+  const showGuardian = () => { const a = ageOf(field('birthDate').value); guardianRow.hidden = !(a != null && a >= 16 && a < 18); };
   on(field('birthDate'), 'change', showGuardian);
   on(field('birthDate'), 'input', showGuardian);
   // The age fields for the request, or an error shown on the form (null) when something is missing
   function ageFields(): { birthDate: string; guardianOk: boolean } | null {
     const birthDate = field('birthDate').value, age = ageOf(birthDate);
     if (age == null || age > 120 || age < 0) { showError('Enter your date of birth.'); field('birthDate').focus(); return null; }
-    if (age < 13) { showError('You need to be at least 13 to use Momento.'); field('birthDate').focus(); return null; }
+    if (age < 16) { showError('You need to be at least 16 to use Momento.'); field('birthDate').focus(); return null; }
     const guardianOk = field('guardianOk').checked;
     if (age < 18 && !guardianOk) { showError('You’re under 18: ask a parent or guardian, then tick the box to say they agree.'); field('guardianOk').focus(); return null; }
     return { birthDate, guardianOk };

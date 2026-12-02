@@ -272,5 +272,6 @@ export async function runJobs() {
   await step('host feedback', async () => (await import('./betaMetrics.js')).hostFeedback());
   await step('beta numbers', async () => (await import('./betaMetrics.js')).weeklyBetaEmail());
   await step('orphans', () => orphans());
+  await step('unused data', async () => (await claimDaily('retention', new Date())) ? (await import('./retention.js')).retention() : null);
   await step('backup', () => backup());
 }

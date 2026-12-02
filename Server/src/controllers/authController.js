@@ -18,7 +18,7 @@ import { currentPolicies, hasAccepted } from '../middleware/authMiddleware.js';
 import { ADMIN_COOKIE, cookieOptions as adminCookieOptions } from '../services/adminStaffService.js';
 
 // ---- Age check (before anything about the person is stored) ----
-// birthDate 'YYYY-MM-DD'. Under 13: refused, and nothing is kept (not the email, not the IP). 13 to 17:
+// birthDate 'YYYY-MM-DD'. Under 16: refused, and nothing is kept (not the email, not the IP). 16 and 17:
 // the account is marked as a minor. Only that and the time of the check are stored, never the date.
 // The date is required when REQUIRE_AGE is on; otherwise it's checked when the form sends one.
 export function checkAge(body) {
@@ -34,7 +34,7 @@ export function checkAge(body) {
   let age = now.getUTCFullYear() - born.getUTCFullYear();
   if (now.getUTCMonth() < born.getUTCMonth() || (now.getUTCMonth() === born.getUTCMonth() && now.getUTCDate() < born.getUTCDate())) age--;
   if (age < config.age.minimum) throw new HttpError(403, `You need to be at least ${config.age.minimum} to use Momento.`, 'too-young');
-  // 13 to 17: a parent or guardian must know and agree (the box on the sign-up form); when they confirmed is kept
+  // 16 and 17: a parent or guardian must know and agree (the box on the sign-up form); when they confirmed is kept
   if (age < config.age.adult && body?.guardianOk !== true) {
     throw new HttpError(400, 'You’re under 18: ask a parent or guardian, then tick the box to say they agree.', 'guardian-required');
   }

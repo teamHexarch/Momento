@@ -24,7 +24,7 @@ export default function PrivacyBody() {
             <tr><td>Your name and email</td><td>To create your account, show album members who added each photo or comment, and send you account emails.</td></tr>
             <tr><td>Your password</td><td>Stored only as a one-way scrambled hash; nobody at Momento can see it.</td></tr>
             <tr><td>Google account details</td><td>If you use “Continue with Google”: your name, email, profile picture and Google account ID, so you can sign in. We never get your Google password.</td></tr>
-            <tr><td>Your date of birth</td><td>Checked at sign-up (with your email or Google) so that nobody under 13 creates an account. We keep only the result (whether you&apos;re under 18) and when it was checked, never the date itself. If you&apos;re 13 to 17, we also record when you confirmed that a parent or guardian agrees.</td></tr>
+            <tr><td>Your date of birth</td><td>Checked at sign-up (with your email or Google) so that nobody under 16 creates an account. We keep only the result (whether you&apos;re under 18) and when it was checked, never the date itself. If you&apos;re 16 or 17, we also record when you confirmed that a parent or guardian agrees.</td></tr>
             <tr><td>Photos you upload</td><td>To share them with the people in that album. Before storing a photo we remove where it was taken (GPS) and the hidden details that identify a person or camera (in its EXIF, XMP and IPTC data: owner and author names, copyright and contact notes, serial numbers, and face or person tags). We keep the camera make and model and the date it was taken, so albums can be sorted by it. Camera RAW files are kept as full-size JPEGs.</td></tr>
             <tr><td>Comments, reactions and bookmarks</td><td>To show your comments and reactions to the people in the album; bookmarks are only visible to you.</td></tr>
             <tr><td>Event games</td><td>Your poll votes, quiz answers, game points and any photos you enter in a photo competition, to run the games and their leaderboard for that event.</td></tr>
@@ -77,6 +77,7 @@ export default function PrivacyBody() {
           <li>Photos you delete stay in the host&apos;s “Recently deleted” bin for 30 days, then are removed. Photos kept private by the automatic check are deleted after 30 days unless you ask for a review.</li>
           <li>Photo competition entries: when a competition ends only the top 10 are kept with the event; every other entry is deleted straight away.</li>
           <li>Records of automatic photo decisions are kept for a year; security and staff action logs for two years.</li>
+          <li>Unused data: an album nobody has opened or added to for 24 months, and an account nobody has used for 36 months, is deleted. We email you a month and again two weeks before, and using it once keeps it.</li>
           <li>Backups: a daily backup is kept for 14 days and a monthly one for about 13 months, in separate locked storage that can&apos;t be changed or deleted early, so deleted information is gone from every backup within 14 months.</li>
           <li>Evidence kept for the police (see Child safety above) stays until the police no longer need it.</li>
         </ul>
@@ -98,7 +99,7 @@ export default function PrivacyBody() {
         <p>If you&apos;re worried about how we&apos;ve handled your information, email <a href="mailto:team@hexarch.org?subject=Privacy%20complaint">team@hexarch.org</a> with the subject “Privacy complaint” and we&apos;ll reply within 30 days. If you&apos;re not happy with our answer, you can complain to the OAIC at <a href="https://www.oaic.gov.au" rel="noopener">oaic.gov.au</a>, or to the privacy regulator where you live.</p>
 
         <h2>Children</h2>
-        <p>Momento isn&apos;t for children under 13, and they can&apos;t create an account: sign-up asks for a date of birth and turns away anyone under 13. People aged 13 to 17 need a parent or guardian&apos;s agreement. If we learn an account belongs to someone under 13, we delete it. A parent or guardian can ask us to see or delete a teenager&apos;s information at <a href="mailto:team@hexarch.org?subject=Privacy">team@hexarch.org</a>.</p>
+        <p>Momento isn&apos;t for children under 16, and they can&apos;t create an account: sign-up asks for a date of birth and turns away anyone under 16. People aged 16 and 17 need a parent or guardian&apos;s agreement. If we learn an account belongs to someone under 16, we delete it. A parent or guardian can ask us to see or delete a teenager&apos;s information at <a href="mailto:team@hexarch.org?subject=Privacy">team@hexarch.org</a>.</p>
 
         <h2>Changes</h2>
         <p>If we change this policy, we&apos;ll update this page and the date at the top. For bigger changes we&apos;ll let account holders know by email before they apply.</p>

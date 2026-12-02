@@ -44,6 +44,10 @@ const albumSchema = new mongoose.Schema({
     status: { type: String, enum: ['pending', 'approving', 'declined'] }, name: String, at: { type: Date, default: Date.now } }],
   // When the "closes soon" email went out (once per album)
   closingNoticeAt: { type: Date, default: null },
+  // When someone in it last opened it, and the warnings sent before an unused album is deleted (services/retention.js)
+  lastVisitedAt: Date,
+  retentionWarned1: Date,
+  retentionWarned2: Date,
   // When its host was asked "How did it go?" the day after (services/betaMetrics.js), so it's only asked once
   feedbackAskedAt: { type: Date, default: null },
   // The host's own cover picture (see services/coverService.js), and whether it stays the cover once the

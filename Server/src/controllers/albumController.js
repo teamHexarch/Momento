@@ -71,12 +71,21 @@ const closesLabel = (closes) => new Date(`${closes}T12:00:00Z`).toLocaleDateStri
 // Friend-group members of a group album get a membership with via: 'group' (role guest): either
 // the row that remembers what they've hidden, or an unsaved one. Group access is checked live,
 // every time, so someone who has left the group gets the 404 straight away.
+// Opening an album keeps it (services/retention.js): noted at most once a day, without changing updatedAt
+function visited(album) {
+  if (album.lastVisitedAt && Date.now() - album.lastVisitedAt < 86400000) return;
+  album.lastVisitedAt = new Date();
+  Album.updateOne({ _id: album._id }, { $set: { lastVisitedAt: album.lastVisitedAt } }, { timestamps: false })
+    .catch((err) => console.error(`Noting a visit: ${err.message}`));
+}
+
 export async function membershipOf(req, albumId) {
   if (!mongoose.isValidObjectId(albumId)) throw new HttpError(404, 'Album not found.');
   const m = await Membership.findOne({ album: albumId, user: req.user._id }).populate('album');
-  if (m?.album && m.via !== 'group') return m;
+  if (m?.album && m.via !== 'group') { visited(m.album); return m; }
   const album = m?.album || await Album.findById(albumId);
   if (album && await hasGroupAccess(req.user._id, album)) {
+    visited(album);
     if (m) return m;
     const v = new Membership({ album: album._id, user: req.user._id, role: 'guest', via: 'group' });
     v.album = album;
@@ -758,6 +767,13 @@ export async function update(req, res) {
 export async function remove(req, res) {
   const m = await membershipOf(req, req.params.id);
   if (m.role !== 'host') throw new HttpError(403, 'Only the host can delete the album.');
+  await destroyAlbum(m.album);
+  res.json({ ok: true });
+}
+
+// Everything about one album goes (the host deleting it, or services/retention.js)
+export async function destroyAlbum(album) {
+  const m = { album };
   await discardChecks({ album: m.album._id });
   const photos = await Photo.find({ album: m.album._id }, 'storageKey');
   await removeCoverFiles([m.album.cover?.key, m.album.cover?.thumbKey]);
@@ -777,7 +793,6 @@ export async function remove(req, res) {
   ]);
   // The photo files are deleted in the background, after this answer (audit B4)
   await deletePhotosLater(photos.map((p) => p.storageKey));
-  res.json({ ok: true });
 }
 
 // Guests can leave; the host deletes the album instead

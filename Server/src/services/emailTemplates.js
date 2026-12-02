@@ -148,6 +148,17 @@ export function closingHtml(user, album, hoursLeft, link, unsubscribe) {
   });
 }
 
+// The two warnings before something unused is deleted (services/retention.js)
+export function retentionHtml(user, { what, when, keep, link }) {
+  const first = firstName(user);
+  return layout({
+    heading: 'Still using Momento?',
+    paragraphs: [`${first ? `Hi ${first}, ` : ''}we don\u2019t keep unused data for ever. Nobody has used ${what} for a long time, so it will be deleted on or after ${when}.`, `${keep} To keep a copy, download it before then.`],
+    button: { href: link, label: 'Keep it' },
+    footer: 'This is a notice about your data, so it is sent even if you have turned other emails off.',
+  });
+}
+
 export function recapHtml(user, total, albums, link, unsubscribe) {
   const first = firstName(user);
   return layout({
