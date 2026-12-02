@@ -64,6 +64,27 @@ export default function ThemeProvider({ children }: { children: React.ReactNode 
     mq.addEventListener('change', onScheme);
     window.addEventListener('storage', onStorage);
 
+    // One source of truth: the saved choice (System = the device setting). The page colours (data-theme) and the silk
+    // background (window.__theme) are both forced back to it whenever they disagree, so the page can never end up
+    // half dark and half light (restored from the back/forward cache, a hydration retry, an extension, a device
+    // setting that changed while the tab was away...). Nothing happens when they already agree.
+    const heal = () => {
+      const want = resolve(readThemePref());
+      const pref = readThemePref();
+      if (root.dataset.theme !== want) root.dataset.theme = want;
+      if (root.dataset.themePref !== pref) root.dataset.themePref = pref;
+      const target = want === 'dark' ? 1 : 0;
+      for (const t of new Set([TH, w.__theme])) if (t && t.target !== target) t.target = target;
+      if (!w.__theme) w.__theme = TH;
+    };
+    heal();
+    const watch = new MutationObserver(heal);
+    watch.observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-theme-pref'] });
+    window.addEventListener('pageshow', heal);
+    window.addEventListener('focus', heal);
+    const onVisible = () => { if (!document.hidden) heal(); };
+    document.addEventListener('visibilitychange', onVisible);
+
     const theme = {
       get pref() { return current; },
       get resolved() { return resolve(current); },
@@ -79,6 +100,10 @@ export default function ThemeProvider({ children }: { children: React.ReactNode 
     return () => {
       mq.removeEventListener('change', onScheme);
       window.removeEventListener('storage', onStorage);
+      watch.disconnect();
+      window.removeEventListener('pageshow', heal);
+      window.removeEventListener('focus', heal);
+      document.removeEventListener('visibilitychange', onVisible);
       if (M.theme === theme) delete M.theme;
     };
   }, []);
