@@ -3,8 +3,8 @@
    into deep blue on the right. The light comes from overhead, so its ripples are drawn on the floor as
    caustics (the bright, shifting net of light you see in a pool), and the surface throws back a glare
    where the light source sits.
-   Light ("Dusk"): a sunset reflected in the water: gold shallows, rose-mauve depths, a soft coral glow.
-   Dark ("Moonwater"): black-navy water, silver caustics, a soft moonlit glow.
+   Light ("Dusk"): a sunset reflected in the water: gold shallows, rose-mauve depths, a soft sun low in the water, with a coral glow.
+   Dark ("Moonwater"): black-navy water, silver caustics, a soft moon with silver glints.
 
    The shallows sit under the left half on purpose: that is where pages put their text, so dark ink stays
    readable by day. Shared by Home (page-scripts/home.js) and the inner pages (effects/pageEffects.js):
@@ -83,6 +83,16 @@ export const WATER_FRAG = `
     float facing = clamp(0.5 + slope.x * 0.18 - slope.y * 0.32, 0.0, 1.0);
     float shimmer = facing * facing * facing * exp(-d2 * 14.0);
     col = mix(col, mix(c3, vec3(1.0), 0.5), clamp(shimmer * 0.5, 0.0, 0.45));
+
+    // A hint of the body itself: a soft, round reflection of the sun (or moon) seen through the surface.
+    // The ripples nudge its outline so it wobbles gently, the edge fades over a wide band (no hard rim,
+    // no pixel steps when the buffer is scaled up), and the ripple faces still break it up a little.
+    vec2 gd = g + slope * 0.007;
+    float r = length(gd);
+    float disc = 1.0 - smoothstep(0.04, 0.068, r);
+    float rim = exp(-r * r * 260.0);
+    vec3 body = mix(mix(c2, c3, 0.5), vec3(1.0), 0.42);
+    col = mix(col, body, clamp(disc * (0.5 + facing * 0.25) + rim * 0.14, 0.0, 0.7));
 
     // A whisper of noise (about one colour step) stops the smooth gradients from banding
     col += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
