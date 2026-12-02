@@ -8,7 +8,7 @@ import { PushSubscription } from '../models/PushSubscription.js';
 // when the person has turned push on (Web Push, free; needs VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY).
 // Nothing here ever stops the thing that caused it (a like, a join): failures are only logged.
 
-const pushReady = Boolean(config.push.publicKey && config.push.privateKey);
+const pushReady = Boolean(config.features.push && config.push.publicKey && config.push.privateKey);
 if (pushReady) webpush.setVapidDetails(config.push.subject, config.push.publicKey, config.push.privateKey);
 export const isPushConfigured = () => pushReady;
 

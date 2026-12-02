@@ -148,6 +148,7 @@ function endsAtFor(round, album, now = new Date()) {
 export async function createRound(album, user, body = {}) {
   const type = body.type;
   if (!GAME_TYPES.includes(type)) throw new HttpError(400, `Choose a game: ${GAME_TYPES.join(', ')}.`, 'GAME_INVALID');
+  if (!config.features.gameTypes.includes(type)) throw new HttpError(403, 'That game isn’t available right now.', 'GAME_PARKED');
   if (await GameRound.countDocuments({ album: album._id }) >= MAX_ROUNDS_PER_ALBUM) throw new HttpError(409, 'This album has a lot of games already. Delete some first.', 'GAME_LIMIT');
   const title = cleanText(body.title, { max: LIMITS.title, what: 'The name', required: true });
   const settings = { ...(await READERS[type](body, album)), ...readTimeLimit(type, body, album) };

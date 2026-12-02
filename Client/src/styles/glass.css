@@ -1357,3 +1357,11 @@ html .header { top: env(safe-area-inset-top, 0px); left: env(safe-area-inset-lef
 :root[data-theme="dark"] .m-quiet { color: rgba(255, 255, 255, .62); }
 :root[data-theme="dark"] .m-quiet:hover, :root[data-theme="dark"] .m-quiet:focus-visible { color: #fff; }
 :root[data-theme="dark"] .m-quiet.is-danger { color: #F0A3A3; }
+
+/* Parked features (audit, anti-bloat): the server's /api/config says what is switched off; components/shell/FeatureSwitches.tsx
+   sets data-groups="off" on <html>, and everything about friend groups is hidden with it */
+:root[data-groups="off"] #groups,
+:root[data-groups="off"] a[href="#groups"],
+:root[data-groups="off"] li:has(> a[href="events#groups"]),
+:root[data-groups="off"] [data-filter="group"],
+:root[data-groups="off"] .m-group { display: none !important; }

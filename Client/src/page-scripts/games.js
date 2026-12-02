@@ -21,6 +21,10 @@ const TYPES = {
   crop: { name: 'Mystery crop', blurb: 'Guess the event photo from a close-up.', color: '#9B6BFF', icon: '🔍' },
   contest: { name: 'Photo competition', blurb: 'Guests upload entries; you pick the winners.', color: '#FF4FA3', icon: '📸' },
 };
+// The game types the server has switched on (/api/config -> features.gameTypes); the rest are parked. null until it
+// answers (or if the server doesn't say): every type shows, and the server still refuses a parked one.
+let enabledTypes = null;
+setTimeout(() => { try { window.momentoApi?.('/api/config').then((c) => { if (Array.isArray(c?.features?.gameTypes)) enabledTypes = new Set(c.features.gameTypes); }).catch(() => {}); } catch (e) {} }, 0);
 const STATUS = { draft: 'Not started', live: 'Live', ended: 'Finished' };
 // Games that can have a time limit (gameService TIMED_TYPES)
 const TIMED = new Set(['poll', 'battle', 'bingo']);
@@ -473,7 +477,7 @@ export default function installGames() {
   // ---- The host's New game form ----
   function newForm() {
     const t = G.newType;
-    const chips = Object.entries(TYPES).map(([k, v]) => `<label class="gm-chip" style="--gc:${v.color}"><input type="radio" name="type" value="${k}" ${k === t ? 'checked' : ''}><span><i class="gm-ic" aria-hidden="true">${v.icon}</i><b>${v.name}</b><small>${v.blurb}</small></span></label>`).join('');
+    const chips = Object.entries(TYPES).filter(([k]) => !enabledTypes || enabledTypes.has(k)).map(([k, v]) => `<label class="gm-chip" style="--gc:${v.color}"><input type="radio" name="type" value="${k}" ${k === t ? 'checked' : ''}><span><i class="gm-ic" aria-hidden="true">${v.icon}</i><b>${v.name}</b><small>${v.blurb}</small></span></label>`).join('');
     let fields = '';
     if (t === 'poll') fields = `<label class="gm-field">Question<input name="question" maxlength="160" required placeholder="Which song should play next?"></label>
       <div class="gm-options" data-list="options">${[1, 2].map((n) => optionInput(n)).join('')}</div>

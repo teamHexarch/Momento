@@ -111,6 +111,16 @@ export const config = {
     // (POST /api/albums/:id/consent). Off until the website sends it; the agreement is recorded either way.
     uploadConsent: env.UPLOAD_CONSENT === 'on',
   },
+  // Parked features (audit, anti-bloat): off until usage data says they earn their upkeep. Each is switched on with
+  // an environment variable (FEATURE_GROUPS=on, FEATURE_PUSH=on, FEATURE_RECAP=on, GAME_TYPES=poll,trivia,...).
+  // The test scripts (NODE_ENV=test) run with everything on, so the parked code stays tested.
+  features: {
+    groups: env.FEATURE_GROUPS ? env.FEATURE_GROUPS === 'on' : env.NODE_ENV === 'test',
+    push: env.FEATURE_PUSH ? env.FEATURE_PUSH === 'on' : env.NODE_ENV === 'test',
+    recap: env.FEATURE_RECAP ? env.FEATURE_RECAP === 'on' : env.NODE_ENV === 'test',
+    // The game types hosts can start. On: scavenger bingo, mystery crop and the photo competition. Parked: poll, quiz and photo battle
+    gameTypes: (env.GAME_TYPES || (env.NODE_ENV === 'test' ? 'poll,trivia,battle,bingo,crop,contest' : 'bingo,crop,contest')).split(',').map((t) => t.trim()).filter(Boolean),
+  },
   // The age check at sign-up (email and Google): under 13s are refused, 13 to 17 need a parent or guardian's OK.
   // The birth date is required for every new account since 28 Nov 2026 (REQUIRE_AGE=off turns that off; the test
   // scripts run with NODE_ENV=test, where it's off unless REQUIRE_AGE=on)

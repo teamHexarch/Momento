@@ -267,7 +267,7 @@ export async function runJobs() {
   await step('review reminders', () => reviewReminders());
   // Photo competitions open for more than 24 hours: ended, keeping the top 10 (services/contestService.js)
   await step('competitions', async () => (await import('./contestService.js')).sweepContests());
-  await step('weekly recaps', () => weeklyRecap());
+  if (config.features.recap) await step('weekly recaps', () => weeklyRecap());   // parked: FEATURE_RECAP=on
   await step('tidy', () => tidy());
   await step('host feedback', async () => (await import('./betaMetrics.js')).hostFeedback());
   await step('beta numbers', async () => (await import('./betaMetrics.js')).weeklyBetaEmail());
