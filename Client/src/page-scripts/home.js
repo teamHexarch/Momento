@@ -4,6 +4,9 @@
    listeners still run in their original order. Converting it into React components is the next step for this page. */
 /* eslint-disable */
 
+import { WATER_FRAG, WATER_PAL } from '../components/effects/water.js';
+import { initLiquidGlass } from '../components/effects/liquidGlass.js';
+
 export default function start() {
   // ======== from home-1.js ========
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -37,7 +40,7 @@ export default function start() {
     // The QR card holds a real, scannable code for https://hexarch.org/?book (25 modules, error correction M, drawn
     // once from assets/vendor/qrcode.js). Scanning it with a phone opens the home page with the photobook already open
     (() => {
-      const art = `<g fill="#2E2C3A"><path d="M0 0h7v1h-7zM11 0h1v1h-1zM13 0h1v1h-1zM18 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h3v1h-3zM13 1h1v1h-1zM16 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM12 2h1v1h-1zM16 2h1v1h-1zM18 2h1v1h-1zM20 2h3v1h-3zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h1v1h-1zM12 3h2v1h-2zM15 3h2v1h-2zM18 3h1v1h-1zM20 3h3v1h-3zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM9 4h2v1h-2zM12 4h1v1h-1zM16 4h1v1h-1zM18 4h1v1h-1zM20 4h3v1h-3zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM10 5h2v1h-2zM13 5h2v1h-2zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h7v1h-7zM8 7h1v1h-1zM10 7h3v1h-3zM14 7h3v1h-3zM0 8h1v1h-1zM6 8h1v1h-1zM8 8h4v1h-4zM13 8h1v1h-1zM17 8h2v1h-2zM21 8h3v1h-3zM4 9h2v1h-2zM8 9h1v1h-1zM10 9h2v1h-2zM13 9h4v1h-4zM19 9h5v1h-5zM1 10h1v1h-1zM6 10h1v1h-1zM8 10h1v1h-1zM10 10h1v1h-1zM12 10h4v1h-4zM17 10h2v1h-2zM21 10h1v1h-1zM23 10h2v1h-2zM0 11h2v1h-2zM3 11h2v1h-2zM7 11h1v1h-1zM9 11h2v1h-2zM12 11h1v1h-1zM14 11h1v1h-1zM17 11h2v1h-2zM20 11h2v1h-2zM24 11h1v1h-1zM0 12h1v1h-1zM2 12h3v1h-3zM6 12h2v1h-2zM9 12h2v1h-2zM12 12h1v1h-1zM14 12h1v1h-1zM16 12h1v1h-1zM18 12h2v1h-2zM24 12h1v1h-1zM0 13h1v1h-1zM4 13h1v1h-1zM7 13h1v1h-1zM10 13h1v1h-1zM13 13h5v1h-5zM19 13h1v1h-1zM23 13h1v1h-1zM0 14h1v1h-1zM2 14h1v1h-1zM4 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM11 14h6v1h-6zM19 14h3v1h-3zM23 14h2v1h-2zM0 15h1v1h-1zM7 15h5v1h-5zM15 15h2v1h-2zM18 15h2v1h-2zM21 15h2v1h-2zM24 15h1v1h-1zM0 16h1v1h-1zM2 16h1v1h-1zM5 16h3v1h-3zM9 16h1v1h-1zM11 16h10v1h-10zM22 16h1v1h-1zM8 17h1v1h-1zM10 17h1v1h-1zM12 17h1v1h-1zM16 17h1v1h-1zM20 17h1v1h-1zM0 18h7v1h-7zM9 18h1v1h-1zM11 18h1v1h-1zM14 18h1v1h-1zM16 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM24 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM9 19h4v1h-4zM15 19h2v1h-2zM20 19h1v1h-1zM23 19h2v1h-2zM0 20h1v1h-1zM2 20h3v1h-3zM6 20h1v1h-1zM9 20h12v1h-12zM22 20h1v1h-1zM0 21h1v1h-1zM2 21h3v1h-3zM6 21h1v1h-1zM9 21h3v1h-3zM13 21h2v1h-2zM17 21h2v1h-2zM23 21h2v1h-2zM0 22h1v1h-1zM2 22h3v1h-3zM6 22h1v1h-1zM9 22h1v1h-1zM13 22h3v1h-3zM21 22h2v1h-2zM24 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM9 23h3v1h-3zM14 23h3v1h-3zM18 23h3v1h-3zM24 23h1v1h-1zM0 24h7v1h-7zM8 24h3v1h-3zM12 24h1v1h-1zM16 24h1v1h-1zM18 24h1v1h-1zM21 24h1v1h-1zM24 24h1v1h-1z"/></g>`;
+      const art = `<g fill="#1D1D1F"><path d="M0 0h7v1h-7zM11 0h1v1h-1zM13 0h1v1h-1zM18 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h3v1h-3zM13 1h1v1h-1zM16 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM12 2h1v1h-1zM16 2h1v1h-1zM18 2h1v1h-1zM20 2h3v1h-3zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h1v1h-1zM12 3h2v1h-2zM15 3h2v1h-2zM18 3h1v1h-1zM20 3h3v1h-3zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM9 4h2v1h-2zM12 4h1v1h-1zM16 4h1v1h-1zM18 4h1v1h-1zM20 4h3v1h-3zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM10 5h2v1h-2zM13 5h2v1h-2zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h7v1h-7zM8 7h1v1h-1zM10 7h3v1h-3zM14 7h3v1h-3zM0 8h1v1h-1zM6 8h1v1h-1zM8 8h4v1h-4zM13 8h1v1h-1zM17 8h2v1h-2zM21 8h3v1h-3zM4 9h2v1h-2zM8 9h1v1h-1zM10 9h2v1h-2zM13 9h4v1h-4zM19 9h5v1h-5zM1 10h1v1h-1zM6 10h1v1h-1zM8 10h1v1h-1zM10 10h1v1h-1zM12 10h4v1h-4zM17 10h2v1h-2zM21 10h1v1h-1zM23 10h2v1h-2zM0 11h2v1h-2zM3 11h2v1h-2zM7 11h1v1h-1zM9 11h2v1h-2zM12 11h1v1h-1zM14 11h1v1h-1zM17 11h2v1h-2zM20 11h2v1h-2zM24 11h1v1h-1zM0 12h1v1h-1zM2 12h3v1h-3zM6 12h2v1h-2zM9 12h2v1h-2zM12 12h1v1h-1zM14 12h1v1h-1zM16 12h1v1h-1zM18 12h2v1h-2zM24 12h1v1h-1zM0 13h1v1h-1zM4 13h1v1h-1zM7 13h1v1h-1zM10 13h1v1h-1zM13 13h5v1h-5zM19 13h1v1h-1zM23 13h1v1h-1zM0 14h1v1h-1zM2 14h1v1h-1zM4 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM11 14h6v1h-6zM19 14h3v1h-3zM23 14h2v1h-2zM0 15h1v1h-1zM7 15h5v1h-5zM15 15h2v1h-2zM18 15h2v1h-2zM21 15h2v1h-2zM24 15h1v1h-1zM0 16h1v1h-1zM2 16h1v1h-1zM5 16h3v1h-3zM9 16h1v1h-1zM11 16h10v1h-10zM22 16h1v1h-1zM8 17h1v1h-1zM10 17h1v1h-1zM12 17h1v1h-1zM16 17h1v1h-1zM20 17h1v1h-1zM0 18h7v1h-7zM9 18h1v1h-1zM11 18h1v1h-1zM14 18h1v1h-1zM16 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM24 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM9 19h4v1h-4zM15 19h2v1h-2zM20 19h1v1h-1zM23 19h2v1h-2zM0 20h1v1h-1zM2 20h3v1h-3zM6 20h1v1h-1zM9 20h12v1h-12zM22 20h1v1h-1zM0 21h1v1h-1zM2 21h3v1h-3zM6 21h1v1h-1zM9 21h3v1h-3zM13 21h2v1h-2zM17 21h2v1h-2zM23 21h2v1h-2zM0 22h1v1h-1zM2 22h3v1h-3zM6 22h1v1h-1zM9 22h1v1h-1zM13 22h3v1h-3zM21 22h2v1h-2zM24 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM9 23h3v1h-3zM14 23h3v1h-3zM18 23h3v1h-3zM24 23h1v1h-1zM0 24h7v1h-7zM8 24h3v1h-3zM12 24h1v1h-1zM16 24h1v1h-1zM18 24h1v1h-1zM21 24h1v1h-1zM24 24h1v1h-1z"/></g>`;
       document.getElementById('qrHero').innerHTML = art;
       const qrStep = document.getElementById('qrStep');   // the QR in How it works
       if (qrStep) qrStep.innerHTML = art;
@@ -48,6 +51,9 @@ export default function start() {
     let vw = innerWidth, vh = innerHeight;
     addEventListener('resize', () => { vw = innerWidth; vh = innerHeight; });
 
+    // ---- Liquid Glass lenses on the header and buttons (components/effects/liquidGlass.js) ----
+    initLiquidGlass();
+
     // ---- Living background: flowing silk, drawn by a small shader at a third of screen size ----
     // It drifts slowly on its own and stays fixed to the screen while the page scrolls.
     // Without WebGL the page keeps its plain fog gradient.
@@ -57,50 +63,12 @@ export default function start() {
     // the screen size) that the browser scales up smoothly. The drift is slow, so redrawing about 30 times
     // a second looks fluid. The background never moves with the scroll: it is fixed to the screen.
     const LOW_POWER_SILK = matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4 || !!navigator.connection?.saveData;
-    const SILK_PIXELS = LOW_POWER_SILK ? 90000 : 300000;
+    const SILK_PIXELS = LOW_POWER_SILK ? 140000 : 480000;   // the caustics are fine lines, so a little more detail than the old silk
     const flow = { t: 0, dirty: true, acc: 0 };
     let renderFluid = () => {};
     if (gl) {
       const vert = 'attribute vec2 a; void main() { gl_Position = vec4(a, 0.0, 1.0); }';
-      const frag = `
-        #ifdef GL_FRAGMENT_PRECISION_HIGH
-        precision highp float;
-        #else
-        precision mediump float;
-        #endif
-        uniform vec2 res;
-        uniform float t;
-        uniform vec3 c0, c1, c2, c3;   // the palette: fog, folds, sea glass, glints (eased between light and dark)
-        // Stable hash (no sin), so the noise doesn't break into blocks at lower precision
-        float hash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
-        float noise(vec2 p) {
-          vec2 i = floor(p), f = fract(p);
-          vec2 u = f * f * (3.0 - 2.0 * f);
-          return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
-        }
-        float fbm(vec2 p) {
-          float s = 0.0, a = 0.5;
-          for (int i = 0; i < 3; i++) { s += a * noise(p); p = p * 2.02 + vec2(1.7, 9.2); a *= 0.5; }
-          return s;
-        }
-        void main() {
-          vec2 uv = gl_FragCoord.xy / res;
-          float asp = res.x / res.y;
-          vec2 p = vec2(uv.x * asp, 1.0 - uv.y);
-          p *= 1.25;
-          // Domain warping folds the noise into large soft ridges, like draped silk
-          vec2 q = vec2(fbm(p + vec2(0.0, t * 0.05)), fbm(p + vec2(5.2, 1.3) - t * 0.04));
-          vec2 r = vec2(fbm(p + 3.4 * q + vec2(1.7, 9.2) + t * 0.06), fbm(p + 3.4 * q + vec2(8.3, 2.8) - t * 0.05));
-          float f = fbm(p + 3.2 * r);
-          vec3 col = mix(c0, c1, smoothstep(0.46, 0.74, f));
-          col = mix(col, c2, smoothstep(0.62, 0.95, q.y) * 0.3);
-          // Soft cream light where the folds turn over
-          float edge = exp(-pow((f - 0.44) * 9.0, 2.0)) + 0.7 * exp(-pow((r.x - 0.6) * 8.0, 2.0)) + 0.5 * exp(-pow((f - 0.6) * 10.0, 2.0));
-          col = mix(col, c3, clamp(edge * 0.4 + smoothstep(0.36, 0.2, f) * 0.4, 0.0, 1.0));
-          // A whisper of noise (about one colour step) stops the smooth fog from banding
-          col += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
-          gl_FragColor = vec4(col, 1.0);
-        }`;
+      const frag = WATER_FRAG;
       const prog = gl.createProgram();
       for (const [type, src] of [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]]) {
         const s = gl.createShader(type);
@@ -118,12 +86,8 @@ export default function start() {
         gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
         const u = {};
         for (const name of ['res', 't', 'c0', 'c1', 'c2', 'c3']) u[name] = gl.getUniformLocation(prog, name);
-        // Pale blue fog, lavender-blue folds, sea glass and cream edges by day; by night the same
-        // silk goes near-black, with the glints turning to moonlit lavender
-        const PAL = {
-          light: [[.905, .918, .955], [.740, .775, .880], [.790, .865, .870], [1, .975, .925]],
-          dark:  [[.046, .042, .072], [.020, .018, .034], [.052, .062, .108], [.175, .152, .280]],
-        };
+        // Golden-hour water by day, moonlit water by night (effects/water.js)
+        const PAL = WATER_PAL;
         // The folds and fog darken first; the glints warm up a beat later, like lamps coming on
         const THEME = window.__theme || (window.__theme = { target: 0, a: 0, b: 0 });
         const mixPal = (i, m) => PAL.light[i].map((v, c) => v + (PAL.dark[i][c] - v) * m);
@@ -613,15 +577,15 @@ export default function start() {
     // Sample photos that can't load (offline, or the photo service is slow) become small painted scenes:
     // a sky, a low sun or string lights, and hills, in the site's colours, instead of grey squares
     const SCENES = [
-      ['#F6C9A8', '#E7A3B5', '#FFE9B8', '#8E7CC3', '#5E5296'], ['#BFD9F2', '#E9D5F2', '#FFF4D6', '#7FA9A3', '#4F7C76'],
-      ['#2E2A4F', '#6B4E8F', '#FFD58A', '#3C3463', '#221F3A'], ['#FBD9C5', '#F2B5A0', '#FFF1DC', '#C77D8E', '#8E5468'],
-      ['#CFE6E2', '#F4E3EC', '#FFFFFF', '#9CC5BC', '#6F9896'], ['#3B2F5C', '#C2668F', '#FFC38A', '#4B3A70', '#2A2142'],
+      ['#F6C9A8', '#E7A3B5', '#FFE9B8', '#9D9DA2', '#717177'], ['#BFD9F2', '#F0E6D7', '#FFF4D6', '#919197', '#626269'],
+      ['#3B3B3E', '#6B6B72', '#FFD58A', '#49494E', '#2B2B2E'], ['#FBD9C5', '#F2B5A0', '#FFF1DC', '#C77D8E', '#8E5468'],
+      ['#D9D9DC', '#F4E3EC', '#FFFFFF', '#AEAEB3', '#808087'], ['#434348', '#C2668F', '#FFC38A', '#525258', '#303033'],
     ];
     function scene(n) {
       const [s1, s2, sun, h1, h2] = SCENES[n % SCENES.length], night = n % SCENES.length === 2 || n % SCENES.length === 5;
       const sx = 60 + (n * 47) % 120, sy = 70 + (n * 29) % 50;
       const lights = night ? Array.from({ length: 9 }, (_, i) => `<circle cx="${14 + i * 27}" cy="${38 + Math.sin(i * .9 + n) * 10}" r="3.2" fill="#FFE3A0" opacity=".95"/>`).join('') + '<path d="M0 34 Q60 58 120 40 T240 40" stroke="#FFE3A0" stroke-opacity=".35" fill="none"/>' : '';
-      const confetti = !night && n % 3 === 0 ? Array.from({ length: 14 }, (_, i) => `<rect x="${(i * 37 + n * 13) % 230}" y="${(i * 53 + n * 7) % 130}" width="5" height="9" rx="1.5" fill="${['#FFFFFF', '#E0476B', '#8E7CC3', '#FFD58A'][i % 4]}" opacity=".8" transform="rotate(${(i * 41) % 90} ${(i * 37 + n * 13) % 230} ${(i * 53 + n * 7) % 130})"/>`).join('') : '';
+      const confetti = !night && n % 3 === 0 ? Array.from({ length: 14 }, (_, i) => `<rect x="${(i * 37 + n * 13) % 230}" y="${(i * 53 + n * 7) % 130}" width="5" height="9" rx="1.5" fill="${['#FFFFFF', '#E0476B', '#9D9DA2', '#FFD58A'][i % 4]}" opacity=".8" transform="rotate(${(i * 41) % 90} ${(i * 37 + n * 13) % 230} ${(i * 53 + n * 7) % 130})"/>`).join('') : '';
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s1}"/><stop offset="1" stop-color="${s2}"/></linearGradient><radialGradient id="g"><stop offset="0" stop-color="${sun}"/><stop offset="1" stop-color="${sun}" stop-opacity="0"/></radialGradient></defs><rect width="240" height="240" fill="url(#s)"/><circle cx="${sx}" cy="${sy}" r="70" fill="url(#g)" opacity=".7"/><circle cx="${sx}" cy="${sy}" r="${night ? 16 : 24}" fill="${sun}"/>${lights}${confetti}<path d="M0 ${170 - n % 4 * 6} C60 ${140 + n % 3 * 8} 120 ${190 - n % 5 * 4} 240 ${150 + n % 4 * 6} V240 H0Z" fill="${h1}"/><path d="M0 ${205 - n % 3 * 5} C80 ${180 + n % 4 * 5} 150 ${220 - n % 3 * 6} 240 ${195} V240 H0Z" fill="${h2}"/></svg>`;
       return 'data:image/svg+xml,' + encodeURIComponent(svg);
     }

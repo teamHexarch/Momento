@@ -36,13 +36,13 @@
 .ab-who-btn.is-set :is(svg, .ab-who-pre, .ab-who-chev) { color: inherit; opacity: .75; }
 .ab-menu.ab-who-menu { left: auto; right: 0; max-height: min(22rem, 55vh); overflow-y: auto; }
 
-.ab-shown { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin: 0 0 .65rem; padding: .5rem .45rem .5rem .95rem; border-radius: 16px; background: rgba(111, 152, 150, .13); color: var(--dusk); font-size: .86rem; font-weight: 600; }
+.ab-shown { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin: 0 0 .65rem; padding: .5rem .45rem .5rem .95rem; border-radius: 16px; background: rgba(128, 128, 135, .13); color: var(--dusk); font-size: .86rem; font-weight: 600; }
 .ab-shown-clear { flex: none; min-height: 2rem; padding: 0 .8rem; border: 0; border-radius: 100px; background: transparent; color: var(--dusk); font: inherit; font-size: .84rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.ab-shown-clear:hover { background: rgba(46, 44, 58, .07); }
-.ab-shown-clear:active { background: rgba(46, 44, 58, .12); }
+.ab-shown-clear:hover { background: rgba(29, 29, 31, .07); }
+.ab-shown-clear:active { background: rgba(29, 29, 31, .12); }
 .ab-shown-clear:focus-visible { outline: 2px solid var(--dusk); outline-offset: 2px; }
 
-:root[data-theme="dark"] .ab-shown { background: rgba(111, 152, 150, .2); }
+:root[data-theme="dark"] .ab-shown { background: rgba(128, 128, 135, .2); }
 :root[data-theme="dark"] .ab-shown-clear:hover { background: rgba(255, 255, 255, .08); }
 
 /* Phones and narrow tablets: two rows, so nothing can sit on top of anything else.

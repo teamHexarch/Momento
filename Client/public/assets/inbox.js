@@ -58,10 +58,10 @@
     .inbox-pip {
       position: absolute; top: .1rem; right: .05rem; min-width: 1.2rem; height: 1.2rem; padding: 0 .28rem; box-sizing: border-box; border-radius: 100px;
       background: var(--pick, #8A5232); color: #fff; font: 700 .72rem/1.2rem var(--font-main, system-ui); text-align: center; font-variant-numeric: tabular-nums;
-      box-shadow: 0 0 0 2px var(--paper, #F8F7FA); pointer-events: none;
+      box-shadow: 0 0 0 2px var(--paper, #FBFBFD); pointer-events: none;
     }
     .inbox-pip[hidden] { display: none; }
-    :root[data-theme="dark"] .inbox-pip { background: var(--pick, #6C5FC7); box-shadow: 0 0 0 2px #1C1A26; }
+    :root[data-theme="dark"] .inbox-pip { background: var(--pick, #C98A12); box-shadow: 0 0 0 2px #161618; }
 
     .inbox-pop {
       position: absolute; top: calc(100% + .6rem); right: 0; z-index: 6; display: flex; flex-direction: column; box-sizing: border-box;
@@ -70,12 +70,12 @@
       transition: opacity .25s ease, transform .5s var(--spring), visibility 0s .5s;
     }
     /* Fully solid (menus elsewhere let a trace of the page through, which muddies a list this long) */
-    .inbox-pop.inbox-pop { background: linear-gradient(180deg, #fff, #F9F8FC) padding-box, var(--g-rim-menu) border-box; }
-    :root[data-theme="dark"] .inbox-pop.inbox-pop { background: linear-gradient(180deg, #24212F, #181622) padding-box, var(--g-rim-menu) border-box; }
+    .inbox-pop.inbox-pop { background: linear-gradient(180deg, #fff, #FCFAF8) padding-box, var(--g-rim-menu) border-box; }
+    :root[data-theme="dark"] .inbox-pop.inbox-pop { background: linear-gradient(180deg, #272729, #1B1B1D) padding-box, var(--g-rim-menu) border-box; }
     .inbox-pop.is-open { opacity: 1; transform: none; pointer-events: auto; visibility: visible; transition: opacity .25s ease, transform .5s var(--spring); }
     .inbox-head {
       flex: none; display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: 1rem 1rem .8rem 1.2rem;
-      box-shadow: inset 0 -1px 0 rgba(46,44,58,.07);
+      box-shadow: inset 0 -1px 0 rgba(29,29,31,.07);
     }
     .inbox-head h2 { margin: 0; font-size: 1.02rem; font-weight: 700; letter-spacing: -.015em; line-height: 1.3; }
     .inbox-sum { margin: .1rem 0 0; color: var(--slate); font-size: .8rem; line-height: 1.4; }
@@ -84,7 +84,7 @@
       flex: none; margin: -.3rem 0; padding: .4rem .7rem; border: 0; border-radius: 100px; background: none; color: var(--slate);
       font: 650 .82rem var(--font-main, system-ui); cursor: pointer; transition: background-color .2s ease, color .2s ease, transform .3s var(--spring);
     }
-    .inbox-link:hover { background: rgba(46,44,58,.07); color: var(--dusk); }
+    .inbox-link:hover { background: rgba(29,29,31,.07); color: var(--dusk); }
     .inbox-link:active { transform: scale(.95); }
     .inbox-link:focus-visible { outline: 2px solid var(--dusk); outline-offset: 2px; }
     .inbox-link:disabled { opacity: .4; pointer-events: none; }
@@ -94,7 +94,7 @@
          Not urgent  everything else, newest first; unread ones in full, seen ones quieter and a line shorter,
                      the oldest folded behind "Show older"
        "Clear all" sits at the foot of the panel, with a few seconds to undo it */
-    .inbox-foot { flex: none; display: flex; justify-content: center; padding: .45rem 1rem .55rem; box-shadow: inset 0 1px 0 rgba(46,44,58,.07); }
+    .inbox-foot { flex: none; display: flex; justify-content: center; padding: .45rem 1rem .55rem; box-shadow: inset 0 1px 0 rgba(29,29,31,.07); }
     .inbox-foot[hidden] { display: none; }
     .inbox-foot .inbox-link { margin: 0; }
     :root[data-theme="dark"] .inbox-foot { box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
@@ -103,7 +103,7 @@
     .inbox-group + .inbox-group { margin-top: .45rem; }
     .inbox-sec { display: flex; align-items: center; gap: .45rem; margin: 0; padding: .6rem .8rem .35rem; color: var(--slate); font-size: .78rem; font-weight: 650; letter-spacing: 0; }
     .inbox-sec span {
-      min-width: 1.1rem; height: 1.1rem; padding: 0 .3rem; box-sizing: border-box; border-radius: 100px; background: rgba(46,44,58,.08);
+      min-width: 1.1rem; height: 1.1rem; padding: 0 .3rem; box-sizing: border-box; border-radius: 100px; background: rgba(29,29,31,.08);
       color: var(--dusk); font-size: .68rem; line-height: 1.1rem; text-align: center; font-variant-numeric: tabular-nums;
     }
     .inbox-group.is-needs { padding-bottom: .25rem; border-radius: 16px; background: color-mix(in srgb, var(--pick, #8A5232) 7%, transparent); }
@@ -116,18 +116,18 @@
       padding: .6rem .7rem; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer;
       transition: background-color .2s ease;
     }
-    .inbox-item:hover { background: rgba(46,44,58,.06); }
-    .inbox-item:active { background: rgba(46,44,58,.1); }
+    .inbox-item:hover { background: rgba(29,29,31,.06); }
+    .inbox-item:active { background: rgba(29,29,31,.1); }
     .inbox-item:focus-visible { outline: 2px solid var(--dusk); outline-offset: -2px; }
     .inbox-av {
       position: relative; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%;
-      background: linear-gradient(135deg, #C9C0E2, #E6CDD6 55%, #A9CCC8); color: #2E2C3A; font: 700 .84rem var(--font-main, system-ui);
+      background: linear-gradient(135deg, #C5D9E8, #F2D6C4 55%, #B8B8BD); color: #1D1D1F; font: 700 .84rem var(--font-main, system-ui);
     }
     .inbox-av img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
     /* What kind of news it is, as a small badge on the picture */
     .inbox-kind {
       position: absolute; right: -.2rem; bottom: -.2rem; display: grid; place-items: center; width: 1.1rem; height: 1.1rem; border-radius: 50%;
-      background: var(--paper, #F8F7FA); color: var(--dusk); box-shadow: 0 0 0 1.5px var(--paper, #F8F7FA), 0 1px 3px rgba(46,44,58,.25);
+      background: var(--paper, #FBFBFD); color: var(--dusk); box-shadow: 0 0 0 1.5px var(--paper, #FBFBFD), 0 1px 3px rgba(29,29,31,.25);
     }
     .is-needs .inbox-kind { background: var(--pick, #8A5232); color: #fff; }
     .inbox-text { display: grid; grid-template-columns: minmax(0, 1fr); gap: .1rem; min-width: 0; }
@@ -157,20 +157,20 @@
       display: block; width: calc(100% - 1rem); margin: .3rem auto 0; padding: .55rem; border: 0; border-radius: 10px; background: none;
       color: var(--slate); font: 650 .8rem var(--font-main, system-ui); cursor: pointer; transition: background-color .2s ease, color .2s ease;
     }
-    .inbox-more:hover { background: rgba(46,44,58,.06); color: var(--dusk); }
-    .inbox-more:active { background: rgba(46,44,58,.1); }
+    .inbox-more:hover { background: rgba(29,29,31,.06); color: var(--dusk); }
+    .inbox-more:active { background: rgba(29,29,31,.1); }
     .inbox-more:focus-visible { outline: 2px solid var(--dusk); outline-offset: -2px; }
     .inbox-note { margin: 0; padding: 1.8rem 1.4rem 2rem; color: var(--slate); font-size: .86rem; line-height: 1.6; text-align: center; }
     .inbox-note b { display: block; margin-bottom: .2rem; color: var(--dusk); font-size: .95rem; }
     .inbox-note .inbox-link { margin-top: .6rem; }
     :root[data-theme="dark"] .inbox-head { box-shadow: inset 0 -1px 0 rgba(255,255,255,.08); }
     :root[data-theme="dark"] :is(.inbox-link, .inbox-item, .inbox-more):hover { background: rgba(255,255,255,.08); }
-    :root[data-theme="dark"] .inbox-group.is-needs { background: rgba(184,174,245,.09); }
-    :root[data-theme="dark"] :is(.inbox-group.is-needs .inbox-sec, .inbox-sum b) { color: #C9C1FA; }
-    :root[data-theme="dark"] .inbox-group.is-needs .inbox-sec span, :root[data-theme="dark"] .is-needs .inbox-kind { background: #B8AEF5; color: #1C1A26; }
+    :root[data-theme="dark"] .inbox-group.is-needs { background: rgba(255,138,92,.09); }
+    :root[data-theme="dark"] :is(.inbox-group.is-needs .inbox-sec, .inbox-sum b) { color: #CDDFEE; }
+    :root[data-theme="dark"] .inbox-group.is-needs .inbox-sec span, :root[data-theme="dark"] .is-needs .inbox-kind { background: #FF8A5C; color: #161618; }
     :root[data-theme="dark"] .inbox-sec span { background: rgba(255,255,255,.1); }
-    :root[data-theme="dark"] .inbox-kind { background: #2A2836; color: #E8E6F0; box-shadow: 0 0 0 1.5px #1C1A26; }
-    :root[data-theme="dark"] .inbox-dot { background: #B8AEF5; }
+    :root[data-theme="dark"] .inbox-kind { background: #2E2E30; color: #F0ECE6; box-shadow: 0 0 0 1.5px #161618; }
+    :root[data-theme="dark"] .inbox-dot { background: #FF8A5C; }
     :root[data-theme="dark"] .inbox-body.is-error { color: #F0A3A3; }
     /* Phones: the panel spans the screen just under the bell (its top, height and the point it grows from
        are set by the script, since the header's height differs from page to page) */

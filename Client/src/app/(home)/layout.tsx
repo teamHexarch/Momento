@@ -4,7 +4,7 @@ import { pageMetadata, pageViewport } from '@/lib/metadata';
 
 // Same order as the original page: the page's own styles first, then the shared glass + touch sheets
 import '@/styles/home.css';
-import '@/styles/fonts.css';   // the site's own web fonts (Inter, and Caveat on Home)
+import '@/styles/fonts.css';   // the type notes (system fonts; nothing to download)
 import '@/styles/glass.css';
 import '@/styles/touch.css';
 import '@/styles/nav-extra.css';   // the header menu's Reviews link

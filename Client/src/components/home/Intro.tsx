@@ -22,7 +22,7 @@ export default function Intro() {
               </g>
               <g id="ilSun">
                 <g clipPath="url(#iwm-up)"><circle id="ilSky" cx="8424.7" cy="555.0" r="577.0" fill="url(#iwm-sky)" /></g>
-                <g clipPath="url(#iwm-dn)"><circle id="ilWater" cx="8424.7" cy="555.0" r="577.0" fill="#6F9896" /></g>
+                <g clipPath="url(#iwm-dn)"><circle id="ilWater" cx="8424.7" cy="555.0" r="577.0" fill="#808087" /></g>
               </g>
             </g>
           </svg>

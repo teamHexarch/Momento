@@ -28,7 +28,7 @@ export default function SupportPage() {
             <section className="s-group" style={{ '--d': '.37s' } as CSSProperties} aria-labelledby="g-ways">
               <h2 id="g-ways">Other ways to reach us</h2>
               <div className="panel s-list">
-                <a className="s-row" href="mailto:support@hexarch.org"><span className="s-chip" style={{ '--c': '#C6DEDA' } as CSSProperties}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" /><path d="m4.5 7.5 7.5 5.5 7.5-5.5" /></svg></span><span className="s-text"><b>Email support</b><small>support@hexarch.org</small></span><svg className="s-go" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg></a>
+                <a className="s-row" href="mailto:support@hexarch.org"><span className="s-chip" style={{ '--c': '#D1D1D3' } as CSSProperties}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" /><path d="m4.5 7.5 7.5 5.5 7.5-5.5" /></svg></span><span className="s-text"><b>Email support</b><small>support@hexarch.org</small></span><svg className="s-go" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg></a>
               </div>
             </section>
           </div>

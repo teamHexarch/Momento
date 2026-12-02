@@ -4,6 +4,14 @@ export default function SvgSprite() {
   return (
     <>
       <svg width="0" height="0" style={{ position: 'absolute' } as CSSProperties} aria-hidden="true">
+        {/* Liquid glass: the header's glass bends what is behind it, like a lens with a soft, uneven surface.
+            Used as a backdrop-filter by the header controls in Chromium browsers (html.lg-refract, glass.css);
+            elsewhere the glass blurs and lights its edges without bending. */}
+        <filter id="lg-refract" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.006 0.018" numOctaves="2" seed="11" result="swell" />
+          <feGaussianBlur in="swell" stdDeviation="3" result="soft" />
+          <feDisplacementMap in="SourceGraphic" in2="soft" scale="44" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
         <symbol id="glyph-album" viewBox="165.5 161.5 700 700">
           <g fill="currentColor" stroke="currentColor" strokeLinejoin="round" strokeLinecap="round">
             <g fill="none" strokeWidth="22">
@@ -27,7 +35,7 @@ export default function SvgSprite() {
               <clipPath id="wm-dn"><rect x="7842.7" y="-27.0" width="1164.0" height="550.3" /></clipPath>
             </defs>
             <circle cx="8424.7" cy="555.0" r="577.0" fill="url(#wm-sky)" clipPath="url(#wm-up)" />
-            <circle cx="8424.7" cy="555.0" r="577.0" fill="#6F9896" clipPath="url(#wm-dn)" />
+            <circle cx="8424.7" cy="555.0" r="577.0" fill="#808087" clipPath="url(#wm-dn)" />
             <g fill="currentColor">
               <path d="M135 0H438V703C438 815 430 1034 427 1215C480 1015 540 806 575 703L826 0H1083L1330 703C1365 809 1428 1026 1478 1227C1475 1039 1467 815 1467 703V0H1774V1490H1304L1066 806C1036 711 990 512 956 351C921 513 875 712 845 806L603 1490H135Z" />
               <path transform="translate(1815.8 0)" d="M628 -22C964 -22 1175 210 1175 554C1175 900 964 1132 628 1132C291 1132 81 900 81 554C81 210 291 -22 628 -22ZM628 214C468 214 387 360 387 555C387 753 468 896 628 896C788 896 870 752 870 555C870 360 788 214 628 214Z" />

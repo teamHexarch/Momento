@@ -13,7 +13,7 @@ html[data-page="reviews"] .sp-lede { margin-inline: auto; }
 /* ---------- Stars ---------- */
 .rv-stars { position: relative; display: inline-block; line-height: 0; vertical-align: middle; }
 .rv-stars svg { display: inline-block; margin-right: 2px; }
-.rv-stars-empty svg { fill: rgba(46, 44, 58, .16); }
+.rv-stars-empty svg { fill: rgba(29, 29, 31, .16); }
 .rv-stars-fill { position: absolute; inset: 0 auto 0 0; overflow: hidden; white-space: nowrap; }
 .rv-stars-row svg { fill: var(--copper); }
 :root[data-theme="dark"] .rv-stars-empty svg { fill: rgba(255, 255, 255, .18); }
@@ -28,9 +28,9 @@ html[data-page="reviews"] .sp-lede { margin-inline: auto; }
 .rv-pick { display: flex; gap: .1rem; margin-left: -.3rem; border-radius: 12px; }
 .rv-pick.is-invalid { box-shadow: inset 0 0 0 1.5px #9A3D3D; }
 .rv-pick-star { display: grid; place-items: center; width: calc(var(--sz, 30px) + 12px); height: calc(var(--sz, 30px) + 12px); padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; }
-.rv-pick-star svg { fill: rgba(46, 44, 58, .14); stroke: rgba(46, 44, 58, .28); stroke-width: 1; transition: fill .15s ease; }
+.rv-pick-star svg { fill: rgba(29, 29, 31, .14); stroke: rgba(29, 29, 31, .28); stroke-width: 1; transition: fill .15s ease; }
 .rv-pick-star.is-on svg { fill: var(--copper); stroke: var(--copper); }
-.rv-pick-star:hover { background: rgba(46, 44, 58, .05); }
+.rv-pick-star:hover { background: rgba(29, 29, 31, .05); }
 .rv-pick-star:active { transform: scale(.9); }
 .rv-pick-star:focus-visible { outline: 2px solid var(--dusk); outline-offset: 0; }
 .rv-pick-meaning { color: var(--slate); font-size: .88rem; font-weight: 600; }
@@ -40,7 +40,7 @@ html[data-page="reviews"] .sp-lede { margin-inline: auto; }
 .rv-optional { color: var(--stone); font-weight: 500; }
 
 /* The parts: under a line, one row each, the name on the left and its stars on the right */
-.rv-parts { margin: 1.1rem 0 1rem; padding-top: 1rem; box-shadow: inset 0 1px 0 rgba(46, 44, 58, .09); }
+.rv-parts { margin: 1.1rem 0 1rem; padding-top: 1rem; box-shadow: inset 0 1px 0 rgba(29, 29, 31, .09); }
 :root[data-theme="dark"] .rv-parts { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09); }
 .rv-parts-head { margin: 0 0 .35rem; color: var(--slate); font-size: .82rem; font-weight: 600; }
 .rv-parts-head small { margin-left: .3rem; font-size: .78rem; }
@@ -53,15 +53,15 @@ html[data-page="reviews"] .sp-lede { margin-inline: auto; }
 /* Host or guest: a tick in a small round box, empty until chosen */
 .rv-chip {
   display: inline-flex; align-items: center; gap: .45rem; min-height: 2.2rem; padding: 0 .85rem 0 .6rem; border: 0; border-radius: var(--r-pill);
-  background: rgba(46, 44, 58, .05); box-shadow: inset 0 0 0 1px rgba(46, 44, 58, .1); color: var(--dusk);
+  background: rgba(29, 29, 31, .05); box-shadow: inset 0 0 0 1px rgba(29, 29, 31, .1); color: var(--dusk);
   font: inherit; font-size: .86rem; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
-.rv-chip-tick { flex: none; box-sizing: border-box; width: 1.05rem; height: 1.05rem; padding: .12rem; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(46, 44, 58, .3); color: transparent; }
+.rv-chip-tick { flex: none; box-sizing: border-box; width: 1.05rem; height: 1.05rem; padding: .12rem; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(29, 29, 31, .3); color: transparent; }
 .rv-chip-tick path { transform-origin: center; transform: scale(.4); opacity: 0; transition: transform .35s var(--spring), opacity .15s ease; }
-.rv-chip[aria-pressed="true"] { background: rgba(46, 44, 58, .12); box-shadow: inset 0 0 0 1.5px var(--dusk); }
+.rv-chip[aria-pressed="true"] { background: rgba(29, 29, 31, .12); box-shadow: inset 0 0 0 1.5px var(--dusk); }
 .rv-chip[aria-pressed="true"] .rv-chip-tick { background: var(--dusk); box-shadow: none; color: var(--paper); }
 .rv-chip[aria-pressed="true"] .rv-chip-tick path { transform: scale(1); opacity: 1; }
-.rv-chip:hover { background: rgba(46, 44, 58, .09); }
+.rv-chip:hover { background: rgba(29, 29, 31, .09); }
 .rv-chip:active { transform: scale(.95); }
 .rv-chip:focus-visible { outline: 2px solid var(--dusk); outline-offset: 2px; }
 :root[data-theme="dark"] .rv-chip { background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
@@ -77,8 +77,8 @@ html[data-page="reviews"] .sp-lede { margin-inline: auto; }
 .rv-count { flex: none; color: var(--stone); font-size: .78rem; font-variant-numeric: tabular-nums; }
 .rv-form-acts { display: flex; justify-content: flex-end; align-items: center; gap: .6rem; }
 .rv-cancel, .rv-delete { min-height: 2.5rem; padding: 0 1rem; border: 0; border-radius: 100px; background: none; color: var(--dusk); font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; }
-.rv-cancel:hover, .rv-delete:hover { background: rgba(46, 44, 58, .06); }
-.rv-cancel:active, .rv-delete:active { background: rgba(46, 44, 58, .11); }
+.rv-cancel:hover, .rv-delete:hover { background: rgba(29, 29, 31, .06); }
+.rv-cancel:active, .rv-delete:active { background: rgba(29, 29, 31, .11); }
 .rv-cancel:focus-visible, .rv-delete:focus-visible { outline: 2px solid var(--dusk); outline-offset: 2px; }
 .rv-delete { color: #9A3D3D; }
 :root[data-theme="dark"] .rv-delete { color: #F0A3A3; }
@@ -87,7 +87,7 @@ html[data-page="reviews"] .sp-lede { margin-inline: auto; }
 /* ---------- Your review, once sent ---------- */
 .rv-thanks { display: flex; align-items: flex-start; gap: .55rem; margin: 0 0 1rem; color: var(--dusk); font-weight: 600; line-height: 1.5; }
 .rv-thanks svg { flex: none; margin-top: .1rem; padding: .15rem; border-radius: 50%; background: var(--tide); color: #fff; }
-.rv-mine-acts { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding-top: .9rem; box-shadow: inset 0 1px 0 rgba(46, 44, 58, .08); }
+.rv-mine-acts { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding-top: .9rem; box-shadow: inset 0 1px 0 rgba(29, 29, 31, .08); }
 :root[data-theme="dark"] .rv-mine-acts { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); }
 .rv-mine .rv-item { padding: 0 0 .9rem; }
 .rv-overall { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .7rem; color: var(--slate); font-size: .9rem; font-weight: 600; }
@@ -102,7 +102,7 @@ html[data-page="reviews"] .sp-lede { margin-inline: auto; }
 
 /* While finding out whether you've already left a review: three quiet lines */
 .rv-wait { display: grid; gap: .6rem; }
-.rv-wait i { display: block; height: .8rem; border-radius: 100px; background: rgba(46, 44, 58, .08); animation: rv-pulse 1.4s ease-in-out infinite; }
+.rv-wait i { display: block; height: .8rem; border-radius: 100px; background: rgba(29, 29, 31, .08); animation: rv-pulse 1.4s ease-in-out infinite; }
 .rv-wait i:nth-child(1) { width: 55%; }
 .rv-wait i:nth-child(2) { width: 80%; }
 .rv-wait i:nth-child(3) { width: 35%; }

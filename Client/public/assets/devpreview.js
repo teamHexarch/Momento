@@ -956,8 +956,8 @@
   addEventListener('DOMContentLoaded', () => {
     const b = document.createElement('a');
     b.href = '?dev=off'; b.textContent = 'Dev preview · exit';
-    b.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9999;padding:.4rem .85rem;border-radius:100px;font:600 .75rem system-ui,sans-serif;color:#2E2C3A;text-decoration:none;'
-      + 'background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.85);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 4px 14px -6px rgba(46,44,58,.4)';
+    b.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9999;padding:.4rem .85rem;border-radius:100px;font:600 .75rem system-ui,sans-serif;color:#1D1D1F;text-decoration:none;'
+      + 'background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.85);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 4px 14px -6px rgba(29,29,31,.4)';
     // On a phone-width screen it shrinks to a faint "Dev" tag, so it doesn't look like part of the
     // layout sitting on top of the page
     const narrow = matchMedia('(max-width: 700px)');

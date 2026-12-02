@@ -7,11 +7,11 @@
     #joinModal .field input {
       width: 100%; box-sizing: border-box; height: 3rem; padding: 0 1rem; border: none; border-radius: 14px;
       background: rgba(255,255,255,.55); color: var(--dusk); font: 600 1.05rem var(--font-main); letter-spacing: .06em; text-transform: uppercase;
-      box-shadow: inset 0 1px 1px rgba(255,255,255,.9), inset 0 0 0 1px rgba(46,44,58,.12); transition: box-shadow .2s ease;
+      box-shadow: inset 0 1px 1px rgba(255,255,255,.9), inset 0 0 0 1px rgba(29,29,31,.12); transition: box-shadow .2s ease;
     }
     #joinModal .field input::placeholder { letter-spacing: .02em; text-transform: none; font-weight: 500; color: var(--stone); }
-    #joinModal .field input:hover { box-shadow: inset 0 0 0 1px rgba(46,44,58,.3); }
-    #joinModal .field input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--dusk), 0 0 0 4px rgba(188,178,236,.45); }
+    #joinModal .field input:hover { box-shadow: inset 0 0 0 1px rgba(29,29,31,.3); }
+    #joinModal .field input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--dusk), 0 0 0 4px rgba(178,206,230,.45); }
     #joinModal .error { color: #9A3D3D; }
 
     /* Join code: one box per character, like a verification code (K7Q-48DM) */
@@ -28,7 +28,7 @@
     #joinModal .otp input.is-filled { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--dusk) 38%, transparent); }
     #joinModal .otp input.is-filled:focus { box-shadow: inset 0 0 0 2px var(--focus-ring), 0 0 0 4px var(--g-input-glow); }
     #joinModal .otp input::placeholder { color: color-mix(in srgb, var(--dusk) 18%, transparent); }
-    #joinModal .otp-dash { width: .7rem; height: 2px; border-radius: 2px; background: var(--stone, #A9A5B4); }
+    #joinModal .otp-dash { width: .7rem; height: 2px; border-radius: 2px; background: var(--stone, #AAAAAF); }
     #joinModal .otp.is-error input { box-shadow: inset 0 0 0 1.5px #9A3D3D; }
     #joinModal .otp.is-shake { animation: otpShake .42s cubic-bezier(.36,.07,.19,.97); }
     @keyframes otpShake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }

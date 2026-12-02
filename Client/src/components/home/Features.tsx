@@ -16,15 +16,15 @@ export default function Features() {
           </div>
           <div className="zone-map" id="zoneMap" aria-hidden="true">
             <svg className="zone-streets" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice">
-              <rect x="250" y="-20" width="190" height="120" rx="40" fill="#E6CDD6" opacity=".55" />
-              <path d="M-20 300 Q 140 250 240 315 T 430 290" stroke="#6F9896" strokeOpacity=".35" strokeWidth="22" fill="none" />
+              <rect x="250" y="-20" width="190" height="120" rx="40" fill="#F2D6C4" opacity=".55" />
+              <path d="M-20 300 Q 140 250 240 315 T 430 290" stroke="#808087" strokeOpacity=".35" strokeWidth="22" fill="none" />
               <g stroke="#fff" strokeWidth="9" fill="none" strokeLinecap="round"><path d="M0 120 H400" /><path d="M150 0 V400" /><path d="M310 0 L260 400" /><path d="M0 210 L400 190" /></g>
               <g stroke="#fff" strokeWidth="3.5" fill="none" opacity=".8"><path d="M70 0 V400" /><path d="M0 60 H400" /><path d="M0 360 H400" /><path d="M360 0 V400" /></g>
             </svg>
             <span className="zone-ring"></span>
             <span className="zone-ping"></span>
             <div className="zone-guests"></div>
-            <svg className="zone-pin" viewBox="0 0 24 24" fill="#2E2C3A" stroke="#fff" strokeWidth="1.6"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" /><circle cx="12" cy="10" r="2.4" fill="#fff" stroke="none" /></svg>
+            <svg className="zone-pin" viewBox="0 0 24 24" fill="#1D1D1F" stroke="#fff" strokeWidth="1.6"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" /><circle cx="12" cy="10" r="2.4" fill="#fff" stroke="none" /></svg>
           </div>
         </div>
 

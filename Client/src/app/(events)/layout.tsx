@@ -4,7 +4,7 @@ import { pageViewport } from '@/lib/metadata';
 
 // Same order as the original page: the map library's sheet (pinned, bundled here), the page's styles, the shared glass + touch sheets, then the event-albums sheet
 import '@/styles/maplibre-gl.css';
-import '@/styles/fonts.css';   // the site's own web fonts (Inter, and Caveat on Home)
+import '@/styles/fonts.css';   // the type notes (system fonts; nothing to download)
 import '@/styles/events.css';
 import '@/styles/glass.css';
 import '@/styles/touch.css';

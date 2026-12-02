@@ -9,6 +9,9 @@
 
    (Home has its own, larger set of effects in src/page-scripts/home.js.) */
 /* eslint-disable */
+import { WATER_FRAG, WATER_PAL } from './water.js';
+import { initLiquidGlass } from './liquidGlass.js';
+
 export function createPageEffects({ hover = 'a, button, input, .live-media', rimThrottle = false } = {}) {
     // Everything it adds to the page (listeners, the animation frame, the WebGL context) is undone by stop()
     const undo = [];
@@ -72,6 +75,9 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
     addEventListener('pointerdown', () => root.classList.add('cursor-down'));
     addEventListener('pointerup', () => root.classList.remove('cursor-down'));
 
+    // ---- Liquid Glass lenses on the header and buttons (effects/liquidGlass.js) ----
+    undo.push(initLiquidGlass());
+
     // ---- Living background: the same silk shader as the landing page ----
     const canvas = document.getElementById('bg');
     const gl = canvas.getContext('webgl', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power' });
@@ -79,50 +85,12 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
     // the screen size) that the browser scales up smoothly. The drift is slow, so redrawing about 30 times
     // a second looks fluid. The background never moves with the scroll: it is fixed to the screen.
     const LOW_POWER_SILK = matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4 || !!navigator.connection?.saveData;
-    const SILK_PIXELS = LOW_POWER_SILK ? 90000 : 300000;
+    const SILK_PIXELS = LOW_POWER_SILK ? 140000 : 480000;   // the caustics are fine lines, so a little more detail than the old silk
     const flow = { t: 0, dirty: true, acc: 0 };
     let renderFluid = () => {};
     if (gl) {
       const vert = 'attribute vec2 a; void main() { gl_Position = vec4(a, 0.0, 1.0); }';
-      const frag = `
-        #ifdef GL_FRAGMENT_PRECISION_HIGH
-        precision highp float;
-        #else
-        precision mediump float;
-        #endif
-        uniform vec2 res;
-        uniform float t;
-        uniform vec3 c0, c1, c2, c3;   // the palette: fog, folds, sea glass, glints (eased between light and dark)
-        // Stable hash (no sin), so the noise doesn't break into blocks at lower precision
-        float hash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
-        float noise(vec2 p) {
-          vec2 i = floor(p), f = fract(p);
-          vec2 u = f * f * (3.0 - 2.0 * f);
-          return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
-        }
-        float fbm(vec2 p) {
-          float s = 0.0, a = 0.5;
-          for (int i = 0; i < 3; i++) { s += a * noise(p); p = p * 2.02 + vec2(1.7, 9.2); a *= 0.5; }
-          return s;
-        }
-        void main() {
-          vec2 uv = gl_FragCoord.xy / res;
-          float asp = res.x / res.y;
-          vec2 p = vec2(uv.x * asp, 1.0 - uv.y);
-          p *= 1.25;
-          // Domain warping folds the noise into large soft ridges, like draped silk
-          vec2 q = vec2(fbm(p + vec2(0.0, t * 0.05)), fbm(p + vec2(5.2, 1.3) - t * 0.04));
-          vec2 r = vec2(fbm(p + 3.4 * q + vec2(1.7, 9.2) + t * 0.06), fbm(p + 3.4 * q + vec2(8.3, 2.8) - t * 0.05));
-          float f = fbm(p + 3.2 * r);
-          vec3 col = mix(c0, c1, smoothstep(0.46, 0.74, f));
-          col = mix(col, c2, smoothstep(0.62, 0.95, q.y) * 0.3);
-          // Soft cream light where the folds turn over
-          float edge = exp(-pow((f - 0.44) * 9.0, 2.0)) + 0.7 * exp(-pow((r.x - 0.6) * 8.0, 2.0)) + 0.5 * exp(-pow((f - 0.6) * 10.0, 2.0));
-          col = mix(col, c3, clamp(edge * 0.4 + smoothstep(0.36, 0.2, f) * 0.4, 0.0, 1.0));
-          // A whisper of noise (about one colour step) stops the smooth fog from banding
-          col += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
-          gl_FragColor = vec4(col, 1.0);
-        }`;
+      const frag = WATER_FRAG;
       const prog = gl.createProgram();
       for (const [type, src] of [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]]) {
         const s = gl.createShader(type);
@@ -140,12 +108,8 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
         gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
         const u = {};
         for (const name of ['res', 't', 'c0', 'c1', 'c2', 'c3']) u[name] = gl.getUniformLocation(prog, name);
-        // Pale blue fog, lavender-blue folds, sea glass and cream edges by day; by night the same
-        // silk goes near-black, with the glints turning to moonlit lavender
-        const PAL = {
-          light: [[.905, .918, .955], [.740, .775, .880], [.790, .865, .870], [1, .975, .925]],
-          dark:  [[.046, .042, .072], [.020, .018, .034], [.052, .062, .108], [.175, .152, .280]],
-        };
+        // Golden-hour water by day, moonlit water by night (effects/water.js)
+        const PAL = WATER_PAL;
         // The folds and fog darken first; the glints warm up a beat later, like lamps coming on
         const THEME = window.__theme || (window.__theme = { target: 0, a: 0, b: 0 });
         const mixPal = (i, m) => PAL.light[i].map((v, c) => v + (PAL.dark[i][c] - v) * m);
@@ -291,6 +255,9 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
     const stop = () => {
       undo.splice(0).forEach((fn) => fn());
       try { if (gl) gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch (e) {}
+      // A lost context can't be revived, and getContext() on the same canvas returns it again, so the next mount
+      // (a page swap, or React's development double-mount) gets a fresh canvas to draw the water on
+      try { if (canvas && canvas.isConnected) canvas.replaceWith(canvas.cloneNode(false)); } catch (e) {}
     };
 
     return { pointer, useCursor, lightUp, rollButton, lightExisting, rollExisting, loop, stop };

@@ -14,13 +14,13 @@ export default function HowItWorks() {
             <button type="button" className="panel hiw-btn" data-i="0" aria-current="step">
               <span className="hiw-art art-map" aria-hidden="true">
                 <svg viewBox="0 0 320 172" preserveAspectRatio="xMidYMid slice">
-                  <rect x="214" y="-12" width="130" height="72" rx="26" fill="#E6CDD6" opacity=".6" />
-                  <rect x="-20" y="112" width="96" height="80" rx="24" fill="#D9D0EA" opacity=".55" />
-                  <path d="M-10 146 Q 100 112 182 144 T 340 126" stroke="#6F9896" strokeOpacity=".4" strokeWidth="16" fill="none" />
+                  <rect x="214" y="-12" width="130" height="72" rx="26" fill="#F2D6C4" opacity=".6" />
+                  <rect x="-20" y="112" width="96" height="80" rx="24" fill="#E8E8ED" opacity=".55" />
+                  <path d="M-10 146 Q 100 112 182 144 T 340 126" stroke="#808087" strokeOpacity=".4" strokeWidth="16" fill="none" />
                   <g stroke="#fff" strokeWidth="7" fill="none" strokeLinecap="round"><path d="M0 48 H320" /><path d="M112 0 V172" /><path d="M244 0 L204 172" /><path d="M0 96 L320 84" /></g>
                 </svg>
                 <span className="art-zone"></span>
-                <svg className="art-pin" viewBox="0 0 24 24" fill="#2E2C3A" stroke="#fff" strokeWidth="1.6"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" /><circle cx="12" cy="10" r="2.4" fill="#fff" stroke="none" /></svg>
+                <svg className="art-pin" viewBox="0 0 24 24" fill="#1D1D1F" stroke="#fff" strokeWidth="1.6"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" /><circle cx="12" cy="10" r="2.4" fill="#fff" stroke="none" /></svg>
                 <span className="art-chip">Rooftop Birthday</span>
                 <span className="art-tag">150 m zone</span>
               </span>

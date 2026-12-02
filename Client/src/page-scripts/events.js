@@ -369,12 +369,12 @@ export default function start() {
                 // Zones: a pane of frosted colour (green when you're inside), with a dark under-edge so the
                 // bright line reads on any imagery
                 { id: 'area-fill', type: 'fill', source: 'areas', paint: {
-                  'fill-color': ['match', ['get', 'kind'], 'zone-in', '#7FDCBE', 'scan', '#9DB8FF', 'scanning', '#9DB8FF', 'acc', '#6F98F0', 'approx', '#9DB8FF', '#C8BEF5'],
+                  'fill-color': ['match', ['get', 'kind'], 'zone-in', '#7FDCBE', 'scan', '#9DB8FF', 'scanning', '#9DB8FF', 'acc', '#6F98F0', 'approx', '#9DB8FF', '#C7DBEC'],
                   'fill-opacity': ['match', ['get', 'kind'], 'scan', 0.09, 'scanning', 0.16, 'acc', 0.2, 'approx', 0.14, 0.2] } },
                 { id: 'area-casing', type: 'line', source: 'areas', filter: ['in', ['get', 'kind'], ['literal', ['zone', 'zone-in', 'scan', 'scanning']]],
-                  paint: { 'line-color': 'rgba(14, 12, 32, .5)', 'line-width': 5, 'line-blur': 2 } },
+                  paint: { 'line-color': 'rgba(21, 21, 23, .5)', 'line-width': 5, 'line-blur': 2 } },
                 { id: 'zone-line', type: 'line', source: 'areas', filter: ['in', ['get', 'kind'], ['literal', ['zone', 'zone-in']]],
-                  paint: { 'line-color': ['match', ['get', 'kind'], 'zone-in', '#93E2C9', '#D6CEFF'], 'line-width': 2 } },
+                  paint: { 'line-color': ['match', ['get', 'kind'], 'zone-in', '#93E2C9', '#DAE7F3'], 'line-width': 2 } },
                 { id: 'acc-line', type: 'line', source: 'areas', filter: ['==', ['get', 'kind'], 'acc'], paint: { 'line-color': 'rgba(160, 190, 255, .75)', 'line-width': 1 } },
                 { id: 'approx-line', type: 'line', source: 'areas', filter: ['==', ['get', 'kind'], 'approx'], paint: { 'line-color': '#B9CCFF', 'line-width': 1.6, 'line-dasharray': [1, 2.5] } },
                 { id: 'scan-line', type: 'line', source: 'areas', filter: ['in', ['get', 'kind'], ['literal', ['scan', 'scanning']]],
@@ -1131,7 +1131,7 @@ export default function start() {
         const row = notifyBtn.closest('.ev-notify');
         row.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
         notifyBtn.focus({ preventScroll: true });
-        if (!still) row.animate([{ boxShadow: '0 0 0 0 rgba(184, 174, 245, 0)' }, { boxShadow: '0 0 0 6px rgba(184, 174, 245, .45)' }, { boxShadow: '0 0 0 0 rgba(184, 174, 245, 0)' }], { duration: 1400, delay: 300, easing: 'ease-in-out' });
+        if (!still) row.animate([{ boxShadow: '0 0 0 0 rgba(255, 138, 92, 0)' }, { boxShadow: '0 0 0 6px rgba(255, 138, 92, .45)' }, { boxShadow: '0 0 0 0 rgba(255, 138, 92, 0)' }], { duration: 1400, delay: 300, easing: 'ease-in-out' });
       };
       addEventListener('hashchange', toAlerts);
       setTimeout(toAlerts, 600);
@@ -1177,7 +1177,7 @@ export default function start() {
       // An album's cover: the host's own image while it's upcoming, then its most loved photo (the server decides)
       const evCover = (a) => a.cover?.thumbUrl || a.pics?.[0] || null;
       const plural = (n, one, many) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
-      const FACES = ['#D9D0EA', '#E6CDD6', '#C9DEDB', '#EADCC8', '#D3DCEE'];
+      const FACES = ['#E8E8ED', '#F2D6C4', '#D2D2D5', '#EADCC8', '#D3DCEE'];
       const statusEl = $('grStatus'), body = $('grBody'), inviteBox = $('grInvites'), drawer = $('grDrawer'), panel = $('grPanel');
       const say = (t, bad) => { statusEl.textContent = t || ''; statusEl.classList.toggle('is-error', !!bad); };
       const ICON = {
