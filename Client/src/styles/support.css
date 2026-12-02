@@ -31,9 +31,9 @@
 
     /* ---------- Cursor: droplet, with a thin ring over anything clickable ---------- */
     /* (Never while a popup is open: the dot is drawn under it, so the normal pointer shows instead) */
-    .has-cursor.cursor-seen:not(.cursor-off):not(:has(dialog[open])), .has-cursor.cursor-seen:not(.cursor-off):not(:has(dialog[open])) * { cursor: none !important; }
+    .has-cursor.cursor-seen:not(.cursor-off):not(.has-dialog), .has-cursor.cursor-seen:not(.cursor-off):not(.has-dialog) * { cursor: none !important; }
     .cursor { position: fixed; left: 0; top: 0; z-index: 2147483647; pointer-events: none; opacity: 0; will-change: transform; }
-    .has-cursor.cursor-seen:not(.cursor-off):not(:has(dialog[open])) .cursor { opacity: 1; }
+    .has-cursor.cursor-seen:not(.cursor-off):not(.has-dialog) .cursor { opacity: 1; }
     .cursor span {
       position: absolute; left: 0; top: 0; width: 12px; height: 12px; translate: -50% -50%; border-radius: 50%;
       background: var(--dusk);

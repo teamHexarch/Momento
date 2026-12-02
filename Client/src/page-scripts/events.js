@@ -1160,7 +1160,7 @@ export default function start() {
         const nearGlobe = new IntersectionObserver(([en]) => { if (en.isIntersecting) { nearGlobe.disconnect(); ensureMap(); } }, { rootMargin: '600px 0px' });
         nearGlobe.observe(box);
         let allowed = false;
-        try { allowed = (await navigator.permissions?.query({ name: 'geolocation' }))?.state === 'granted'; } catch (err) {}
+        // Never scan on its own, even if the browser already allows location: the person taps "Find events near me" (audit #6)
         // Already allowed: it scans once the Events section is on screen (straight away if it already is)
         if (allowed) { showIdle(); autoScan = true; resume(); }
         else showIdle();

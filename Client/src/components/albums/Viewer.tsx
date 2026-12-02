@@ -5,7 +5,7 @@ export default function Viewer() {
         {/* The dark behind the photo: its own layer, so it can fade while the photo moves (open, close, swipe down) */}
         <div className="vw-bg" id="vwBg" aria-hidden="true"><img className="vw-amb" alt="" /><img className="vw-amb" alt="" /></div>
         <div className="vw-top">
-          <p className="vw-count" id="vwCount"></p>
+          <p className="vw-count" id="vwCount" aria-live="polite" aria-atomic="true"></p>
           <div className="vw-tools">
             {/* Zoom: out, the level (press it to fit the photo again), in. Phones pinch instead */}
             <div className="vw-zoom" role="group" aria-label="Zoom">

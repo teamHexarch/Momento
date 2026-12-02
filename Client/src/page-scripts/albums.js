@@ -724,6 +724,42 @@ export default function start() {
       if (a.status === 'new' || a.status === 'upcoming') return `Opens ${dd(a.opensAt || a.startsAt)}, ${t(a.opensAt || a.startsAt)}${zone}`;
       return '';
     }
+    // The album's photo grid (audit D1). It used to be thrown away and rebuilt for every sort, filter, new page of photos
+    // and live update, which froze the page for a third of a second at 1,000 photos. Now each photo keeps its tile
+    // (looked up by photo id): tiles are made only for new photos or ones that changed, the ones that are gone are
+    // removed, and the rest are moved into place (moving a tile doesn't reload its picture).
+    const tileMarkup = (p) => {
+      // A speech-bubble badge with the number of comments, on photos that have any
+      const talk = +p.commentCount > 0 ? `<span class="ab-talk" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12Z"/></svg>${+p.commentCount}</span>` : '';
+      return `<img ${smallImg(p, pic(p.url, 400, 400))} alt="" loading="lazy" decoding="async">${talk}<span class="ab-check" aria-hidden="true"></span>`;
+    };
+    const tileTemplate = document.createElement('template');
+    function syncTiles(a) {
+      const items = a.photoItems || [];
+      const have = new Map();
+      for (const t of thumbsEl.children) have.set(t.dataset.id, t);
+      const want = new Set(items.map((p) => p.id));
+      for (const [id, t] of have) if (!want.has(id)) { t.remove(); have.delete(id); }
+      let cursor = thumbsEl.firstElementChild;
+      items.forEach((p, n) => {
+        const inner = tileMarkup(p);
+        const label = `Photo ${n + 1}${p.by ? ', added by ' + p.by : ''}${+p.commentCount > 0 ? ', ' + plural(+p.commentCount, 'comment', 'comments') : ''}`;
+        let t = have.get(p.id);
+        if (!t || t._inner !== inner) {
+          tileTemplate.innerHTML = '<button class="ab-tile" type="button"></button>';
+          const fresh = tileTemplate.content.firstElementChild;
+          fresh.innerHTML = inner;
+          fresh.dataset.id = p.id;
+          fresh._inner = inner;
+          if (t) { fresh.hidden = t.hidden; if (cursor === t) cursor = t.nextElementSibling; t.replaceWith(fresh); }
+          t = fresh;
+        }
+        if (t.dataset.n !== String(n)) t.dataset.n = n;
+        if (t._label !== label) { t.setAttribute('aria-label', label); t._label = label; }
+        if (cursor === t) cursor = t.nextElementSibling;
+        else thumbsEl.insertBefore(t, cursor);
+      });
+    }
     function fillAlbum(a) {
       const empty = !a.pics.length;
       paintSaveChip(a);
@@ -740,9 +776,7 @@ export default function start() {
       document.getElementById('albumLink').hidden = !isHost;
       document.getElementById('albumQr').hidden = !isHost;
       document.getElementById('albumSub').textContent = [`${fmtDate(a.date)} ${a.date.slice(0, 4)}`, a.place, a.role === 'host' ? 'Hosted by you' : a.hostName ? `Hosted by ${a.hostName}` : '', a.group ? `Shared with ${a.group.name}` : ''].filter(Boolean).map(tr).join(' · ');
-      // A speech-bubble badge with the number of comments, on photos that have any
-      const talk = (p) => (+p.commentCount > 0 ? `<span class="ab-talk" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12Z"/></svg>${+p.commentCount}</span>` : '');
-      thumbsEl.innerHTML = (a.photoItems || []).map((p, n) => `<button class="ab-tile" type="button" data-n="${n}" data-id="${esc(p.id)}" aria-label="Photo ${n + 1}${p.by ? ', added by ' + esc(p.by) : ''}${+p.commentCount > 0 ? ', ' + plural(+p.commentCount, 'comment', 'comments') : ''}"><img ${smallImg(p, pic(p.url, 400, 400))} alt="" loading="lazy" decoding="async">${talk(p)}<span class="ab-check" aria-hidden="true"></span></button>`).join('');
+      syncTiles(a);   // (only the tiles that changed are made again: audit D1)
       albumSel.paint();
       if (M.focus && M.focus.album === a.id) applyFocus(M.focus); else clearFocus();
       document.getElementById('abSelect').hidden = empty;
@@ -832,9 +866,12 @@ export default function start() {
       abTools.hidden = items.length < 2;
       const key = sortable(a, photoSort) ? photoSort : 'newest';
       sortLabel.textContent = SORTS.find(([k]) => k === key)[1];
+      // These controls are rebuilt on every change: put keyboard focus back on the same one afterwards (audit Track 6)
+      const focusedKey = (() => { const f = document.activeElement; if (!f || !(filtersEl.contains(f) || sortMenu.contains(f))) return null; return f.dataset.filter ? ['filter', f.dataset.filter] : f.dataset.sort ? ['sort', f.dataset.sort] : null; })();
       sortMenu.innerHTML = SORTS.filter(([k]) => sortable(a, k)).map(([k, label]) =>
         `<button class="ab-item" type="button" role="menuitemradio" aria-checked="${k === key}" data-sort="${k}">${label}</button>`).join('');
       filtersEl.innerHTML = FILTERS.map(([k, label]) => `<button class="ab-btn ab-chip" type="button" aria-pressed="${k === photoFilter}" data-filter="${k}">${label}</button>`).join('');
+      if (focusedKey) (focusedKey[0] === 'filter' ? filtersEl : sortMenu).querySelector(`[data-${focusedKey[0]}="${focusedKey[1]}"]`)?.focus({ preventScroll: true });
       // Added by: everyone who has photos here (you first), once there are at least two people
       const people = [...new Set(items.map((p) => String(p.by || '')).filter(Boolean))].sort((x, y) => (x === 'You' ? -1 : y === 'You' ? 1 : x.localeCompare(y)));
       if (photoWho && !people.includes(photoWho)) photoWho = '';
@@ -1441,6 +1478,13 @@ export default function start() {
       if (on && !wasOn && albumModal.open) abCancel.focus({ preventScroll: true });
     }
     const abCancel = document.getElementById('abCancel');
+    // Leaving Select after an action hides the bar the focus was on: land on the Select button instead of <body>
+    function endSelect() {
+      albumSel.stop();
+      const f = document.activeElement;
+      if (document.getElementById('viewer')?.open) return;
+      if (!f || f === document.body || f.closest?.('[hidden]')) document.getElementById('abSelect')?.focus({ preventScroll: true });
+    }
     document.getElementById('abSelect').addEventListener('click', () => albumSel.start());
     abCancel.addEventListener('click', () => { albumSel.stop(); document.getElementById('abSelect').focus({ preventScroll: true }); });
     abAll.addEventListener('click', () => albumSel.all());
@@ -1450,7 +1494,7 @@ export default function start() {
       const items = picked();
       if (!items.length) return;
       if (items.length > 10 && !await Momento.confirm({ from: abDl, title: `Download ${items.length} photos?`, body: 'Your browser may ask you to allow several downloads.', ok: 'Download', danger: false })) return;
-      albumSel.stop();
+      endSelect();
       downloadPhotos(items);
     });
     // One photo after another, saved as files without leaving the page
@@ -1478,7 +1522,7 @@ export default function start() {
       if (!await Momento.confirm({ from, title: n === 1 ? 'Hide this photo?' : `Hide ${n} photos?`, body: 'Only you stop seeing them. Everyone else in the album still does. You can show them again from Recently deleted.', ok: 'Hide', danger: false })) return false;
       try { await momentoApi('/api/albums/' + a.id + '/hidden', momentoJson('POST', { photoIds: others.map((p) => p.id), hidden: true })); }
       catch (err) { Momento.toast('Couldn’t hide', err.message); return false; }
-      albumSel.stop();
+      endSelect();
       try { await afterPhotos(a, at); } catch (err) { Momento.toast('Couldn’t refresh the album', err.message); }
       Momento.toast(n === 1 ? 'Photo hidden' : `${n} photos hidden`, 'Only you stop seeing it.', { action: { label: 'Undo', run: () => undoPhotos(a, [], others) } });
       return true;
@@ -1491,7 +1535,7 @@ export default function start() {
       if (!await Momento.confirm({ from, title: n === 1 ? 'Delete this photo?' : `Delete ${n} photos?`, body: 'They stay in Recently deleted for 30 days, then they’re deleted for good. Everyone in the album stops seeing them.', ok: 'Delete' })) return false;
       try { await momentoApi('/api/trash', momentoJson('POST', { photoIds: items.map((p) => p.id) })); }
       catch (err) { Momento.toast('Couldn’t delete', err.message); return false; }
-      albumSel.stop();
+      endSelect();
       try { await afterPhotos(a, at); } catch (err) { Momento.toast('Couldn’t refresh the album', err.message); }
       Momento.toast(n === 1 ? 'Photo deleted' : `${n} photos deleted`, 'Kept in Recently deleted for 30 days.', { danger: true, action: { label: 'Undo', run: () => undoPhotos(a, items, []) } });
       return true;
@@ -1519,7 +1563,7 @@ export default function start() {
       menuEl.querySelector('.ab-item:not([hidden])')?.focus({ preventScroll: true });
     }
     menuBtn.addEventListener('click', () => (menuEl.hidden ? openMenu() : closeMenu(true)));
-    menuEl.addEventListener('click', (e) => { if (e.target.closest('.ab-item')) closeMenu(); });
+    menuEl.addEventListener('click', (e) => { if (e.target.closest('.ab-item')) closeMenu(e.detail === 0 && !document.querySelector('dialog[open]')); });
     menuEl.addEventListener('keydown', (e) => {
       if (e.key === 'Tab') { closeMenu(); return; }
       if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
@@ -1661,7 +1705,13 @@ export default function start() {
       document.getElementById('pbCover').hidden = !(cover && cover.id === p.id);
       // The arrows (computers only) stop at the first and last photo, like a swipe does
       const prevBtn = document.getElementById('vwPrev'), nextBtn = document.getElementById('vwNext'), held = document.activeElement;
+      // A hidden button can't keep focus (it would drop to <body> and the arrow keys would stop): hand it to the other one
+      const hadFocus = document.activeElement === prevBtn ? nextBtn : document.activeElement === nextBtn ? prevBtn : null;
       prevBtn.hidden = stepTarget(-1) == null; nextBtn.hidden = stepTarget(1) == null;
+      if (hadFocus && !hadFocus.hidden) hadFocus.focus({ preventScroll: true });
+      else if (hadFocus && viewer.open && (!document.activeElement || document.activeElement === document.body || !viewer.contains(document.activeElement))) {
+        (viewer.querySelector('#vwClose') || viewer).focus?.({ preventScroll: true });
+      }
       // Hiding the arrow that has the keyboard would drop focus to the page, and the viewer's keys would stop working
       if ((held === prevBtn || held === nextBtn) && held.hidden) {
         const other = held === prevBtn ? nextBtn : prevBtn;
@@ -1696,25 +1746,50 @@ export default function start() {
     // The strip along the bottom: one small photo for each (or for just a notification's photos)
     const vwFilm = document.getElementById('vwFilm');
     // at: the photo to mark (a swipe marks where it's going as it starts, so the strip glides along with it)
+    // Every photo in the album has one small picture here (or just a notification's / a filter's photos). The buttons
+    // are kept between redraws, keyed by photo id (audit D5): a photo added, deleted or re-sorted moves or makes just its
+    // own button instead of rebuilding the whole strip, so the pictures always match the album and a big album doesn't stall.
+    let filmCur = null;
     function paintFilm(at = M.i) {
-      const list = M.only && M.only.includes(M.i) ? M.only : (M.a?.photoItems || []).map((_, n) => n);
-      const key = (M.a?.id || '') + ':' + list.join(',');
-      if (list.length < 2) { vwFilm.replaceChildren(); vwFilm.dataset.key = ''; return; }
-      if (vwFilm.dataset.key !== key) {
-        vwFilm.dataset.key = key;
-        vwFilm.replaceChildren(...list.map((n, k) => {
-          const b = document.createElement('button');
-          b.type = 'button'; b.dataset.n = n; b.setAttribute('aria-label', `Photo ${k + 1} of ${list.length}`);
+      const items = M.a?.photoItems || [];
+      const only = M.only && M.only.includes(M.i) ? M.only : null;
+      const list = only || items.map((_, n) => n);
+      const albumId = M.a?.id || '';
+      if (list.length < 2) { vwFilm.replaceChildren(); vwFilm.dataset.key = ''; filmCur = null; return; }
+      if (vwFilm.dataset.key !== albumId) { vwFilm.replaceChildren(); vwFilm.dataset.key = albumId; filmCur = null; }
+      const have = new Map();
+      for (const b of vwFilm.children) have.set(b.dataset.id, b);
+      const keep = new Set();
+      for (const n of list) { const id = items[n]?.id; if (id) keep.add(id); }
+      for (const [id, b] of have) if (!keep.has(id)) { if (b === filmCur) filmCur = null; b.remove(); have.delete(id); }
+      let cursor = vwFilm.firstElementChild, cur = null, k = 0;
+      for (const n of list) {
+        const p = items[n];
+        if (!p) continue;
+        k++;
+        let b = have.get(p.id);
+        const src = p.miniUrl || thumbAt(n);   // the strip pictures are 26-32px: the mini is plenty
+        if (!b) {
+          b = document.createElement('button');
+          b.type = 'button'; b.dataset.id = p.id;
           // The ones near where you are load straight away (no blank boxes while swiping); far ones as you get there
           const img = document.createElement('img'); img.alt = ''; img.decoding = 'async';
           if (Math.abs(n - at) > 20) img.loading = 'lazy';
-          img.src = M.a?.photoItems?.[n]?.miniUrl || thumbAt(n);   // the strip pictures are 26-32px: the mini is plenty
           b.append(img);
-          return b;
-        }));
+        }
+        const img = b.firstElementChild;
+        if (b._src !== src) { img.src = src; b._src = src; }
+        if (b.dataset.n !== String(n)) b.dataset.n = n;
+        const label = `Photo ${k} of ${list.length}`;
+        if (b._label !== label) { b.setAttribute('aria-label', label); b._label = label; }
+        if (n === at) cur = b;
+        if (cursor === b) cursor = b.nextElementSibling;
+        else vwFilm.insertBefore(b, cursor);
       }
-      let cur = null;
-      for (const b of vwFilm.children) { const on = +b.dataset.n === at; if (on) cur = b; if ((b.getAttribute('aria-current') === 'true') !== on) b.setAttribute('aria-current', on); }
+      // Only the old and the new current photo change their mark (not every button)
+      if (filmCur && filmCur !== cur && filmCur.isConnected) filmCur.removeAttribute('aria-current');
+      if (cur && cur.getAttribute('aria-current') !== 'true') cur.setAttribute('aria-current', 'true');
+      filmCur = cur;
       if (cur) {
         const left = cur.offsetLeft + cur.offsetWidth / 2 - vwFilm.clientWidth / 2;
         // First paint of an album jumps straight there; after that it glides along
@@ -3345,17 +3420,23 @@ export default function start() {
       if (result.nextBefore) loadRest(a, load, result.nextBefore);
     }
     async function loadRest(a, load, before) {
-      const got = new Map(a.photoItems.map((p) => [p.id, p]));
-      const server = [...a.photoItems].sort((x, y) => x._o - y._o);
+      const rest = [];
       try {
         while (before) {
           const page = await momentoApi(albumUrl(a, { limit: PAGE, before }));
           if (a._load !== load) return;
-          for (const p of page.photos || []) if (!got.has(p.id)) { got.set(p.id, p); server.push(p); }
+          rest.push(...(page.photos || []));
           before = page.nextBefore;
         }
       } catch { /* the photos so far stay; the next full load tries again */ return; }
       if (a._load !== load) return;
+      // Live updates keep running while these pages come in (they add, change and remove photos in a.photoItems), so
+      // the older photos are added to what the album holds now, minus any that were deleted meanwhile (audit D5: this
+      // used to start the whole load over on every change, so a busy album never finished loading)
+      const have = new Set(a.photoItems.map((p) => p.id)), gone = a._gone || new Set();
+      const server = [...a.photoItems].sort((x, y) => x._o - y._o);
+      for (const p of rest) if (!have.has(p.id) && !gone.has(p.id)) { have.add(p.id); server.push(p); }
+      a._gone = null;
       a._complete = true;
       const onId = viewer.open ? current()?.id : null;
       setPhotos(a, server);
@@ -3364,7 +3445,7 @@ export default function start() {
     // Live updates: only the photos changed since the last answer (?since=), and the album's details and totals
     // (?limit=1). Falls back to loading the whole album when the server says there's too much, or doesn't do ?since=.
     async function fetchChanges(a) {
-      if (a._since == null || !a._complete) return fetchAlbum(a);
+      if (a._since == null) return fetchAlbum(a);
       const [changes, head] = await Promise.all([momentoApi(albumUrl(a, { since: a._since })), momentoApi(albumUrl(a, { limit: 1 }))]);
       if (!Array.isArray(changes.removed) || changes.tooMany || changes.nextSince == null) return fetchAlbum(a);
       Object.assign(a, fromStore(head.album));
@@ -3377,13 +3458,19 @@ export default function start() {
       a._since = changes.nextSince;
       if (same) return false;
       const gone = new Set(changes.removed);
+      // Still loading the older pages: remember what was deleted, so loadRest doesn't bring those photos back
+      if (!a._complete) { a._gone = a._gone || new Set(); gone.forEach((id) => a._gone.add(id)); }
       const byIdNow = new Map(changes.photos.map((p) => [p.id, p]));
       const server = [...a.photoItems].sort((x, y) => x._o - y._o).filter((p) => !gone.has(p.id)).map((p) => byIdNow.get(p.id) || p);
       const known = new Set(server.map((p) => p.id));
-      const added = changes.photos.filter((p) => !known.has(p.id)).sort((x, y) => timeOf(y) - timeOf(x));
+      // (while the older pages are still coming in, a change to one of the photos not here yet isn't a new photo: it
+      // arrives with its page)
+      const oldestHere = a._complete ? 0 : Math.min(...a.photoItems.map(timeOf));
+      const added = changes.photos.filter((p) => !known.has(p.id) && timeOf(p) >= oldestHere).sort((x, y) => timeOf(y) - timeOf(x));
       // A photo deleted for good leaves nothing behind to list in "removed": when the server's count and ours
       // disagree, load the whole album instead
-      if (Number.isFinite(changes.total) && changes.total !== added.length + server.length) { await fetchAlbum(a); return true; }
+      // (only once every page is in: before that the count includes photos still on their way)
+      if (a._complete && Number.isFinite(changes.total) && changes.total !== added.length + server.length) { await fetchAlbum(a); return true; }
       setPhotos(a, [...added, ...server]);
       return true;
     }
@@ -3551,7 +3638,9 @@ export default function start() {
     const pulseEl = document.getElementById('abPulse'), pulseBell = document.getElementById('abBell'), pulsePip = document.getElementById('abBellPip');
     const pulseList = document.getElementById('pulseList'), pulseRead = document.getElementById('pulseRead'), pulseMute = document.getElementById('pulseMute');
     const P = { items: [], seenAt: '', for: '' };   // the rows on screen, and which album they belong to
-    function pulseOn(a) { return !!a && a.role === 'host' && a.visibility === 'public'; }
+    // The server has no /activity routes yet (audit #15), so the feed stays off until it does: flip this on with them
+    const ACTIVITY_API = false;
+    function pulseOn(a) { return ACTIVITY_API && !!a && a.role === 'host' && a.visibility === 'public'; }
     // Settings can turn the dots off for good (the account's notify.activity switch)
     function pulseCount(a) {
       if (!pulseOn(a) || a.muteActivity || window.Momento?.account?.get?.()?.notify?.activity === false) return 0;

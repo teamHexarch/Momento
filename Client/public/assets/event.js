@@ -527,7 +527,7 @@
     u.searchParams.set('q', q); u.searchParams.set('limit', '6');
     const lang = (navigator.language || 'en').slice(0, 2);
     if (['en', 'de', 'fr'].includes(lang)) u.searchParams.set('lang', lang);
-    if (near) { u.searchParams.set('lat', near.lat.toFixed(3)); u.searchParams.set('lon', near.lng.toFixed(3)); }
+    if (near) { u.searchParams.set('lat', near.lat.toFixed(1)); u.searchParams.set('lon', near.lng.toFixed(1)); }
     const r = await fetch(u, { signal });
     if (!r.ok) throw new Error('Place search is unavailable right now.');
     const { features = [] } = await r.json();
@@ -839,8 +839,7 @@
         <ul class="ev-suggest" id="evSuggest" role="listbox" aria-label="Places" hidden></ul>`;
       const input = search.querySelector('input'), list = search.querySelector('ul');
       let results = [], active = -1, timer = 0, ctrl = null, near = null;
-      // Places near the host come first, if they have already allowed location (no new prompt)
-      navigator.permissions?.query({ name: 'geolocation' }).then((p) => { if (p.state === 'granted') locate().then((l) => { near = l; }, () => {}); }, () => {});
+      // Location is only read after a tap, never on its own (audit #6): 'near' stays empty, so places aren't ranked by position
       const open = (v) => {
         const was = list.hidden;
         list.hidden = !v; input.setAttribute('aria-expanded', v);
@@ -945,10 +944,6 @@
           const moved = (ll) => setVenue({ ...(state.venue || {}), lat: ll.lat, lng: ll.lng, name: state.venue?.name || 'Pinned on the map', address: state.venue?.address || '', placeId: '' });
           state.marker.addListener('dragend', () => { const p = state.marker.position; moved({ lat: typeof p.lat === 'function' ? p.lat() : p.lat, lng: typeof p.lng === 'function' ? p.lng() : p.lng }); });
           state.map.addListener('click', (e) => moved({ lat: e.latLng.lat(), lng: e.latLng.lng() }));
-          if (!state.venue && navigator.permissions) {
-            // Centre the map on the host if they've already allowed location (no new prompt here)
-            navigator.permissions.query({ name: 'geolocation' }).then((p) => { if (p.state === 'granted') locate().then((l) => { if (!state.venue) state.map.setCenter(l); }, () => {}); }, () => {});
-          }
           drawZone();
           document.addEventListener('momento:maps-failed', () => { search.innerHTML = ''; plain('Google Maps couldn’t be used (check the API key). Type the venue’s name or tap “Use my location”.'); }, { once: true });
         } catch (err) {

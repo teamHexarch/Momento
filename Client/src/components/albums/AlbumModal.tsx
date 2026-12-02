@@ -74,7 +74,7 @@ export default function AlbumModal() {
           </div>
           <input type="file" id="albumFiles" accept="image/*" multiple hidden />
           <div className="upload" id="upload" hidden>
-            <div className="upload-top"><span id="uploadLabel">Uploading</span><span id="uploadPct">0%</span></div>
+            <div className="upload-top"><span id="uploadLabel" role="status">Uploading</span><span id="uploadPct">0%</span></div>
             <div className="upload-track" id="uploadTrack" role="progressbar" aria-labelledby="uploadLabel" aria-valuemin={0} aria-valuemax={100} aria-valuenow={0}><i id="uploadFill"></i></div>
           </div>
           <p className="note" id="albumNote" role="status"></p>

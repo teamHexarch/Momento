@@ -287,7 +287,12 @@
     PAT.sort((a, b) => fixed(b[0]) - fixed(a[0]));
   };
   const base = (document.currentScript?.src || 'assets/i18n.js').replace(/i18n\.js(\?.*)?$/, '');
-  document.write(`<script src="${base}i18n/${lang}.js"><\/script>`);
+  // The shared phrases, then only the pieces this page uses (the build moves a phrase a page shares into the shared file).
+  // A page not listed here (Support, Reviews, anything new) loads every piece, so nothing goes untranslated.
+  const PIECES = ['home', 'albums', 'settings', 'social', 'privacy'];
+  const here = location.pathname.replace(/\.html$/, '').replace(/\/+$/, '').split('/').pop();
+  const need = { '': ['home'], index: ['home'], albums: ['albums'], settings: ['settings'], events: ['social'], privacy: ['privacy'], terms: ['privacy'] }[here] || PIECES;
+  document.write(`<script src="${base}i18n/${lang}.js"><\/script>` + need.map((n) => `<script src="${base}i18n/${lang}.${n}.js"><\/script>`).join(''));
 
   /* Scripts that are taller than Latin text. The pages are tuned for Latin letters: button labels roll inside a
      1.3em window and big headings sit at a line-height near 1, so Arabic and Urdu dots, and Hindi and Bengali marks

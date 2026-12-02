@@ -9,6 +9,7 @@ import { momentoGlobal, shell } from './core';
 import { api } from '@/lib/api';
 import { flourish, useCardLight, useFlourish, usePageLeave, useTrail } from './effects';
 import { intro } from './intro';
+import TermsReaccept from './TermsReaccept';
 
 type Name = 'settings' | 'help' | 'confirm' | 'ask' | 'choose' | 'create';
 type Album = { id: string; code: string; name: string; role?: string; photos?: number; mine?: number; kind?: string; startsAt?: string | null };
@@ -117,7 +118,7 @@ export default function Shell({ trailFromMainLoop = false, choose = false }: {
   }, [choose]);
   const viewAlbumRef = useRef<(id: string) => void>(() => {});
 
-  if (!made.length) return null;
+  if (!made.length) return <TermsReaccept />;
   const dialog = (n: Name) => {
     switch (n) {
       case 'settings': return <SettingsDialog key={n} ref={settings} onSettingsPage={/\/settings(\.html)?$/.test(path)} />;
@@ -129,5 +130,5 @@ export default function Shell({ trailFromMainLoop = false, choose = false }: {
     }
   };
   // each its own portal, so each is added to the end of <body> when it's first made
-  return <>{made.map((n) => createPortal(dialog(n), document.body, n))}</>;
+  return <><TermsReaccept />{made.map((n) => createPortal(dialog(n), document.body, n))}</>;
 }

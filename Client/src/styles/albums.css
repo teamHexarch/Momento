@@ -33,9 +33,9 @@
 
     /* ---------- Cursor: droplet, with a thin ring over anything clickable ---------- */
     /* (Never while a popup is open: the dot is drawn under it, so the normal pointer shows instead) */
-    .has-cursor.cursor-seen:not(.cursor-off):not(:has(dialog[open])), .has-cursor.cursor-seen:not(.cursor-off):not(:has(dialog[open])) * { cursor: none !important; }
+    .has-cursor.cursor-seen:not(.cursor-off):not(.has-dialog), .has-cursor.cursor-seen:not(.cursor-off):not(.has-dialog) * { cursor: none !important; }
     .cursor { position: fixed; left: 0; top: 0; z-index: 2147483647; pointer-events: none; opacity: 0; will-change: transform; }
-    .has-cursor.cursor-seen:not(.cursor-off):not(:has(dialog[open])) .cursor { opacity: 1; }
+    .has-cursor.cursor-seen:not(.cursor-off):not(.has-dialog) .cursor { opacity: 1; }
     .cursor span {
       position: absolute; left: 0; top: 0; width: 12px; height: 12px; translate: -50% -50%; border-radius: 50%;
       background: var(--dusk);
@@ -212,7 +212,7 @@
     .bars i { flex: 1; height: 3px; border-radius: 3px; overflow: hidden; background: rgba(255,255,255,.35); }
     .bars b { display: block; height: 100%; background: #fff; transform-origin: left; transform: scaleX(0); }
     .live-pill { position: absolute; top: 30px; left: 14px; z-index: 2; display: inline-flex; align-items: center; gap: .45rem; padding: .32rem .75rem; border-radius: 100px; background: rgba(255,255,255,.92); font-size: .8rem; font-weight: 700; }
-    .live-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--copper); animation: live 1.8s ease-out infinite; }
+    .live-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--copper); }
     @keyframes live { from { box-shadow: 0 0 0 0 rgba(154,96,61,.6); } to { box-shadow: 0 0 0 8px rgba(154,96,61,0); } }
     .live-over { position: absolute; left: 22px; right: 22px; bottom: 20px; z-index: 2; color: #fff; }
     .live-over h2 { margin: 0; font-size: 2.1rem; line-height: 1.05; letter-spacing: -.035em; }
@@ -307,7 +307,7 @@
     .burst-album:hover { color: var(--copper); }
     .burst-album:focus-visible { outline: 2px solid var(--dusk); outline-offset: 2px; border-radius: 4px; }
     .burst-time { display: flex; align-items: center; gap: .45rem; margin-top: .1rem; color: var(--stone); font-size: .8rem; }
-    .burst-time i { width: 7px; height: 7px; border-radius: 50%; background: var(--copper); animation: live 1.8s ease-out infinite; }
+    .burst-time i { width: 7px; height: 7px; border-radius: 50%; background: var(--copper); }
     /* A batch's photos sit in one joined strip that always spans the row, so two photos look as
        finished as twenty: 1 = one wide frame, 2 = halves, 3 = thirds, 4+ = quarters with a count on the last */
     .burst-thumbs { display: grid; grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); gap: 3px; height: 5rem; margin-top: .7rem; border-radius: 14px; overflow: hidden; }
@@ -442,7 +442,11 @@
     /* Where the album is in its life: live, closing soon, or kept */
     .tag.status { display: inline-flex; align-items: center; gap: .45rem; }
     .tag.status i { width: 7px; height: 7px; border-radius: 50%; background: var(--copper); }
-    .tag.live i { animation: live 1.8s ease-out infinite; }
+    .tag.live i { }
+    /* The pulse ring is a pseudo-element animating transform and opacity (compositor only), not a repainting box-shadow */
+    :is(.live-pill, .burst-time, .tag.live) i { position: relative; }
+    :is(.live-pill, .burst-time, .tag.live) i::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--copper); opacity: 0; animation: live-ring 1.8s ease-out infinite; }
+    @keyframes live-ring { from { transform: scale(1); opacity: .6; } to { transform: scale(3.2); opacity: 0; } }
     .tag.closing { background: var(--copper); color: #fff; }
     .tag.closing i { background: #fff; }
     .tag.soon { background: rgba(255,255,255,.92); color: var(--copper); box-shadow: inset 0 0 0 1px rgba(154,96,61,.35); }
@@ -1064,6 +1068,8 @@
       -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
     }
     .ab-tile img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; transition: transform .35s var(--spring); }
+    /* Tiles off screen aren't laid out or painted (audit D1): a 1,000-photo album opens and updates about as fast as a small one */
+    @supports (content-visibility: auto) { .ab-tile { content-visibility: auto; contain-intrinsic-size: auto 7rem; } }
     .ab-tile[hidden] { display: none; }
     /* Opened from a notification: whose photos these are, and the way back to all of them */
     .ab-focus { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin: 0 0 .6rem; padding: .55rem .55rem .55rem .9rem; border-radius: 16px;

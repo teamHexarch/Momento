@@ -22,6 +22,17 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
     const easeOut = (v) => 1 - Math.pow(1 - v, 3);
     const OUT = 'cubic-bezier(.16, 1, .3, 1)';
 
+    // ---- "A dialog is open" (audit D3, D4): one class on <html>, switched when a dialog's open attribute changes ----
+    // The cursor rules in the stylesheets used :not(:has(dialog[open])), which made the browser re-check the whole page
+    // on ordinary clicks; they use this class now. The silk background also stops drawing while a dialog covers it.
+    {
+      const rootCl = document.documentElement.classList;
+      const sync = () => rootCl.toggle('has-dialog', !!document.querySelector('dialog[open]'));
+      const mo = new MutationObserver(sync);
+      mo.observe(document.body || document.documentElement, { subtree: true, attributes: true, attributeFilter: ['open'] });
+      undo.push(() => { mo.disconnect(); rootCl.remove('has-dialog'); });
+      sync();
+    }
     // ---- Shared pointer state and cursor ----
     const pointer = { x: innerWidth / 2, y: innerHeight / 2, active: false, ix: 0, iy: 0 };
     let vw = innerWidth, vh = innerHeight;
@@ -270,7 +281,8 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
       const dt = Math.min(Math.max((now - last) / 1000, 0), .1);
       last = now;
       if (!document.hidden) {
-        renderFluid(dt);
+        // The silk is behind everything: no point drawing it under a full-screen sheet, the album or the photo viewer
+        if (!document.documentElement.classList.contains('has-dialog')) renderFluid(dt);
         if (useCursor) {
           rx = lerp(rx, pointer.x, .35); ry = lerp(ry, pointer.y, .35);
           if (Math.abs(pointer.x - rx) < .05 && Math.abs(pointer.y - ry) < .05) { rx = pointer.x; ry = pointer.y; }
