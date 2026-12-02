@@ -38,7 +38,17 @@ for (const type of ['pageswap', 'pagereveal']) {
   window.MOMENTO_API = !local ? 'https://api.hexarch.org' : location.port === '4000' ? '' : 'http://localhost:4000';
   // The Terms and Privacy Policy version people agree to (the Privacy Policy's "Last updated" date): sign-up and Google
   // send it (components/home/authLogic.ts), and agreeing to upload to an album is remembered against it (assets/event.js)
-  window.MOMENTO_TERMS_VERSION = '2026-11-07';
+  window.MOMENTO_TERMS_VERSION = '2026-11-20';
+  // Logging out takes this device off push first (audit 11), so a shared or lost phone stops getting notifications
+  window.momentoDropPush = async () => {
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration();
+      const sub = await reg?.pushManager?.getSubscription();
+      if (!sub) return;
+      await window.momentoFetch('/api/notifications/push', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => {});
+      await sub.unsubscribe();
+    } catch (err) {}
+  };
   // fetch, aimed at the API and carrying the login cookie (needed when the API is another address)
   window.momentoFetch = (path, opts = {}) => fetch(window.MOMENTO_API + path, { credentials: 'include', ...opts });
   window.momentoApi = async (path, opts = {}) => {

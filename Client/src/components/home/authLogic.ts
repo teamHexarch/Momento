@@ -33,8 +33,8 @@ export function setUpAuth(): () => void {
   let pendingSubmit = false;
   const captchaStep = $('captchaStep');
   const captchaStatus = $('captchaStatus');
-  // Google reCAPTCHA's "I'm not a robot" box. Its script loads as soon as Sign up shows, but the box itself only
-  // appears when Create account is pressed, right above the button. The public site key comes from the server.
+  // Google reCAPTCHA's "I'm not a robot" box. Nothing is loaded from Google until Create account is pressed (audit 21):
+  // then the script loads and the box appears right above the button. The public site key comes from the server.
   function loadCaptcha(): Promise<string> {
     return (captchaReady ||= (async () => {
       const { captcha } = await api.config();
@@ -95,9 +95,9 @@ export function setUpAuth(): () => void {
   const field = (n: string) => form.querySelector(`[name="${n}"]`) as HTMLInputElement;
   // Sent with sign-up and Google so the server keeps a consent record: what was agreed to, and which version. Pressing
   // Create account or Continue with Google is the agreement (the line next to each button says so).
-  // (one version for the whole site, set in public/assets/api.js; the date here is only a fallback)
-  const TERMS_VERSION: string = (window as unknown as { MOMENTO_TERMS_VERSION?: string }).MOMENTO_TERMS_VERSION || '2026-11-07';
-  const consent = () => ({ acceptTerms: true, termsVersion: TERMS_VERSION });
+  // The server's current version (/api/config termsVersion, audit 9); public/assets/api.js is the fallback until it answers
+  let termsVersion: string = (window as unknown as { MOMENTO_TERMS_VERSION?: string }).MOMENTO_TERMS_VERSION || '2026-11-20';
+  const consent = () => ({ acceptTerms: true, termsVersion });
   // ---- The age check: date of birth on Sign up (and before a new Google account). Under 13 can't join; 13 to 17
   // tick the parent/guardian box. The server checks the same and keeps only the result, never the date ----
   const guardianRow = $('guardianRow');
@@ -144,7 +144,7 @@ export function setUpAuth(): () => void {
   on(window, 'pageshow', (e: PageTransitionEvent) => { if (e.persisted && submit.classList.contains('is-busy')) { submit.disabled = false; setBusy(null, form.dataset.mode === 'signup' ? 'Create account' : 'Log in'); } });
   function setMode(mode: string) {
     form.dataset.mode = mode;
-    if (mode === 'signup') loadCaptcha().catch(() => {}); else hideCaptcha();
+    if (mode !== 'signup') hideCaptcha();
     tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.mode === mode)));
     field('password').autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
     error.textContent = '';
@@ -162,6 +162,8 @@ export function setUpAuth(): () => void {
   }
 
   const openAuth = async (opts: { mode?: string; fromScan?: boolean; onDone?: () => void } = {}) => {
+    wantGsi = true;
+    if (googleId) loadGsi().catch(() => {});
     try { await M().sessionReady; } catch {}
     onDone = opts.onDone || null;
     fromScan = !!opts.fromScan;
@@ -292,7 +294,7 @@ export function setUpAuth(): () => void {
   }
   on(deviceAction, 'click', () => deviceRequest(ticket ? 'replace' : codeField.hidden ? 'code' : 'verify'));
   on(resend, 'click', () => deviceRequest('code'));
-  let googleId: string | null = null, gsiP: Promise<void> | null = null;
+  let googleId: string | null = null, gsiP: Promise<void> | null = null, wantGsi = false;
   const loadGsi = () => (gsiP ||= new Promise<void>((resolve, reject) => {
     if (W().google?.accounts?.oauth2) return resolve();
     const s = document.createElement('script');
@@ -302,8 +304,13 @@ export function setUpAuth(): () => void {
     s.onerror = () => { gsiP = null; reject(new Error('Google sign-in couldn’t load. Check your connection and try again.')); };
     document.head.append(s);
   }));
-  // Loaded ahead of the click, so the popup opens straight from it (browsers block late popups)
-  api.config().then((c) => { googleId = c.googleClientId || null; if (googleId) loadGsi().catch(() => {}); }).catch(() => {});
+  // Google's script is loaded when the sign-in window opens (openAuth), not for every visitor (audit 21): early enough
+  // that the popup still opens straight from the click (browsers block late popups). The config call is our own server
+  api.config().then((c) => {
+    googleId = c.googleClientId || null;
+    if (c.termsVersion) termsVersion = String(c.termsVersion);
+    if (googleId && wantGsi) loadGsi().catch(() => {});
+  }).catch(() => {});
   on(googleBtn, 'click', async () => {
     error.textContent = '';
     if (!googleId) { showError('Google sign-in isn’t switched on yet. Use your email for now.'); return; }

@@ -55,7 +55,12 @@ export default function PrivacyBody() {
         <ul>
           <li><strong>Amazon Web Services</strong>, in its Sydney (Australia) region: Momento&apos;s server, photo storage (Amazon S3), automatic photo checks (Amazon Rekognition) and emails (Amazon SES).</li>
           <li><strong>MongoDB Atlas</strong>: stores accounts, albums, comments and photo details (not the photo files).</li>
-          <li><strong>Google</strong>: “Continue with Google” sign-in, the reCAPTCHA check on sign-up, and the map for choosing a venue.</li>
+          <li><strong>Google</strong>: “Continue with Google” sign-in, and the reCAPTCHA check when you create an account. Both load only when you open sign-in or press Create account.</li>
+          <li><strong>Google Workspace</strong>: our team&apos;s email, so support messages, reviews and photo reports you send us are received and kept there.</li>
+          <li><strong>Esri</strong>: the map pictures on the Social page. It receives your IP address and which part of the map you look at.</li>
+          <li><strong>unpkg</strong>: delivers the map software on the Social page. It receives your IP address.</li>
+          <li><strong>GeoJS</strong>: only if you tap “Use my approximate area”, it turns your IP address into a rough town.</li>
+          <li><strong>Your browser&apos;s notification service</strong> (Google, Mozilla or Apple): only if you turn on notifications, it delivers them to your device.</li>
           <li><strong>GitHub</strong>: delivers the website&apos;s pages.</li>
           <li><strong>Photon (komoot)</strong>: the place search when a host chooses a venue or you look for events nearby. It receives the place name you type and, only if you have already allowed location, your position rounded to about 10 km so nearby places come first. It never receives your account details.</li>
         </ul>

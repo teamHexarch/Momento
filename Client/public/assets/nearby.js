@@ -12,7 +12,10 @@
 
   async function check() {
     if (busy || document.hidden || !window.momentoApi || !navigator.geolocation || !navigator.permissions) return;
-    if (read(SETTINGS, {}).nearby === false) return;
+    // Off until asked for (audit 6): the "Public events near me" setting, or the Social page's event alerts
+    let alerts = false;
+    try { alerts = localStorage.getItem(NOTIFY) === '1'; } catch (e) {}
+    if (read(SETTINGS, {}).nearby !== true && !alerts) return;
     busy = true;
     try {
       const perm = await navigator.permissions.query({ name: 'geolocation' }).catch(() => null);
@@ -22,7 +25,7 @@
       const at = await new Promise((resolve) => navigator.geolocation.getCurrentPosition(
         (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }), () => resolve(null), { maximumAge: 300000, timeout: 10000 }));
       if (!at) return;
-      const { events = [] } = await momentoApi(`/api/events/nearby?lat=${at.lat.toFixed(5)}&lng=${at.lng.toFixed(5)}&radius=5000`).catch(() => ({}));
+      const { events = [] } = await momentoApi(`/api/events/nearby?lat=${at.lat.toFixed(3)}&lng=${at.lng.toFixed(3)}&radius=5000`).catch(() => ({}));
       const seen = read(SEEN, {}), now = Date.now();
       for (const id of Object.keys(seen)) if (now - seen[id] > 2 * 864e5) delete seen[id];
       const e = events.find((x) => x.live && x.inside && !x.joined && !seen[x.id]);

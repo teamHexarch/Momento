@@ -60,6 +60,7 @@ function Chip({ logoutTo }: { logoutTo: string | null }) {
     if (what === 'settings') M.openSettings(btn.current);
     else if (what === 'help') M.openHelp(btn.current);
     else {
+      await (window as unknown as { momentoDropPush?: () => Promise<void> }).momentoDropPush?.();
       try { await api.auth.logout(); } catch (err) { M.toast('Could not log out', (err as Error).message); return; }
       M.account.clear();
       if (logoutTo) { M.flash('You’re logged out', 'Log back in any time'); location.href = logoutTo; }
