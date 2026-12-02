@@ -48,6 +48,7 @@ const { app } = await server('src/app.js');
 const { initStorage } = await server('src/services/storageService.js');
 const { startUploadChecks } = await server('src/services/uploadChecks.js');
 const { User } = await server('src/models/User.js');
+const { config } = await server('src/config/env.js');
 const { Album } = await server('src/models/Album.js');
 const { Membership } = await server('src/models/Membership.js');
 await initStorage();
@@ -57,7 +58,8 @@ startUploadChecks();
 // doesn't ask for the browser's location.
 const password = 'E2e-correct-horse-9';
 const hash = await bcrypt.hash(password, 4);
-const person = (name, email) => User.create({ name, email, passwordHash: hash, emailVerified: true });
+// (agreed to the current Terms, as a real sign-up records, so the "please agree" dialog stays out of the way)
+const person = (name, email) => User.create({ name, email, passwordHash: hash, emailVerified: true, accepted: { tos: config.policies.tos, privacy: config.policies.privacy } });
 const host = await person('Hana Host', 'host@example.invalid');
 // One guest per test and browser (desktop, phone), each with photos of their own
 const GUESTS = ['desktop', 'phone', 'desktop-retry', 'phone-retry', 'desktop-offline', 'phone-offline', 'desktop-csp', 'phone-csp', 'desktop-join', 'phone-join', 'desktop-i18n', 'phone-i18n', 'desktop-paging', 'phone-paging'];

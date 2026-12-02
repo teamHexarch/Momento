@@ -147,6 +147,9 @@ export const api = {
 
   auth: {
     me: () => request<{ user: User | null }>('/api/auth/me'),
+    // The Terms and Privacy Policy versions in force, and whether this account has agreed to them (recorded by the server)
+    consent: () => request<{ current: { tos: string; privacy: string }; upToDate: boolean; required?: boolean }>('/api/auth/consent'),
+    acceptConsent: (v: { tos: string; privacy: string }) => send<{ upToDate: boolean }>('POST', '/api/auth/consent', v),
     update: (patch: { name?: string; notify?: Partial<Notify> }) => send<{ user: User }>('PATCH', '/api/auth/me', patch),
     login: (b: { email: string; password: string }) => send<{ user: User }>('POST', '/api/auth/login', b),
     signup: (b: { name: string; email: string; password: string; captchaToken: string; joinCode?: string; acceptTerms: boolean; termsVersion: string; birthDate: string; guardianOk: boolean }) => send<{ user: User }>('POST', '/api/auth/signup', b),
