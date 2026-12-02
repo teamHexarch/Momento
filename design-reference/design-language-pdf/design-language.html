@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Momento Design Language</title>
+<style>
+@page { size: 1280px 720px; margin: 0; }
+:root{
+  --ink:#1D1D1F; --ink2:#424245; --ink3:#6E6E73; --line:#D2D2D7; --fog:#F5F5F7; --paper:#FBFBFD;
+  --coral:#E8703F; --coralD:#C2410C; --blue:#0071E3;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Inter',system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:1280px;height:720px;position:relative;overflow:hidden;page-break-after:always;padding:56px 80px 56px;background:var(--paper)}
+.page:last-child{page-break-after:auto}
+h1,h2,h3{font-family:-apple-system,'SF Pro Display','Inter Display','Inter',sans-serif;margin:0}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--coralD);margin:0 0 10px}
+h2{font-size:44px;font-weight:600;letter-spacing:-.025em;line-height:1.06}
+.sub{font-size:20px;font-weight:500;color:var(--ink3);letter-spacing:-.01em;line-height:1.35;margin:12px 0 0;max-width:860px}
+h3{font-size:19px;font-weight:600;letter-spacing:-.01em;margin:0 0 8px}
+p,li,td,th{font-size:15px;line-height:1.45;color:var(--ink2)}
+p{margin:0 0 10px}
+ul{margin:0;padding-left:18px} li{margin:0 0 6px}
+b{color:var(--ink);font-weight:600}
+code{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px}
+.foot{position:absolute;left:80px;right:80px;bottom:22px;display:flex;justify-content:space-between;font-size:11px;color:var(--ink3)}
+.cols{display:grid;gap:32px}
+.c2{grid-template-columns:1fr 1fr}.c3{grid-template-columns:repeat(3,1fr)}.c4{grid-template-columns:repeat(4,1fr)}.c5{grid-template-columns:repeat(5,1fr)}
+.body{margin-top:28px}
+.card{background:#fff;border-radius:20px;padding:22px;box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 8px 24px -12px rgba(0,0,0,.12)}
+.tint{background:var(--fog);border-radius:20px;padding:22px}
+table{border-collapse:collapse;width:100%}
+th{text-align:left;font-size:12px;font-weight:600;color:var(--ink3);padding:0 12px 8px 0;border-bottom:1px solid var(--line)}
+td{padding:7px 12px 7px 0;border-bottom:1px solid #E8E8ED;vertical-align:top;font-size:14px}
+td.n{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--ink);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.tight td{padding:4px 12px 4px 0;font-size:13px;line-height:1.3}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:#E8F1FD;color:#0059B3}
+.tag.us{background:#FDEDE5;color:#9A3412}
+.cite{font-size:12px;color:var(--ink3)}
+.shot{border-radius:14px;overflow:hidden;box-shadow:0 0 0 .5px rgba(0,0,0,.1),0 20px 40px -20px rgba(0,0,0,.35)}
+.shot img{display:block;width:100%}
+.sw{border-radius:16px;height:96px;position:relative;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.1)}
+.sw span{position:absolute;left:12px;bottom:10px;font:500 12px 'JetBrains Mono',monospace}
+.swl{margin-top:10px}.swl b{display:block;font-size:14px}.swl small{font-size:12px;color:var(--ink3);line-height:1.35;display:block}
+.dark{background:#0A0A0C;color:#F5F5F7}
+.dark h2,.dark h3,.dark b{color:#F5F5F7}.dark p,.dark li,.dark td{color:#AEAEB2}.dark .sub{color:#8E8E93}.dark .foot{color:#8E8E93}
+.dark th{color:#8E8E93;border-color:#2C2C2E}.dark td{border-color:#232326}
+.big{font-family:'Inter Display',sans-serif;font-size:52px;font-weight:600;letter-spacing:-.03em;color:var(--ink);line-height:1}
+.num{font:500 12px 'JetBrains Mono',monospace;color:var(--ink3)}
+.toc{columns:2;column-gap:64px;margin-top:32px}
+.toc div{break-inside:avoid;display:flex;gap:16px;padding:10px 0;border-bottom:1px solid #E8E8ED;font-size:17px;color:var(--ink)}
+.toc span{font:500 13px 'JetBrains Mono',monospace;color:var(--coralD);width:28px;padding-top:3px}
+.toc small{color:var(--ink3);font-size:13px;margin-left:auto;padding-top:3px}
+</style></head><body>
+
+<!-- 1 Cover -->
+<section class="page" style="padding:0">
+  <img src="water-l.png" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+  <img src="cover-r.png" style="position:absolute;right:0;top:0;height:720px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22%);mask-image:linear-gradient(90deg,transparent 0,#000 22%)">
+  <div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(251,251,253,.55) 0%,rgba(251,251,253,.2) 45%,rgba(251,251,253,0) 60%)"></div>
+  <div style="position:absolute;left:80px;top:96px;width:560px">
+    <p class="eyebrow" style="color:#9A3412">Momento</p>
+    <h1 style="font-size:88px;font-weight:600;letter-spacing:-.035em;line-height:.98">Design language</h1>
+    <p class="sub" style="font-size:24px;margin-top:24px;color:#424245">Palette, type, Liquid Glass, spacing and the standards behind them. Everything we need to build Momento the same way, every time.</p>
+  </div>
+  <div style="position:absolute;left:80px;bottom:56px;font-size:14px;color:#424245;line-height:1.6"><b>Version 1.0</b> · December 2026 · Built on Apple's Human Interface Guidelines<br>For the Momento team: design, front end, and the logo designer</div>
+</section>
+
+<!-- 2 Contents -->
+<section class="page">
+  <p class="eyebrow">Contents</p>
+  <h2>What's inside</h2>
+  <div class="toc">
+    <div><span>01</span>What Momento is<small>3</small></div>
+    <div><span>02</span>The idea: water and light<small>4</small></div>
+    <div><span>03</span>Principles<small>5</small></div>
+    <div><span>04</span>Colour: interface<small>6</small></div>
+    <div><span>05</span>Colour: actions and accent<small>7</small></div>
+    <div><span>06</span>Colour: the water<small>8</small></div>
+    <div><span>07</span>Contrast, measured<small>9</small></div>
+    <div><span>08</span>Type<small>10–11</small></div>
+    <div><span>09</span>Liquid Glass<small>12–13</small></div>
+    <div><span>10</span>Buttons<small>14</small></div>
+    <div><span>11</span>Spacing and layout<small>15–17</small></div>
+    <div><span>12</span>Shape and depth<small>18</small></div>
+    <div><span>13</span>Motion<small>19</small></div>
+    <div><span>14</span>Accessibility<small>20</small></div>
+    <div><span>15</span>Voice<small>21</small></div>
+    <div><span>16</span>Logo brief<small>22</small></div>
+    <div><span>17</span>Standards and sources<small>23</small></div>
+    <div><span>18</span>Tokens<small>24</small></div>
+  </div>
+  <div class="foot"><span>Momento design language</span><span>2</span></div>
+</section>
+
+<!-- 3 What Momento is -->
+<section class="page">
+  <p class="eyebrow">01 · The product</p>
+  <h2>One album per event.<br>Everyone's photos, in one place.</h2>
+  <p class="sub">When someone hosts an event, every guest's photos land in one shared album instead of being scattered across group chats.</p>
+  <div class="cols c5 body" style="gap:16px">
+    <div class="card"><h3>Shared</h3><p style="margin:0">One album per event. Everyone adds to it. Join with a code or a QR scan.</p></div>
+    <div class="card"><h3>Organised</h3><p style="margin:0">Photos stay together by event, not lost in a thread.</p></div>
+    <div class="card"><h3>Easy to get out</h3><p style="margin:0">Easy to share, easy to download, easy to reach. On any device.</p></div>
+    <div class="card"><h3>Yours to shape</h3><p style="margin:0">Lots of customisation. Paying is optional, never a wall.</p></div>
+    <div class="card"><h3>Local</h3><p style="margin:0">Hosts set a radius; people nearby find and join what's happening around them.</p></div>
+  </div>
+  <div class="tint" style="margin-top:24px"><p style="margin:0;font-size:17px;color:var(--ink)"><b>The design job</b> is to get out of the way of the photos, make joining and adding feel like one tap, and make a place-based app feel calm and trustworthy, never like surveillance.</p></div>
+  <div class="foot"><span>Momento design language</span><span>3</span></div>
+</section>
+
+<!-- 4 Idea -->
+<section class="page">
+  <p class="eyebrow">02 · The idea</p>
+  <h2>Water and light</h2>
+  <p class="sub">Momento collects reflections of a moment. The world is clear water seen from straight above: the floor below, the light drawing a moving net of caustics on the sand, the sun or moon reflected in the surface.</p>
+  <div class="cols c2 body" style="gap:24px">
+    <div><div class="shot"><img src="home-l.png"></div><p style="margin-top:12px"><b>Dusk</b> (light appearance): gold shallows over sand, falling into rose-mauve depths. A soft sunset sun, a coral glow, gold caustics.</p></div>
+    <div><div class="shot"><img src="home-d.png"></div><p style="margin-top:12px"><b>Moonwater</b> (dark appearance): dark teal shallows into black-navy. A soft moon, silver glints on the ripples, silver-blue caustics.</p></div>
+  </div>
+  <div class="foot"><span>Momento design language</span><span>4</span></div>
+</section>
+
+<!-- 5 Principles -->
+<section class="page">
+  <p class="eyebrow">03 · Principles</p>
+  <h2>Five rules that decide everything else</h2>
+  <div class="body" style="display:grid;gap:10px;margin-top:24px">
+    <div class="card" style="display:flex;gap:24px;align-items:baseline;padding:13px 24px"><span class="big" style="font-size:32px;width:40px">1</span><div><h3>Photos are the hero.</h3><p style="margin:0">Everything else defers: chrome is glass, text is plain, colour is spent once. <span class="cite">branding.md › defer to content</span></p></div></div>
+    <div class="card" style="display:flex;gap:24px;align-items:baseline;padding:13px 24px"><span class="big" style="font-size:32px;width:40px">2</span><div><h3>One tap to belong.</h3><p style="margin:0">Joining, adding and downloading are always the most obvious thing on screen: the one prominent action.</p></div></div>
+    <div class="card" style="display:flex;gap:24px;align-items:baseline;padding:13px 24px"><span class="big" style="font-size:32px;width:40px">3</span><div><h3>Glass is for controls, never content.</h3><p style="margin:0">Bars, tabs, menus and sheets are Liquid Glass. Photos, cards and text are solid. <span class="cite">liquid-glass.md › content layer</span></p></div></div>
+    <div class="card" style="display:flex;gap:24px;align-items:baseline;padding:13px 24px"><span class="big" style="font-size:32px;width:40px">4</span><div><h3>Place matters, calmly.</h3><p style="margin:0">Radius, nearby, here: first-class ideas, always clear about what's shared. <span class="cite">privacy.md</span></p></div></div>
+    <div class="card" style="display:flex;gap:24px;align-items:baseline;padding:13px 24px"><span class="big" style="font-size:32px;width:40px">5</span><div><h3>Familiar first, Momento second.</h3><p style="margin:0">Standard patterns for navigation and controls; identity lives in the water, the photos and the voice. <span class="cite">branding.md › familiar components</span></p></div></div>
+  </div>
+  <div class="foot"><span>Momento design language</span><span>5</span></div>
+</section>
+
+<!-- 6 Colour interface -->
+<section class="page">
+  <p class="eyebrow">04 · Colour</p>
+  <h2>The interface is neutral</h2>
+  <p class="sub">Apple's greys carry text and surfaces. The water carries the colour, so the interface doesn't have to.</p>
+  <div class="body">
+    <p class="num" style="margin-bottom:10px">DUSK · LIGHT</p>
+    <div class="cols c5" style="gap:16px">
+      <div><div class="sw" style="background:#1D1D1F"><span style="color:#fff">#1D1D1F</span></div><div class="swl"><b>Ink</b><small>Headlines, body, labels on glass</small></div></div>
+      <div><div class="sw" style="background:#424245"><span style="color:#fff">#424245</span></div><div class="swl"><b>Ink 2</b><small>Subheads, meta</small></div></div>
+      <div><div class="sw" style="background:#515154"><span style="color:#fff">#515154</span></div><div class="swl"><b>Ink 3</b><small>Hints, captions</small></div></div>
+      <div><div class="sw" style="background:#FBFBFD"><span>#FBFBFD</span></div><div class="swl"><b>Paper</b><small>Cards, prints, sheets</small></div></div>
+      <div><div class="sw" style="background:#D2D2D7"><span>#D2D2D7</span></div><div class="swl"><b>Line</b><small>Hairlines, separators</small></div></div>
+    </div>
+    <p class="num" style="margin:22px 0 10px">MOONWATER · DARK</p>
+    <div class="cols c5" style="gap:16px">
+      <div><div class="sw" style="background:#F5F5F7"><span>#F5F5F7</span></div><div class="swl"><b>Ink</b><small>Headlines, body</small></div></div>
+      <div><div class="sw" style="background:#AEAEB2"><span>#AEAEB2</span></div><div class="swl"><b>Ink 2</b><small>Subheads, meta</small></div></div>
+      <div><div class="sw" style="background:#8E8E93"><span style="color:#fff">#8E8E93</span></div><div class="swl"><b>Ink 3</b><small>Hints, captions</small></div></div>
+      <div><div class="sw" style="background:#1C1C1E"><span style="color:#fff">#1C1C1E · #2C2C2E</span></div><div class="swl"><b>Card</b><small>Cards and sheets. Photo prints stay #FBFBFD at night, like real objects</small></div></div>
+      <div><div class="sw" style="background:#0A0A0C"><span style="color:#fff">#0A0A0C</span></div><div class="swl"><b>Page</b><small>Behind the water while it loads</small></div></div>
+    </div>
+  </div>
+  <div class="foot"><span>Momento design language</span><span>6</span></div>
+</section>
+
+<!-- 7 Actions -->
+<section class="page">
+  <p class="eyebrow">05 · Colour</p>
+  <h2>Colour is spent once</h2>
+  <p class="sub">One prominent action per view, in graphite (white at night). The sunset coral is an echo of the water, used for links and status, never for a button.</p>
+  <div class="cols c5 body" style="gap:16px">
+    <div><div class="sw" style="background:rgba(29,29,31,.9);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600">Create an album</div><div class="swl"><b>Prominent · day</b><small>Graphite glass rgba(29,29,31,.9), white label. 16.8:1</small></div></div>
+    <div><div class="sw" style="background:#0E232B;display:flex;align-items:center;justify-content:center"><div style="background:rgba(245,245,247,.92);color:#1D1D1F;font-weight:600;padding:10px 18px;border-radius:99px">Create an album</div></div><div class="swl"><b>Prominent · night</b><small>White glass rgba(245,245,247,.92), Ink label. 15.5:1</small></div></div>
+    <div><div class="sw" style="background:linear-gradient(90deg,#C2410C 50%,#FF8A5C 50%)"><span style="color:#fff">#C2410C · #FF8A5C</span></div><div class="swl"><b>Sunset coral</b><small>Links, "Live", badges. Day #C2410C on paper (5.0:1), night #FF8A5C (7.3:1)</small></div></div>
+    <div><div class="sw" style="background:linear-gradient(90deg,#0071E3 50%,#409CFF 50%)"><span style="color:#fff">#0071E3 · #409CFF</span></div><div class="swl"><b>Focus</b><small>Keyboard focus ring only. Apple's accent blue</small></div></div>
+    <div><div class="sw" style="background:linear-gradient(90deg,#9A3D3D 50%,#F0A3A3 50%)"><span style="color:#fff">#9A3D3D · #F0A3A3</span></div><div class="swl"><b>Danger</b><small>Delete, leave, errors (6.5:1 · 8.5:1). Always with words</small></div></div>
+  </div>
+  <div class="cols c3" style="margin-top:28px;gap:20px">
+    <div class="tint"><h3>One prominent per view</h3><p style="margin:0">Two at most. Every other action is clear glass with an Ink label. <span class="cite">buttons.md · liquid-glass.md › Color budget</span></p></div>
+    <div class="tint"><h3>Monochrome on glass</h3><p style="margin:0">Labels and icons on glass are Ink, never coloured. The selected tab is brighter glass, not a colour. <span class="cite">color.md › Liquid Glass color</span></p></div>
+    <div class="tint"><h3>Coral is small</h3><p style="margin:0">Coral text only on paper or glass, or at 18px+ bold. Never on the deep water.</p></div>
+  </div>
+  <div class="foot"><span>Momento design language</span><span>7</span></div>
+</section>
+
+<!-- 8 Water -->
+<section class="page">
+  <p class="eyebrow">06 · Colour</p>
+  <h2>The water</h2>
+  <p class="sub">Background only: never used for text or controls. One WebGL shader shared by every page, eased between two palettes when the appearance changes.</p>
+  <div class="cols c2 body" style="gap:40px">
+    <div>
+      <div style="height:84px;border-radius:16px;background:linear-gradient(90deg,#F6D8BC,#E2B6A6 45%,#A97890)"></div>
+      <div class="cols c4" style="gap:10px;margin-top:12px">
+        <div><div class="sw" style="height:44px;background:#F6D8BC"></div><div class="swl"><b>#F6D8BC</b><small>Shallows</small></div></div>
+        <div><div class="sw" style="height:44px;background:#A97890"></div><div class="swl"><b>#A97890</b><small>Depths</small></div></div>
+        <div><div class="sw" style="height:44px;background:#FF8A5C"></div><div class="swl"><b>#FF8A5C</b><small>Sun glow</small></div></div>
+        <div><div class="sw" style="height:44px;background:#FFE3A3"></div><div class="swl"><b>#FFE3A3</b><small>Caustics</small></div></div>
+      </div>
+      <div class="shot" style="margin-top:16px;height:150px"><img src="sun-l.png" style="height:100%;object-fit:cover"></div>
+    </div>
+    <div>
+      <div style="height:84px;border-radius:16px;background:linear-gradient(90deg,#0E232B,#061017 50%,#02060D)"></div>
+      <div class="cols c4" style="gap:10px;margin-top:12px">
+        <div><div class="sw" style="height:44px;background:#0E232B"></div><div class="swl"><b>#0E232B</b><small>Shallows</small></div></div>
+        <div><div class="sw" style="height:44px;background:#02060D"></div><div class="swl"><b>#02060D</b><small>Depths</small></div></div>
+        <div><div class="sw" style="height:44px;background:#6E8FB3"></div><div class="swl"><b>#6E8FB3</b><small>Moon glow</small></div></div>
+        <div><div class="sw" style="height:44px;background:#5C86AD"></div><div class="swl"><b>#5C86AD</b><small>Caustics</small></div></div>
+      </div>
+      <div class="shot" style="margin-top:16px;height:150px"><img src="sun-d.png" style="height:100%;object-fit:cover"></div>
+    </div>
+  </div>
+  <p class="cite" style="margin-top:14px">The sun and moon are soft discs whose outline wobbles with the ripples, plus a glimmer on the ripple faces that catch the light. No hard edges, so they never pixelate. The shallows sit under the left half, where pages put their text. Code: <code>components/effects/water.js</code></p>
+  <div class="foot"><span>Momento design language</span><span>8</span></div>
+</section>
+
+<!-- 9 Contrast -->
+<section class="page">
+  <p class="eyebrow">07 · Colour</p>
+  <h2>Contrast, measured</h2>
+  <p class="sub">WCAG ratios computed from the hex values. Apple asks for 4.5:1 for text up to 17pt and 3:1 for larger or bold text.</p>
+  <div class="cols c2 body" style="gap:40px">
+    <table>
+      <tr><th>Dusk</th><th>on Paper</th><th>on shallows</th><th>on depths</th></tr>
+      <tr><td><b>Ink</b> #1D1D1F</td><td class="n">16.3</td><td class="n">12.4</td><td class="n">4.6</td></tr>
+      <tr><td><b>Ink 2</b> #424245</td><td class="n">9.7</td><td class="n">7.4</td><td class="n" style="color:#D70015">2.8</td></tr>
+      <tr><td><b>Ink 3</b> #515154</td><td class="n">7.7</td><td class="n">5.8</td><td class="n" style="color:#D70015">2.2</td></tr>
+      <tr><td><b>Coral</b> #C2410C</td><td class="n">5.0</td><td class="n">3.8</td><td class="n" style="color:#D70015">1.4</td></tr>
+      <tr><td><b>Focus</b> #0071E3</td><td class="n">4.5</td><td class="n">—</td><td class="n">—</td></tr>
+      <tr><td><b>White on graphite</b></td><td class="n" colspan="3">16.8</td></tr>
+    </table>
+    <table>
+      <tr><th>Moonwater</th><th>on Card</th><th>on shallows</th><th>on depths</th></tr>
+      <tr><td><b>Ink</b> #F5F5F7</td><td class="n">15.6</td><td class="n">14.9</td><td class="n">18.6</td></tr>
+      <tr><td><b>Ink 2</b> #AEAEB2</td><td class="n">7.7</td><td class="n">7.3</td><td class="n">9.2</td></tr>
+      <tr><td><b>Ink 3</b> #8E8E93</td><td class="n">5.2</td><td class="n">5.0</td><td class="n">6.2</td></tr>
+      <tr><td><b>Coral</b> #FF8A5C</td><td class="n">7.3</td><td class="n">7.0</td><td class="n">8.7</td></tr>
+      <tr><td><b>Focus</b> #409CFF</td><td class="n">—</td><td class="n">5.7</td><td class="n">—</td></tr>
+      <tr><td><b>Ink on white glass</b></td><td class="n" colspan="3">15.5</td></tr>
+    </table>
+  </div>
+  <div class="tint" style="margin-top:22px"><p style="margin:0"><b>The rule this gives us:</b> by day, text sits on the shallows (left half), on paper, or on glass, never directly on the mauve depths. That's why page text is left-aligned and photos sit on the right. At night every text colour passes everywhere.</p></div>
+  <div class="foot"><span>Momento design language</span><span>9</span></div>
+</section>
+
+<!-- 10 Type family -->
+<section class="page">
+  <p class="eyebrow">08 · Type</p>
+  <h2>The system font, everywhere</h2>
+  <p class="sub">It's what Apple's own apps use, it's what makes a site feel native instead of template-made, and it loads instantly. No web fonts, no handwriting fonts.</p>
+  <div class="cols c2 body" style="gap:40px;grid-template-columns:1.2fr 1fr">
+    <div>
+      <div style="font:600 96px/1 'Inter Display',sans-serif;letter-spacing:-.03em;color:var(--ink)">Aa</div>
+      <div style="font:600 30px/1.2 'Inter Display',sans-serif;letter-spacing:-.02em;color:var(--ink);margin-top:16px">Moments, kept.</div>
+      <div style="font:500 20px/1.35 Inter,sans-serif;color:var(--ink3);margin-top:6px">Every photo from your event, in one shared album.</div>
+      <div style="font:400 17px/1.45 Inter,sans-serif;color:var(--ink2);margin-top:12px;max-width:520px">Guests scan the code, add their photos, and everyone downloads the whole album when the night is over.</div>
+      <p class="cite" style="margin-top:16px">Shown here in Inter, the closest match available where this PDF was made. On Apple devices the site renders in SF Pro.</p>
+    </div>
+    <div>
+      <table>
+        <tr><th>Platform</th><th>Text</th><th>Headlines</th></tr>
+        <tr><td><b>Apple</b></td><td>SF Pro Text</td><td>SF Pro Display</td></tr>
+        <tr><td><b>Windows</b></td><td>Segoe UI Variable Text</td><td>Segoe UI Variable Display</td></tr>
+        <tr><td><b>Android</b></td><td>Roboto</td><td>Roboto</td></tr>
+      </table>
+      <div class="tint" style="margin-top:20px">
+        <ul>
+          <li>Headlines: plain Ink, <b>Semibold</b>. No gradients, glows or outlines.</li>
+          <li>Rank comes from size first, then weight. Never light or thin weights. <span class="cite">typography.md</span></li>
+          <li>Tracking tightens as size grows; body is never tracked.</li>
+          <li>Captions on prints use SF Pro Rounded.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Momento design language</span><span>10</span></div>
+</section>
+
+<!-- 11 Type ramp -->
+<section class="page">
+  <p class="eyebrow">08 · Type</p>
+  <h2>The type ramp</h2>
+  <p class="sub">Sizes follow iOS's default Dynamic Type table, scaled up for big screens. Line heights land on the 4-point grid.</p>
+  <div class="body">
+  <table>
+    <tr><th style="width:30%">Style</th><th>Desktop</th><th>Phone</th><th>Weight · tracking</th><th>iOS equivalent</th><th>Used for</th></tr>
+    <tr><td><span style="font:600 30px 'Inter Display';letter-spacing:-.025em;color:var(--ink)">Hero</span></td><td class="n">96 / 100</td><td class="n">48 / 52</td><td>Semibold · −0.025em</td><td class="n">—</td><td>Home only</td></tr>
+    <tr><td><span style="font:600 26px 'Inter Display';letter-spacing:-.025em;color:var(--ink)">Page title</span></td><td class="n">80 / 84</td><td class="n">40 / 44</td><td>Semibold · −0.025em</td><td class="n">Large Title 34</td><td>My albums, Social, Settings</td></tr>
+    <tr><td><span style="font:600 22px 'Inter Display';letter-spacing:-.02em;color:var(--ink)">Title 1</span></td><td class="n">40 / 44</td><td class="n">28 / 32</td><td>Semibold · −0.02em</td><td class="n">Title 1 28</td><td>Section heads</td></tr>
+    <tr><td><span style="font:600 19px 'Inter Display';letter-spacing:-.015em;color:var(--ink)">Title 2</span></td><td class="n">28 / 32</td><td class="n">22 / 28</td><td>Semibold · −0.015em</td><td class="n">Title 2 22</td><td>Sheets, dialogs, cards</td></tr>
+    <tr><td><span style="font:500 17px Inter;color:var(--ink3)">Subhead</span></td><td class="n">24 / 32</td><td class="n">20 / 24</td><td>Medium · grey</td><td class="n">Title 3 20</td><td>The line under a title</td></tr>
+    <tr><td><span style="font:600 16px Inter;color:var(--ink)">Headline</span></td><td class="n">17 / 24</td><td class="n">17 / 24</td><td>Semibold</td><td class="n">Headline 17</td><td>Row titles</td></tr>
+    <tr><td><span style="font:400 16px Inter;color:var(--ink)">Body</span></td><td class="n">17 / 24</td><td class="n">17 / 24</td><td>Regular</td><td class="n">Body 17</td><td>Text</td></tr>
+    <tr><td><span style="font:600 15px Inter;color:var(--ink)">Button</span></td><td class="n">15 · 17 · 13</td><td class="n">15</td><td>Semibold · −0.01em</td><td class="n">—</td><td>Regular · large · small</td></tr>
+    <tr><td><span style="font:400 13px Inter;color:var(--ink)">Footnote</span></td><td class="n">13 / 16</td><td class="n">13 / 16</td><td>Regular</td><td class="n">Footnote 13</td><td>Meta</td></tr>
+    <tr><td><span style="font:500 12px Inter;color:var(--ink)">Caption</span></td><td class="n">12 / 16</td><td class="n">12 / 16</td><td>Medium · the floor</td><td class="n">Caption 1 12</td><td>Prints, badges</td></tr>
+  </table>
+  </div>
+  <p class="cite" style="margin-top:10px">typography.md › Dynamic Type sizes › Large (default) · Ensuring legibility (iOS minimum 11pt; we use 12)</p>
+  <div class="foot"><span>Momento design language</span><span>11</span></div>
+</section>
+
+<!-- 12 Liquid glass recipe -->
+<section class="page">
+  <p class="eyebrow">09 · Liquid Glass</p>
+  <h2>Glass on the controls, nowhere else</h2>
+  <p class="sub">The header bar, its tabs, the bell, the account chip, their menus, secondary buttons, sheets and popovers. A thick lens that bends the water at its rim and stays clear in the middle.</p>
+  <div class="cols c2 body" style="gap:40px;grid-template-columns:1.25fr 1fr">
+    <table class="tight">
+      <tr><th>Property</th><th>Dusk</th><th>Moonwater</th></tr>
+      <tr><td><b>Fill</b></td><td>white 44% → 20%</td><td>moon blue 20% → navy 28%</td></tr>
+      <tr><td><b>Backdrop</b></td><td class="n">blur(16) saturate(180%)</td><td class="n">blur(16) saturate(160%)</td></tr>
+      <tr><td><b>Refraction</b></td><td colspan="2">A lens map per control, drawn for its exact size and corner radius; bends most at the rim. Chromium; Safari and Firefox keep the blur</td></tr>
+      <tr><td><b>Specular edge</b></td><td>1px bright top, softer bottom, 0.5px rim</td><td>same, dimmer</td></tr>
+      <tr><td><b>Shadow</b></td><td class="n">0 10 30 −12 cool</td><td>deeper</td></tr>
+      <tr><td><b>Selected tab</b></td><td colspan="2">a brighter lens of the same glass</td></tr>
+      <tr><td><b>Menus</b> (carry text)</td><td>62–78% white</td><td>72–78% navy</td></tr>
+      <tr><td><b>Under the header</b></td><td colspan="2">scroll-edge blur that fades out; never a solid band <span class="cite">layout.md</span></td></tr>
+    </table>
+    <div>
+      <div class="shot"><img src="h-l-rest.png"></div>
+      <div class="shot" style="margin-top:14px"><img src="h-d-rest.png"></div>
+      <p class="cite" style="margin-top:12px">Code: the redesign blocks at the end of <code>styles/glass.css</code>, lenses in <code>effects/liquidGlass.js</code>. <span class="cite">liquid-glass.md › Cross-platform translation</span></p>
+    </div>
+  </div>
+  <div class="foot"><span>Momento design language</span><span>12</span></div>
+</section>
+
+<!-- 13 Glass states -->
+<section class="page">
+  <p class="eyebrow">09 · Liquid Glass</p>
+  <h2>How glass answers</h2>
+  <p class="sub">Glass reacts like a material: it brightens under the pointer, dims and compresses under a press, and springs back.</p>
+  <div class="body" style="display:grid;grid-template-columns:150px 1fr 1fr;gap:12px 20px;align-items:center">
+    <div></div><p class="num" style="margin:0">DUSK</p><p class="num" style="margin:0">MOONWATER</p>
+    <div><h3 style="font-size:16px;margin:0">Rest</h3></div><div class="shot"><img src="h-l-rest.png"></div><div class="shot"><img src="h-d-rest.png"></div>
+    <div><h3 style="font-size:16px;margin:0">Hover chip</h3><p style="font-size:12px;margin:0">white wash 50% / 20%, brighter edge</p></div><div class="shot"><img src="h-l-hover.png"></div><div class="shot"><img src="h-d-hover.png"></div>
+    <div><h3 style="font-size:16px;margin:0">Hover tab</h3><p style="font-size:12px;margin:0">a pane of light behind the tab</p></div><div class="shot"><img src="h-l-navhover.png"></div><div class="shot"><img src="h-d-navhover.png"></div>
+    <div><h3 style="font-size:16px;margin:0">Keyboard focus</h3><p style="font-size:12px;margin:0">3px blue ring, 2px off</p></div><div class="shot"><img src="h-l-focus.png"></div><div class="shot"><img src="h-d-focus.png"></div>
+  </div>
+  <p style="margin-top:16px"><b>Press:</b> the glass dims (ink wash 10% / black 28%) and compresses to 94–96%, then springs back on <code>cubic-bezier(.32, 1.4, .5, 1)</code>. Reduce Motion: no scale.</p>
+  <div class="foot"><span>Momento design language</span><span>13</span></div>
+</section>
+
+<!-- 14 Buttons -->
+<section class="page">
+  <p class="eyebrow">10 · Components</p>
+  <h2>Buttons: three sizes, two looks</h2>
+  <p class="sub">Capsules. The look says how important the action is; the size says where it lives.</p>
+  <div class="cols c3 body" style="gap:24px;align-items:end">
+    <div class="card" style="text-align:center"><div style="display:inline-flex;height:52px;padding:0 28px;border-radius:99px;background:#1D1D1F;color:#fff;align-items:center;font-weight:600;font-size:17px">Create an album</div><h3 style="margin-top:18px">Large · 52</h3><p style="margin:0">Padding 28 · 17 semibold. The one main action on Home and empty states.</p></div>
+    <div class="card" style="text-align:center"><div style="display:inline-flex;height:44px;padding:0 20px;border-radius:99px;background:#F5F5F7;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12),inset 0 1px 0 #fff;align-items:center;font-weight:600;font-size:15px">Join with a code</div><h3 style="margin-top:18px">Regular · 44</h3><p style="margin:0">Padding 20 · 15 semibold. The default; the minimum on touch.</p></div>
+    <div class="card" style="text-align:center"><div style="display:inline-flex;height:32px;padding:0 14px;border-radius:99px;background:#F5F5F7;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12);align-items:center;font-weight:600;font-size:13px">Change</div><h3 style="margin-top:18px">Small · 32</h3><p style="margin:0">Padding 14 · 13 semibold. Inside rows, pointer only; 44 on touch.</p></div>
+  </div>
+  <div class="cols c2" style="margin-top:22px;gap:24px">
+    <div class="tint"><h3>Prominent (graphite)</h3><p style="margin:0">Graphite tinted glass by day, white glass at night. Hover lightens the fill; label stays white / Ink. One per view.</p></div>
+    <div class="tint"><h3>Secondary (clear glass)</h3><p style="margin:0">The same Liquid Glass as the header, with the lens. Ink label. Hover brightens, press dims. Use for everything else.</p></div>
+  </div>
+  <p class="cite" style="margin-top:14px">12 between buttons. Icon buttons 44×44 (32×32 with a pointer). <span class="cite">buttons.md › Best practices · accessibility.md</span></p>
+  <div class="foot"><span>Momento design language</span><span>14</span></div>
+</section>
+
+<!-- 15 Spacing summary -->
+<section class="page">
+  <p class="eyebrow">11 · Spacing and layout</p>
+  <h2>Everything sits on a 4-point grid</h2>
+  <p class="sub">Apple fixes tap targets and the space around controls; the rest is our system, built the way Apple's own apps are.</p>
+  <div class="cols c3 body" style="gap:20px">
+    <div class="card"><div class="big">4 pt</div><h3 style="margin-top:14px">Base unit</h3><p style="margin:0">4 · 8 · 12 · 16 · 20 · 24 · 32 · 40 · 48 · 64 · 80 · 96. Nothing in between.</p></div>
+    <div class="card"><div class="big">16 / 24 / 40</div><h3 style="margin-top:14px">Side margins</h3><p style="margin:0">Phone (20 from 428), tablet, desktop. Content stops at 1200. Header and page share one edge.</p></div>
+    <div class="card"><div class="big">44 pt</div><h3 style="margin-top:14px">Tap targets</h3><p style="margin:0">Every control on touch. 12 between controls with a shape, 24 around icons and links.</p></div>
+  </div>
+  <div class="cols c3" style="margin-top:20px;gap:20px">
+    <div class="tint"><h3>Inside before outside</h3><p style="margin:0">Space inside a group is always smaller than the space around it.</p></div>
+    <div class="tint"><h3>Double to separate</h3><p style="margin:0">If two things should read as separate, the gap at least doubles: 8 → 16, 16 → 32.</p></div>
+    <div class="tint"><h3>Text sets its own rhythm</h3><p style="margin:0">Line height handles space between lines; never fake it with margins.</p></div>
+  </div>
+  <p class="cite" style="margin-top:14px">Full detail, with the before/after audit: <code>design-reference/Momento-Spacing-Standard.pdf</code> · <span class="tag">Apple</span> accessibility.md › 44pt, 12pt / 24pt padding</p>
+  <div class="foot"><span>Momento design language</span><span>15</span></div>
+</section>
+
+<!-- 16 Layout -->
+<section class="page">
+  <p class="eyebrow">11 · Spacing and layout</p>
+  <h2>Widths, margins and the header</h2>
+  <p class="sub">Layout follows the space available, like Apple's size classes, not the device.</p>
+  <div class="body">
+  <table class="tight">
+    <tr><th>Width class</th><th>Window</th><th>Side margin</th><th>Columns · gap</th><th>Content max</th><th>Header zone</th></tr>
+    <tr><td><b>Compact</b></td><td class="n">&lt; 600</td><td class="n">16 (20 at ≥ 428)</td><td class="n">4 · 16</td><td class="n">full</td><td class="n">12 + 44 + 12 = 68</td></tr>
+    <tr><td><b>Medium</b></td><td class="n">600 – 1023</td><td class="n">24</td><td class="n">8 · 16</td><td class="n">full</td><td class="n">16 + 44 + 16 = 76</td></tr>
+    <tr><td><b>Regular</b></td><td class="n">1024 – 1439</td><td class="n">40</td><td class="n">12 · 24</td><td class="n">1200</td><td class="n">76</td></tr>
+    <tr><td><b>Wide</b></td><td class="n">≥ 1440</td><td class="n">auto (≥ 40)</td><td class="n">12 · 24</td><td class="n">1200 (1280 from 1700)</td><td class="n">76</td></tr>
+  </table>
+  </div>
+  <div class="cols c4" style="margin-top:22px;gap:18px">
+    <div class="tint"><h3>Header bar</h3><p style="margin:0">Logo, tab group, bell and chip all <b>44</b> tall, on the content edge.</p></div>
+    <div class="tint"><h3>Tabs</h3><p style="margin:0">Group <b>44</b> (1 rim + 3 inset), each tab <b>36</b>, 16 padding, 4 apart.</p></div>
+    <div class="tint"><h3>Reading width</h3><p style="margin:0">Paragraphs stop at <b>680</b>; forms and Settings are one <b>640</b> column.</p></div>
+    <div class="tint"><h3>Safe areas</h3><p style="margin:0">Add <code>env(safe-area-inset-*)</code>; nothing under the notch or home indicator.</p></div>
+  </div>
+  <div class="foot"><span>Momento design language</span><span>16</span></div>
+</section>
+
+<!-- 17 Rhythm -->
+<section class="page">
+  <p class="eyebrow">11 · Spacing and layout</p>
+  <h2>How a page stacks</h2>
+  <p class="sub">The same vertical order on every page, so moving between tabs never makes the title jump.</p>
+  <div class="cols c2 body" style="gap:40px;grid-template-columns:1fr 1fr">
+    <table>
+      <tr><th>From → to</th><th>Desktop</th><th>Phone</th></tr>
+      <tr><td>Window top → page title</td><td class="n">124</td><td class="n">100</td></tr>
+      <tr><td>Title → subhead</td><td class="n">16</td><td class="n">12</td></tr>
+      <tr><td>Subhead → actions</td><td class="n">32</td><td class="n">24</td></tr>
+      <tr><td>Section → section</td><td class="n">96</td><td class="n">64</td></tr>
+      <tr><td>Section heading → content</td><td class="n">16</td><td class="n">12</td></tr>
+      <tr><td>Card → card</td><td class="n">24</td><td class="n">16</td></tr>
+      <tr><td>Card padding</td><td class="n">24</td><td class="n">16</td></tr>
+      <tr><td>Grouped list inset · row radius</td><td class="n">8 · 20</td><td class="n">8 · 20</td></tr>
+      <tr><td>List row</td><td class="n">min 44 · 12 × 16</td><td class="n">min 44 · 12 × 16</td></tr>
+    </table>
+    <div style="display:flex;gap:20px;align-items:flex-start">
+      <div class="shot" style="width:200px;border-radius:22px"><img src="alb-pl.png"></div>
+      <div class="shot" style="width:200px;border-radius:22px"><img src="alb-pd.png"></div>
+    </div>
+  </div>
+  <p class="cite" style="margin-top:10px">Concentric corners: inner radius = outer radius − inset (28 − 8 = 20). Home's hero is the exception: it's centred in the first screen, because it's a poster, not a list.</p>
+  <div class="foot"><span>Momento design language</span><span>17</span></div>
+</section>
+
+<!-- 18 Shape & depth -->
+<section class="page">
+  <p class="eyebrow">12 · Shape and depth</p>
+  <h2>Three layers, soft corners</h2>
+  <div class="cols c2 body" style="gap:48px">
+    <div>
+      <h3>Radii</h3>
+      <div style="display:flex;gap:18px;align-items:flex-end;margin-top:14px">
+        <div style="text-align:center"><div style="width:110px;height:44px;border-radius:99px;background:#E8E8ED"></div><p class="num" style="margin-top:6px">999 · pills</p></div>
+        <div style="text-align:center"><div style="width:90px;height:90px;border-radius:28px;background:#E8E8ED"></div><p class="num" style="margin-top:6px">28 · cards</p></div>
+        <div style="text-align:center"><div style="width:76px;height:76px;border-radius:22px;background:#E8E8ED"></div><p class="num" style="margin-top:6px">22 · menus</p></div>
+        <div style="text-align:center"><div style="width:64px;height:64px;border-radius:20px;background:#E8E8ED"></div><p class="num" style="margin-top:6px">20 · rows</p></div>
+        <div style="text-align:center"><div style="width:44px;height:44px;border-radius:10px;background:#E8E8ED"></div><p class="num" style="margin-top:6px">10 · chips</p></div>
+        <div style="text-align:center"><div style="width:44px;height:44px;border-radius:2px;background:#FBFBFD;box-shadow:0 0 0 .5px rgba(0,0,0,.2),0 6px 14px -6px rgba(0,0,0,.3)"></div><p class="num" style="margin-top:6px">2 · prints</p></div>
+      </div>
+      <p style="margin-top:18px">Photo prints have barely-rounded paper corners, so they read as objects, not UI.</p>
+    </div>
+    <div>
+      <h3>Depth</h3>
+      <div style="position:relative;height:250px;margin-top:14px">
+        <div style="position:absolute;left:0;top:70px;width:420px;height:170px;border-radius:18px;background:linear-gradient(120deg,#F6D8BC,#A97890)"></div>
+        <div style="position:absolute;left:40px;top:40px;width:160px;height:150px;background:#FBFBFD;border-radius:2px;box-shadow:0 14px 30px -12px rgba(40,30,60,.45);transform:rotate(-4deg)"></div>
+        <div style="position:absolute;left:180px;top:0;width:220px;height:44px;border-radius:99px;background:rgba(255,255,255,.5);box-shadow:inset 0 1px 0 #fff,0 10px 30px -12px rgba(10,30,40,.4);backdrop-filter:blur(8px)"></div>
+        <p class="num" style="position:absolute;left:300px;top:200px;color:#fff">1 · water</p>
+        <p class="num" style="position:absolute;left:52px;top:200px">2 · paper</p>
+        <p class="num" style="position:absolute;left:410px;top:12px">3 · glass</p>
+      </div>
+      <p>The water moves (content) → paper and prints are solid, lifted with soft cool shadows → glass controls float, blurring and bending what's under them.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Momento design language</span><span>18</span></div>
+</section>
+
+<!-- 19 Motion -->
+<section class="page">
+  <p class="eyebrow">13 · Motion</p>
+  <h2>Only the water moves on its own</h2>
+  <p class="sub">Everything else moves because someone touched it.</p>
+  <div class="cols c2 body" style="gap:24px">
+    <div class="card"><h3>The water</h3><p style="margin:0">Drifts slowly and never repeats exactly, like an event while it's happening. The theme change eases the palette over about a second.</p></div>
+    <div class="card"><h3>Touch</h3><p style="margin:0">Glass brightens under the pointer, dims and presses to 94–96% under a tap, and springs back on one spring: <code>cubic-bezier(.32, 1.4, .5, 1)</code>.</p></div>
+    <div class="card"><h3>One orchestrated moment</h3><p style="margin:0">Photos falling onto the page as the album fills. That's the signature; nothing else competes with it.</p></div>
+    <div class="card"><h3>Reduce Motion</h3><p style="margin:0">The water is still, nothing bends, presses don't scale, springs become fades. <span class="cite">motion.md · accessibility.md</span></p></div>
+  </div>
+  <p style="margin-top:20px">Animate only <code>transform</code> and <code>opacity</code>. Never <code>transition: all</code>.</p>
+  <div class="foot"><span>Momento design language</span><span>19</span></div>
+</section>
+
+<!-- 20 Accessibility -->
+<section class="page">
+  <p class="eyebrow">14 · Accessibility</p>
+  <h2>Built in, not bolted on</h2>
+  <div class="cols c3 body" style="gap:20px">
+    <div class="card"><h3>Contrast</h3><p style="margin:0">4.5:1 for text up to 17pt, 3:1 for large or bold. Every pairing on page 9 is computed, not guessed.</p></div>
+    <div class="card"><h3>Targets</h3><p style="margin:0">44 × 44 on touch (28 minimum), 28 × 28 with a pointer (20 minimum). Spacing counts as much as size.</p></div>
+    <div class="card"><h3>Keyboard</h3><p style="margin:0">Tab and arrow keys reach everything. A visible 3px blue focus ring with a soft halo; never removed.</p></div>
+    <div class="card"><h3>Reduce Transparency</h3><p style="margin:0">Glass becomes solid Paper / Card. Nothing blurs or bends.</p></div>
+    <div class="card"><h3>Increase Contrast</h3><p style="margin:0">Glass gets a 1.5px Ink edge so controls read without the water.</p></div>
+    <div class="card"><h3>Text size</h3><p style="margin:0">Type in rem, so it grows with the browser setting; rows grow, side-by-side items stack, nothing clips at 200%.</p></div>
+  </div>
+  <p style="margin-top:20px">Nothing is said with colour alone: live status has a word, errors have a sentence, icon-only buttons have a label for screen readers. <span class="cite">accessibility.md · color.md</span></p>
+  <div class="foot"><span>Momento design language</span><span>20</span></div>
+</section>
+
+<!-- 21 Voice -->
+<section class="page">
+  <p class="eyebrow">15 · Voice</p>
+  <h2>Plain, warm, short</h2>
+  <p class="sub">Say what happens. An action keeps its name from the button to the confirmation.</p>
+  <div class="cols c2 body" style="gap:24px">
+    <table>
+      <tr><th>Say</th><th>Not</th></tr>
+      <tr><td><b>Create an album</b></td><td>Submit</td></tr>
+      <tr><td><b>Join with a code</b></td><td>Enter access token</td></tr>
+      <tr><td><b>Scan the code</b></td><td>Launch scanner</td></tr>
+      <tr><td><b>Add your photos</b></td><td>Upload media</td></tr>
+      <tr><td><b>Download all 212 photos</b></td><td>Export</td></tr>
+      <tr><td><b>Everything saves by itself as you change it.</b></td><td>Changes are persisted automatically.</td></tr>
+    </table>
+    <div class="tint">
+      <ul>
+        <li><b>Sentence case</b> for headings and buttons on the web.</li>
+        <li><b>Name the person and the thing:</b> “Hannah invited you to Thursday book club.”</li>
+        <li><b>Errors</b> say what went wrong and how to fix it, without apologising.</li>
+        <li><b>Empty screens</b> invite the next action.</li>
+        <li><b>Location copy</b> always says who can see what, and for how long.</li>
+      </ul>
+      <p class="cite" style="margin-top:10px">writing.md</p>
+    </div>
+  </div>
+  <div class="foot"><span>Momento design language</span><span>21</span></div>
+</section>
+
+<!-- 22 Logo brief -->
+<section class="page dark">
+  <p class="eyebrow" style="color:#FF8A5C">16 · For the logo designer</p>
+  <h2>Logo brief</h2>
+  <p class="sub">The current mark and wordmark are placeholders. The new logo should:</p>
+  <div class="cols c2 body" style="gap:40px">
+    <ul style="font-size:16px">
+      <li><b>Work in one colour first</b>: Ink #1D1D1F on light, #F5F5F7 on dark.</li>
+      <li><b>Sit on glass and moving water</b>: simple silhouette, no hairlines, no gradients that depend on the background.</li>
+      <li><b>Draw from the world above</b>: a frame, a lens, a ripple, a drop of light. One idea, not three.</li>
+      <li><b>Accent, if any</b>: sunset coral #E8703F, sparingly.</li>
+      <li><b>Pair with SF Pro.</b> A custom wordmark is welcome, but it should feel like it belongs next to SF Pro, not compete with it. <span class="cite">branding.md</span></li>
+      <li><b>Avoid</b>: Apple marks, camera clichés, lavender or purple (the old palette).</li>
+    </ul>
+    <div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div style="height:120px;border-radius:18px;background:#FBFBFD;display:flex;align-items:center;justify-content:center;color:#1D1D1F;font:600 26px 'Inter Display'">Mark on paper</div>
+        <div style="height:120px;border-radius:18px;background:#1C1C1E;box-shadow:inset 0 0 0 .5px #333;display:flex;align-items:center;justify-content:center;color:#F5F5F7;font:600 26px 'Inter Display'">Mark at night</div>
+        <div style="height:120px;border-radius:18px;background:linear-gradient(120deg,#F6D8BC,#A97890);display:flex;align-items:center;justify-content:center;color:#1D1D1F;font:600 26px 'Inter Display'">On Dusk</div>
+        <div style="height:120px;border-radius:18px;background:linear-gradient(120deg,#0E232B,#02060D);display:flex;align-items:center;justify-content:center;color:#F5F5F7;font:600 26px 'Inter Display'">On Moonwater</div>
+      </div>
+      <p style="margin-top:14px">Test every version on these four grounds, at 16px (favicon), 28px (header) and 120px.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Momento design language</span><span>22</span></div>
+</section>
+
+<!-- 23 Standards -->
+<section class="page">
+  <p class="eyebrow">17 · Standards and sources</p>
+  <h2>Where every rule comes from</h2>
+  <p class="sub">Built with the <code>apple-design</code> skill: 123 pages of Apple's Human Interface Guidelines plus a Liquid Glass guide, read and cited, not remembered.</p>
+  <div class="cols c2 body" style="gap:40px">
+    <table class="tight">
+      <tr><th>Topic</th><th>HIG page(s)</th></tr>
+      <tr><td><b>Principles</b></td><td>design-principles.md, branding.md</td></tr>
+      <tr><td><b>Colour, contrast</b></td><td>color.md, dark-mode.md, accessibility.md</td></tr>
+      <tr><td><b>Type</b></td><td>typography.md (Dynamic Type, tracking)</td></tr>
+      <tr><td><b>Liquid Glass</b></td><td>liquid-glass.md, materials.md</td></tr>
+      <tr><td><b>Layout, safe areas</b></td><td>layout.md (size classes, guides)</td></tr>
+      <tr><td><b>Buttons, targets</b></td><td>buttons.md, accessibility.md</td></tr>
+      <tr><td><b>Focus, keyboard</b></td><td>focus-and-selection.md, keyboards.md</td></tr>
+      <tr><td><b>Motion</b></td><td>motion.md</td></tr>
+      <tr><td><b>Words</b></td><td>writing.md</td></tr>
+      <tr><td><b>Location</b></td><td>privacy.md</td></tr>
+    </table>
+    <div>
+      <div class="tint" style="margin-bottom:14px"><p style="margin:0"><span class="tag">Apple</span> &nbsp;Fixed by the HIG: 44pt targets, 12 / 24 spacing around controls, 17pt body and 11pt floor, contrast ratios, glass only on controls, one prominent action, monochrome labels on glass, safe areas, accessibility states.</p></div>
+      <div class="tint"><p style="margin:0"><span class="tag us">Momento</span> &nbsp;Our decisions where Apple leaves it open: the 4-point scale, margins 16 / 24 / 40, the 1200 container, the page rhythm, button heights 32 / 44 / 52, the water palettes, sunset coral, the web type ramp.</p></div>
+      <p class="cite" style="margin-top:14px">Known follow-ups: the site's own light/dark switch (HIG prefers following the system: dark-mode.md); check SF Pro and Safari's glass on a real Mac and iPhone.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Momento design language</span><span>23</span></div>
+</section>
+
+<!-- 24 Tokens -->
+<section class="page">
+  <p class="eyebrow">18 · For developers</p>
+  <h2>Tokens</h2>
+  <p class="sub">Live in <code>Client/src/styles/glass.css</code>. Use these, never raw values.</p>
+  <div class="cols c3 body" style="gap:18px">
+<pre class="card" style="margin:0;font:11px/1.5 'JetBrains Mono',monospace;color:var(--ink);white-space:pre;padding:18px">/* Colour · Dusk */
+--dusk:  #1D1D1F;  /* Ink   */
+--slate: #424245;  /* Ink 2 */
+--stone: #515154;  /* Ink 3 */
+--paper: #FBFBFD;
+--fog:   #F5F5F7;
+--line:  #D2D2D7;
+--copper:#C2410C;  /* coral */
+--focus-ring: #0071E3;
+
+/* Moonwater overrides */
+--dusk:  #F5F5F7;
+--slate: #AEAEB2;
+--stone: #8E8E93;
+--copper:#FF8A5C;
+--focus-ring: #409CFF;
+
+/* Prominent action */
+--prominent-ink: #fff;  /* #1D1D1F */</pre>
+<pre class="card" style="margin:0;font:11px/1.5 'JetBrains Mono',monospace;color:var(--ink);white-space:pre;padding:18px">/* Spacing · 4-point */
+--space-1:  4   --space-6:  24
+--space-2:  8   --space-8:  32
+--space-3: 12   --space-10: 40
+--space-4: 16   --space-12: 48
+--space-5: 20   --space-16: 64
+--space-20: 80  --space-24: 96
+
+/* Layout */
+--margin: 16 · 20 · 24 · 40
+--content-max: 1200px
+--text-max: 680px
+--edge: max(margin,
+   (100% - content-max) / 2)
+
+/* Controls */
+--tap: 44  --btn-sm: 32
+--btn: 44  --btn-lg: 52</pre>
+<pre class="card" style="margin:0;font:11px/1.5 'JetBrains Mono',monospace;color:var(--ink);white-space:pre;padding:18px">/* Corners */
+--r-pill: 999px
+--r-card: 28px
+--r-pop:  22px
+--r-row:  calc(28 - 8) = 20
+--r-chip: 10px
+
+/* Liquid Glass */
+--lg-fill  --lg-edge
+--lg-blur  --lg-lens
+--lg-hover --lg-press
+--lg-filter (set per control
+  by liquidGlass.js)
+
+/* Motion */
+--spring:
+  cubic-bezier(.32,1.4,.5,1)
+
+/* Type */
+--font-display: SF Pro Display…
+--font-main:    SF Pro Text…</pre>
+  </div>
+  <div class="foot"><span>Momento design language · design-reference/Momento-Design-Language.pdf</span><span>24</span></div>
+</section>
+</body></html>

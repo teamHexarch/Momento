@@ -1,6 +1,7 @@
 # Momento design language
 
-Working draft, December 2026. Built on Apple's Human Interface Guidelines (the `apple-design` skill in
+Version 1.0, December 2026. The presentable version for the team is `Momento-Design-Language.pdf` (24 pages)
+next to this file; the spacing detail and audit are in `Momento-Spacing-Standard.pdf`. Built on Apple's Human Interface Guidelines (the `apple-design` skill in
 `.claude/skills/`); citations look like `liquid-glass.md › Where the material belongs`.
 
 ## What Momento is
