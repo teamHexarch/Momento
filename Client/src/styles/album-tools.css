@@ -73,3 +73,6 @@
 @media (max-width: 600px) { .vw-zoom { position: absolute; top: calc(100% - 1.1rem); right: max(.75rem, env(safe-area-inset-right)); margin: 0; } }
 .vw-btn:disabled { opacity: .38; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .ab-btn.ab-chip { transition: none; } }
+
+/* The viewer itself holds focus on touch screens (audit 13): no ring round the whole screen */
+.viewer:focus { outline: none; }

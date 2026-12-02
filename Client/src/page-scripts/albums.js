@@ -579,7 +579,7 @@ export default function start() {
       e.preventDefault();
       if (!pulseEl.hidden) closePulse(true);
       else if (!menuEl.hidden) closeMenu(true);
-      else if (albumSel.on) albumSel.stop();
+      else if (albumSel.on) endSelect();   // (hands focus back to Select: audit 13)
       else closeAlbum();
     });
     albumModal.addEventListener('pointerdown', (e) => { albumModal._downOutside = e.target === albumModal; }); albumModal.addEventListener('click', (e) => { if (e.target === albumModal && albumModal._downOutside) closeAlbum(); });
@@ -2038,7 +2038,7 @@ export default function start() {
       viewer.showModal();
       vwFilm._shown = false; paintFilm();
       showSwipeHint();
-      if (!finePointer && viewer.contains(document.activeElement)) document.activeElement.blur();
+      if (!finePointer) viewer.focus({ preventScroll: true });   // no ring on a button, and the keys still work (audit 13)
       if (still) return;
       // The dark fades up, the bars follow, and the photo grows out of the album's photo into place
       vwBg.animate({ opacity: [0, 1] }, { duration: 320, easing: 'ease-out' });
@@ -3132,7 +3132,7 @@ export default function start() {
       if (useCursor && !albumModal.open) root.classList.add('has-cursor');
       binBtn.isConnected && BIN.opener === binBtn && binBtn.focus({ preventScroll: true });
     });
-    binModal.addEventListener('cancel', (e) => { e.preventDefault(); if (!binPeek.hidden) binPeek.hidden = true; else if (binSel.on) binSel.stop(); else closeBin(); });
+    binModal.addEventListener('cancel', (e) => { e.preventDefault(); if (!binPeek.hidden) binPeek.hidden = true; else if (binSel.on) { binSel.stop(); if (!binModal.contains(document.activeElement) || !document.activeElement.getClientRects().length) binModal.querySelector('button:not([hidden])')?.focus({ preventScroll: true }); } else closeBin(); });
     binModal.addEventListener('pointerdown', (e) => { binModal._downOutside = e.target === binModal; });
     binModal.addEventListener('click', (e) => { if (e.target === binModal && binModal._downOutside) closeBin(); });
     binModal.querySelector('[data-close]').addEventListener('click', closeBin);
