@@ -1,0 +1,27 @@
+# An outside check that Momento is up (audit B7). GitHub runs this every 5 minutes from its own computers; if the
+# API's /api/health or the website doesn't answer, the run fails and GitHub emails the person who last edited this
+# file (and anyone watching the repository's Actions). Change who is named by editing this file with that account.
+# Note: GitHub can delay scheduled runs by a few minutes, and pauses them after 60 days without any repository
+# activity; push anything (or press "Run workflow") to wake it.
+name: Uptime check
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: The API answers /api/health with ok
+        run: |
+          body="$(curl --fail --silent --show-error --max-time 20 --retry 3 --retry-delay 10 --retry-all-errors https://api.hexarch.org/api/health)"
+          echo "$body"
+          echo "$body" | grep -q '"ok":true'
+      - name: The website answers
+        run: curl --fail --silent --show-error --max-time 20 --retry 3 --retry-delay 10 --retry-all-errors -o /dev/null https://momento.hexarch.org/
