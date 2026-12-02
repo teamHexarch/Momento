@@ -48,7 +48,7 @@ export async function exportData(req, res) {
   const [comments, reviews, messages, agreements, answers, awards, entries, votes] = await Promise.all([
     PhotoComment.find({ author: uid }).lean(),
     Review.find({ user: uid }).lean(),
-    SupportMessage.find({ $or: [{ user: uid }, ...(u.emailVerified ? [{ email: u.email }] : [])] }).lean(),
+    SupportMessage.find({ $or: [{ user: uid }, ...(u.emailVerified ? [{ email: u.email, user: null }] : [])] }).lean(),
     UploadConsent.find({ user: uid }).lean(),
     GameResponse.find({ user: uid }).lean(),
     GameAward.find({ user: uid }).lean(),

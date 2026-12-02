@@ -134,11 +134,12 @@ export async function deleteAccount(user) {
   const { ZipFile } = await import('./zipService.js');
   const zips = await ZipFile.find({ $or: [{ user: user._id }, { album: { $in: hostedIds } }] }, 'key');
   await Promise.all(zips.map((z) => z.key && removeFile(z.key).catch(() => {})));
-  // Audit 10: their reviews and support messages go too (messages sent signed out with their confirmed address as well)
+  // Audit 10: their reviews and support messages go too (messages sent signed out with their confirmed address as well;
+  // never another account's message that only typed this address)
   const [{ Review }, { SupportMessage }] = await Promise.all([import('../models/Review.js'), import('../models/SupportMessage.js')]);
   await Promise.all([
     Review.deleteMany({ user: user._id }),
-    SupportMessage.deleteMany({ $or: [{ user: user._id }, ...(user.email && user.emailVerified ? [{ email: user.email }] : [])] }),
+    SupportMessage.deleteMany({ $or: [{ user: user._id }, ...(user.email && user.emailVerified ? [{ email: user.email, user: null }] : [])] }),
   ]);
   const [{ Consent }, { Report }, { ModerationDecision }, { UploadConsent }] = await Promise.all([
     import('../models/Consent.js'), import('../models/Report.js'), import('../models/ModerationDecision.js'),
