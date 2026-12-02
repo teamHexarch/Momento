@@ -15,11 +15,8 @@ import crypto from 'node:crypto';
 const API = ['https://api.hexarch.org', 'http://localhost:4000'];
 // Photos and downloads: the API sends signed links to the photo storage (Amazon S3, or a CloudFront domain)
 const PHOTO_STORAGE = ['https://*.amazonaws.com', 'https://*.cloudfront.net', 'https://*.hexarch.org'];
-// Google: Maps (the venue search, when the server has a Maps key), sign-in with Google, and reCAPTCHA at sign-up.
-// The Maps entries are Google's own list for an allowlist policy (developers.google.com/maps/documentation/javascript/content-security-policy)
-// Scripts don't get the Maps list: those whole Google domains include places anyone can upload a file to, which would
-// get around this policy. The live server sends no Maps key. If it ever does, add ...GOOGLE_MAPS to script-src again
-const GOOGLE_MAPS = ['https://*.googleapis.com', 'https://*.gstatic.com', 'https://*.google.com', 'https://*.ggpht.com', 'https://*.googleusercontent.com'];
+// Google: sign-in and reCAPTCHA only (audit 17). The live server has no Maps key, so no Maps domains are allowed;
+// if one is ever added, list only the Maps hosts it needs, never whole Google domains in script-src
 const GOOGLE_SIGN_IN = ['https://accounts.google.com/gsi/'];
 const RECAPTCHA = ['https://www.google.com/recaptcha/', 'https://www.gstatic.com/recaptcha/', 'https://recaptcha.google.com/recaptcha/'];
 // The Events globe: MapLibre (one pinned version, also checked by its hash in the page), the satellite and place
@@ -33,10 +30,10 @@ export function policy(inlineHashes = []) {
     'script-src': ["'self'", ...inlineHashes.map((h) => `'sha256-${h}'`), ...GLOBE_SCRIPT, ...GOOGLE_SIGN_IN, ...RECAPTCHA, 'blob:'],
     'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', ...GOOGLE_SIGN_IN],
     'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
-    'img-src': ["'self'", 'data:', 'blob:', ...API, ...PHOTO_STORAGE, ...GLOBE_DATA, ...GOOGLE_MAPS],
+    'img-src': ["'self'", 'data:', 'blob:', ...API, ...PHOTO_STORAGE, ...GLOBE_DATA],
     'media-src': ["'self'", 'data:', 'blob:', ...API, ...PHOTO_STORAGE],
-    'connect-src': ["'self'", 'data:', 'blob:', ...API, ...PHOTO_STORAGE, ...GLOBE_DATA, ...GOOGLE_MAPS, ...GOOGLE_SIGN_IN],
-    'frame-src': ["'self'", ...GOOGLE_SIGN_IN, ...RECAPTCHA, 'https://*.google.com'],
+    'connect-src': ["'self'", 'data:', 'blob:', ...API, ...PHOTO_STORAGE, ...GLOBE_DATA, ...GOOGLE_SIGN_IN],
+    'frame-src': ["'self'", ...GOOGLE_SIGN_IN, ...RECAPTCHA],
     'worker-src': ["'self'", 'blob:'],
     'child-src': ["'self'", 'blob:'],
     'manifest-src': ["'self'"],

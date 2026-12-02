@@ -13,6 +13,11 @@ import { Consent } from '../models/Consent.js';
 import { Report } from '../models/Report.js';
 import { ModerationDecision } from '../models/ModerationDecision.js';
 import { UploadCheck } from '../models/UploadCheck.js';
+import { PhotoComment } from '../models/PhotoComment.js';
+import { Review } from '../models/Review.js';
+import { SupportMessage } from '../models/SupportMessage.js';
+import { UploadConsent } from '../models/UploadConsent.js';
+import { GameResponse, GameAward, GameEntry, GameVote } from '../models/Game.js';
 import { audit, ipHash } from '../services/auditService.js';
 import { countExport } from '../services/securityAlerts.js';
 import { currentPolicies, hasAccepted } from '../middleware/authMiddleware.js';
@@ -39,6 +44,17 @@ export async function exportData(req, res) {
     PushSubscription.countDocuments({ user: uid }),
   ]);
   const groupNames = new Map((await Group.find({ _id: { $in: groups.map((g) => g.group) } }, 'name').lean()).map((g) => [String(g._id), g.name]));
+  // Audit 10: the rest of what is stored about them
+  const [comments, reviews, messages, agreements, answers, awards, entries, votes] = await Promise.all([
+    PhotoComment.find({ author: uid }).lean(),
+    Review.find({ user: uid }).lean(),
+    SupportMessage.find({ $or: [{ user: uid }, ...(u.emailVerified ? [{ email: u.email }] : [])] }).lean(),
+    UploadConsent.find({ user: uid }).lean(),
+    GameResponse.find({ user: uid }).lean(),
+    GameAward.find({ user: uid }).lean(),
+    GameEntry.find({ user: uid }).lean(),
+    GameVote.find({ user: uid }).lean(),
+  ]);
   const data = {
     about: 'Everything Momento stores about you, as of exportedAt. Photo files are linked (log in to open them).',
     exportedAt: new Date(),
@@ -47,7 +63,7 @@ export async function exportData(req, res) {
       isMinor: u.isMinor, ageConfirmedAt: u.ageConfirmedAt, strikes: u.strikes, suspendedAt: u.suspendedAt,
       savedAlbums: (u.savedAlbums || []).map(String),
     },
-    logins: (u.sessions || []).map((s) => ({ device: s.deviceName, loggedInAt: s.loggedInAt, expiresAt: s.expiresAt })),
+    logins: (u.sessions || []).map((s) => ({ device: s.deviceName, networkStartsWith: s.ipPrefix, loggedInAt: s.loggedInAt, expiresAt: s.expiresAt })),
     pushNotificationDevices: pushDevices,
     consents: consents.map((c) => ({ policy: c.policy, version: c.version, at: c.at, via: c.via })),
     albumsYouHost: hosted.map((a) => ({
@@ -65,6 +81,16 @@ export async function exportData(req, res) {
     groups: groups.map((g) => ({ id: String(g.group), name: groupNames.get(String(g.group)) || null, role: g.role, joinedAt: g.createdAt })),
     notifications: notifications.map((n) => ({ type: n.type, at: n.at, read: n.read, album: n.album && String(n.album), photo: n.photo && String(n.photo) })),
     reportsYouMade: reports.map((r) => ({ photo: String(r.photo), reason: r.reason, note: r.note, status: r.status, at: r.createdAt })),
+    yourComments: comments.map((c) => ({ photo: String(c.photo), album: String(c.album), text: c.text, at: c.createdAt })),
+    yourReviews: reviews.map((r) => ({ rating: r.rating, scores: r.scores, role: r.role, text: r.body, at: r.createdAt, editedAt: r.editedAt })),
+    yourSupportMessages: messages.map((m) => ({ topic: m.topic, name: m.name, email: m.email, message: m.message, at: m.createdAt })),
+    uploadAgreements: agreements.map((a) => ({ album: String(a.album), termsVersion: a.termsVersion, at: a.at })),
+    games: {
+      answers: answers.map((g) => ({ round: String(g.round), album: String(g.album), question: g.q, choice: g.choice, correct: g.correct, points: g.points })),
+      awards: awards.map((g) => ({ round: String(g.round), album: String(g.album), place: g.place, points: g.points })),
+      photoEntries: entries.map((g) => ({ round: String(g.round), album: String(g.album), photo: String(g.photo) })),
+      votes: votes.map((g) => ({ round: String(g.round), album: String(g.album), winner: String(g.winner), loser: String(g.loser) })),
+    },
     automaticDecisions: decisions.map((d) => ({ id: String(d._id), kind: d.kind, decision: d.decision, reason: d.reason, model: d.model, at: d.at, status: d.status })),
   };
   await audit('data.exported', { req });

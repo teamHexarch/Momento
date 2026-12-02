@@ -2,6 +2,7 @@ import { admit } from '../services/eventAdmission.js';
 import mongoose from 'mongoose';
 import { config } from '../config/env.js';
 import { Album } from '../models/Album.js';
+import { User } from '../models/User.js';
 import { Membership } from '../models/Membership.js';
 import { Photo } from '../models/Photo.js';
 import { HttpError } from '../utils/httpError.js';
@@ -51,6 +52,8 @@ export async function nearby(req, res) {
     'zone.lng': { $gte: at.lng - dLng, $lte: at.lng + dLng },
   }).limit(300).populate('host', 'name isMinor');
   const found = albums
+    // Audit 8: events a minor made public before this rule are not listed (guests with the code still get in)
+    .filter((a) => !a.host?.isMinor)
     .map((a) => ({ a, distanceM: Math.round(distanceM(at, a.zone)) }))
     .filter((x) => x.distanceM <= radiusM);
   const ids = found.map((x) => x.a._id);
@@ -88,6 +91,7 @@ export async function nearby(req, res) {
 export async function join(req, res) {
   if (!mongoose.isValidObjectId(req.params.id)) throw new HttpError(404, 'Event not found.');
   const album = await Album.findById(req.params.id);
+  if (album && await User.exists({ _id: album.host, isMinor: true })) throw new HttpError(404, 'Event not found.');
   if (!album || album.visibility !== 'public') throw new HttpError(404, 'Event not found.');
   const result = await admit(album, req.user, req.body);
   res.status(result.pending ? 202 : result.already ? 200 : 201).json({ ...result, id: album.id });

@@ -344,6 +344,8 @@ export async function list(req, res) {
   });
 }
 
+const MINOR_PUBLIC = 'Public events need a host who is 18 or over. You can still share the event with its code or link.';
+
 // A new album. With event times (startsAt/endsAt, or kind: 'event') it's an event: times, a venue and a
 // sharing zone, and it can be public. Without them it's a plain album: a name and a date, photos any time,
 // joined with its code or link, never public.
@@ -352,6 +354,8 @@ export async function create(req, res) {
   const isEvent = b.kind === 'event' || b.startsAt != null || b.endsAt != null;
   const fields = { ...readAlbumFields(b), ...(isEvent ? readEventFields(b) : { zone: undefined }), kind: isEvent ? 'event' : 'album' };
   fields.visibility = isEvent && b.visibility === 'public' ? 'public' : 'invite';
+  // Audit 8: a public event shows its venue to anyone nearby, so its host must be an adult
+  if (fields.visibility === 'public' && req.user.isMinor) throw new HttpError(403, MINOR_PUBLIC, 'minor-public');
   // Games: an event has them unless the host said no (games: false)
   if (isEvent) fields.games = b.games !== false;
   const group = b.groupId ? await groupFor(req.user._id, b.groupId) : null;
@@ -743,6 +747,7 @@ export async function update(req, res) {
   if (req.body?.visibility === 'public' || req.body?.visibility === 'invite') {
     if (req.body.visibility === 'public' && !m.album.zone?.radiusM) throw new HttpError(400, 'A public album needs a venue, so people nearby can find it.');
     if (req.body.visibility === 'public' && m.album.group) throw new HttpError(400, 'Albums shared with a friend group can’t be public. Stop sharing it with the group first.');
+    if (req.body.visibility === 'public' && req.user.isMinor) throw new HttpError(403, MINOR_PUBLIC, 'minor-public');
     m.album.visibility = req.body.visibility;
   }
   await m.album.save();

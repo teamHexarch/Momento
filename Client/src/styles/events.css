@@ -310,8 +310,8 @@
 
     .ev-follow i { width: .55rem; height: .55rem; border-radius: 50%; background: #8A869A; }
     .ev-follow.is-live { cursor: default; }
-    .ev-follow.is-live i { background: #2BB673; box-shadow: 0 0 0 0 rgba(43, 182, 115, .6); animation: ev-live 1.6s ease-out infinite; }
-    @keyframes ev-live { to { box-shadow: 0 0 0 8px rgba(43, 182, 115, 0); } }
+    .ev-follow.is-live i { background: #2BB673; animation: ev-live 1.6s ease-out infinite; }
+    @keyframes ev-live { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
     @media (prefers-reduced-motion: reduce) { .ev-follow.is-live i { animation: none; } }
     @media (prefers-reduced-motion: reduce) { .ev-sweep b, .ev-sweep i { animation: none; } .ev-sweep i { opacity: .4; transform: none; } }
     .ev-map-note { position: absolute; left: 50%; bottom: 1.3rem; z-index: 500; width: max-content; max-width: calc(100% - 2.5rem); box-sizing: border-box; margin: 0; padding: .5rem 1rem; translate: -50% 0; border: 1px solid transparent; border-radius: var(--r-group); text-align: center; line-height: 1.4; background: var(--g-strong) padding-box, var(--g-rim-menu) border-box; -webkit-backdrop-filter: var(--g-blur-hud); backdrop-filter: var(--g-blur-hud); color: var(--dusk); font-size: .85rem; font-weight: 600; white-space: normal; box-shadow: var(--g-sh-pop); pointer-events: none; }

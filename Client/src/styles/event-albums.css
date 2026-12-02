@@ -57,7 +57,7 @@
 #eaInvites .ea-mini { margin-left: .2rem; }
 .ea-req span { color: var(--slate); }
 .ea-req.is-declined i { background: #9A3D3D; animation: none; }
-@keyframes ea-pulse { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--copper) 55%, transparent); } to { box-shadow: 0 0 0 7px transparent; } }
+@keyframes ea-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
 
 /* ---------- Events you host ---------- */
 .ea-total { display: inline-grid; place-items: center; margin-left: .4rem; vertical-align: .3em; min-width: 1.7rem; height: 1.7rem; padding: 0 .45rem; box-sizing: border-box; border-radius: 100px; background: rgba(46,44,58,.08); font-size: .8rem; font-weight: 650; letter-spacing: 0; }
