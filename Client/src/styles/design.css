@@ -108,3 +108,59 @@
 
 /* ---------- Links, focus ---------- */
 :root :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* =====================================================================================================================
+   Step 3: one container. The header and every page hang from the same edge (PDF p. 17): 16 / 20 / 24 / 40, centred at
+   1200, so on a 1440 screen the logo, page titles, buttons and cards all start at 120
+   ===================================================================================================================== */
+:root .page-wrap > main.page { width: auto; max-width: none; margin: 0; padding-inline: var(--edge); box-sizing: border-box; }
+:root:root .header { padding: var(--space-4) var(--edge); column-gap: var(--space-3); }
+
+/* =====================================================================================================================
+   Step 4: the header. Every control is 44 tall (PDF pp. 14, 17): the tab group 44 with a 4 inset (tabs 36, padding 16,
+   gap 4, radius 22 outside / 18 inside), the bell 44 x 44, the account chip 44 (avatar 36), 12 between them.
+   Bar zone 16 + 44 + 16 = 76 on desktop and tablets; 12 + 44 + 12 = 68 on phones (plus the safe area, glass.css)
+   ===================================================================================================================== */
+:root .brand { height: var(--tap); gap: var(--space-2); }
+:root .brand svg.glyph { width: 36px; height: 36px; }
+:root .nav { height: var(--tap); padding: 4px; gap: 4px; border-radius: 22px; box-sizing: border-box; align-items: center; }
+:root .nav > :is(.nav-item, .nav-split) { height: 36px; border-radius: 18px; }
+:root .nav-split > .nav-item { height: 36px; }
+:root .nav-item { display: inline-flex; align-items: center; padding: 0 16px; border-radius: 18px; font-size: .875rem; font-weight: 600; line-height: 1; }
+:root .nav-split > .nav-home { padding-right: var(--space-1); }
+:root .nav-caret { width: 28px; height: 28px; margin-right: var(--space-1); }
+:root .inbox-btn { width: var(--tap); height: var(--tap); }
+:root .acct-btn { height: var(--tap); box-sizing: border-box; padding: 4px 12px 4px 4px; gap: var(--space-2); font-size: .9375rem; }
+:root .acct-btn .acct-av { width: 36px; height: 36px; }
+:root .header :is(.me-slot, .acct-wrap, .header-actions) { gap: var(--space-3); }
+
+/* Phones: margin 16 (20 from 428), bar zone 68, and the tabs grow from 31 to 44. The page sheets tighten the header
+   with !important below 400px; these win over them */
+@media (max-width: 599px) {
+  :root:root .header { padding: var(--space-3) var(--edge) !important; column-gap: var(--space-2) !important; }
+  :root:root .nav { height: var(--tap) !important; padding: 4px !important; gap: 2px !important; }
+  :root:root .nav-item { height: 36px; padding: 0 10px !important; font-size: .875rem !important; }
+  :root:root :is(.nav-home, .nav-albums, .nav-social, .nav-settings):not([aria-current="page"]) { padding-left: 10px !important; padding-right: 10px !important; }
+  :root:root :is(.nav-home[aria-current="page"], .nav > .nav-item[aria-current="page"]) { padding-left: 12px !important; padding-right: 14px !important; }
+  :root:root .nav-split:has(> .nav-home[aria-current="page"]) > .nav-home { padding-right: var(--space-1) !important; }
+  :root:root .nav-caret { width: 24px; height: 24px; margin-right: 6px; }
+  :root:root .brand svg.glyph { width: 32px; height: 32px; }
+  :root:root .acct-btn { padding: 4px; }
+}
+@media (max-width: 360px) {
+  :root:root .nav-item { padding: 0 8px !important; }
+  :root:root :is(.nav-home, .nav-albums, .nav-social, .nav-settings):not([aria-current="page"]) { padding-left: 8px !important; padding-right: 8px !important; }
+}
+
+/* ---------- How a page stacks (PDF p. 18): the title sits 124 from the window top (100 + safe area on phones), the
+   same on every page, so moving between tabs never makes it jump. Home is the exception: its hero is a poster ---------- */
+:root .page-wrap > main.page :is(.s-head, .sp-head, .so-head, .hero) { padding-top: 124px; }
+:root .page-wrap > main.page .hero { align-items: start; }
+@media (max-width: 599px) {
+  :root .page-wrap > main.page :is(.s-head, .sp-head, .so-head, .hero) { padding-top: calc(100px + env(safe-area-inset-top, 0px)); }
+}
+/* Settings is one 640 column (PDF p. 17), hanging from the edge like every other page, not centred */
+:root .page-wrap > main.page :is(.s-cols, .s-head) { max-width: 640px; margin-inline: 0; }
+/* Home on the same edge: the hero text, and the sections below it */
+:root .hero-left { left: var(--edge); }
+:root :is(.hiw, .feat) { padding-left: var(--edge); padding-right: var(--edge); }
