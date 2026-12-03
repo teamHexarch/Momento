@@ -1,7 +1,8 @@
 // The restore test (scripts/restoreBackup.js): a backup made by the daily job (services/jobs.js) restores into a spare
 // database with every count matching, and the live database is never touched. Throwaway database, backups on disk.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -17,8 +18,11 @@ await mongoose.connect(env.MONGODB_URI);
 const { backup } = await import('../src/services/jobs.js');
 const { initStorage } = await import('../src/services/storageService.js');
 await initStorage();
-const restore = (...a) => {
-  try { return { ok: true, out: execFileSync(process.execPath, ['scripts/restoreBackup.js', ...a], { env, encoding: 'utf8', stdio: 'pipe' }) }; }
+// Not execFileSync: that stops this process reading the test database's output while the restore runs, and once the
+// pipe is full the database stalls and the restore times out connecting to it (seen on Linux, in CI)
+const run = promisify(execFile);
+const restore = async (...a) => {
+  try { return { ok: true, out: (await run(process.execPath, ['scripts/restoreBackup.js', ...a], { env, encoding: 'utf8' })).stdout }; }
   catch (e) { return { ok: false, out: `${e.stdout}${e.stderr}` }; }
 };
 
@@ -31,16 +35,16 @@ try {
   assert.ok(made && made.documents >= 3, 'a backup was made');
 
   // Dry run: shows it, changes nothing
-  const dry = restore('day-2026-11-28');
+  const dry = await restore('day-2026-11-28');
   assert.ok(dry.ok, dry.out);
   assert.match(dry.out, /dry run/);
   // --apply needs a target; the live database's name is refused as a spare one
-  assert.match(restore('day-2026-11-28', '--apply').out, /Say where to restore/);
-  assert.match(restore('day-2026-11-28', '--apply', '--into', 'momento').out, /is the live database/);
-  assert.match(restore('day-2026-99-99').out, /Say which backup|No backup found/);
+  assert.match((await restore('day-2026-11-28', '--apply')).out, /Say where to restore/);
+  assert.match((await restore('day-2026-11-28', '--apply', '--into', 'momento')).out, /is the live database/);
+  assert.match((await restore('day-2026-99-99')).out, /Say which backup|No backup found/);
 
   // Into a spare database, checked, kept for a look
-  const spare = restore('day-2026-11-28', '--apply', '--into', 'momento-restore-test', '--check');
+  const spare = await restore('day-2026-11-28', '--apply', '--into', 'momento-restore-test', '--check');
   assert.ok(spare.ok, spare.out);
   assert.match(spare.out, /Restore check passed/);
   const copy = mongoose.connection.getClient().db('momento-restore-test');
@@ -48,9 +52,9 @@ try {
   const two = await copy.collection('albums').findOne({ name: 'Two' });
   assert.ok(two.at instanceof Date && two.at.toISOString() === '2026-11-28T00:00:00.000Z', 'dates come back as dates');
   // A spare database that isn't empty is refused
-  assert.match(restore('day-2026-11-28', '--apply', '--into', 'momento-restore-test').out, /isn't empty/);
+  assert.match((await restore('day-2026-11-28', '--apply', '--into', 'momento-restore-test')).out, /isn't empty/);
   // --drop deletes the spare database afterwards
-  const dropped = restore('day-2026-11-28', '--apply', '--into', 'momento-restore-test-2', '--check', '--drop');
+  const dropped = await restore('day-2026-11-28', '--apply', '--into', 'momento-restore-test-2', '--check', '--drop');
   assert.match(dropped.out, /Restore check passed[\s\S]*was deleted/);
   const dbs = (await mongoose.connection.getClient().db().admin().listDatabases()).databases.map((d) => d.name);
   assert.ok(!dbs.includes('momento-restore-test-2'));
