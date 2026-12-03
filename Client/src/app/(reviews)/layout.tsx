@@ -4,12 +4,13 @@ import { pageViewport } from '@/lib/metadata';
 
 // The Support page's styles (this page is built from its parts), then the shared glass + touch sheets
 import '@/styles/support.css';
-import '@/styles/fonts.css';   // the site's own web fonts (Inter, and Caveat on Home)
+import '@/styles/fonts.css';   // the site's own web fonts (Newsreader, Switzer, and Shantell Sans on the prints)
 import '@/styles/glass.css';
 import '@/styles/touch.css';
 import '@/styles/nav-extra.css';   // the header menu's Reviews link
 // The Reviews page's own parts (after the shared sheets)
 import '@/styles/reviews.css';
+import '@/styles/design.css';   // design language 2.0 (Shore & Moonlight): loads last, re-points the tokens
 
 export const viewport: Viewport = pageViewport;
 

@@ -3,6 +3,8 @@ import PlainHead from '@/legacy/PlainHead';
 import { pageViewport } from '@/lib/metadata';
 
 import '@/styles/privacy.css';
+import '@/styles/fonts.css';
+import '@/styles/design.css';   // design language 2.0 (Shore & Moonlight): loads last, re-points the tokens
 
 export const viewport: Viewport = pageViewport;
 

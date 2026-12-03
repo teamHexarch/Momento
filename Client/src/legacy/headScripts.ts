@@ -119,17 +119,6 @@ export const EXTENSION_ATTR_GUARD = `
 })();
 `;
 
-// Inter starts downloading with the page, except on Apple devices: there the font stacks' first choice, the system font
-// (-apple-system), is always there, so Inter is never used. It is added at the end of <head> (see THEME_COLOR_SYNC).
-export const INTER_PRELOAD = `
-(() => {
-  if (/Mac OS X|iPhone|iPad|iPod/.test(navigator.userAgent)) return;
-  const l = document.createElement('link');
-  l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = ''; l.href = '/assets/fonts/inter-latin.woff2';
-  document.head.append(l);
-})();
-`;
-
 // Page switches: when the pointer rests on a link to another Momento page (or it is pressed, on touch), Chrome and Edge
 // fetch that page ahead, so the click opens it straight from memory. Only the page itself is fetched (no scripts run
 // until it is opened). Browsers without speculation rules ignore this tag.

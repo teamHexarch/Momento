@@ -1,0 +1,110 @@
+/* =====================================================================================================================
+   Momento design language 2.0: Shore & Moonlight.
+   The spec is "Momento Design Language 2.0 (final).pdf"; the values come from its developer kit (final.css, shore.css,
+   skins.js -> SKINS.final). This sheet loads last on every page, so it re-points the site's own tokens (the page sheets
+   and glass.css keep their names: --dusk, --slate, --g-*, --gb-*...) to the new system, and adds the new tokens.
+   Light = Shore (pistachio shallows, an orange sun). Dark = Moonlight (deep blue-green water, a white moon).
+   ===================================================================================================================== */
+
+/* ---------- Tokens (PDF p. 27) ---------- */
+:root {
+  /* Colour: Shore */
+  --paper: #DDEBE3; --paper-2: #CBE1D7; --print: #FBFAF3;
+  --ink: #14332E; --ink-2: #2F4F48; --ink-3: #46625B; --moss: #46625B; --rule: #BBD3C9;
+  --sun: #F59A3E; --marigold: #F59A3E; --link: #94450A; --focus: #0A66C2; --danger: #B3261E; --cherry: #D9442F;
+  --shade: #0E2A28;   /* the colour of shadows */
+
+  /* Type (PDF p. 10). Newsreader and Switzer are Latin; other scripts fall to Noto at the same size and weight */
+  --f-display: 'Newsreader', 'New York', ui-serif, Georgia, 'Noto Serif', serif;
+  --f-body: 'Switzer', -apple-system, 'Segoe UI Variable', Roboto, 'Noto Sans', sans-serif;
+  --f-hand: 'Shantell Sans', 'SF Pro Rounded', cursive;
+
+  /* Spacing: the 4-point grid, twelve steps (PDF p. 16) */
+  --space-1: .25rem; --space-2: .5rem; --space-3: .75rem; --space-4: 1rem; --space-5: 1.25rem; --space-6: 1.5rem;
+  --space-8: 2rem; --space-10: 2.5rem; --space-12: 3rem; --space-16: 4rem; --space-20: 5rem; --space-24: 6rem;
+
+  /* Layout: one edge for the header and every page (PDF p. 17) */
+  --margin: 40px; --content-max: 1200px; --text-max: 680px;
+  --edge: max(var(--margin), calc((100vw - var(--content-max)) / 2));
+
+  /* Controls */
+  --tap: 44px; --btn-sm: 32px; --btn: 44px; --btn-lg: 52px;
+
+  /* Corners: concentric, inner = outer - inset (PDF p. 19) */
+  --r-pill: 999px; --r-card: 28px; --r-menu: 22px; --r-pop: 22px; --r-row: calc(var(--r-card) - var(--space-2)); --r-chip: 10px; --r-print: 2px;
+
+  /* Motion: one spring (PDF p. 20) */
+  --spring: cubic-bezier(.32, 1.4, .5, 1);
+
+  /* ---- The site's own names, re-pointed ---- */
+  --font-main: var(--f-body);
+  --dusk: var(--ink);          /* text */
+  --slate: var(--ink-2);       /* secondary text */
+  --stone: var(--ink-3);       /* hints, captions */
+  --copper: var(--link);       /* the old accent: now link orange, text and dots only */
+  --copper-soft: #C4650F;
+  --blush: var(--paper-2);     /* the old pink and lavender washes: sunken paper */
+  --lavender: var(--paper-2);
+  --tide: #2F7F77;             /* the zone ring and "inside" marks: shallow-water teal, 4.6:1 on print */
+  --line: var(--rule);
+  --surface: var(--print);     /* cards, lists, sheets */
+  --fog: var(--paper);
+  --glass: rgba(251, 250, 243, .8);
+  --veil: 221 235 227;         /* the header's scroll-edge veil: page ground */
+  --danger-ink: var(--danger);
+  --focus-ring: var(--focus);
+  --focus-halo: color-mix(in srgb, var(--focus) 22%, transparent);
+  --g-backdrop: rgba(14, 42, 40, .32);
+  --g-disabled-ink: #5E7670;
+  --g-input-glow: color-mix(in srgb, var(--focus) 30%, transparent);
+}
+:root[data-theme="dark"] {
+  /* Colour: Moonlight */
+  --paper: #0A1A1F; --paper-2: #061217; --print: #13272D;
+  --ink: #EEF3F2; --ink-2: #C3D2D1; --ink-3: #A9BCBC; --moss: #A9BCBC; --rule: #24393F;
+  --sun: #F4F7F6; --marigold: #F4F7F6; --link: #FFB27A; --focus: #6FB2FF; --danger: #FF8A80; --cherry: #FF6B5B;
+  --shade: #000000;
+  --copper-soft: #FFD2AE;
+  --tide: #8ED3CB;
+  --glass: rgba(19, 39, 45, .8);
+  --veil: 10 26 31;
+  --g-backdrop: rgba(0, 0, 0, .5);
+  --g-disabled-ink: #8CA0A0;
+}
+/* Side margin by width class (PDF p. 17): 16 (20 from 428) on phones, 24 on tablets, 40 above */
+@media (max-width: 599px) { :root { --margin: 16px; } }
+@media (min-width: 428px) and (max-width: 599px) { :root { --margin: 20px; } }
+@media (min-width: 600px) and (max-width: 1023px) { :root { --margin: 24px; } }
+
+/* Things that are objects, not interface (prints, the QR card, a phone mock-up) keep their daylight colours at night:
+   photo prints stay print white under the moon (PDF p. 6) */
+.qr-card, .phone, .zone-map, .qc, .win, .stage .album, .ib-book, .photo-frame, .tag, .live-pill, .faces i, .burst-av, .role.host,
+:root[data-theme="dark"] :is(.qr-card, .phone, .zone-map, .qc, .win, .stage .album, .ib-book, .photo-frame, .tag, .live-pill, .faces i, .burst-av, .role.host) {
+  --paper: #DDEBE3; --paper-2: #CBE1D7; --print: #FBFAF3; --surface: #FBFAF3; --fog: #DDEBE3;
+  --ink: #14332E; --ink-2: #2F4F48; --ink-3: #46625B; --moss: #46625B; --rule: #BBD3C9;
+  --dusk: #14332E; --slate: #2F4F48; --stone: #46625B; --line: #BBD3C9; --blush: #CBE1D7; --lavender: #CBE1D7;
+  --copper: #94450A; --copper-soft: #C4650F; --tide: #2F7F77; --link: #94450A; --focus: #0A66C2; --danger: #B3261E;
+  --glass: rgba(251, 250, 243, .8);
+  color: var(--ink);
+}
+
+/* ---------- The page ground (behind the water) ---------- */
+:root:root:root, html:root:root { background: var(--paper); background-color: var(--paper); }
+:root:root:root[data-theme="dark"], html:root:root[data-theme="dark"] { background: var(--paper); background-color: var(--paper); }
+:root:root body { font-family: var(--f-body); color: var(--ink); }
+
+/* ---------- Type: faces (the full ramp is step 7) ---------- */
+/* Titles are Newsreader Medium, plain ink: no gradients, glows or outlines (PDF p. 10) */
+:root :is(h1, h2, h3, .hero-title, .title, .so-title, .s-title, .sp-title, .page-title) {
+  font-family: var(--f-display); font-weight: 500; font-optical-sizing: auto;
+}
+/* The old "ink" fill (a lavender gradient inside the letters) is gone: titles are plain ink. The two copies drawn in
+   ::before/::after from data-text are hidden; the text itself takes the ink colour */
+:root .ink { color: var(--ink); text-shadow: none; -webkit-text-fill-color: currentColor; background: none; }
+:root .ink::before, :root .ink::after { content: none; display: none; }
+/* Captions on the prints, and only there, are handwritten (Shantell Sans): home.css's print captions use var(--f-hand) */
+/* Interface text never uses the hand: buttons, labels, inputs */
+:root :is(button, input, textarea, select, label) { font-family: var(--f-body); }
+
+/* ---------- Links, focus ---------- */
+:root :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

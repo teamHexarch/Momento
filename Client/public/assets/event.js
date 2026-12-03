@@ -399,7 +399,7 @@
 
     /* Asking before an upload */
     .ev-ask { position: fixed; inset: 0; margin: auto; width: min(26rem, calc(100vw - 32px)); height: fit-content; max-height: calc(100dvh - 32px); box-sizing: border-box; padding: 1.4rem; border-radius: var(--r-card, 28px); overflow: auto;
-      color: var(--dusk, #2e2c3a); font-family: var(--font-main, -apple-system, BlinkMacSystemFont, 'Inter', sans-serif); }
+      color: var(--dusk, #2e2c3a); font-family: var(--font-main, 'Switzer', -apple-system, 'Segoe UI Variable', Roboto, sans-serif); }
     /* The pane is the GlassSheet in assets/glass.css (strong fill, the one blur, the shared dim) */
     .ev-ask[open] { animation: ev-in .4s var(--spring, cubic-bezier(.34, 1.4, .64, 1)); }
     @keyframes ev-in { from { opacity: 0; transform: translateY(14px) scale(.97); } }

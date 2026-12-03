@@ -310,7 +310,7 @@
     .qr-event { font-size: .72rem; font-weight: 600; letter-spacing: .02em; color: var(--stone); }
     /* Handwritten on the strip, like a label on a print */
     .qr-title {
-      margin: 0; font: 600 1.75rem/1.05 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
+      margin: 0; font: 600 1.75rem/1.05 var(--f-hand);
       letter-spacing: .01em; color: #4F4A61;
     }
     .qr-frame { position: relative; width: 74%; margin: 0 auto; aspect-ratio: 1; }
@@ -559,14 +559,14 @@
       background:
         repeating-linear-gradient(-28deg, transparent 0 3.2cqw, rgba(92,89,107,.05) 3.2cqw 3.4cqw),
         linear-gradient(160deg, #FDFCF9, #F1EEE8);
-      font: 600 4.3cqw/1.05 'Caveat', 'Segoe Print', 'Bradley Hand', cursive; color: #3A3870;
+      font: 600 4.3cqw/1.05 var(--f-hand); color: #3A3870;
     }
     .photo-back .pb-note { font-size: 3.5cqw; color: #5A5890; }
     .photo-back .pb-mark { position: absolute; bottom: 1.6cqw; font: 700 1.7cqw var(--font-main); letter-spacing: .32em; text-transform: uppercase; color: var(--stone); opacity: .55; }
     .photo.is-flipped .photo-back { opacity: 1; }
     .photo.is-flipped .photo-frame > img, .photo.is-flipped .photo-frame > figcaption { opacity: 0; }
     .flip-hint {
-      margin-top: 2.6cqw; font: 600 4.2cqw/1 'Caveat', 'Segoe Print', 'Bradley Hand', cursive; color: var(--stone);
+      margin-top: 2.6cqw; font: 600 4.2cqw/1 var(--f-hand); color: var(--stone);
       rotate: -2deg; align-self: flex-start;
     }
 
@@ -605,7 +605,7 @@
     .kb:focus-visible { outline: 2px solid var(--dusk); outline-offset: .8cqw; }
     .ks-done {
       position: absolute; left: 0; right: 0; top: 18%; display: none; flex-direction: column; align-items: center; gap: 2cqw;
-      margin: 0; text-align: center; font: 600 5cqw/1.1 'Caveat', 'Segoe Print', 'Bradley Hand', cursive; color: var(--slate);
+      margin: 0; text-align: center; font: 600 5cqw/1.1 var(--f-hand); color: var(--slate);
     }
     .ks-done small { font-size: 3.6cqw; color: var(--stone); }
     .ks-done .kb { width: auto; height: auto; padding: 1.6cqw 4cqw; border-radius: 100px; font: 650 2.9cqw var(--font-main); }
@@ -615,7 +615,7 @@
     .ks-kept .photo { left: 0; width: 100%; }
     .ks-kept-label {
       position: absolute; left: 0; right: 0; top: -7.5cqw; text-align: center; rotate: -4deg;
-      font: 600 4.2cqw/1 'Caveat', 'Segoe Print', 'Bradley Hand', cursive; color: var(--stone); opacity: 0; transition: opacity .4s ease;
+      font: 600 4.2cqw/1 var(--f-hand); color: var(--stone); opacity: 0; transition: opacity .4s ease;
     }
     .ks-kept.has-some .ks-kept-label { opacity: 1; }
 
@@ -623,7 +623,7 @@
     .photo.slot .photo-frame { background: rgba(255,255,255,.35); box-shadow: none; outline: 1.5px dashed rgba(92,89,107,.35); outline-offset: -1.4cqw; }
     .slot-in {
       display: grid; place-items: center; aspect-ratio: var(--ratio); padding: 2cqw; box-sizing: border-box; text-align: center;
-      font: 600 3.8cqw/1.05 'Caveat', 'Segoe Print', 'Bradley Hand', cursive; color: var(--stone);
+      font: 600 3.8cqw/1.05 var(--f-hand); color: var(--stone);
     }
     .photo.slot.mount-corners .photo-frame::after { --c: rgba(46,44,58,.55); }
     .photo.slot.mount-tape .photo-frame::before { opacity: .7; }

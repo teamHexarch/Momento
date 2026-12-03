@@ -456,8 +456,8 @@
   css.textContent = `
     @font-face { font-family: 'Twemoji Country Flags'; src: url('assets/fonts/TwemojiCountryFlags.woff2') format('woff2'); font-display: swap;
       unicode-range: U+1F1E6-1F1FF, U+1F3F4, U+E0062-E0063, U+E0065, U+E0067, U+E006C, U+E006E, U+E0073-E0074, U+E0077, U+E007F; }
-    :root.flag-font { --font-main: 'Twemoji Country Flags', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif; }
-    :root.flag-font body, :root.flag-font :is(button, input, textarea, select) { font-family: 'Twemoji Country Flags', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif; }`;
+    :root.flag-font { --font-main: 'Twemoji Country Flags', var(--f-body); }
+    :root.flag-font body, :root.flag-font :is(button, input, textarea, select) { font-family: 'Twemoji Country Flags', var(--f-body); }`;
   document.head.append(css);
   document.documentElement.classList.add('flag-font');
 })();

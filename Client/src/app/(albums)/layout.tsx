@@ -5,7 +5,7 @@ import { pageViewport } from '@/lib/metadata';
 // Same order as the original page: the page's own styles first, then the shared glass + touch sheets, then the
 // join-here sheet (the "join with a code" helper that albums.html adds)
 import '@/styles/albums.css';
-import '@/styles/fonts.css';   // the site's own web fonts (Inter, and Caveat on Home)
+import '@/styles/fonts.css';   // the site's own web fonts (Newsreader, Switzer, and Shantell Sans on the prints)
 import '@/styles/glass.css';
 import '@/styles/touch.css';
 import '@/styles/nav-extra.css';   // the header menu's Reviews link
@@ -15,6 +15,7 @@ import '@/styles/album-tools.css';
 // Event games: the Games button, the arcade strip, the Games window and the winners' celebration (after glass.css,
 // so the Games button's rainbow wins over the plain glass)
 import '@/styles/games.css';
+import '@/styles/design.css';   // design language 2.0 (Shore & Moonlight): loads last, re-points the tokens
 
 export const viewport: Viewport = pageViewport;
 

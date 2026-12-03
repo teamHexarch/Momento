@@ -42,7 +42,7 @@
   // ---- Styles (scoped to .mq-*) ----
   const css = document.createElement('style');
   css.textContent = `
-    .mq-dlg { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: none; overflow: hidden; font-family: var(--font-main, -apple-system, BlinkMacSystemFont, 'Inter', sans-serif); }
+    .mq-dlg { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: none; overflow: hidden; font-family: var(--font-main, 'Switzer', -apple-system, 'Segoe UI Variable', Roboto, sans-serif); }
     .mq-dlg::backdrop { background: rgba(10, 9, 14, .6); }
     .mq-dlg[open] { animation: mq-in .4s var(--out, cubic-bezier(.16, 1, .3, 1)); }
     @keyframes mq-in { from { opacity: 0; transform: scale(.97); } }
@@ -109,7 +109,7 @@
 
     /* Asking a phone for its camera, once */
     .mq-ask { position: fixed; left: 16px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 60; box-sizing: border-box; max-width: 26rem; margin: 0 auto; padding: 1.1rem 1.1rem 1rem; border-radius: var(--r-card, 28px);
-      color: var(--dusk, #2e2c3a); font-family: var(--font-main, -apple-system, BlinkMacSystemFont, 'Inter', sans-serif);
+      color: var(--dusk, #2e2c3a); font-family: var(--font-main, 'Switzer', -apple-system, 'Segoe UI Variable', Roboto, sans-serif);
       animation: mq-up .55s var(--spring, cubic-bezier(.34, 1.4, .64, 1)); }
     @keyframes mq-up { from { opacity: 0; transform: translateY(24px); } }
     .mq-ask.is-going { opacity: 0; transform: translateY(24px); transition: opacity .25s ease, transform .3s ease; }

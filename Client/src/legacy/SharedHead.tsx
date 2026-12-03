@@ -1,7 +1,6 @@
 import { preload } from 'react-dom';
 import {
   EXTENSION_ATTR_GUARD,
-  INTER_PRELOAD,
   JSON_LD,
   SPECULATION_RULES,
   THEME_COLOR_SYNC,
@@ -26,7 +25,7 @@ export default function SharedHead({
 }: {
   /** 'home' plays the intro veil on a first visit; every other page ('inner') does not */
   variant: 'home' | 'inner';
-  /** Home: its cards use the handwriting font (Caveat) as well as Inter (src/styles/fonts.css) */
+  /** Home: its prints carry handwritten captions (Shantell Sans, src/styles/fonts.css) */
   handwriting?: boolean;
   /** the home page declares itself as a WebSite for search engines */
   jsonLd?: boolean;
@@ -35,9 +34,10 @@ export default function SharedHead({
   /** Settings: assets/i18n.js is loaded in English too (its language menu is built from it) */
   i18nAlways?: boolean;
 }) {
-  // The fonts are this site's own files (src/styles/fonts.css); the Latin ones start downloading straight away
-  // (Inter: INTER_PRELOAD below, which skips Apple devices, where it's never used)
-  if (handwriting) preload('/assets/fonts/caveat-latin.woff2', { as: 'font', type: 'font/woff2', crossOrigin: '' });
+  // The fonts are this site's own files (src/styles/fonts.css); the Latin ones start downloading straight away, on every
+  // device (Newsreader titles and Switzer text are the design on Apple devices too, not the system font)
+  for (const f of ['newsreader-latin', 'switzer-400', 'switzer-500', 'switzer-600']) preload(`/assets/fonts/${f}.woff2`, { as: 'font', type: 'font/woff2', crossOrigin: '' });
+  if (handwriting) preload('/assets/fonts/shantell-latin.woff2', { as: 'font', type: 'font/woff2', crossOrigin: '' });
   return (
     <>
       {process.env.NODE_ENV !== 'production' && (
@@ -52,7 +52,6 @@ export default function SharedHead({
       {/* Browser bar colour: the tags are made (and kept in step with the chosen theme) by this script, which sits
           at the end of <head> so they land after everything React rendered. */}
       <script dangerouslySetInnerHTML={{ __html: THEME_COLOR_SYNC }} suppressHydrationWarning />
-      <script dangerouslySetInnerHTML={{ __html: INTER_PRELOAD }} suppressHydrationWarning />
       {/* Last in <head> on purpose: i18n.js and its language file are written in right after this script, so they
           land after everything React rendered and can't shift it. */}
       <script dangerouslySetInnerHTML={{ __html: i18nLoader(i18nAlways) }} suppressHydrationWarning />

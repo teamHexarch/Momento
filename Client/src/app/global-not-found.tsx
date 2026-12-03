@@ -4,6 +4,8 @@ import PlainHead from '@/legacy/PlainHead';
 import { pageViewport, shareImageUrl, shareImages, siteIcons } from '@/lib/metadata';
 
 import '@/styles/notfound.css';
+import '@/styles/fonts.css';
+import '@/styles/design.css';   // design language 2.0 (Shore & Moonlight): loads last, re-points the tokens
 
 // Shown for any address that doesn't exist (this replaces 404.html, which GitHub Pages served the same way).
 // Every link on it starts with "/" because it appears at whatever address was mistyped. Next adds the
