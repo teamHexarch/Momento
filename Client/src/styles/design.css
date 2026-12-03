@@ -217,8 +217,9 @@
   --bead-ink: #0B1D22;
   --bead-shadow: inset 0 1.5px .5px #fff, inset 0 -3px 8px rgba(120,150,160,.45), 0 0 26px -2px rgba(235,245,255,.6), 0 0 60px -10px rgba(220,235,255,.45);
 }
-/* glass.css's tokens, re-pointed. Glass surfaces (pills, the tab group, the bell, the account chip) */
-:root:root, :root:root[data-theme="dark"] {
+/* glass.css's tokens, re-pointed. Glass surfaces (pills, the tab group, the bell, the account chip). glass.css sets its
+   literal values again on the daylight objects (the QR card, prints...), so they're re-pointed there too */
+:root:root, :root:root[data-theme="dark"], :root:root :is(.qr-card, .phone, .zone-map, .qc, .win, .stage .album, .ib-book, .photo-frame, .tag, .live-pill, .faces i, .burst-av, .role.host) {
   --g-subtle: var(--lg-fill);
   --g-regular: var(--lg-fill);
   --g-rim: var(--iris);
@@ -263,6 +264,18 @@
 }
 :root:root { --gb-danger-ink: #FFFFFF; --g-wash: rgba(255,255,255,.42); --g-wash-press: rgba(255,255,255,.6); }
 :root:root[data-theme="dark"] { --gb-danger-ink: #2A0B08; --g-wash: rgba(255,255,255,.12); --g-wash-press: rgba(255,255,255,.2); }
+/* Daylight objects keep daylight glass at night (as glass.css intended): the light material inside them */
+:root:root[data-theme="dark"] :is(.qr-card, .phone, .zone-map, .qc, .win, .stage .album, .ib-book, .photo-frame, .tag, .live-pill, .faces i, .burst-av, .role.host) {
+  --lg-fill: linear-gradient(180deg, rgba(255,255,255,.30) 0%, rgba(255,255,255,.08) 55%, rgba(255,255,255,.16) 100%);
+  --lg-sheen: radial-gradient(90% 55% at 28% 0%, rgba(255,255,255,.55), rgba(255,255,255,0) 70%), radial-gradient(60% 45% at 85% 100%, rgba(255,255,255,.22), rgba(255,255,255,0) 70%);
+  --lg-rim-in: inset 0 1.5px .5px rgba(255,255,255,.95), inset 0 -1px .5px rgba(255,255,255,.55), inset 0 12px 18px -14px rgba(255,255,255,.95), inset 0 -14px 20px -16px rgba(255,255,255,.85);
+  --lg-drop: 0 1px 2px rgba(14,42,40,.08), 0 14px 34px -16px rgba(14,42,40,.45);
+  --lens: linear-gradient(180deg, rgba(255,255,255,.92), rgba(255,255,255,.58)); --lens-ink: #14332E; --lens-glow: 0 6px 16px -8px rgba(14,42,40,.45);
+  --lg-menu: linear-gradient(180deg, rgba(255,255,255,.78), rgba(255,255,255,.64));
+  --lg-float: linear-gradient(180deg, rgba(255,255,255,.86), rgba(255,255,255,.70));
+  --card-shadow: 0 1px 2px rgba(14,42,40,.08), 0 14px 34px -18px rgba(14,42,40,.4);
+  --iris-a: 1;
+}
 /* The prominent button's label: dark on the sun, dark on the moon */
 :root:root :is(.btn-dark, .todo-act:not(.is-light), .acct-actions .acct-primary, .vgate-actions .vgate-primary, .as-save, .mp-done,
     .ab-act.is-primary, .mq-btn:not(.is-light), .s-change[aria-expanded="true"], .as-mini.is-dark, .bookmark[aria-pressed="true"]) {
@@ -301,7 +314,7 @@
    plain white edge and the iridescent ring is drawn on its own, masked to 1.5px (shore.css's ::after) ---------- */
 :root:root { --rim-white: linear-gradient(180deg, #fff, rgba(255,255,255,.5) 45%, rgba(255,255,255,.4) 60%, rgba(255,255,255,.9)); --iris-a: 1; }
 :root:root[data-theme="dark"] { --rim-white: linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,.14) 45%, rgba(255,255,255,.1) 60%, rgba(255,255,255,.3)); --iris-a: .75; }
-:root:root, :root:root[data-theme="dark"] {
+:root:root, :root:root[data-theme="dark"], :root:root :is(.qr-card, .phone, .zone-map, .qc, .win, .stage .album, .ib-book, .photo-frame, .tag, .live-pill, .faces i, .burst-av, .role.host) {
   /* (glass.css paints the rim layer under the whole fill, so through a 30% fill it reads as solid white: the rim layer
      is clear, and the edge comes from the inset highlights in the shadow plus the iridescent ring below) */
   --g-rim: linear-gradient(#0000, #0000); --g-rim-menu: linear-gradient(#0000, #0000);
@@ -344,4 +357,39 @@
 @media (max-width: 600px) {
   :root:root:not(.theming)::view-transition-group(site-brand), :root:root:not(.theming)::view-transition-group(site-nav),
   :root:root:not(.theming)::view-transition-group(site-bell), :root:root:not(.theming)::view-transition-group(site-acct) { animation: none; }
+}
+
+/* =====================================================================================================================
+   Step 6: buttons (PDF p. 14). Capsules in three sizes: 52 (large: the one main action on Home and empty states),
+   44 (regular, the default everywhere and the minimum on touch), 32 (small: inside rows, pointer only; 44 on touch).
+   12 between buttons. Labels semibold. One prominent action per view, two at most
+   ===================================================================================================================== */
+:root:root .btn {
+  min-height: var(--btn); height: var(--btn); padding: 0 var(--space-5); gap: var(--space-2);
+  font-size: .9375rem; font-weight: 600; letter-spacing: -.01em; line-height: 1; border-radius: var(--r-pill);
+}
+:root:root .btn.btn-sm, :root:root .todo-act { min-height: var(--btn-sm); height: var(--btn-sm); padding: 0 14px; font-size: .8125rem; font-weight: 600; }
+@media (pointer: coarse) { :root:root .btn.btn-sm, :root:root .todo-act { min-height: var(--btn); height: var(--btn); } }
+:root:root :is(.hero-cta, .qr-card) .btn { min-height: var(--btn-lg); height: var(--btn-lg); padding: 0 var(--space-8); font-size: 1.0625rem; }
+:root:root .qr-card .btn { padding: 0 var(--space-5); }
+:root:root :is(.hero-cta, .hero-acts, .actions, .live-actions, .s-form-acts, .modal-actions, .todo-acts, .empty-acts) { gap: var(--space-3); }
+/* Buttons sit at full size until pressed (glass.css sets --press, the press scale, at the root, which kept every big
+   button at 97%); a press compresses to 95% and springs back */
+:root:root .btn { --press: 1; }
+:root:root .btn:active:not(:disabled, [aria-disabled="true"]) { --press: .95; }
+/* Phones: two buttons share a row 50/50; large buttons are full width on Home */
+@media (max-width: 599px) {
+  :root:root .hero-cta { display: grid; grid-template-columns: 1fr 1fr; }
+  :root:root .hero-cta .btn { width: 100%; padding: 0 var(--space-4); }
+}
+
+/* One prominent action per view. My albums follows the PDF's mockup (p. 23): "Add your photos" in the live album is
+   the sun; "New album", "Open album" and the rows' actions are clear glass */
+:root:root :is(.hero-acts .btn-dark[data-create], .live-actions .btn-dark, .todo-act:not(.is-light), .gri-acts .btn-dark, .evc .btn-dark, .ev-card .btn-dark) {
+  --gb-sheen: var(--gb-clear-sheen); --gb-fill: var(--gb-clear-fill); --gb-rim: var(--gb-clear-rim);
+  --gb-shadow: var(--gb-clear-shadow); --gb-ink: var(--ink); --gb-lift: var(--gb-clear-lift, rgba(255,255,255,.07));
+}
+:root:root .live-actions .btn-light {
+  --gb-sheen: none; --gb-fill: var(--bead); --gb-rim: linear-gradient(#0000, #0000);
+  --gb-shadow: var(--bead-shadow); --gb-ink: var(--bead-ink);
 }
