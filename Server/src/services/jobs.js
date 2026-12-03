@@ -12,6 +12,7 @@ import { closingHtml, recapHtml } from './emailTemplates.js';
 import { saveFile, listFolders, removePrefix } from './storageService.js';
 import { unsubscribeUrl } from '../controllers/privacyController.js';
 import { notify } from './notifyService.js';
+import { alert } from './securityAlerts.js';
 
 // Jobs the server runs by itself, once an hour (see server.js). Each one claims its work in the
 // database before doing it, so nothing is sent twice even if the server restarts mid-way.
@@ -219,6 +220,19 @@ export async function backup(now = new Date()) {
     try { await JobState.create({ _id: 'backup', at: now }); claimed = true; } catch { /* another run got there first */ }
   }
   if (!claimed) return null;
+  try {
+    return await writeBackup(now, day);
+  } catch (err) {
+    // A failed backup gives the day back, so the next hourly run tries again, and a person is told (once a day)
+    await JobState.deleteOne({ _id: 'backup' });
+    if (await claimDaily('backup-alert', now)) {
+      await alert('The daily backup failed', [`Day: ${day}`, `Bucket: ${config.aws.backupBucket || '(the photo storage)'}`,
+        `Error: ${err.name}: ${err.message}`, 'The server tries again every hour until it works.']).catch(() => {});
+    }
+    throw err;
+  }
+}
+async function writeBackup(now, day) {
   const month = now.toISOString().slice(0, 7);
   const { EJSON } = mongoose.mongo.BSON;
   const db = mongoose.connection.db;

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { MongoMemoryServer } from 'mongodb-memory-server';
@@ -33,6 +33,16 @@ try {
   await live.collection('users').insertOne({ email: 'a@example.invalid', n: 7 });
   const made = await backup(new Date('2026-11-28T03:00:00Z'));
   assert.ok(made && made.documents >= 3, 'a backup was made');
+
+  // A backup that fails is not counted as done: the same day runs again. (A file where the day's folder should be
+  // makes the writing fail.)
+  await mkdir(path.join(dir, 'backups'), { recursive: true });
+  await writeFile(path.join(dir, 'backups', 'day-2026-11-29'), 'in the way');
+  await assert.rejects(backup(new Date('2026-11-29T03:00:00Z')));
+  await rm(path.join(dir, 'backups', 'day-2026-11-29'));
+  const again = await backup(new Date('2026-11-29T04:00:00Z'));
+  assert.ok(again && again.documents >= 3, 'tried again the same day after a failure');
+  assert.equal(await backup(new Date('2026-11-29T05:00:00Z')), null, 'and only once when it works');
 
   // Dry run: shows it, changes nothing
   const dry = await restore('day-2026-11-28');
