@@ -28,7 +28,7 @@
     #joinModal .otp input.is-filled { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--dusk) 38%, transparent); }
     #joinModal .otp input.is-filled:focus { box-shadow: inset 0 0 0 2px var(--focus-ring), 0 0 0 4px var(--g-input-glow); }
     #joinModal .otp input::placeholder { color: color-mix(in srgb, var(--dusk) 18%, transparent); }
-    #joinModal .otp-dash { width: .7rem; height: 2px; border-radius: 2px; background: var(--stone, #A9A5B4); }
+    #joinModal .otp-dash { width: .7rem; height: 2px; border-radius: 2px; background: var(--stone, #A8B1AF); }
     #joinModal .otp.is-error input { box-shadow: inset 0 0 0 1.5px #B3261E; }
     #joinModal .otp.is-shake { animation: otpShake .42s cubic-bezier(.36,.07,.19,.97); }
     @keyframes otpShake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }

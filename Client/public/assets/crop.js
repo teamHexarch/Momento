@@ -11,17 +11,17 @@
     /* The window itself is the shared upload-question sheet (.ev-ask in assets/event.js, glass from glass.css) */
     dialog.cr-dlg { width: min(24rem, calc(100vw - 32px)); }
     .cr-stage { position: relative; width: 100%; aspect-ratio: 1; margin: 1rem 0 .9rem; overflow: hidden; border-radius: 20px;
-      background: #1d1b26; box-shadow: inset 0 0 0 1px rgba(70, 98, 91, .2); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+      background: #1D2422; box-shadow: inset 0 0 0 1px rgba(70, 98, 91, .2); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
     .cr-stage:active { cursor: grabbing; }
     .cr-stage:focus-visible { outline: 3px solid var(--focus-ring, #14332E); outline-offset: 3px; }
     .cr-stage img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; pointer-events: none; }
     .cr-ring { position: absolute; inset: 0; pointer-events: none; border-radius: 20px;
-      background: radial-gradient(circle closest-side at center, transparent calc(100% - 1px), rgba(10, 9, 16, .6) 100%); }
+      background: radial-gradient(circle closest-side at center, transparent calc(100% - 1px), rgba(11, 14, 14, .6) 100%); }
     .cr-ring::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .9), 0 0 0 1px rgba(0, 0, 0, .15); }
     .cr-zoom { display: flex; align-items: center; gap: .75rem; min-height: 44px; font-size: .85rem; font-weight: 600; color: var(--slate, #2F4F48); }
     .cr-zoom svg { flex: none; }
     .cr-zoom input { flex: 1; min-width: 0; accent-color: var(--dusk, #14332E); cursor: pointer; }
-    :root[data-theme="dark"] .cr-zoom input { accent-color: #e8e4f4; }`;
+    :root[data-theme="dark"] .cr-zoom input { accent-color: #E8F0EE; }`;
   document.head.append(css);
 
   const icon = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">${d}</svg>`;

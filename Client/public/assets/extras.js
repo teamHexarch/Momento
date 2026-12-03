@@ -27,7 +27,7 @@
     .pw-eye .slash { stroke-dasharray: 26; stroke-dashoffset: 26; transition: stroke-dashoffset .3s ease; }
     .pw-eye[aria-pressed="false"] .slash { stroke-dashoffset: 0; }
 
-    .perm-ic { display: grid; place-items: center; width: 3.2rem; height: 3.2rem; margin-bottom: .8rem; border-radius: 1rem; background: linear-gradient(135deg, #CBE1D7, #EDD6DF 55%, #CFE3E0); color: #14332E; }
+    .perm-ic { display: grid; place-items: center; width: 3.2rem; height: 3.2rem; margin-bottom: .8rem; border-radius: 1rem; background: linear-gradient(135deg, #CBE1D7, #E8E2DB 55%, #CFE3E0); color: #14332E; }
     .perm-ic svg { width: 1.6rem; height: 1.6rem; }
     :root[data-theme="dark"] .perm-ic { background: rgba(255, 255, 255, .09); color: var(--dusk); }
     .perm-list { margin: .2rem 0 1rem; padding: 0; list-style: none; display: grid; gap: .45rem; }

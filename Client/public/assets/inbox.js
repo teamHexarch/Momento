@@ -70,8 +70,8 @@
       transition: opacity .25s ease, transform .5s var(--spring), visibility 0s .5s;
     }
     /* Fully solid (menus elsewhere let a trace of the page through, which muddies a list this long) */
-    .inbox-pop.inbox-pop { background: linear-gradient(180deg, #fff, #F9F8FC) padding-box, var(--g-rim-menu) border-box; }
-    :root[data-theme="dark"] .inbox-pop.inbox-pop { background: linear-gradient(180deg, #24212F, #181622) padding-box, var(--g-rim-menu) border-box; }
+    .inbox-pop.inbox-pop { background: linear-gradient(180deg, #fff, #F9FBFB) padding-box, var(--g-rim-menu) border-box; }
+    :root[data-theme="dark"] .inbox-pop.inbox-pop { background: linear-gradient(180deg, #242C2A, #191F1E) padding-box, var(--g-rim-menu) border-box; }
     .inbox-pop.is-open { opacity: 1; transform: none; pointer-events: auto; visibility: visible; transition: opacity .25s ease, transform .5s var(--spring); }
     .inbox-head {
       flex: none; display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: 1rem 1rem .8rem 1.2rem;
@@ -165,11 +165,11 @@
     .inbox-note .inbox-link { margin-top: .6rem; }
     :root[data-theme="dark"] .inbox-head { box-shadow: inset 0 -1px 0 rgba(255,255,255,.08); }
     :root[data-theme="dark"] :is(.inbox-link, .inbox-item, .inbox-more):hover { background: rgba(255,255,255,.08); }
-    :root[data-theme="dark"] .inbox-group.is-needs { background: rgba(255, 178, 122,.09); }
-    :root[data-theme="dark"] :is(.inbox-group.is-needs .inbox-sec, .inbox-sum b) { color: #C9C1FA; }
+    :root[data-theme="dark"] .inbox-group.is-needs { background: rgba(232, 242, 240,.09); }
+    :root[data-theme="dark"] :is(.inbox-group.is-needs .inbox-sec, .inbox-sum b) { color: #CEEDE6; }
     :root[data-theme="dark"] .inbox-group.is-needs .inbox-sec span, :root[data-theme="dark"] .is-needs .inbox-kind { background: #FFB27A; color: #13272D; }
     :root[data-theme="dark"] .inbox-sec span { background: rgba(255,255,255,.1); }
-    :root[data-theme="dark"] .inbox-kind { background: #2A2836; color: #E8E6F0; box-shadow: 0 0 0 1.5px #13272D; }
+    :root[data-theme="dark"] .inbox-kind { background: #2B3331; color: #E8EEEC; box-shadow: 0 0 0 1.5px #13272D; }
     :root[data-theme="dark"] .inbox-dot { background: #FFB27A; }
     :root[data-theme="dark"] .inbox-body.is-error { color: #FF8A80; }
     /* Phones: the panel spans the screen just under the bell (its top, height and the point it grows from

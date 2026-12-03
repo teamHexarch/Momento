@@ -43,7 +43,7 @@
   const css = document.createElement('style');
   css.textContent = `
     .mq-dlg { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: none; overflow: hidden; font-family: var(--font-main, 'Switzer', -apple-system, 'Segoe UI Variable', Roboto, sans-serif); }
-    .mq-dlg::backdrop { background: rgba(10, 9, 14, .6); }
+    .mq-dlg::backdrop { background: rgba(10, 13, 12, .6); }
     .mq-dlg[open] { animation: mq-in .4s var(--out, cubic-bezier(.16, 1, .3, 1)); }
     @keyframes mq-in { from { opacity: 0; transform: scale(.97); } }
     .mq-btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.9rem; padding: 0 1.25rem; border: none; border-radius: 100px; font-family: inherit; font-size: .92rem; font-weight: 650; line-height: 1; cursor: pointer; text-decoration: none; }   /* glass, states and motion: GlassButton in assets/glass.css */
@@ -81,10 +81,10 @@
     .mq-tile-btn:hover { color: var(--dusk, #14332E); }
 
     /* Scanning */
-    .mq-scan { background: #0b0a10; color: #fff; }
+    .mq-scan { background: #0B0F0E; color: #fff; }
     .mq-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .mq-shade { position: absolute; inset: 0; pointer-events: none; display: grid; place-items: center; }
-    .mq-win { position: relative; width: min(72vw, 46dvh, 340px); aspect-ratio: 1; border-radius: 28px; box-shadow: 0 0 0 200vmax rgba(8, 7, 12, .58); transition: transform .5s var(--spring, cubic-bezier(.34, 1.4, .64, 1)); }
+    .mq-win { position: relative; width: min(72vw, 46dvh, 340px); aspect-ratio: 1; border-radius: 28px; box-shadow: 0 0 0 200vmax rgba(8, 11, 10, .58); transition: transform .5s var(--spring, cubic-bezier(.34, 1.4, .64, 1)); }
     .mq-win i { position: absolute; width: 18%; aspect-ratio: 1; border: 4px solid #fff; }
     .mq-win i:nth-child(1) { top: 0; left: 0; border-right: 0; border-bottom: 0; border-radius: 28px 0 0 0; }
     .mq-win i:nth-child(2) { top: 0; right: 0; border-left: 0; border-bottom: 0; border-radius: 0 28px 0 0; }
@@ -100,7 +100,7 @@
     .mq-top h2 { margin: .35rem 0 0; font-size: 1.35rem; font-weight: 750; letter-spacing: -.03em; }
     .mq-status { margin: .3rem 0 0; color: rgba(255, 255, 255, .78); font-size: .92rem; line-height: 1.5; min-height: 1.4em; }
     .mq-status.is-error { color: #ffb4a8; }
-    .mq-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; padding: 1.4rem 16px max(1.4rem, env(safe-area-inset-bottom)); background: linear-gradient(to top, rgba(8, 7, 12, .8), rgba(8, 7, 12, 0)); }
+    .mq-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; padding: 1.4rem 16px max(1.4rem, env(safe-area-inset-bottom)); background: linear-gradient(to top, rgba(8, 11, 10, .8), rgba(8, 11, 10, 0)); }
     /* The scanner's buttons are HUD glass over the camera, the main one a white disc (assets/glass.css) */
     .mq-off { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; justify-items: center; gap: .9rem; padding: 0 16px; text-align: center; }
     .mq-off[hidden] { display: none; }
@@ -135,7 +135,7 @@
     const n = q.getModuleCount(), pad = 4;
     let d = '';
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + pad} ${r + pad}h1v1h-1z`;
-    return `<svg viewBox="0 0 ${n + 2 * pad} ${n + 2 * pad}" shape-rendering="crispEdges" role="img" aria-label="${esc(label)}"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#17161d"/></svg>`;
+    return `<svg viewBox="0 0 ${n + 2 * pad} ${n + 2 * pad}" shape-rendering="crispEdges" role="img" aria-label="${esc(label)}"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#181B1B"/></svg>`;
   }
 
   // ---- Keeping the screen awake (and as bright as a page can make it) while a code is shown ----

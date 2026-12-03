@@ -35,7 +35,7 @@
       text-align: center; font-family: var(--font-main, system-ui, sans-serif); }
     .vgate-ic { display: grid; place-items: center; width: 64px; height: 64px; margin: 0 auto 1rem; border-radius: 50%; background: rgba(20, 51, 46, .07); }
     .vgate h2 { margin: 0 0 .5rem; font-size: 1.5rem; letter-spacing: -.02em; }
-    .vgate p { margin: 0 0 1.25rem; line-height: 1.6; color: var(--slate, #5D5A6B); }
+    .vgate p { margin: 0 0 1.25rem; line-height: 1.6; color: var(--slate, #5E6765); }
     .vgate p b { color: inherit; color: var(--dusk, #14332E); word-break: break-all; }
     .vgate-status { min-height: 1.4em; margin: -.5rem 0 1rem !important; font-size: .9rem; }
     .vgate-status.is-error { color: #B3261E; }
@@ -45,7 +45,7 @@
     .vgate-link:focus-visible { outline: 2px solid var(--focus-ring, #14332E); outline-offset: 2px; }
     .vgate button:disabled { opacity: .55; cursor: default; transform: none; }
     /* .vgate-primary and .vgate-ghost are the smoke and clear GlassButton tiers (assets/glass.css) */
-    .vgate-link { background: none !important; color: var(--slate, #5D5A6B) !important; font-weight: 600 !important; }
+    .vgate-link { background: none !important; color: var(--slate, #5E6765) !important; font-weight: 600 !important; }
     .vgate-link:hover { color: var(--dusk, #14332E) !important; }
     :root[data-theme="dark"] .vgate-status.is-error { color: #FF8A80; }
     :root[data-theme="dark"] .vgate-ghost, :root[data-theme="dark"] .vgate-ic { background: rgba(255, 255, 255, .09); }

@@ -508,3 +508,14 @@
 }
 /* Icon-only buttons are 44 x 44 (32 x 32 with a pointer, PDF p. 14): no label padding */
 :root:root .btn.btn-icon { width: var(--btn); min-width: var(--btn); padding: 0; }
+
+/* ---------- Glows follow the light: sunlight by day, moonlight (white) at night; never lavender (PDF pp. 4, 7) ---------- */
+:root:root[data-theme="dark"] .ev-scan--cta::before {
+  background: radial-gradient(70% 55% at 50% 22%, rgba(232, 242, 240, .16), rgba(232, 242, 240, 0) 70%), radial-gradient(60% 40% at 50% 100%, rgba(143, 180, 194, .1), rgba(143, 180, 194, 0) 70%);
+}
+:root:root[data-theme="dark"] .ev-radar-pin { box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 0 0 5px rgba(232, 242, 240, .18), 0 0 26px -2px rgba(235, 245, 255, .5); }
+:root:root[data-theme="dark"] :is(.ev-map-scan, .ev-scanbar.is-fresh .ev-go-wrap, .ev-go-wrap.is-scanning)::before { border-color: rgba(232, 242, 240, .75); box-shadow: 0 0 22px 2px rgba(232, 242, 240, .35); }
+/* The sharing-zone and reach sliders: a flat fill in ink (moonlit white at night), not a gradient; the value beside it
+   in the same ink */
+:root:root :is(.zone-ctrl, .ev-range) { --sl-lo: var(--ink); --sl-hi: var(--ink); }
+:root:root[data-theme="dark"] :is(.zone-ctrl, .ev-range) { --sl-lo: #EEF3F2; --sl-hi: #EEF3F2; }

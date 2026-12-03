@@ -52,7 +52,7 @@
     .mp-week, .mp-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: .1rem; }
     .mp-week span { display: grid; place-items: center; height: 1.9rem; color: var(--slate, #2F4F48); font-size: .74rem; font-weight: 650; }
     .mp-days .mp-btn { width: 100%; height: 2.35rem; border-radius: 12px; }
-    .mp-days .is-out { color: var(--stone, #8E8A9C); }
+    .mp-days .is-out { color: var(--stone, #8E9896); }
     /* Today stands out (a tinted ring) until another day is chosen */
     .mp-days .is-today { box-shadow: inset 0 0 0 2px rgba(47, 127, 119, .75); background: rgba(47, 127, 119, .12); font-weight: 800; }
     /* The chosen day or time: deep smoke glass, the strongest tier, so the choice is unmistakable */
@@ -66,8 +66,8 @@
     .mp-foot .mp-btn { height: 2.3rem; padding: 0 .9rem; border-radius: 100px; font-size: .86rem; font-weight: 650; }
     .mp-foot span { flex: 1; }
     :root[data-theme="dark"] .mp { color: #F3F7F2; }
-    :root[data-theme="dark"] .mp-week span { color: #A8A3B8; }
-    :root[data-theme="dark"] .mp-days .is-out { color: #7D7890; }
+    :root[data-theme="dark"] .mp-week span { color: #A8B3B1; }
+    :root[data-theme="dark"] .mp-days .is-out { color: #7D8B88; }
     :root[data-theme="dark"] .mp-days .is-today { box-shadow: inset 0 0 0 2px rgba(200, 225, 220, .8); background: rgba(200, 225, 220, .14); }
     :root[data-theme="dark"] .mp-cal + .mp-time { border-left-color: rgba(255, 255, 255, .1); }
     :root[data-theme="dark"] .mp-foot { border-top-color: rgba(255, 255, 255, .08); }

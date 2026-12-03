@@ -26,7 +26,7 @@
     .otp input.is-filled { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--dusk) 38%, transparent); }
     .otp input.is-filled:focus { box-shadow: inset 0 0 0 2px var(--focus-ring), 0 0 0 4px var(--g-input-glow); }
     .otp input::placeholder { color: color-mix(in srgb, var(--dusk) 18%, transparent); }
-    .otp-dash { width: .7rem; height: 2px; border-radius: 2px; background: var(--stone, #A9A5B4); }
+    .otp-dash { width: .7rem; height: 2px; border-radius: 2px; background: var(--stone, #A8B1AF); }
     .otp.is-error input { box-shadow: inset 0 0 0 1.5px #B3261E; }
     .otp.is-shake { animation: otpShake .42s cubic-bezier(.36,.07,.19,.97); }
     @keyframes otpShake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
@@ -81,7 +81,7 @@ a.ea-chip { text-decoration: none; }
 .eh { --radius: 28px; position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem; padding: .8rem 1rem .8rem .8rem; transition: transform .4s var(--spring); }
 @media (hover: hover) { .eh:hover { transform: translateY(-2px); } }
 .eh-pic { display: grid; place-items: center; width: 4.8rem; height: 4.8rem; overflow: hidden; border-radius: 20px; color: #14332E; font-size: 1.7rem; font-weight: 700;
-  background: radial-gradient(90% 80% at 15% 10%, #EBD3DC, transparent 60%), radial-gradient(80% 80% at 95% 95%, #C6DEDA, transparent 60%), linear-gradient(135deg, #CBE1D7, #E9E2F3); }
+  background: radial-gradient(90% 80% at 15% 10%, #E6DFD8, transparent 60%), radial-gradient(80% 80% at 95% 95%, #C6DEDA, transparent 60%), linear-gradient(135deg, #CBE1D7, #E6EFED); }
 .eh-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .eh-text { display: grid; gap: .3rem; min-width: 0; }
 .eh-text h3 { margin: 0; overflow: hidden; font-size: 1.15rem; font-weight: 650; letter-spacing: -.025em; white-space: nowrap; text-overflow: ellipsis; }

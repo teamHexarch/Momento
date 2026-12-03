@@ -14,7 +14,7 @@
       --line: #BBD3C9;
       --surface: #FFFFFF;
       /* Frosted by tint rather than backdrop blur: blurring the moving background every frame was the main cost */
-      --glass: rgba(248, 247, 250, 0.8);
+      --glass: rgba(248, 249, 249, 0.8);
       --font-main: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif;
       --spring: cubic-bezier(0.34, 1.4, 0.64, 1);
       --out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -100,7 +100,7 @@
     /* Past the hero, a soft glow behind the logo keeps it legible over the panels */
     .brand::before {
       content: ""; position: absolute; inset: -1rem -1.75rem; z-index: -1; border-radius: 50%;
-      background: radial-gradient(closest-side, rgba(248,247,250,.95), rgba(248,247,250,.7) 55%, rgba(248,247,250,0));
+      background: radial-gradient(closest-side, rgba(248, 249, 249,.95), rgba(248, 249, 249,.7) 55%, rgba(248, 249, 249,0));
       opacity: 0; pointer-events: none; transition: opacity .5s ease;
     }
     .header.is-veiled .brand::before { opacity: 1; }
@@ -192,7 +192,7 @@
     .btn-dark { color: var(--paper); --fill: var(--copper); }
     /* Pearl: the silk's lavender, blush and sea-glass, with dusk sweeping in on hover */
     .btn-pearl {
-      background: linear-gradient(120deg, #CBE1D7 0%, #EBD3DC 52%, #C6DEDA 100%);
+      background: linear-gradient(120deg, #CBE1D7 0%, #E6DFD8 52%, #C6DEDA 100%);
       color: var(--dusk); --fill: var(--dusk);
       box-shadow: inset 0 1px 1px rgba(255,255,255,.9), inset 0 0 0 1px rgba(255,255,255,.5), 0 0 20px -6px rgba(130, 190, 180,.8), 0 8px 18px -10px rgba(20, 51, 46,.45);
     }
@@ -241,7 +241,7 @@
        A brighter glint just above the base gives the lit part its shine (white in dark mode).
        Light mode: the pressed-ink palette (dusk into slate-lavender into a soft silver-lavender glint)
        under a light emboss; the glint sits just above the base and fades softly into the descenders. */
-    .ink { position: relative; color: transparent; text-shadow: 0 -1px 0 rgba(30,24,40,.35), 0 1px 0 rgba(255,255,255,.5), 0 2px 8px rgba(130, 190, 180,.22); }
+    .ink { position: relative; color: transparent; text-shadow: 0 -1px 0 rgba(28, 36, 34,.35), 0 1px 0 rgba(255,255,255,.5), 0 2px 8px rgba(130, 190, 180,.22); }
     .ink::before, .ink::after {
       content: attr(data-text); content: attr(data-text) / ""; position: absolute; top: -.5em; bottom: -.5em; left: 0; right: 0; padding-top: .5em;
       white-space: pre-line; text-shadow: none; color: transparent; -webkit-text-stroke: 0; pointer-events: none;
@@ -288,8 +288,8 @@
         inset 0 1px 0 #fff,
         0 1px 2px rgba(20, 51, 46,.12),
         0 6px 14px -6px rgba(20, 51, 46,.18),
-        0 26px 50px -18px rgba(60,62,100,.34),
-        0 0 90px -24px rgba(170,155,235,.55);
+        0 26px 50px -18px rgba(69, 91, 86,.34),
+        0 0 90px -24px rgba(173, 217, 207,.55);
       translate: calc(-50% + var(--shift)) calc(-50% + var(--bob));
       rotate: -2deg;
       transform: perspective(900px) rotateX(var(--trx)) rotateY(var(--try));
@@ -303,7 +303,7 @@
       background:
         radial-gradient(120% 90% at 18% 12%, rgba(255,255,255,.55), transparent 55%),
         radial-gradient(90% 80% at 85% 90%, rgba(198,222,218,.55), transparent 60%),
-        linear-gradient(160deg, #E9E3F4, #F3E6EC 55%, #E2EEEC);
+        linear-gradient(160deg, #E7F0EE, #F0ECE9 55%, #E2EEEC);
       box-shadow: inset 0 0 0 1px rgba(20, 51, 46,.06), inset 0 2px 6px rgba(20, 51, 46,.12);
     }
     .qr-strip { padding: .85rem .2rem 1.15rem; }
@@ -311,7 +311,7 @@
     /* Handwritten on the strip, like a label on a print */
     .qr-title {
       margin: 0; font: 600 1.75rem/1.05 var(--f-hand);
-      letter-spacing: .01em; color: #4F4A61;
+      letter-spacing: .01em; color: #4F5C59;
     }
     .qr-frame { position: relative; width: 74%; margin: 0 auto; aspect-ratio: 1; }
     .qr-frame .qr-code { position: absolute; inset: 0; padding: 9%; box-sizing: border-box; border-radius: 18px; background: #fff; box-shadow: 0 10px 24px -12px rgba(20, 51, 46,.35); overflow: hidden; }
@@ -373,7 +373,7 @@
     /* translate and rotate add to the script's transform, so the bob and the pointer-dodge combine */
     @keyframes floater-bob { from { translate: 0 -10px; rotate: -4deg; } to { translate: 0 10px; rotate: 4deg; } }
     @media (prefers-reduced-motion: reduce) { .floater { animation: none; } }
-    .floater img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 1px; background: linear-gradient(160deg, #E9E3F4, #F3E6EC 55%, #E2EEEC); filter: saturate(.9); }
+    .floater img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 1px; background: linear-gradient(160deg, #E7F0EE, #F0ECE9 55%, #E2EEEC); filter: saturate(.9); }
 
     /* The QR card's live pill: the demo event is on, and photos keep arriving */
     .qr-live {
@@ -405,14 +405,14 @@
       position: absolute; top: 8px; bottom: 8px; right: 0;
       width: calc((var(--leaves) + 1) * 2px);
       transform-origin: 100% 50%; transform: rotateY(-90deg);
-      border-radius: 3px; background: linear-gradient(to bottom, #E2E3EA, #B4B6C3 50%, #9698A6);
+      border-radius: 3px; background: linear-gradient(to bottom, #E4E8E7, #B7C0BE 50%, #9AA2A0);
       backface-visibility: hidden;
     }
     .edge {
       position: absolute; top: 1px; bottom: 1px; left: 100%;
       width: calc(var(--leaves) * 2px + 2px);
       transform-origin: 0 50%; transform: translateZ(-1.5px) rotateY(90deg);
-      background: repeating-linear-gradient(to right, #F8F6F2 0 1.5px, #DDD8E2 1.5px 2px);
+      background: repeating-linear-gradient(to right, #F8F6F2 0 1.5px, #DAE0DE 1.5px 2px);
     }
 
     /* Page turn shading, driven per leaf */
@@ -437,7 +437,7 @@
 
     /* Cloth boards in pale grey linen, woven with two cheap gradient layers */
     .board, .cover-back {
-      background-color: #C7C8D1;
+      background-color: #C9CFCD;
       background-image:
         linear-gradient(to bottom, rgba(255,255,255,.35), rgba(255,255,255,0) 30%, rgba(20, 51, 46,.12)),
         repeating-linear-gradient(0deg, rgba(255,255,255,.18) 0 1px, transparent 1px 3px),
@@ -456,9 +456,9 @@
       background:
         linear-gradient(to right, rgba(20, 51, 46,.22), rgba(20, 51, 46,0) 6.5%, rgba(255,255,255,.6) 7.5%, rgba(255,255,255,0) 9.5%),
         linear-gradient(118deg, rgba(255,255,255,.75) 0%, rgba(255,255,255,.15) 30%, rgba(255,255,255,0) 46%, rgba(255,255,255,.35) 62%, rgba(255,255,255,0) 78%),
-        repeating-linear-gradient(95deg, rgba(255,255,255,.08) 0 2px, rgba(150,152,170,.05) 2px 4px),
+        repeating-linear-gradient(95deg, rgba(255,255,255,.08) 0 2px, rgba(154, 166, 163,.05) 2px 4px),
         radial-gradient(70% 50% at 85% 12%, rgba(203, 225, 215,.45), transparent 65%),
-        linear-gradient(165deg, #FAFAFC 0%, #E3E4EA 42%, #C8CAD5 74%, #EDEEF3 100%);
+        linear-gradient(165deg, #FAFCFB 0%, #E5E8E8 42%, #CBD2D0 74%, #EEF2F1 100%);
       box-shadow: inset 0 0 0 1px rgba(255,255,255,.6), inset 0 1.5px 0 #fff, inset 0 -4px 10px rgba(20, 51, 46,.16), inset -3px 0 6px rgba(20, 51, 46,.1);
     }
     .cover-art {
@@ -477,12 +477,12 @@
     .cover-back .paper {
       position: absolute; inset: 10px 0 10px 12px; border-radius: 10px 2px 2px 10px;
       box-shadow: inset -14px 0 18px -12px rgba(20, 51, 46,.28),
-        -1px 1px 0 #E2DEE6, -2px 2px 0 #F8F6F2, -3px 3px 0 #E2DEE6, -4px 3px 0 #F8F6F2, -5px 4px 0 #D9D4DF, -6px 5px 6px rgba(20, 51, 46,.25);
+        -1px 1px 0 #E0E4E3, -2px 2px 0 #F8F6F2, -3px 3px 0 #E0E4E3, -4px 3px 0 #F8F6F2, -5px 4px 0 #D6DDDB, -6px 5px 6px rgba(20, 51, 46,.25);
       container-type: size;
     }
     .album .page-static.face.paper {
       box-shadow: inset 14px 0 18px -12px rgba(20, 51, 46,.28),
-        1px 1px 0 #E2DEE6, 2px 2px 0 #F8F6F2, 3px 3px 0 #E2DEE6, 4px 3px 0 #F8F6F2, 5px 4px 0 #D9D4DF, 6px 5px 6px rgba(20, 51, 46,.25);
+        1px 1px 0 #E0E4E3, 2px 2px 0 #F8F6F2, 3px 3px 0 #E0E4E3, 4px 3px 0 #F8F6F2, 5px 4px 0 #D6DDDB, 6px 5px 6px rgba(20, 51, 46,.25);
     }
 
     /* Spiral binding, as in the logo glyph */
@@ -490,7 +490,7 @@
     .ring {
       position: relative; width: calc(var(--page-w) * .085); height: calc(var(--page-w) * .03); margin-left: calc(var(--page-w) * -.0425);
       border-radius: 100px;
-      background: linear-gradient(to bottom, #FDFCFA 0%, #D9D5DE 30%, #5E7670 52%, #CFCBD6 72%, #F4F2F6 100%);
+      background: linear-gradient(to bottom, #FDFCFA 0%, #D7DCDB 30%, #5E7670 52%, #CDD4D2 72%, #F3F5F5 100%);
       box-shadow: 0 1.5px 2px rgba(20, 51, 46,.45), 0 3px 6px rgba(20, 51, 46,.2), inset 0 0 0 .5px rgba(20, 51, 46,.35);
     }
     .ring::after { content: ""; position: absolute; inset: 30% 18%; border-radius: 100px; background: rgba(20, 51, 46,.62); }
@@ -561,7 +561,7 @@
         linear-gradient(160deg, #FDFCF9, #F1EEE8);
       font: 600 4.3cqw/1.05 var(--f-hand); color: #14332E;
     }
-    .photo-back .pb-note { font-size: 3.5cqw; color: #5A5890; }
+    .photo-back .pb-note { font-size: 3.5cqw; color: #65837C; }
     .photo-back .pb-mark { position: absolute; bottom: 1.6cqw; font: 700 1.7cqw var(--font-main); letter-spacing: .32em; text-transform: uppercase; color: var(--stone); opacity: .55; }
     .photo.is-flipped .photo-back { opacity: 1; }
     .photo.is-flipped .photo-frame > img, .photo.is-flipped .photo-frame > figcaption { opacity: 0; }
@@ -742,7 +742,7 @@
       --fog: #DDEBE3; --paper: #FBFAF3; --dusk: #14332E; --slate: #2F4F48; --stone: #5E7670;
       --copper: #94450A; --copper-soft: #C4650F; --blush: #CBE1D7; --tide: #6F9896; --tint: 154,96,61;
       position: relative; display: block; flex: none; box-sizing: border-box; height: var(--art-h); margin-bottom: var(--art-gap); overflow: hidden; border-radius: 20px;
-      background: radial-gradient(120% 90% at 50% 0%, #F2ECF7, rgba(242,236,247,0) 70%), var(--paper);
+      background: radial-gradient(120% 90% at 50% 0%, #EEF5F3, rgba(238, 245, 243,0) 70%), var(--paper);
       box-shadow: inset 0 0 0 1px rgba(20, 51, 46,.07), inset 0 1px 0 #fff, 0 12px 26px -20px rgba(20, 51, 46,.5);
       font-size: 11px; line-height: 1.3; color: var(--dusk);
       transition: scale .5s var(--spring);
@@ -831,10 +831,10 @@
     .art-saved { position: absolute; z-index: 3; left: 50%; bottom: 10px; translate: -50% 0; padding: 5px 12px; border-radius: 12px; background: var(--dusk); color: var(--paper); font-weight: 650; font-size: 10.5px; white-space: nowrap; box-shadow: 0 8px 16px -8px rgba(20, 51, 46,.6); }
 
     /* Night: the card chrome turns lavender; the scenes keep daylight colours with a deeper lavender accent */
-    :root[data-theme="dark"] .hiw-no::after { background: rgba(255, 178, 122, .2); }
-    :root[data-theme="dark"] .hiw-btn::before { box-shadow: 0 0 0 1.5px rgba(255, 178, 122, .5), 0 2px 6px rgba(47, 127, 119, .2), 0 34px 54px -26px rgba(47, 127, 119, .6); }
+    :root[data-theme="dark"] .hiw-no::after { background: rgba(232, 242, 240, .2); }
+    :root[data-theme="dark"] .hiw-btn::before { box-shadow: 0 0 0 1.5px rgba(232, 242, 240, .5), 0 2px 6px rgba(47, 127, 119, .2), 0 34px 54px -26px rgba(47, 127, 119, .6); }
     :root[data-theme="dark"] .hiw-card::before, :root[data-theme="dark"] .step-timer { background: rgba(255, 255, 255, .1); }
-    :root[data-theme="dark"] .hiw-art { --copper: #14332E; --copper-soft: #46625B; --tint: 108,95,199; box-shadow: inset 0 0 0 1px rgba(255,255,255,.5), 0 14px 30px -18px rgba(0,0,0,.7); }
+    :root[data-theme="dark"] .hiw-art { --copper: #14332E; --copper-soft: #46625B; --tint: 47,127,119; box-shadow: inset 0 0 0 1px rgba(255,255,255,.5), 0 14px 30px -18px rgba(0,0,0,.7); }
 
     /* Two to a line where three would squeeze the scenes; the fifth sits centred */
     @media (max-width: 980px) {
@@ -917,7 +917,7 @@
     .quality-panel { grid-template-columns: minmax(0, 1.05fr) 1fr; scroll-margin-top: 90px; }
     .qc {
       --x: 50%; position: relative; aspect-ratio: 1; width: 100%; max-width: 440px; justify-self: center; overflow: hidden; border-radius: 32px; isolation: isolate;
-      background: var(--fog); box-shadow: inset 0 0 0 1px rgba(20, 51, 46,.06), 0 2px 6px rgba(20, 51, 46,.06), 0 28px 48px -24px rgba(79,64,120,.45);
+      background: var(--fog); box-shadow: inset 0 0 0 1px rgba(20, 51, 46,.06), 0 2px 6px rgba(20, 51, 46,.06), 0 28px 48px -24px rgba(77, 107, 100,.45);
     }
     .qc img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none; }
     .qc-chat { clip-path: inset(0 calc(100% - var(--x)) 0 0); filter: saturate(.8) contrast(.92); }

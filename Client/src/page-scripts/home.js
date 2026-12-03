@@ -571,15 +571,15 @@ export default function start() {
     // Sample photos that can't load (offline, or the photo service is slow) become small painted scenes:
     // a sky, a low sun or string lights, and hills, in the site's colours, instead of grey squares
     const SCENES = [
-      ['#F6C9A8', '#E7A3B5', '#FFE9B8', '#8E7CC3', '#5E5296'], ['#BFD9F2', '#E9D5F2', '#FFF4D6', '#7FA9A3', '#4F7C76'],
-      ['#2E2A4F', '#6B4E8F', '#FFD58A', '#3C3463', '#221F3A'], ['#FBD9C5', '#F2B5A0', '#FFF1DC', '#C77D8E', '#8E5468'],
-      ['#CFE6E2', '#F4E3EC', '#FFFFFF', '#9CC5BC', '#6F9896'], ['#3B2F5C', '#C2668F', '#FFC38A', '#4B3A70', '#2A2142'],
+      ['#F6C9A8', '#E7A3B5', '#FFE9B8', '#8CB3AA', '#61877E'], ['#BFD9F2', '#DCEBE8', '#FFF4D6', '#7FA9A3', '#4F7C76'],
+      ['#324742', '#5D8078', '#FFD58A', '#3F5852', '#253430'], ['#FBD9C5', '#F2B5A0', '#FFF1DC', '#C77D8E', '#8E5468'],
+      ['#CFE6E2', '#F1ECE6', '#FFFFFF', '#9CC5BC', '#6F9896'], ['#39524C', '#B09478', '#FFC38A', '#46645D', '#283B36'],
     ];
     function scene(n) {
       const [s1, s2, sun, h1, h2] = SCENES[n % SCENES.length], night = n % SCENES.length === 2 || n % SCENES.length === 5;
       const sx = 60 + (n * 47) % 120, sy = 70 + (n * 29) % 50;
       const lights = night ? Array.from({ length: 9 }, (_, i) => `<circle cx="${14 + i * 27}" cy="${38 + Math.sin(i * .9 + n) * 10}" r="3.2" fill="#FFE3A0" opacity=".95"/>`).join('') + '<path d="M0 34 Q60 58 120 40 T240 40" stroke="#FFE3A0" stroke-opacity=".35" fill="none"/>' : '';
-      const confetti = !night && n % 3 === 0 ? Array.from({ length: 14 }, (_, i) => `<rect x="${(i * 37 + n * 13) % 230}" y="${(i * 53 + n * 7) % 130}" width="5" height="9" rx="1.5" fill="${['#FFFFFF', '#E0476B', '#8E7CC3', '#FFD58A'][i % 4]}" opacity=".8" transform="rotate(${(i * 41) % 90} ${(i * 37 + n * 13) % 230} ${(i * 53 + n * 7) % 130})"/>`).join('') : '';
+      const confetti = !night && n % 3 === 0 ? Array.from({ length: 14 }, (_, i) => `<rect x="${(i * 37 + n * 13) % 230}" y="${(i * 53 + n * 7) % 130}" width="5" height="9" rx="1.5" fill="${['#FFFFFF', '#E0476B', '#8CB3AA', '#FFD58A'][i % 4]}" opacity=".8" transform="rotate(${(i * 41) % 90} ${(i * 37 + n * 13) % 230} ${(i * 53 + n * 7) % 130})"/>`).join('') : '';
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s1}"/><stop offset="1" stop-color="${s2}"/></linearGradient><radialGradient id="g"><stop offset="0" stop-color="${sun}"/><stop offset="1" stop-color="${sun}" stop-opacity="0"/></radialGradient></defs><rect width="240" height="240" fill="url(#s)"/><circle cx="${sx}" cy="${sy}" r="70" fill="url(#g)" opacity=".7"/><circle cx="${sx}" cy="${sy}" r="${night ? 16 : 24}" fill="${sun}"/>${lights}${confetti}<path d="M0 ${170 - n % 4 * 6} C60 ${140 + n % 3 * 8} 120 ${190 - n % 5 * 4} 240 ${150 + n % 4 * 6} V240 H0Z" fill="${h1}"/><path d="M0 ${205 - n % 3 * 5} C80 ${180 + n % 4 * 5} 150 ${220 - n % 3 * 6} 240 ${195} V240 H0Z" fill="${h2}"/></svg>`;
       return 'data:image/svg+xml,' + encodeURIComponent(svg);
     }

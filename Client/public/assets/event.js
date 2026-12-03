@@ -198,7 +198,7 @@
     .ev-cover-box { position: relative; isolation: isolate; border-radius: 18px; overflow: hidden;
       box-shadow: 0 1px 2px rgba(20, 51, 46, .06), 0 10px 24px -16px rgba(19, 39, 45, .45); }
     .ev-cover-pick { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 6; padding: 0; border: 0; border-radius: inherit; cursor: pointer; font: inherit; color: var(--dusk, #14332E);
-      background: radial-gradient(90% 140% at 0% 0%, rgba(201, 192, 226, .55), transparent 62%), radial-gradient(90% 140% at 100% 100%, rgba(169, 204, 200, .5), transparent 62%), radial-gradient(60% 90% at 70% 10%, rgba(230, 205, 214, .55), transparent 70%), var(--surface, #fff);
+      background: radial-gradient(90% 140% at 0% 0%, rgba(200, 218, 214, .55), transparent 62%), radial-gradient(90% 140% at 100% 100%, rgba(169, 204, 200, .5), transparent 62%), radial-gradient(60% 90% at 70% 10%, rgba(230, 205, 214, .55), transparent 70%), var(--surface, #fff);
       transition: transform .45s var(--spring, cubic-bezier(.34, 1.4, .64, 1)); }
     .ev-cover-pick::before { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1.5px rgba(70, 98, 91, .32); pointer-events: none; }
     .ev-cover-pick::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(70, 98, 91, .1); opacity: 0; transition: opacity .2s ease; pointer-events: none; }
@@ -225,7 +225,7 @@
     .ev-cover-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
     .ev-cover .ev-hint.is-error { color: #B3261E; }
     :root[data-theme="dark"] .ev-cover .ev-hint.is-error { color: #FF8A80; }
-    :root[data-theme="dark"] .ev-cover-pick { background: radial-gradient(90% 140% at 0% 0%, rgba(120, 104, 176, .4), transparent 62%), radial-gradient(90% 140% at 100% 100%, rgba(80, 130, 126, .38), transparent 62%), var(--surface, #13272D); }
+    :root[data-theme="dark"] .ev-cover-pick { background: radial-gradient(90% 140% at 0% 0%, rgba(120, 160, 151, .4), transparent 62%), radial-gradient(90% 140% at 100% 100%, rgba(80, 130, 126, .38), transparent 62%), var(--surface, #13272D); }
     :root[data-theme="dark"] .ev-cover-pick::before { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .14); }
     /* The cover on the "Album created" screen */
     .ev-made { position: relative; isolation: isolate; margin: 0 0 1rem; border-radius: 18px; overflow: hidden; aspect-ratio: 16 / 7;
@@ -241,7 +241,7 @@
     .ev-cam { --lg-fill: linear-gradient(180deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, .08) 55%, rgba(255, 255, 255, .14));
       --lg-blur: blur(20px) saturate(185%) brightness(1.08);
       --lg-edge: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -1px 1px rgba(255, 255, 255, .18), inset 0 0 0 1px rgba(255, 255, 255, .2), inset 0 0 18px rgba(255, 255, 255, .08), 0 10px 30px -12px rgba(0, 0, 0, .55);
-      background: #0b0a10; color: #fff; touch-action: none; }   /* (pinch to zoom is the camera's, not the page's) */
+      background: #0B0F0E; color: #fff; touch-action: none; }   /* (pinch to zoom is the camera's, not the page's) */
     .ev-cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .18s ease-out; }
     .ev-cam.is-front video { transform: scaleX(-1); }
     .ev-cam:focus { outline: none; }
@@ -267,9 +267,9 @@
     .ev-cam-tools { position: absolute; right: max(14px, env(safe-area-inset-right)); top: 50%; z-index: 2; display: grid; gap: .2rem; padding: .3rem; border-radius: 100px; translate: 0 -50%; }
     .ev-cam-tools .ev-cbtn { width: 2.6rem; height: 2.6rem; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
     .ev-cam-tools .ev-cbtn::before { content: none; }
-    .ev-cam-tools .ev-cbtn[aria-pressed="true"] { background: #fff; color: #1d1b26; }
+    .ev-cam-tools .ev-cbtn[aria-pressed="true"] { background: #fff; color: #1D2422; }
     .ev-cam-tools .ev-cbtn[aria-pressed="true"] svg { filter: none; }
-    .ev-badge { position: absolute; right: -.15rem; bottom: -.15rem; min-width: 1.1rem; padding: .05rem .25rem; border-radius: 100px; background: #fff; color: #1d1b26;
+    .ev-badge { position: absolute; right: -.15rem; bottom: -.15rem; min-width: 1.1rem; padding: .05rem .25rem; border-radius: 100px; background: #fff; color: #1D2422;
       box-shadow: 0 1px 4px rgba(0, 0, 0, .3); font-size: .62rem; font-weight: 800; line-height: 1.3; text-align: center; }
     .ev-badge:empty { display: none; }
     /* The timer and brightness keep their icon; their setting (3s, 10s, +1) sits right beside it, to the left, in a
@@ -287,7 +287,7 @@
       font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px rgba(0, 0, 0, .35); cursor: pointer; transition: transform .3s var(--spring, cubic-bezier(.34, 1.4, .64, 1)); }
     .ev-zchip:hover { background: rgba(255, 255, 255, .14); }
     .ev-zchip:active { transform: scale(.88); }
-    .ev-zchip[aria-pressed="true"] { min-width: 2.9rem; background: rgba(255, 255, 255, .92); color: #1d1b26; text-shadow: none; }
+    .ev-zchip[aria-pressed="true"] { min-width: 2.9rem; background: rgba(255, 255, 255, .92); color: #1D2422; text-shadow: none; }
 
     /* The bottom row: the last photo taken, the shutter, then switch camera and use the photos */
     .ev-cam-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem;
@@ -312,7 +312,7 @@
     .ev-danger { color: #FFB4B4; }
 
     /* Looking through the photos taken: full screen over the camera */
-    .ev-rev { position: absolute; inset: 0; z-index: 5; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: #0b0a10; }
+    .ev-rev { position: absolute; inset: 0; z-index: 5; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: #0B0F0E; }
     .ev-rev[hidden] { display: none; }
     .ev-rev-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem;
       padding: max(1rem, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) .6rem max(16px, env(safe-area-inset-left)); }
@@ -340,7 +340,7 @@
     .ev-crop-shapes { display: flex; gap: .25rem; padding: .25rem; border-radius: 100px; }
 
     /* Cropping: drag the frame to move it, a corner (or a side, in Free) to resize it */
-    .ev-crop { position: absolute; box-sizing: border-box; border: 1.5px solid rgba(255, 255, 255, .95); box-shadow: 0 0 0 100vmax rgba(8, 7, 12, .62); cursor: move; touch-action: none; }
+    .ev-crop { position: absolute; box-sizing: border-box; border: 1.5px solid rgba(255, 255, 255, .95); box-shadow: 0 0 0 100vmax rgba(8, 11, 10, .62); cursor: move; touch-action: none; }
     .ev-crop[hidden] { display: none; }
     .ev-crop-grid { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .2s ease;
       background: linear-gradient(to right, transparent calc(33.333% - .5px), rgba(255, 255, 255, .5) calc(33.333% - .5px) calc(33.333% + .5px), transparent calc(33.333% + .5px) calc(66.666% - .5px), rgba(255, 255, 255, .5) calc(66.666% - .5px) calc(66.666% + .5px), transparent calc(66.666% + .5px)),
@@ -373,10 +373,10 @@
 
     @keyframes ev-pop { from { transform: scale(.4); opacity: 0; } }
     .ev-cam-right { display: flex; justify-content: flex-end; align-items: center; gap: .6rem; }
-    .ev-use { position: relative; background: #fff; color: #1d1b26; box-shadow: 0 6px 20px -6px rgba(0, 0, 0, .5); }
+    .ev-use { position: relative; background: #fff; color: #1D2422; box-shadow: 0 6px 20px -6px rgba(0, 0, 0, .5); }
     .ev-use::before { content: none; }
     .ev-use svg { filter: none; }
-    .ev-use .ev-badge { right: -.2rem; top: -.2rem; bottom: auto; background: #1d1b26; color: #fff; box-shadow: 0 0 0 2px #fff; }
+    .ev-use .ev-badge { right: -.2rem; top: -.2rem; bottom: auto; background: #1D2422; color: #fff; box-shadow: 0 0 0 2px #fff; }
 
     .ev-flash { position: absolute; inset: 0; z-index: 1; background: #fff; opacity: 0; pointer-events: none; }
     .ev-flash.is-on { animation: ev-flash .35s ease-out; }
@@ -393,8 +393,8 @@
     .ev-count span { display: block; color: #fff; font-size: clamp(3.4rem, 13vw, 4.4rem); font-weight: 750; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 2px 12px rgba(0, 0, 0, .3); }
     @media (pointer: coarse) { .ev-cam-tools .ev-cbtn { width: 2.75rem; height: 2.75rem; } .ev-zchip { min-height: 2.75rem; } }
     /* No blur available, or less transparency asked for: the same shapes in a near-solid dark glass */
-    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .ev-cam { --lg-fill: linear-gradient(180deg, rgba(60, 58, 72, .82), rgba(30, 28, 40, .78)); } }
-    @media (prefers-reduced-transparency: reduce) { .ev-cam { --lg-fill: linear-gradient(rgba(30, 28, 40, .94), rgba(30, 28, 40, .94)); --lg-blur: none; } }
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .ev-cam { --lg-fill: linear-gradient(180deg, rgba(61, 69, 67, .82), rgba(31, 37, 36, .78)); } }
+    @media (prefers-reduced-transparency: reduce) { .ev-cam { --lg-fill: linear-gradient(rgba(31, 37, 36, .94), rgba(31, 37, 36, .94)); --lg-blur: none; } }
     @media (prefers-reduced-motion: reduce) { .ev-cam video, .ev-grid, .ev-zchip, .ev-cbtn, .ev-shutter i, .ev-count { transition: none; } }
 
     /* Asking before an upload */
@@ -422,10 +422,10 @@
     .ev-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
     .ev-thumb-ext { display: grid; place-items: center; width: 100%; height: 100%; color: var(--slate, #2F4F48); font-size: .74rem; font-weight: 800; letter-spacing: .02em; }
     .ev-thumb-x { position: absolute; top: .25rem; right: .25rem; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
-      color: #fff; background: rgba(24, 22, 32, .62); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 0 0 .5px rgba(0, 0, 0, .3); -webkit-backdrop-filter: blur(8px) saturate(160%); backdrop-filter: blur(8px) saturate(160%);
+      color: #fff; background: rgba(24, 30, 28, .62); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 0 0 .5px rgba(0, 0, 0, .3); -webkit-backdrop-filter: blur(8px) saturate(160%); backdrop-filter: blur(8px) saturate(160%);
       transition: transform .3s var(--spring, cubic-bezier(.34, 1.4, .64, 1)), background-color .2s ease; }
     .ev-thumb-x svg { width: 14px; height: 14px; }
-    .ev-thumb-x:hover { background: rgba(24, 22, 32, .82); }
+    .ev-thumb-x:hover { background: rgba(24, 30, 28, .82); }
     .ev-thumb-x:active { transform: scale(.86); }
     .ev-thumb-x:focus-visible { outline: 2px solid var(--focus-ring, #14332E); outline-offset: 2px; }
     @media (pointer: coarse) { .ev-thumb-x { width: 2rem; height: 2rem; } }
