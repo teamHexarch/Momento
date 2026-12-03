@@ -115,7 +115,7 @@ export const config = {
   // an environment variable (FEATURE_GROUPS=on, FEATURE_PUSH=on, FEATURE_RECAP=on, GAME_TYPES=poll,trivia,...).
   // The test scripts (NODE_ENV=test) run with everything on, so the parked code stays tested.
   features: {
-    groups: env.FEATURE_GROUPS ? env.FEATURE_GROUPS === 'on' : env.NODE_ENV === 'test',
+    groups: env.FEATURE_GROUPS !== 'off',   // on (asked for back on 3 Dec 2026); FEATURE_GROUPS=off parks them
     push: env.FEATURE_PUSH ? env.FEATURE_PUSH === 'on' : env.NODE_ENV === 'test',
     recap: env.FEATURE_RECAP ? env.FEATURE_RECAP === 'on' : env.NODE_ENV === 'test',
     // The game types hosts can start. On: scavenger bingo, mystery crop and the photo competition. Parked: poll, quiz and photo battle
