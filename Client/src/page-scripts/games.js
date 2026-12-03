@@ -18,7 +18,7 @@ const TYPES = {
   trivia: { name: 'Quiz', blurb: 'Timed questions; quick right answers score more.', color: '#FFB020', icon: '🧠' },
   battle: { name: 'Photo battle', blurb: 'Guests enter photos and vote between two at a time.', color: '#FF5A5F', icon: '⚔️' },
   bingo: { name: 'Scavenger bingo', blurb: 'Fill a card of prompts with your own photos.', color: '#2FCB8E', icon: '🎯' },
-  crop: { name: 'Mystery crop', blurb: 'Guess the event photo from a close-up.', color: '#9B6BFF', icon: '🔍' },
+  crop: { name: 'Mystery crop', blurb: 'Guess the event photo from a close-up.', color: '#2F7F77', icon: '🔍' },
   contest: { name: 'Photo competition', blurb: 'Guests upload entries; you pick the winners.', color: '#FF4FA3', icon: '📸' },
 };
 // The game types the server has switched on (/api/config -> features.gameTypes); the rest are parked. null until it
@@ -29,7 +29,7 @@ const STATUS = { draft: 'Not started', live: 'Live', ended: 'Finished' };
 // Games that can have a time limit (gameService TIMED_TYPES)
 const TIMED = new Set(['poll', 'battle', 'bingo']);
 const LIMITS = [2, 5, 10, 15, 30, 60, 120];
-const CONFETTI = ['#3BA4F5', '#FFB020', '#FF5A5F', '#2FCB8E', '#9B6BFF', '#FF4FA3', '#FFC83D'];
+const CONFETTI = ['#3BA4F5', '#FFB020', '#FF5A5F', '#2FCB8E', '#2F7F77', '#FF4FA3', '#FFC83D'];
 // A finished game is celebrated if it ended this recently (someone opening the album an hour later isn't showered)
 const CHEER_MS = 15 * 60000;
 const CHEERED_KEY = 'momento-games-cheered';
@@ -39,7 +39,7 @@ const isEvent = (a) => !!a && (a.kind ? a.kind === 'event' : !!a.startsAt);
 const toast = (title, msg) => (window.Momento?.toast ? window.Momento.toast(title, msg) : console.warn(title, msg));
 const medal = (n) => ['1st', '2nd', '3rd'][n - 1] || `${n}th`;
 const MEDAL_ICON = { 1: '🥇', 2: '🥈', 3: '🥉' };
-const typeOf = (r) => TYPES[r?.type] || { name: r?.type || 'Game', color: '#9B6BFF', icon: '🎮' };
+const typeOf = (r) => TYPES[r?.type] || { name: r?.type || 'Game', color: '#2F7F77', icon: '🎮' };
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // "4:05 left", "1 h 20 min left", "12 s left"
@@ -223,11 +223,11 @@ export default function installGames() {
           <span class="arc-go">See results</span></button>`);
       }
       cards.push(d.host
-        ? `<button class="arc-game is-new" type="button" data-arc-new style="--gc:#9B6BFF">
+        ? `<button class="arc-game is-new" type="button" data-arc-new style="--gc:#2F7F77">
             <span class="arc-ic" aria-hidden="true">🎲</span>
             <span class="arc-txt"><small>Games</small><b>${d.rounds.length ? 'Start another game' : 'Start a game'}</b><em>Polls, quizzes, photo battles and more</em></span>
             <span class="arc-go">New game</span></button>`
-        : !lastWin ? `<div class="arc-game is-quiet" style="--gc:#9B6BFF"><span class="arc-ic" aria-hidden="true">🎲</span>
+        : !lastWin ? `<div class="arc-game is-quiet" style="--gc:#2F7F77"><span class="arc-ic" aria-hidden="true">🎲</span>
             <span class="arc-txt"><small>Games</small><b>No game running</b><em>When the host starts one it shows up here</em></span></div>` : '');
     }
     // Top of the table: game wins first, else points
@@ -259,7 +259,7 @@ export default function installGames() {
     if ((G.view === 'round' || G.view === 'pick') && !r) { G.view = 'list'; G.round = null; }
     back.hidden = G.view === 'list';
     title.textContent = G.view === 'new' ? 'New game' : r ? r.title || typeOf(r).name : 'Games';
-    modal.querySelector('.gm-card')?.style.setProperty('--gc', r ? typeOf(r).color : G.view === 'new' ? typeOf({ type: G.newType }).color : '#9B6BFF');
+    modal.querySelector('.gm-card')?.style.setProperty('--gc', r ? typeOf(r).color : G.view === 'new' ? typeOf({ type: G.newType }).color : '#2F7F77');
     const html = G.view === 'new' ? newForm() : G.view === 'pick' ? picker() : r ? roundView(r) : listView();
     if (G.view === 'round') smallCheers(r);
     if (html === G.html) return;

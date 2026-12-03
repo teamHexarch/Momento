@@ -1,6 +1,6 @@
 /* ---- Event games (src/page-scripts/games.js): the Games button, the arcade strip, the Games window, the celebration ----
    Each game has its own colour (--gc, set inline: poll #3BA4F5, quiz #FFB020, battle #FF5A5F, bingo #2FCB8E,
-   mystery crop #9B6BFF, competition #FF4FA3); text on a colour is always --gm-ink. Buttons are chunky: a darker edge
+   mystery crop #2F7F77, competition #FF4FA3); text on a colour is always --gm-ink. Buttons are chunky: a darker edge
    underneath that the button sinks into when pressed. Medals: gold, silver, bronze. Imported by the albums layout. */
 :root { --gm-ink: #1A1430; --gm-gold: #FFC83D; --gm-silver: #C9D1E0; --gm-bronze: #E0915A;
   /* The games accent: one plain violet (the button, the line along the top of the games windows) */
@@ -10,7 +10,7 @@
 .ab-btn.ab-games { position: relative; display: inline-flex; align-items: center; gap: .4rem; font-weight: 750;
   --gb-sheen: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,0) 55%); --gb-fill: var(--gm-accent);
   --gb-rim: linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,.08)); --gb-ink: #fff; --gb-lift: rgba(255,255,255,.1);
-  --gb-shadow: 0 0 0 .5px rgba(26,20,48,.25), 0 6px 16px -8px rgba(108,76,240,.6); }
+  --gb-shadow: 0 0 0 .5px rgba(10, 26, 31,.25), 0 6px 16px -8px rgba(108,76,240,.6); }
 .ab-btn.ab-games[hidden] { display: none; }
 .ab-games-dot { display: none; position: absolute; top: -.2rem; right: -.2rem; width: .7rem; height: .7rem; border-radius: 50%; background: #FF3B47; box-shadow: 0 0 0 2px #fff; }
 .ab-games.is-live .ab-games-dot { display: block; }
@@ -32,7 +32,7 @@
 .arc-game > * { position: relative; }
 .arc-game:hover { transform: translateY(-2px); }
 .arc-game:active { transform: translateY(1px) scale(.98); }
-.arc-game:focus-visible, .arc-board:focus-visible { outline: 2px solid var(--gc, #9B6BFF); outline-offset: 3px; }
+.arc-game:focus-visible, .arc-board:focus-visible { outline: 2px solid var(--gc, #2F7F77); outline-offset: 3px; }
 .arc-game.is-quiet { cursor: default; }
 .arc-game.is-quiet:hover { transform: none; }
 .arc-ic { display: grid; place-items: center; width: 2.9rem; height: 2.9rem; border-radius: 14px; background: var(--gc); font-size: 1.45rem; line-height: 1;
@@ -54,10 +54,10 @@
 .arc-board li { display: grid; grid-template-columns: 1.4rem 1fr auto; align-items: center; gap: .4rem; font-size: .86rem; }
 .arc-board li b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .arc-board li em { color: var(--slate); font-style: normal; font-size: .78rem; font-variant-numeric: tabular-nums; }
-.arc-board li.is-mine b { color: color-mix(in srgb, #9B6BFF 75%, var(--dusk)); }
+.arc-board li.is-mine b { color: color-mix(in srgb, #2F7F77 75%, var(--dusk)); }
 
 /* ---- The Games window ---- */
-.gm-card { --gc: #9B6BFF; display: flex; flex-direction: column; width: min(580px, calc(100vw - 32px)); max-height: min(840px, calc(100dvh - 32px)); padding: 0; overflow: hidden; }
+.gm-card { --gc: #2F7F77; display: flex; flex-direction: column; width: min(580px, calc(100vw - 32px)); max-height: min(840px, calc(100dvh - 32px)); padding: 0; overflow: hidden; }
 .gm-head { position: relative; display: grid; grid-template-columns: 2.5rem 1fr 2.5rem; align-items: center; gap: .5rem; padding: 1rem 1rem .8rem; }
 /* The accent band along the top, and a glow in the open game's colour */
 .gm-head::before { content: ""; position: absolute; inset: 0 0 auto; height: .25rem; background: var(--gm-accent); }
@@ -86,21 +86,21 @@
 .gm-ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--dusk) 11%, transparent); }
 .gm-ghost:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 color-mix(in srgb, var(--dusk) 14%, transparent); }
 .gm-danger { color: #C9413B; }
-:root[data-theme="dark"] .gm-danger { color: #F0A3A3; }
+:root[data-theme="dark"] .gm-danger { color: #FF8A80; }
 .gm-link { justify-self: start; padding: .2rem 0; border: 0; background: none; color: color-mix(in srgb, var(--gc) 70%, var(--dusk)); font: inherit; font-weight: 700; cursor: pointer; }
 .gm-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 :is(.gm-main, .gm-ghost, .gm-link, .gm-game, .gm-opt, .gm-tile, .gm-pick, .gm-choose, .gm-x, .gm-tabs button):focus-visible { outline: 2px solid var(--gc, var(--copper)); outline-offset: 3px; }
 .gm-file { cursor: pointer; }
 /* A main action that adds something (enter a photo): the plus sits in a small dark disc */
 .gm-add { width: 100%; }
-.gm-add svg { flex: none; padding: .2rem; border-radius: 50%; background: rgba(26,20,48,.18); }
+.gm-add svg { flex: none; padding: .2rem; border-radius: 50%; background: rgba(10, 26, 31,.18); }
 
 /* You: points and games won, and the host's New game */
 .gm-me { display: flex; flex-wrap: wrap; align-items: stretch; gap: .5rem; }
 .gm-stat { display: grid; align-content: center; padding: .45rem .9rem; border-radius: 16px; background: color-mix(in srgb, var(--gc) 16%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--gc) 40%, transparent); }
 .gm-stat b { font-size: 1.35rem; font-weight: 850; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .gm-stat small { color: var(--slate); font-size: .74rem; font-weight: 650; }
-.gm-me .gm-new { --gc: #9B6BFF; margin-left: auto; }
+.gm-me .gm-new { --gc: #2F7F77; margin-left: auto; }
 
 /* A game in the list */
 .gm-list, .gm-board, .gm-standings, .gm-finalists { display: grid; gap: .4rem; margin: 0; padding: 0; list-style: none; }
@@ -138,13 +138,13 @@
 .gm-step b { max-width: 100%; font-size: .92rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gm-step em { color: var(--dusk); font-size: .78rem; font-style: normal; font-weight: 650; opacity: .8; font-variant-numeric: tabular-nums; }
 .gm-step i { align-self: end; margin-bottom: .2rem; color: color-mix(in srgb, var(--mc) 40%, var(--dusk)); font-size: 2rem; font-style: normal; font-weight: 900; line-height: 1; opacity: .45; }
-.gm-step.is-mine { box-shadow: inset 0 1.5px 0 color-mix(in srgb, var(--mc) 80%, #fff), inset 0 0 0 2px #9B6BFF; }
+.gm-step.is-mine { box-shadow: inset 0 1.5px 0 color-mix(in srgb, var(--mc) 80%, #fff), inset 0 0 0 2px #2F7F77; }
 .gm-board li, .gm-standings li { display: grid; grid-template-columns: 2.2rem auto 1fr auto auto; align-items: center; gap: .6rem; padding: .45rem .7rem; border-radius: 12px; background: color-mix(in srgb, var(--dusk) 4%, transparent); }
 .gm-board li { grid-template-columns: 2.2rem 1fr auto; }
 .gm-board li span, .gm-standings li > span { color: var(--slate); font-weight: 800; font-variant-numeric: tabular-nums; }
 .gm-board em, .gm-standings em { font-style: normal; font-weight: 750; font-variant-numeric: tabular-nums; }
 .gm-standings img { width: 2.6rem; height: 2.6rem; border-radius: 10px; object-fit: cover; }
-.is-mine:is(.gm-board li, .gm-standings li, .gm-finalists li, .gm-thumb) { background: color-mix(in srgb, #9B6BFF 18%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, #9B6BFF 50%, transparent); }
+.is-mine:is(.gm-board li, .gm-standings li, .gm-finalists li, .gm-thumb) { background: color-mix(in srgb, #2F7F77 18%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, #2F7F77 50%, transparent); }
 
 /* One game: its header, its results, and play */
 .gm-hero { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .8rem; padding: .8rem .9rem; border-radius: 20px;
@@ -225,7 +225,7 @@
 .gm-tile:disabled { cursor: default; }
 .gm-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .gm-tile.is-mine { color: #fff; box-shadow: inset 0 0 0 3px var(--gc); }
-.gm-tile.is-mine span { position: relative; padding: .15rem .35rem; border-radius: 8px; background: rgba(26, 20, 48, .65); }
+.gm-tile.is-mine span { position: relative; padding: .15rem .35rem; border-radius: 8px; background: rgba(10, 26, 31, .65); }
 .gm-tile small { position: absolute; right: .3rem; bottom: .25rem; color: var(--slate); font-size: .68rem; }
 .gm-tile.is-mine small { color: #fff; }
 .gm-hostbar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .4rem; padding: .8rem; border-radius: 18px; background: color-mix(in srgb, var(--dusk) 5%, transparent); }
@@ -256,8 +256,8 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235C596B' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
 :root[data-theme="dark"] .gm-field select { color-scheme: dark;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B4AFC8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
-.gm-field select option { background: #fff; color: #2E2C3A; }
-:root[data-theme="dark"] .gm-field select option { background: #241E38; color: #ECEAF4; }
+.gm-field select option { background: #fff; color: #14332E; }
+:root[data-theme="dark"] .gm-field select option { background: #241E38; color: #EEF3F2; }
 :is(.gm-field :is(input, select, textarea), .gm-input, .gm-podium select):focus { outline: none; border-color: var(--gc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gc) 25%, transparent); }
 .gm-options { display: grid; gap: .4rem; }
 .gm-qblock { display: grid; gap: .4rem; margin: 0 0 .5rem; padding: .8rem; border: 0; border-radius: 16px; background: color-mix(in srgb, var(--gc) 8%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--gc) 30%, transparent); }
@@ -287,10 +287,10 @@
 .gm-party[open] { display: grid; place-items: center; }
 .gm-party::backdrop { background: radial-gradient(circle at 50% 40%, rgba(155,107,255,.35), rgba(16,12,30,.78) 70%); }
 .gm-party-fx { position: fixed; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
-.gm-party-card { --gc: #9B6BFF; position: relative; z-index: 2; display: grid; justify-items: center; gap: .45rem; width: min(25rem, 100%); box-sizing: border-box; padding: 2rem 1.4rem 1.4rem; border-radius: 30px; text-align: center;
-  color: #2E2C3A; background: #fff; box-shadow: 0 30px 80px -20px rgba(0,0,0,.6), 0 0 0 8px color-mix(in srgb, var(--gc) 35%, transparent);
+.gm-party-card { --gc: #2F7F77; position: relative; z-index: 2; display: grid; justify-items: center; gap: .45rem; width: min(25rem, 100%); box-sizing: border-box; padding: 2rem 1.4rem 1.4rem; border-radius: 30px; text-align: center;
+  color: #14332E; background: #fff; box-shadow: 0 30px 80px -20px rgba(0,0,0,.6), 0 0 0 8px color-mix(in srgb, var(--gc) 35%, transparent);
   animation: gm-pop .7s cubic-bezier(.34, 1.56, .64, 1) both; }
-:root[data-theme="dark"] .gm-party-card { color: #ECEAF4; background: #221C36; }
+:root[data-theme="dark"] .gm-party-card { color: #EEF3F2; background: #221C36; }
 .gm-party-card.is-me { box-shadow: 0 30px 80px -20px rgba(0,0,0,.6), 0 0 0 8px color-mix(in srgb, var(--gm-gold) 55%, transparent), 0 0 70px 10px rgba(255,200,61,.35); }
 .gm-party-card::before { content: ""; position: absolute; inset: 0 0 auto; height: .45rem; border-radius: 30px 30px 0 0; background: var(--gm-accent); }
 .gm-trophy { margin-top: -3.6rem; font-size: 4.2rem; line-height: 1; filter: drop-shadow(0 8px 14px rgba(0,0,0,.3)); animation: gm-bounce 1.2s cubic-bezier(.34, 1.56, .64, 1) .25s both; }
@@ -312,7 +312,7 @@
   pointer-events: none; overflow: visible; animation: gm-popup 2.4s cubic-bezier(.34, 1.56, .64, 1) both; }
 .gm-pop b { padding: .3rem 1.1rem; border-radius: 22px; background: #2FCB8E; color: var(--gm-ink); font-size: clamp(2.4rem, 9vw, 3.6rem); font-weight: 900; letter-spacing: -.03em; line-height: 1.1;
   box-shadow: 0 6px 0 color-mix(in srgb, #2FCB8E 55%, #000), 0 20px 50px -10px rgba(0,0,0,.5); transform: rotate(-4deg); }
-.gm-pop small { padding: .25rem .8rem; border-radius: 100px; background: rgba(26,20,48,.85); color: #fff; font-size: .95rem; font-weight: 750; }
+.gm-pop small { padding: .25rem .8rem; border-radius: 100px; background: rgba(10, 26, 31,.85); color: #fff; font-size: .95rem; font-weight: 750; }
 @keyframes gm-popup { 0% { opacity: 0; transform: scale(.4); } 15% { opacity: 1; transform: scale(1.08); } 25% { transform: scale(1); } 80% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-40px); } }
 
 @media (prefers-reduced-motion: reduce) {

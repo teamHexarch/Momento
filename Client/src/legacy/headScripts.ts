@@ -95,10 +95,10 @@ export const THEME_COLOR_SYNC = `
   const r = document.documentElement;
   for (const scheme of ['light', 'dark']) {
     const m = document.createElement('meta');
-    m.name = 'theme-color'; m.content = scheme === 'dark' ? '#121119' : '#ECECF3'; m.media = '(prefers-color-scheme: ' + scheme + ')';
+    m.name = 'theme-color'; m.content = scheme === 'dark' ? '#0A1A1F' : '#DDEBE3'; m.media = '(prefers-color-scheme: ' + scheme + ')';
     document.head.append(m);
   }
-  const sync = () => { if (!r.dataset.theme) return; const c = r.dataset.theme === 'dark' ? '#121119' : '#ECECF3'; document.querySelectorAll('meta[name="theme-color"]').forEach((x) => { x.content = c; }); };
+  const sync = () => { if (!r.dataset.theme) return; const c = r.dataset.theme === 'dark' ? '#0A1A1F' : '#DDEBE3'; document.querySelectorAll('meta[name="theme-color"]').forEach((x) => { x.content = c; }); };
   sync(); document.addEventListener('DOMContentLoaded', sync); new MutationObserver(sync).observe(r, { attributes: true, attributeFilter: ['data-theme'] });
 })();
 `;

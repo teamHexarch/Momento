@@ -1131,7 +1131,7 @@ export default function start() {
         const row = notifyBtn.closest('.ev-notify');
         row.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
         notifyBtn.focus({ preventScroll: true });
-        if (!still) row.animate([{ boxShadow: '0 0 0 0 rgba(184, 174, 245, 0)' }, { boxShadow: '0 0 0 6px rgba(184, 174, 245, .45)' }, { boxShadow: '0 0 0 0 rgba(184, 174, 245, 0)' }], { duration: 1400, delay: 300, easing: 'ease-in-out' });
+        if (!still) row.animate([{ boxShadow: '0 0 0 0 rgba(255, 178, 122, 0)' }, { boxShadow: '0 0 0 6px rgba(255, 178, 122, .45)' }, { boxShadow: '0 0 0 0 rgba(255, 178, 122, 0)' }], { duration: 1400, delay: 300, easing: 'ease-in-out' });
       };
       addEventListener('hashchange', toAlerts);
       setTimeout(toAlerts, 600);
@@ -1177,7 +1177,7 @@ export default function start() {
       // An album's cover: the host's own image while it's upcoming, then its most loved photo (the server decides)
       const evCover = (a) => a.cover?.thumbUrl || a.pics?.[0] || null;
       const plural = (n, one, many) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
-      const FACES = ['#D9D0EA', '#E6CDD6', '#C9DEDB', '#EADCC8', '#D3DCEE'];
+      const FACES = ['#CBE1D7', '#CBE1D7', '#C9DEDB', '#EADCC8', '#D3DCEE'];
       const statusEl = $('grStatus'), body = $('grBody'), inviteBox = $('grInvites'), drawer = $('grDrawer'), panel = $('grPanel');
       const say = (t, bad) => { statusEl.textContent = t || ''; statusEl.classList.toggle('is-error', !!bad); };
       const ICON = {

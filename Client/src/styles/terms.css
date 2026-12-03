@@ -1,13 +1,13 @@
     * { scrollbar-width: none !important; }
     *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
     :root {
-      --paper: #F8F7FA; --surface: #FFFFFF; --dusk: #2E2C3A; --slate: #5C596B; --line: #E3E0EA;
-      --accent: #9A603D; --tint: rgba(111, 152, 150, .12);
+      --paper: #FBFAF3; --surface: #FFFFFF; --dusk: #14332E; --slate: #2F4F48; --line: #BBD3C9;
+      --accent: #94450A; --tint: rgba(111, 152, 150, .12);
       --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', sans-serif;
     }
     :root[data-theme="dark"] {
-      --paper: #121119; --surface: #1C1B25; --dusk: #ECEAF4; --slate: #B4AFC8; --line: #2C2A38;
-      --accent: #B8AEF5; --tint: rgba(143, 168, 232, .12);
+      --paper: #0A1A1F; --surface: #13272D; --dusk: #EEF3F2; --slate: #C3D2D1; --line: #24393F;
+      --accent: #FFB27A; --tint: rgba(143, 168, 232, .12);
     }
     * { box-sizing: border-box; }
     html { background: var(--paper); }

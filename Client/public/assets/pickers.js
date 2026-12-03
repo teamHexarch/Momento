@@ -33,7 +33,7 @@
 
     .mp {
       position: fixed; inset: auto; margin: 0; z-index: 2147483000; box-sizing: border-box; max-width: calc(100vw - 16px); padding: .7rem; overflow: visible;
-      color: var(--dusk, #2E2C3A); font-family: var(--font-main, system-ui, sans-serif);
+      color: var(--dusk, #14332E); font-family: var(--font-main, system-ui, sans-serif);
     }   /* the pane (fill, rim, radius, shadow) is the GlassPopover in assets/glass.css: no blur, it often opens over a dialog */
     .mp[hidden] { display: none; }
     .mp-body { display: flex; gap: .7rem; align-items: stretch; }
@@ -47,35 +47,35 @@
       -webkit-tap-highlight-color: transparent;
     }
     .mp-btn:active { transform: scale(.92); }
-    .mp-btn:focus-visible { outline: 2px solid var(--focus-ring, #2E2C3A); outline-offset: 1px; }
+    .mp-btn:focus-visible { outline: 2px solid var(--focus-ring, #14332E); outline-offset: 1px; }
     .mp-btn:disabled { opacity: .3; cursor: default; background: none; transform: none; }
     .mp-week, .mp-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: .1rem; }
-    .mp-week span { display: grid; place-items: center; height: 1.9rem; color: var(--slate, #5C596B); font-size: .74rem; font-weight: 650; }
+    .mp-week span { display: grid; place-items: center; height: 1.9rem; color: var(--slate, #2F4F48); font-size: .74rem; font-weight: 650; }
     .mp-days .mp-btn { width: 100%; height: 2.35rem; border-radius: 12px; }
     .mp-days .is-out { color: var(--stone, #8E8A9C); }
     /* Today stands out (a tinted ring) until another day is chosen */
-    .mp-days .is-today { box-shadow: inset 0 0 0 2px rgba(108, 95, 199, .75); background: rgba(108, 95, 199, .12); font-weight: 800; }
+    .mp-days .is-today { box-shadow: inset 0 0 0 2px rgba(47, 127, 119, .75); background: rgba(47, 127, 119, .12); font-weight: 800; }
     /* The chosen day or time: deep smoke glass, the strongest tier, so the choice is unmistakable */
-    .mp-btn[aria-pressed="true"], .mp-btn[aria-selected="true"] { background: var(--gb-smoke-sheen) padding-box, var(--gb-smoke-fill) padding-box; color: var(--paper, #F8F7FA); box-shadow: var(--gb-smoke-shadow); }
+    .mp-btn[aria-pressed="true"], .mp-btn[aria-selected="true"] { background: var(--gb-smoke-sheen) padding-box, var(--gb-smoke-fill) padding-box; color: var(--paper, #FBFAF3); box-shadow: var(--gb-smoke-shadow); }
     .mp-time { display: flex; gap: .3rem; }
     .mp-col { display: grid; align-content: start; gap: .15rem; width: 3.6rem; max-height: 15.4rem; padding: .1rem; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y proximity; scrollbar-width: none; }
     .mp-col::-webkit-scrollbar { display: none; }
     .mp-col .mp-btn { width: 100%; height: 2.4rem; border-radius: 12px; scroll-snap-align: start; }
-    .mp-cal + .mp-time { padding-left: .7rem; border-left: 1px solid rgba(46, 44, 58, .1); }
-    .mp-foot { display: flex; justify-content: space-between; gap: .5rem; margin-top: .6rem; padding-top: .55rem; border-top: 1px solid rgba(46, 44, 58, .08); }
+    .mp-cal + .mp-time { padding-left: .7rem; border-left: 1px solid rgba(20, 51, 46, .1); }
+    .mp-foot { display: flex; justify-content: space-between; gap: .5rem; margin-top: .6rem; padding-top: .55rem; border-top: 1px solid rgba(20, 51, 46, .08); }
     .mp-foot .mp-btn { height: 2.3rem; padding: 0 .9rem; border-radius: 100px; font-size: .86rem; font-weight: 650; }
     .mp-foot span { flex: 1; }
-    :root[data-theme="dark"] .mp { color: #F2EFF8; }
+    :root[data-theme="dark"] .mp { color: #F3F7F2; }
     :root[data-theme="dark"] .mp-week span { color: #A8A3B8; }
     :root[data-theme="dark"] .mp-days .is-out { color: #7D7890; }
-    :root[data-theme="dark"] .mp-days .is-today { box-shadow: inset 0 0 0 2px rgba(201, 192, 255, .8); background: rgba(201, 192, 255, .14); }
+    :root[data-theme="dark"] .mp-days .is-today { box-shadow: inset 0 0 0 2px rgba(200, 225, 220, .8); background: rgba(200, 225, 220, .14); }
     :root[data-theme="dark"] .mp-cal + .mp-time { border-left-color: rgba(255, 255, 255, .1); }
     :root[data-theme="dark"] .mp-foot { border-top-color: rgba(255, 255, 255, .08); }
     /* Phones: bigger targets, and date over time when both are asked for */
     @media (pointer: coarse) { .mp-days .mp-btn { height: 2.6rem; } .mp-col .mp-btn { height: 2.75rem; } .mp-col { max-height: 16.5rem; } }
     @media (max-width: 480px) {
       .mp-body.is-both { flex-direction: column; }
-      .mp-body.is-both .mp-time { justify-content: center; padding: .6rem 0 0; border-left: none; border-top: 1px solid rgba(46, 44, 58, .1); }
+      .mp-body.is-both .mp-time { justify-content: center; padding: .6rem 0 0; border-left: none; border-top: 1px solid rgba(20, 51, 46, .1); }
       .mp-body.is-both .mp-col { max-height: 9.5rem; width: 4.2rem; }
       .mp-cal { width: min(17.5rem, calc(100vw - 2.4rem)); }
     }

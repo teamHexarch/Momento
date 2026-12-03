@@ -5,12 +5,12 @@
     .field input {
       width: 100%; box-sizing: border-box; height: 3rem; padding: 0 1rem; border: none; border-radius: 14px;
       background: rgba(255,255,255,.55); color: var(--dusk); font: 600 1.05rem var(--font-main); letter-spacing: .06em; text-transform: uppercase;
-      box-shadow: inset 0 1px 1px rgba(255,255,255,.9), inset 0 0 0 1px rgba(46,44,58,.12); transition: box-shadow .2s ease;
+      box-shadow: inset 0 1px 1px rgba(255,255,255,.9), inset 0 0 0 1px rgba(20, 51, 46,.12); transition: box-shadow .2s ease;
     }
     .field input::placeholder { letter-spacing: .02em; text-transform: none; font-weight: 500; color: var(--stone); }
-    .field input:hover { box-shadow: inset 0 0 0 1px rgba(46,44,58,.3); }
-    .field input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--dusk), 0 0 0 4px rgba(188,178,236,.45); }
-    .error { color: #9A3D3D; }
+    .field input:hover { box-shadow: inset 0 0 0 1px rgba(20, 51, 46,.3); }
+    .field input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--dusk), 0 0 0 4px rgba(130, 190, 180,.45); }
+    .error { color: #B3261E; }
 
     /* Join code: one box per character, like a verification code (K7Q-48DM) */
     .otp { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto repeat(4, minmax(0, 1fr)); align-items: center; gap: .4rem; }
@@ -27,13 +27,13 @@
     .otp input.is-filled:focus { box-shadow: inset 0 0 0 2px var(--focus-ring), 0 0 0 4px var(--g-input-glow); }
     .otp input::placeholder { color: color-mix(in srgb, var(--dusk) 18%, transparent); }
     .otp-dash { width: .7rem; height: 2px; border-radius: 2px; background: var(--stone, #A9A5B4); }
-    .otp.is-error input { box-shadow: inset 0 0 0 1.5px #9A3D3D; }
+    .otp.is-error input { box-shadow: inset 0 0 0 1.5px #B3261E; }
     .otp.is-shake { animation: otpShake .42s cubic-bezier(.36,.07,.19,.97); }
     @keyframes otpShake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
     @media (prefers-reduced-motion: reduce) { .otp.is-shake { animation: none; } .otp input:focus { transform: none; } }
     @media (max-width: 380px) { .otp { gap: .28rem; } .otp input { height: 3rem; font-size: 1.15rem; border-radius: 11px; } }
-    :root[data-theme="dark"] .error { color: #F0A3A3; }
-    :root[data-theme="dark"] .otp.is-error input { box-shadow: inset 0 0 0 1.5px #F0A3A3; }
+    :root[data-theme="dark"] .error { color: #FF8A80; }
+    :root[data-theme="dark"] .otp.is-error input { box-shadow: inset 0 0 0 1.5px #FF8A80; }
 /* The dialog is only a frame; the form inside is the glass sheet (GlassSheet in assets/glass.css), and the dim
    behind it is the shared one */
 #joinModal { padding: 0; border: 0; width: min(420px,calc(100vw - 32px)); max-width: none; background: none; overflow: visible; color: var(--dusk); }
@@ -56,11 +56,11 @@
 #eaInvites .ea-req.glass { padding: .4rem .4rem .4rem 1.1rem; }
 #eaInvites .ea-mini { margin-left: .2rem; }
 .ea-req span { color: var(--slate); }
-.ea-req.is-declined i { background: #9A3D3D; animation: none; }
+.ea-req.is-declined i { background: #B3261E; animation: none; }
 @keyframes ea-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
 
 /* ---------- Events you host ---------- */
-.ea-total { display: inline-grid; place-items: center; margin-left: .4rem; vertical-align: .3em; min-width: 1.7rem; height: 1.7rem; padding: 0 .45rem; box-sizing: border-box; border-radius: 100px; background: rgba(46,44,58,.08); font-size: .8rem; font-weight: 650; letter-spacing: 0; }
+.ea-total { display: inline-grid; place-items: center; margin-left: .4rem; vertical-align: .3em; min-width: 1.7rem; height: 1.7rem; padding: 0 .45rem; box-sizing: border-box; border-radius: 100px; background: rgba(20, 51, 46,.08); font-size: .8rem; font-weight: 650; letter-spacing: 0; }
 .ea-total:empty { display: none; }
 :root[data-theme="dark"] .ea-total { background: rgba(255,255,255,.1); }
 
@@ -80,8 +80,8 @@ a.ea-chip { text-decoration: none; }
 .eh-list { display: grid; gap: .8rem; }
 .eh { --radius: 28px; position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem; padding: .8rem 1rem .8rem .8rem; transition: transform .4s var(--spring); }
 @media (hover: hover) { .eh:hover { transform: translateY(-2px); } }
-.eh-pic { display: grid; place-items: center; width: 4.8rem; height: 4.8rem; overflow: hidden; border-radius: 20px; color: #2E2C3A; font-size: 1.7rem; font-weight: 700;
-  background: radial-gradient(90% 80% at 15% 10%, #EBD3DC, transparent 60%), radial-gradient(80% 80% at 95% 95%, #C6DEDA, transparent 60%), linear-gradient(135deg, #D6CDEC, #E9E2F3); }
+.eh-pic { display: grid; place-items: center; width: 4.8rem; height: 4.8rem; overflow: hidden; border-radius: 20px; color: #14332E; font-size: 1.7rem; font-weight: 700;
+  background: radial-gradient(90% 80% at 15% 10%, #EBD3DC, transparent 60%), radial-gradient(80% 80% at 95% 95%, #C6DEDA, transparent 60%), linear-gradient(135deg, #CBE1D7, #E9E2F3); }
 .eh-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .eh-text { display: grid; gap: .3rem; min-width: 0; }
 .eh-text h3 { margin: 0; overflow: hidden; font-size: 1.15rem; font-weight: 650; letter-spacing: -.025em; white-space: nowrap; text-overflow: ellipsis; }

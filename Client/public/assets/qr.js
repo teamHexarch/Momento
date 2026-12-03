@@ -55,30 +55,30 @@
        The QR itself sits on a pure white tile, so it scans in dark mode too. */
     .mq-pop .mq-slab { width: min(340px, calc(100vw - 32px)); padding: 1.6rem 1.4rem 1.3rem; text-align: center; display: grid; justify-items: center; gap: .55rem; }
     .mq-slab .acct-x { top: .8rem; right: .8rem; }
-    .mq-slab-kick { margin: 0; font-size: .74rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--slate, #5c596b); }
-    .mq-slab-name { margin: 0 2rem; font-size: 1.35rem; font-weight: 700; letter-spacing: -.03em; line-height: 1.15; color: var(--dusk, #2e2c3a); }
+    .mq-slab-kick { margin: 0; font-size: .74rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--slate, #2F4F48); }
+    .mq-slab-name { margin: 0 2rem; font-size: 1.35rem; font-weight: 700; letter-spacing: -.03em; line-height: 1.15; color: var(--dusk, #14332E); }
     .mq-slab-qr { width: min(232px, 64vw); aspect-ratio: 1; margin: .4rem 0 .2rem; padding: .65rem; box-sizing: border-box; border-radius: 22px; background: #fff;
-      box-shadow: 0 0 0 1px rgba(255, 255, 255, .75), 0 0 0 5px rgba(255, 255, 255, .18), 0 16px 34px -18px rgba(20, 18, 30, .55); }
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, .75), 0 0 0 5px rgba(255, 255, 255, .18), 0 16px 34px -18px rgba(6, 18, 23, .55); }
     .mq-slab-qr svg, .mq-tile svg { display: block; width: 100%; height: 100%; }
-    .mq-slab-qr .mq-slab-err { margin: 0; display: grid; place-items: center; height: 100%; color: #5c596b; font-size: .88rem; line-height: 1.5; }
-    .mq-slab-code { margin: 0; font: 750 1.5rem/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: .12em; color: var(--dusk, #2e2c3a); }
+    .mq-slab-qr .mq-slab-err { margin: 0; display: grid; place-items: center; height: 100%; color: #2F4F48; font-size: .88rem; line-height: 1.5; }
+    .mq-slab-code { margin: 0; font: 750 1.5rem/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: .12em; color: var(--dusk, #14332E); }
     .mq-slab .acct-actions { width: 100%; margin-top: .5rem; }
     .mq-row { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
 
     /* The small tile on the "Album created" screen */
     .mq-mount { display: grid; justify-items: center; gap: .55rem; margin: .2rem 0 1rem; }
     .mq-tile { box-sizing: border-box; width: 11.5rem; aspect-ratio: 1; padding: .6rem; border: none; border-radius: 22px; background: #fff; cursor: zoom-in;
-      box-shadow: 0 0 0 1px rgba(46, 44, 58, .08), 0 14px 30px -18px rgba(46, 44, 58, .45), 0 3px 8px -4px rgba(46, 44, 58, .2);
+      box-shadow: 0 0 0 1px rgba(20, 51, 46, .08), 0 14px 30px -18px rgba(20, 51, 46, .45), 0 3px 8px -4px rgba(20, 51, 46, .2);
       transition: transform .45s var(--spring, cubic-bezier(.34, 1.4, .64, 1)), box-shadow .3s ease; }
     .mq-tile:hover { transform: translateY(-2px) scale(1.02); }
     .mq-tile:active { transform: scale(.97); }
     .mq-tile { position: relative; }
     .mq-tile-qr { display: block; width: 100%; height: 100%; }
     .mq-tile-zoom { position: absolute; right: -.45rem; bottom: -.45rem; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%;
-      background: var(--dusk, #2e2c3a); color: #fff; box-shadow: 0 0 0 3px var(--paper, #fff), 0 6px 14px -6px rgba(20, 18, 30, .5); }
+      background: var(--dusk, #14332E); color: #fff; box-shadow: 0 0 0 3px var(--paper, #fff), 0 6px 14px -6px rgba(6, 18, 23, .5); }
     .mq-tile-zoom svg { width: 15px; height: 15px; }
-    .mq-tile-btn { display: inline-flex; align-items: center; gap: .4rem; padding: .35rem .7rem; border: none; border-radius: 100px; color: var(--slate, #5c596b); font-family: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; }
-    .mq-tile-btn:hover { color: var(--dusk, #2e2c3a); }
+    .mq-tile-btn { display: inline-flex; align-items: center; gap: .4rem; padding: .35rem .7rem; border: none; border-radius: 100px; color: var(--slate, #2F4F48); font-family: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; }
+    .mq-tile-btn:hover { color: var(--dusk, #14332E); }
 
     /* Scanning */
     .mq-scan { background: #0b0a10; color: #fff; }
@@ -109,14 +109,14 @@
 
     /* Asking a phone for its camera, once */
     .mq-ask { position: fixed; left: 16px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 60; box-sizing: border-box; max-width: 26rem; margin: 0 auto; padding: 1.1rem 1.1rem 1rem; border-radius: var(--r-card, 28px);
-      color: var(--dusk, #2e2c3a); font-family: var(--font-main, 'Switzer', -apple-system, 'Segoe UI Variable', Roboto, sans-serif);
+      color: var(--dusk, #14332E); font-family: var(--font-main, 'Switzer', -apple-system, 'Segoe UI Variable', Roboto, sans-serif);
       animation: mq-up .55s var(--spring, cubic-bezier(.34, 1.4, .64, 1)); }
     @keyframes mq-up { from { opacity: 0; transform: translateY(24px); } }
     .mq-ask.is-going { opacity: 0; transform: translateY(24px); transition: opacity .25s ease, transform .3s ease; }
     .mq-ask-head { display: flex; gap: .8rem; align-items: center; }
-    .mq-ask-head .mq-ic { flex: none; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--dusk, #2e2c3a); color: var(--paper, #fff); }
+    .mq-ask-head .mq-ic { flex: none; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--dusk, #14332E); color: var(--paper, #fff); }
     .mq-ask b { display: block; font-size: 1rem; letter-spacing: -.01em; }
-    .mq-ask p { margin: .15rem 0 0; color: var(--slate, #5c596b); font-size: .86rem; line-height: 1.5; }
+    .mq-ask p { margin: .15rem 0 0; color: var(--slate, #2F4F48); font-size: .86rem; line-height: 1.5; }
     .mq-ask .mq-row { justify-content: flex-end; margin-top: .9rem; }
     .mq-ask .mq-btn { min-height: 2.6rem; }
 

@@ -2777,7 +2777,7 @@ export default function start() {
     }
     // Who reacted: tap a chip to see everyone behind it (and the other emoji, one tab each)
     const pbWho = document.getElementById('pbWho'), whoTabs = document.getElementById('pbWhoTabs'), whoList = document.getElementById('pbWhoList');
-    const AV = ['#D9D0EA', '#C6DEDA', '#EBDCCB', '#E6CDD6', '#C9C0E2'];
+    const AV = ['#CBE1D7', '#C6DEDA', '#EBDCCB', '#CBE1D7', '#BBD3C9'];
     const avColor = (name) => AV[[...String(name)].reduce((t, ch) => t + ch.charCodeAt(0), 0) % AV.length];
     const who = { tab: 'all', people: null, req: 0 };
     function paintWho() {
@@ -3573,7 +3573,7 @@ export default function start() {
     });
 
     // ---- Just added: who added how many photos to which album, newest first ----
-    const FACE = ['#D9D0EA', '#E6CDD6', '#C6DEDA', '#EBDCCB'];
+    const FACE = ['#CBE1D7', '#CBE1D7', '#C6DEDA', '#EBDCCB'];
     const tint = (s) => FACE[[...s].reduce((h, c) => h + c.charCodeAt(0), 0) % FACE.length];
     const FEED_SHOWN = 4;
     function agoText(t) {

@@ -412,7 +412,7 @@
   font-family: var(--f-display); font-weight: 500; font-size: 1.75rem; line-height: 2rem; letter-spacing: -.015em;
 }
 /* Subhead, the line under a title: 24 / 32 Switzer 500 in ink 3, at most 680 wide; phone 20 / 24 */
-:root:root :is(.hero-copy, .lede, .s-lede, .sp-lede, .so-lede) {
+:root:root :is(.hero-copy, .page-wrap .lede, .s-lede, .sp-lede, .so-lede) {
   font-family: var(--f-body); font-size: 1.5rem; line-height: 2rem; font-weight: 500; letter-spacing: -.01em;
   color: var(--ink-3); max-width: var(--text-max);
 }
@@ -421,7 +421,7 @@
 :root:root[data-theme="dark"] :is(.hero-title, .title, .so-title, .s-title, .sp-title) { text-shadow: 0 0 40px rgba(220,235,255,.25); }
 
 /* ---------- How a page stacks: title to subhead 16, subhead to actions 32 (12 / 24 on phones) ---------- */
-:root:root :is(.hero-copy, .lede, .s-lede, .sp-lede, .so-lede) { margin-top: var(--space-4); margin-bottom: 0; }
+:root:root :is(.hero-copy, .page-wrap .lede, .s-lede, .sp-lede, .so-lede) { margin-top: var(--space-4); margin-bottom: 0; }
 :root:root :is(.hero-cta, .hero-acts) { margin-top: var(--space-8); }
 /* Section to section 96 (64 on phones); a section heading to its content 16 (12) */
 :root:root :is(.so-h2, .gr-h2, .sp-h2, .s-group > h2) { margin-bottom: var(--space-4); }
@@ -434,9 +434,60 @@
   :root:root :is(.title, .so-title, .s-title, .sp-title) { font-size: 2.5rem; line-height: 2.75rem; }
   :root:root :is(.so-h2, .gr-h2, .s-group > h2, .sp-h2, .hiw h2, .feat h2, .faq-panel h2, .todo-head h2, .years h2) { font-size: 1.75rem; line-height: 2rem; }
   :root:root :is(.panel h3, .modal-card h2, .auth-card h2, .live h2, .lk-title, .faq-panel h3, .sp-card h3, .ev-card h3) { font-size: 1.375rem; line-height: 1.75rem; }
-  :root:root :is(.hero-copy, .lede, .s-lede, .sp-lede, .so-lede) { font-size: 1.25rem; line-height: 1.5rem; margin-top: var(--space-3); }
+  :root:root :is(.hero-copy, .page-wrap .lede, .s-lede, .sp-lede, .so-lede) { font-size: 1.25rem; line-height: 1.5rem; margin-top: var(--space-3); }
   :root:root :is(.hero-cta, .hero-acts) { margin-top: var(--space-6); }
   :root:root :is(.so-h2, .gr-h2, .sp-h2, .s-group > h2) { margin-bottom: var(--space-3); }
   :root:root :is(.todo, .years, .so-section, .s-group + .s-group, .sp-section) { margin-top: var(--space-16); }
   :root:root .site-foot { margin-top: var(--space-16); }
 }
+
+/* =====================================================================================================================
+   Step 8: shape, states and the accessibility modes (PDF pp. 13, 19, 21)
+   ===================================================================================================================== */
+/* Concentric corners (inner = outer - inset): cards 28, menus 22 with rows 14 inside an 8 inset, list rows 20 inside a
+   card's 8 inset, chips 10, prints 2 (photos are prints, not UI) */
+:root:root, :root:root[data-theme="dark"] { --r-group: 14px; --r-thumb: var(--r-print); --r-pop: var(--r-menu); }
+:root:root :is(.nav-menu, .acct-menu, .ab-menu, .inbox-pop, .ms-menu, .ev-suggest) { padding: var(--space-2); border-radius: var(--r-menu); }
+:root:root :is(.menu-item, .acct-item, .ab-item, .nav-menu a) { border-radius: calc(var(--r-menu) - var(--space-2)); }
+
+/* How glass answers (p. 13). Hover: a pane of light (white 42% / 12% on tabs; chips and buttons brighten to 62% / 26%).
+   Press: dims (brightness 90% / 72%) and compresses to 95%, then springs back on cubic-bezier(.32, 1.4, .5, 1) */
+:root:root { --gb-clear-lift: rgba(255,255,255,.4); --gb-pearl-lift: rgba(255,255,255,.4); --press: .95; }
+:root:root[data-theme="dark"] { --gb-clear-lift: rgba(255,255,255,.14); --gb-pearl-lift: rgba(255,255,255,.14); }
+:root:root :is(.btn, .inbox-btn, .acct-btn, .ab-btn, .ab-icon, .ab-act, .todo-act, .s-change, .as-ghost, .ev-link, .m-copy, .auth-alt, .mq-btn):active:not(:disabled, [aria-disabled="true"]) {
+  filter: brightness(.9);
+}
+:root:root[data-theme="dark"] :is(.btn, .inbox-btn, .acct-btn, .ab-btn, .ab-icon, .ab-act, .todo-act, .s-change, .as-ghost, .ev-link, .m-copy, .auth-alt, .mq-btn):active:not(:disabled, [aria-disabled="true"]) {
+  filter: brightness(.72);
+}
+/* Focus: a 3px ring in focus blue, 2px off the edge, with a soft halo. Never removed */
+:root:root { --focus-halo: color-mix(in srgb, var(--focus) 22%, transparent); }
+:root:root :is(a, button, input, select, textarea, summary, [role="button"], [role="tab"], [role="switch"], [tabindex]):focus-visible {
+  outline: 3px solid var(--focus); outline-offset: 2px;
+}
+
+/* ---------- Reduce Transparency: glass becomes solid; nothing blurs or bends (effects/lens.js stops too) ---------- */
+@media (prefers-reduced-transparency: reduce) {
+  :root:root, :root:root[data-theme="dark"] {
+    --lg-fill: linear-gradient(var(--print), var(--print)); --lg-sheen: none; --lg-menu: linear-gradient(var(--print), var(--print));
+    --lg-float: linear-gradient(var(--print), var(--print)); --lg-filter: none; --iris-a: 0;
+    --lens: linear-gradient(var(--paper), var(--paper)); --lens-glow: inset 0 0 0 1px var(--rule);
+  }
+  :root:root * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+/* ---------- Increase Contrast: glass keeps its blur but gets a 1.5px ink edge; the rainbow rim is off ---------- */
+@media (prefers-contrast: more) {
+  :root:root, :root:root[data-theme="dark"] { --iris-a: 0; }
+  :root:root :is(.glass, .btn-light, .btn-pearl, .ab-btn, .ab-icon, .ab-act, .todo-act, .s-change, .as-ghost, .ev-link, .m-copy, .auth-alt, .inbox-btn, .acct-btn) {
+    box-shadow: inset 0 0 0 1.5px var(--ink), var(--lg-drop) !important;
+  }
+  :root:root :is(.nav-item[aria-current="page"], .nav-split.active, .tab-pill) { box-shadow: inset 0 0 0 1.5px var(--ink) !important; }
+}
+/* ---------- Reduce Motion: still water (the pipelines), nothing bends, presses don't scale, springs become fades ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :root:root { --press: 1; --spring: ease; }
+  :root:root .btn { --press: 1; }
+  :root:root :is(.btn, .inbox-btn, .acct-btn, .ab-btn, .ab-icon, .ab-act, .todo-act, .s-change, .as-ghost):active { scale: 1; }
+}
+/* Section heads hang from the same edge as the title and the cards */
+:root:root :is(.so-h2, .gr-h2, .sp-h2, .s-group > h2) { padding-left: 0; padding-right: 0; margin-left: 0; }
