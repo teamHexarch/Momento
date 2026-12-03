@@ -113,7 +113,12 @@ export function waterUniforms(gl, prog) {
   for (const name of WATER_UNIFORMS) u[name] = gl.getUniformLocation(prog, name);
   return u;
 }
+// The colours only change while the theme eases: in between, nothing is sent (it runs on every frame drawn)
+const sent = new WeakMap();
 export function setWater(gl, u, a, b) {
+  const last = sent.get(u);
+  if (last && last[0] === a && last[1] === b) return;
+  sent.set(u, [a, b]);
   const mix3 = (k, m) => RGB.light[k].map((v, c) => v + (RGB.dark[k][c] - v) * m);
   const mix1 = (k, m) => PAL.light[k] + (PAL.dark[k] - PAL.light[k]) * m;
   for (const k of FLOOR) gl.uniform3fv(u[k], mix3(k, a));

@@ -491,3 +491,12 @@
 }
 /* Section heads hang from the same edge as the title and the cards */
 :root:root :is(.so-h2, .gr-h2, .sp-h2, .s-group > h2) { padding-left: 0; padding-right: 0; margin-left: 0; }
+/* At large text sizes the Home sections menu (15rem) would be wider than a phone: it stays inside the screen */
+:root:root .nav-menu { min-width: min(15rem, calc(100vw - 2 * var(--margin))); max-width: calc(100vw - 2 * var(--margin)); }
+/* At large text sizes a tab bar that no longer fits scrolls sideways inside its own width, instead of the page */
+:root:root .tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+/* Low-power devices (effects/lens.js adds html.glass-lite): no blur or bending, which they can't redraw fast enough
+   while the page scrolls under the header; the glass is filled a little thicker instead, so it still reads as glass */
+:root:root.glass-lite * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+:root:root.glass-lite { --lg-fill: linear-gradient(180deg, rgba(255,255,255,.62) 0%, rgba(255,255,255,.42) 55%, rgba(255,255,255,.5) 100%); }
+:root:root.glass-lite[data-theme="dark"] { --lg-fill: linear-gradient(180deg, rgba(36,62,70,.82) 0%, rgba(20,42,50,.78) 55%, rgba(26,50,58,.8) 100%); }

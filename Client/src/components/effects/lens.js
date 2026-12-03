@@ -45,7 +45,12 @@ export function startLens(scope = document) {
   const root = document.documentElement;
   const chromium = !!window.chrome && CSS.supports('backdrop-filter', 'url(#a) blur(1px)');
   const lessGlass = matchMedia('(prefers-reduced-transparency: reduce)');
-  if (!chromium) return () => {};
+  // Low-power devices (touch screens, 4 cores or fewer, data saver: the same test the water uses) get no lenses and no
+  // blur (design.css, html.glass-lite): content scrolling under the fixed header would be blurred and bent again every
+  // frame, which they can't keep up with (measured: 25 fps instead of 50 scrolling Home with the CPU slowed 4x)
+  const lowPower = matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4 || !!navigator.connection?.saveData;
+  if (lowPower) root.classList.add('glass-lite');
+  if (!chromium || lowPower) return () => {};
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('width', 0); svg.setAttribute('height', 0); svg.setAttribute('aria-hidden', 'true');
   svg.style.cssText = 'position:absolute;width:0;height:0;pointer-events:none';
