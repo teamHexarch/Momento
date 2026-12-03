@@ -500,3 +500,11 @@
 :root:root.glass-lite * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 :root:root.glass-lite { --lg-fill: linear-gradient(180deg, rgba(255,255,255,.62) 0%, rgba(255,255,255,.42) 55%, rgba(255,255,255,.5) 100%); }
 :root:root.glass-lite[data-theme="dark"] { --lg-fill: linear-gradient(180deg, rgba(36,62,70,.82) 0%, rgba(20,42,50,.78) 55%, rgba(26,50,58,.8) 100%); }
+/* A selected chip or segment is a brighter lens of the same glass, never a colour (PDF p. 7): the sun is kept for the
+   one main action */
+:root:root :is(.ab-chip[aria-pressed="true"], .ab-btn[aria-pressed="true"]) {
+  --gb-sheen: none; --gb-fill: var(--lens); --gb-rim: linear-gradient(#0000, #0000);
+  --gb-shadow: var(--g-sel-shadow); --gb-ink: var(--lens-ink);
+}
+/* Icon-only buttons are 44 x 44 (32 x 32 with a pointer, PDF p. 14): no label padding */
+:root:root .btn.btn-icon { width: var(--btn); min-width: var(--btn); padding: 0; }
