@@ -4,6 +4,7 @@
    listeners still run in their original order. Converting it into React components is the next step for this page. */
 /* eslint-disable */
 import { WATER_FRAG, WATER_T0, waterUniforms, setWater } from '@/components/effects/water.js';
+import { startLens } from '@/components/effects/lens.js';
 
 export default function start() {
   // ======== from home-1.js ========
@@ -52,6 +53,9 @@ export default function start() {
     // ---- Living background: flowing silk, drawn by a small shader at a third of screen size ----
     // It drifts slowly on its own and stays fixed to the screen while the page scrolls.
     // Without WebGL the page keeps its plain fog gradient.
+    // Liquid Glass: the controls bend the water at their rim (effects/lens.js)
+    startLens();
+
     const canvas = document.getElementById('bg');
     const gl = canvas.getContext('webgl', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power' });
     // The silk is soft, so it is drawn into a modest buffer (about 300k pixels on any screen, at most half

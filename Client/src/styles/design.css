@@ -7,7 +7,7 @@
    ===================================================================================================================== */
 
 /* ---------- Tokens (PDF p. 27) ---------- */
-:root {
+:root:root {
   /* Colour: Shore */
   --paper: #DDEBE3; --paper-2: #CBE1D7; --print: #FBFAF3;
   --ink: #14332E; --ink-2: #2F4F48; --ink-3: #46625B; --moss: #46625B; --rule: #BBD3C9;
@@ -58,7 +58,7 @@
   --g-disabled-ink: #5E7670;
   --g-input-glow: color-mix(in srgb, var(--focus) 30%, transparent);
 }
-:root[data-theme="dark"] {
+:root:root[data-theme="dark"] {
   /* Colour: Moonlight */
   --paper: #0A1A1F; --paper-2: #061217; --print: #13272D;
   --ink: #EEF3F2; --ink-2: #C3D2D1; --ink-3: #A9BCBC; --moss: #A9BCBC; --rule: #24393F;
@@ -72,14 +72,14 @@
   --g-disabled-ink: #8CA0A0;
 }
 /* Side margin by width class (PDF p. 17): 16 (20 from 428) on phones, 24 on tablets, 40 above */
-@media (max-width: 599px) { :root { --margin: 16px; } }
-@media (min-width: 428px) and (max-width: 599px) { :root { --margin: 20px; } }
-@media (min-width: 600px) and (max-width: 1023px) { :root { --margin: 24px; } }
+@media (max-width: 599px) { :root:root { --margin: 16px; } }
+@media (min-width: 428px) and (max-width: 599px) { :root:root { --margin: 20px; } }
+@media (min-width: 600px) and (max-width: 1023px) { :root:root { --margin: 24px; } }
 
 /* Things that are objects, not interface (prints, the QR card, a phone mock-up) keep their daylight colours at night:
    photo prints stay print white under the moon (PDF p. 6) */
 .qr-card, .phone, .zone-map, .qc, .win, .stage .album, .ib-book, .photo-frame, .tag, .live-pill, .faces i, .burst-av, .role.host,
-:root[data-theme="dark"] :is(.qr-card, .phone, .zone-map, .qc, .win, .stage .album, .ib-book, .photo-frame, .tag, .live-pill, .faces i, .burst-av, .role.host) {
+:root:root[data-theme="dark"] :is(.qr-card, .phone, .zone-map, .qc, .win, .stage .album, .ib-book, .photo-frame, .tag, .live-pill, .faces i, .burst-av, .role.host) {
   --paper: #DDEBE3; --paper-2: #CBE1D7; --print: #FBFAF3; --surface: #FBFAF3; --fog: #DDEBE3;
   --ink: #14332E; --ink-2: #2F4F48; --ink-3: #46625B; --moss: #46625B; --rule: #BBD3C9;
   --dusk: #14332E; --slate: #2F4F48; --stone: #46625B; --line: #BBD3C9; --blush: #CBE1D7; --lavender: #CBE1D7;
@@ -89,78 +89,259 @@
 }
 
 /* ---------- The page ground (behind the water) ---------- */
-:root:root:root, html:root:root { background: var(--paper); background-color: var(--paper); }
-:root:root:root[data-theme="dark"], html:root:root[data-theme="dark"] { background: var(--paper); background-color: var(--paper); }
-:root:root body { font-family: var(--f-body); color: var(--ink); }
+:root:root:root:root, html:root:root { background: var(--paper); background-color: var(--paper); }
+:root:root:root:root[data-theme="dark"], html:root:root[data-theme="dark"] { background: var(--paper); background-color: var(--paper); }
+:root:root:root body { font-family: var(--f-body); color: var(--ink); }
 
 /* ---------- Type: faces (the full ramp is step 7) ---------- */
 /* Titles are Newsreader Medium, plain ink: no gradients, glows or outlines (PDF p. 10) */
-:root :is(h1, h2, h3, .hero-title, .title, .so-title, .s-title, .sp-title, .page-title) {
+:root:root :is(h1, h2, h3, .hero-title, .title, .so-title, .s-title, .sp-title, .page-title) {
   font-family: var(--f-display); font-weight: 500; font-optical-sizing: auto;
 }
 /* The old "ink" fill (a lavender gradient inside the letters) is gone: titles are plain ink. The two copies drawn in
    ::before/::after from data-text are hidden; the text itself takes the ink colour */
-:root .ink { color: var(--ink); text-shadow: none; -webkit-text-fill-color: currentColor; background: none; }
-:root .ink::before, :root .ink::after { content: none; display: none; }
+:root:root .ink { color: var(--ink); text-shadow: none; -webkit-text-fill-color: currentColor; background: none; }
+:root:root .ink::before, :root:root .ink::after { content: none; display: none; }
 /* Captions on the prints, and only there, are handwritten (Shantell Sans): home.css's print captions use var(--f-hand) */
 /* Interface text never uses the hand: buttons, labels, inputs */
-:root :is(button, input, textarea, select, label) { font-family: var(--f-body); }
+:root:root :is(button, input, textarea, select, label) { font-family: var(--f-body); }
 
 /* ---------- Links, focus ---------- */
-:root :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+:root:root :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 /* =====================================================================================================================
    Step 3: one container. The header and every page hang from the same edge (PDF p. 17): 16 / 20 / 24 / 40, centred at
    1200, so on a 1440 screen the logo, page titles, buttons and cards all start at 120
    ===================================================================================================================== */
-:root .page-wrap > main.page { width: auto; max-width: none; margin: 0; padding-inline: var(--edge); box-sizing: border-box; }
-:root:root .header { padding: var(--space-4) var(--edge); column-gap: var(--space-3); }
+:root:root .page-wrap > main.page { width: auto; max-width: none; margin: 0; padding-inline: var(--edge); box-sizing: border-box; }
+:root:root:root .header { padding: var(--space-4) var(--edge); column-gap: var(--space-3); }
 
 /* =====================================================================================================================
    Step 4: the header. Every control is 44 tall (PDF pp. 14, 17): the tab group 44 with a 4 inset (tabs 36, padding 16,
    gap 4, radius 22 outside / 18 inside), the bell 44 x 44, the account chip 44 (avatar 36), 12 between them.
    Bar zone 16 + 44 + 16 = 76 on desktop and tablets; 12 + 44 + 12 = 68 on phones (plus the safe area, glass.css)
    ===================================================================================================================== */
-:root .brand { height: var(--tap); gap: var(--space-2); }
-:root .brand svg.glyph { width: 36px; height: 36px; }
-:root .nav { height: var(--tap); padding: 4px; gap: 4px; border-radius: 22px; box-sizing: border-box; align-items: center; }
-:root .nav > :is(.nav-item, .nav-split) { height: 36px; border-radius: 18px; }
-:root .nav-split > .nav-item { height: 36px; }
-:root .nav-item { display: inline-flex; align-items: center; padding: 0 16px; border-radius: 18px; font-size: .875rem; font-weight: 600; line-height: 1; }
-:root .nav-split > .nav-home { padding-right: var(--space-1); }
-:root .nav-caret { width: 28px; height: 28px; margin-right: var(--space-1); }
-:root .inbox-btn { width: var(--tap); height: var(--tap); }
-:root .acct-btn { height: var(--tap); box-sizing: border-box; padding: 4px 12px 4px 4px; gap: var(--space-2); font-size: .9375rem; }
-:root .acct-btn .acct-av { width: 36px; height: 36px; }
-:root .header :is(.me-slot, .acct-wrap, .header-actions) { gap: var(--space-3); }
+:root:root .brand { height: var(--tap); gap: var(--space-2); }
+:root:root .brand svg.glyph { width: 36px; height: 36px; }
+:root:root .nav { height: var(--tap); padding: 4px; gap: 4px; border-radius: 22px; box-sizing: border-box; align-items: center; }
+:root:root .nav > :is(.nav-item, .nav-split) { height: 36px; border-radius: 18px; }
+:root:root .nav-split > .nav-item { height: 36px; }
+:root:root .nav-item { display: inline-flex; align-items: center; padding: 0 16px; border-radius: 18px; font-size: .875rem; font-weight: 600; line-height: 1; }
+:root:root .nav-split > .nav-home { padding-right: var(--space-1); }
+:root:root .nav-caret { width: 28px; height: 28px; margin-right: var(--space-1); }
+:root:root .inbox-btn { width: var(--tap); height: var(--tap); }
+:root:root .acct-btn { height: var(--tap); box-sizing: border-box; padding: 4px 12px 4px 4px; gap: var(--space-2); font-size: .9375rem; }
+:root:root .acct-btn .acct-av { width: 36px; height: 36px; }
+:root:root .header :is(.me-slot, .acct-wrap, .header-actions) { gap: var(--space-3); }
 
 /* Phones: margin 16 (20 from 428), bar zone 68, and the tabs grow from 31 to 44. The page sheets tighten the header
    with !important below 400px; these win over them */
 @media (max-width: 599px) {
-  :root:root .header { padding: var(--space-3) var(--edge) !important; column-gap: var(--space-2) !important; }
-  :root:root .nav { height: var(--tap) !important; padding: 4px !important; gap: 2px !important; }
-  :root:root .nav-item { height: 36px; padding: 0 10px !important; font-size: .875rem !important; }
-  :root:root :is(.nav-home, .nav-albums, .nav-social, .nav-settings):not([aria-current="page"]) { padding-left: 10px !important; padding-right: 10px !important; }
-  :root:root :is(.nav-home[aria-current="page"], .nav > .nav-item[aria-current="page"]) { padding-left: 12px !important; padding-right: 14px !important; }
-  :root:root .nav-split:has(> .nav-home[aria-current="page"]) > .nav-home { padding-right: var(--space-1) !important; }
-  :root:root .nav-caret { width: 24px; height: 24px; margin-right: 6px; }
-  :root:root .brand svg.glyph { width: 32px; height: 32px; }
-  :root:root .acct-btn { padding: 4px; }
+  :root:root:root .header { padding: var(--space-3) var(--edge) !important; column-gap: var(--space-2) !important; }
+  :root:root:root .nav { height: var(--tap) !important; padding: 4px !important; gap: 2px !important; }
+  :root:root:root .nav-item { height: 36px; padding: 0 10px !important; font-size: .875rem !important; }
+  :root:root:root :is(.nav-home, .nav-albums, .nav-social, .nav-settings):not([aria-current="page"]) { padding-left: 10px !important; padding-right: 10px !important; }
+  :root:root:root :is(.nav-home[aria-current="page"], .nav > .nav-item[aria-current="page"]) { padding-left: 12px !important; padding-right: 14px !important; }
+  :root:root:root .nav-split:has(> .nav-home[aria-current="page"]) > .nav-home { padding-right: var(--space-1) !important; }
+  :root:root:root .nav-caret { width: 24px; height: 24px; margin-right: 6px; }
+  :root:root:root .brand svg.glyph { width: 32px; height: 32px; }
+  :root:root:root .acct-btn { padding: 4px; }
 }
 @media (max-width: 360px) {
-  :root:root .nav-item { padding: 0 8px !important; }
-  :root:root :is(.nav-home, .nav-albums, .nav-social, .nav-settings):not([aria-current="page"]) { padding-left: 8px !important; padding-right: 8px !important; }
+  :root:root:root .nav-item { padding: 0 8px !important; }
+  :root:root:root :is(.nav-home, .nav-albums, .nav-social, .nav-settings):not([aria-current="page"]) { padding-left: 8px !important; padding-right: 8px !important; }
 }
 
 /* ---------- How a page stacks (PDF p. 18): the title sits 124 from the window top (100 + safe area on phones), the
    same on every page, so moving between tabs never makes it jump. Home is the exception: its hero is a poster ---------- */
-:root .page-wrap > main.page :is(.s-head, .sp-head, .so-head, .hero) { padding-top: 124px; }
-:root .page-wrap > main.page .hero { align-items: start; }
+:root:root .page-wrap > main.page :is(.s-head, .sp-head, .so-head, .hero) { padding-top: 124px; }
+:root:root .page-wrap > main.page .hero { align-items: start; }
 @media (max-width: 599px) {
-  :root .page-wrap > main.page :is(.s-head, .sp-head, .so-head, .hero) { padding-top: calc(100px + env(safe-area-inset-top, 0px)); }
+  :root:root .page-wrap > main.page :is(.s-head, .sp-head, .so-head, .hero) { padding-top: calc(100px + env(safe-area-inset-top, 0px)); }
 }
 /* Settings is one 640 column (PDF p. 17), hanging from the edge like every other page, not centred */
-:root .page-wrap > main.page :is(.s-cols, .s-head) { max-width: 640px; margin-inline: 0; }
+:root:root .page-wrap > main.page :is(.s-cols, .s-head) { max-width: 640px; margin-inline: 0; }
 /* Home on the same edge: the hero text, and the sections below it */
-:root .hero-left { left: var(--edge); }
-:root :is(.hiw, .feat) { padding-left: var(--edge); padding-right: var(--edge); }
+:root:root .hero-left { left: var(--edge); }
+:root:root :is(.hiw, .feat) { padding-left: var(--edge); padding-right: var(--edge); }
+
+/* =====================================================================================================================
+   Step 5: Liquid Glass on controls, never content (PDF pp. 5, 12, 13). glass.css paints every surface and button from
+   tokens (--g-*, --gb-*); these re-point them to the Shore & Moonlight material from shore.css + final.css
+   ===================================================================================================================== */
+:root:root {
+  /* The rim: a 1.5px iridescent ring (pink, gold, mint, blue, violet) where light catches, top-left and bottom-right.
+     glass.css draws rims as the border box behind a transparent border, so the conic gradient is the ring itself */
+  --iris: conic-gradient(from 215deg,
+    rgba(255,255,255,.98) 0deg, rgba(255,160,200,.9) 22deg, rgba(255,222,130,.85) 42deg, rgba(255,255,255,.35) 80deg,
+    rgba(255,255,255,.35) 150deg, rgba(130,238,215,.85) 182deg, rgba(125,185,255,.9) 202deg, rgba(205,160,255,.9) 222deg,
+    rgba(255,255,255,.95) 244deg, rgba(255,255,255,.35) 290deg, rgba(255,255,255,.35) 335deg, rgba(255,255,255,.98) 360deg);
+  /* Clear glass: white 30% to 8% to 16%, a bright top edge, a soft pool of light */
+  --lg-fill: linear-gradient(180deg, rgba(255,255,255,.30) 0%, rgba(255,255,255,.08) 55%, rgba(255,255,255,.16) 100%);
+  --lg-sheen: radial-gradient(90% 55% at 28% 0%, rgba(255,255,255,.55), rgba(255,255,255,0) 70%), radial-gradient(60% 45% at 85% 100%, rgba(255,255,255,.22), rgba(255,255,255,0) 70%);
+  --lg-rim-in: inset 0 1.5px .5px rgba(255,255,255,.95), inset 0 -1px .5px rgba(255,255,255,.55), inset 0 12px 18px -14px rgba(255,255,255,.95), inset 0 -14px 20px -16px rgba(255,255,255,.85);
+  --lg-drop: 0 1px 2px rgba(14,42,40,.08), 0 14px 34px -16px rgba(14,42,40,.45);
+  --lg-filter: blur(2.5px) saturate(185%) brightness(1.06);
+  /* The selected tab: a brighter lens of the same glass */
+  --lens: linear-gradient(180deg, rgba(255,255,255,.92), rgba(255,255,255,.58));
+  --lens-ink: var(--ink);
+  --lens-glow: 0 6px 16px -8px rgba(14,42,40,.45);
+  /* Thick glass: menus carry text (78 to 64% white), floating bars (86 to 70%) */
+  --lg-menu: linear-gradient(180deg, rgba(255,255,255,.78), rgba(255,255,255,.64));
+  --lg-float: linear-gradient(180deg, rgba(255,255,255,.86), rgba(255,255,255,.70));
+  /* Content: solid print, lifted with soft cool shadows */
+  --card-shadow: 0 1px 2px color-mix(in srgb, var(--shade) 8%, transparent), 0 14px 34px -18px color-mix(in srgb, var(--shade) 40%, transparent);
+  /* The prominent action: a bead of sunlight */
+  --bead: radial-gradient(120% 90% at 50% 0%, #FFD08A 0%, #F8A54C 45%, #EE8628 100%);
+  --bead-ink: #2A1606;
+  --bead-shadow: inset 0 1.5px .5px rgba(255,255,255,.85), inset 0 -3px 8px rgba(190,90,10,.45), inset 0 8px 14px -8px rgba(255,255,255,.7), 0 12px 26px -12px rgba(238,134,40,.9);
+}
+:root:root[data-theme="dark"] {
+  --iris: conic-gradient(from 215deg,
+    rgba(255,255,255,.7) 0deg, rgba(255,160,200,.6) 22deg, rgba(255,222,130,.55) 42deg, rgba(255,255,255,.12) 80deg,
+    rgba(255,255,255,.12) 150deg, rgba(130,238,215,.55) 182deg, rgba(125,185,255,.6) 202deg, rgba(205,160,255,.6) 222deg,
+    rgba(255,255,255,.65) 244deg, rgba(255,255,255,.12) 290deg, rgba(255,255,255,.12) 335deg, rgba(255,255,255,.7) 360deg);
+  --lg-fill: linear-gradient(180deg, rgba(255,255,255,.13) 0%, rgba(255,255,255,.03) 55%, rgba(255,255,255,.07) 100%);
+  --lg-sheen: radial-gradient(90% 55% at 28% 0%, rgba(255,255,255,.2), rgba(255,255,255,0) 70%), radial-gradient(60% 45% at 85% 100%, rgba(200,225,255,.12), rgba(255,255,255,0) 70%);
+  --lg-rim-in: inset 0 1.5px .5px rgba(255,255,255,.55), inset 0 -1px .5px rgba(255,255,255,.18), inset 0 12px 18px -14px rgba(255,255,255,.35), inset 0 -14px 20px -16px rgba(255,255,255,.22);
+  --lg-drop: 0 16px 36px -16px rgba(0,0,0,.75), 0 0 30px -12px rgba(220,235,255,.22);
+  --lg-filter: blur(2.5px) saturate(150%) brightness(1.1);
+  --lens: linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,.14));
+  --lens-ink: #FFFFFF;
+  --lens-glow: 0 0 22px -2px rgba(235,244,255,.55), inset 0 0 12px rgba(255,255,255,.18);
+  --lg-menu: linear-gradient(180deg, rgba(14,34,40,.82), rgba(10,26,31,.74));
+  --lg-float: linear-gradient(180deg, rgba(20,40,48,.86), rgba(10,28,34,.78));
+  --card-shadow: 0 1px 2px rgba(0,0,0,.3), 0 18px 40px -18px rgba(0,0,0,.75);
+  /* Moonlight: a white moon bead with a glow */
+  --bead: radial-gradient(120% 90% at 50% 0%, #FFFFFF 0%, #EEF3F4 55%, #D3DEE0 100%);
+  --bead-ink: #0B1D22;
+  --bead-shadow: inset 0 1.5px .5px #fff, inset 0 -3px 8px rgba(120,150,160,.45), 0 0 26px -2px rgba(235,245,255,.6), 0 0 60px -10px rgba(220,235,255,.45);
+}
+/* glass.css's tokens, re-pointed. Glass surfaces (pills, the tab group, the bell, the account chip) */
+:root:root, :root:root[data-theme="dark"] {
+  --g-subtle: var(--lg-fill);
+  --g-regular: var(--lg-fill);
+  --g-rim: var(--iris);
+  --g-rim-menu: var(--iris);
+  --g-sh-pill: var(--lg-rim-in), var(--lg-drop);
+  --g-sh-well: var(--lg-rim-in), var(--lg-drop);
+  --g-sh-surface: var(--card-shadow);
+  --g-sh-float: var(--lg-rim-in), var(--lg-drop);
+  --g-sh-pop: var(--lg-rim-in), var(--lg-drop);
+  --g-menu: var(--lg-menu);
+  --g-strong: var(--lg-float);
+  --g-reading: var(--print);
+  --g-blur: blur(16px) saturate(170%);
+  --g-sel: var(--lens);
+  --g-sel-shadow: inset 0 1.5px .5px rgba(255,255,255,1), inset 0 -1px 1px rgba(255,255,255,.6), inset 0 0 0 1px rgba(255,255,255,.5), var(--lens-glow);
+  --g-track: color-mix(in srgb, var(--ink) 7%, transparent);
+  --g-input: color-mix(in srgb, var(--print) 70%, transparent);
+  --g-input-rim: inset 0 1px 1px rgba(255,255,255,.6), inset 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent);
+  --g-input-rim-hover: inset 0 1px 1px rgba(255,255,255,.6), inset 0 0 0 1px color-mix(in srgb, var(--ink) 45%, transparent);
+  --g-hud: linear-gradient(180deg, rgba(10,26,31,.66), rgba(6,18,23,.58));
+  /* Buttons: clear glass with an ink label (everything but the one prominent action) */
+  --gb-clear-sheen: var(--lg-sheen);
+  --gb-clear-fill: var(--lg-fill);
+  --gb-clear-rim: var(--iris);
+  --gb-clear-shadow: var(--lg-rim-in), var(--lg-drop);
+  --gb-thick-fill: var(--lg-float);
+  /* The prominent action: the sun bead by day, the moon bead by night */
+  --gb-smoke-sheen: none;
+  --gb-smoke-fill: var(--bead);
+  --gb-smoke-rim: var(--iris);
+  --gb-smoke-shadow: var(--bead-shadow);
+  /* "Pearl" (Join with a code, Sign up) is a secondary action: clear glass */
+  --gb-pearl-sheen: var(--lg-sheen);
+  --gb-pearl-fill: var(--lg-fill);
+  --gb-pearl-rim: var(--iris);
+  --gb-pearl-shadow: var(--lg-rim-in), var(--lg-drop);
+  /* Danger, solid (the final confirmation): danger red with a contrasting label */
+  --gb-danger-fill: linear-gradient(var(--danger), var(--danger));
+  --gb-danger-rim: linear-gradient(var(--danger), var(--danger));
+  --gb-danger-shadow: 0 10px 22px -12px color-mix(in srgb, var(--danger) 70%, transparent);
+  --gb-danger-clear-rim: linear-gradient(var(--danger), var(--danger));
+}
+:root:root { --gb-danger-ink: #FFFFFF; --g-wash: rgba(255,255,255,.42); --g-wash-press: rgba(255,255,255,.6); }
+:root:root[data-theme="dark"] { --gb-danger-ink: #2A0B08; --g-wash: rgba(255,255,255,.12); --g-wash-press: rgba(255,255,255,.2); }
+/* The prominent button's label: dark on the sun, dark on the moon */
+:root:root :is(.btn-dark, .todo-act:not(.is-light), .acct-actions .acct-primary, .vgate-actions .vgate-primary, .as-save, .mp-done,
+    .ab-act.is-primary, .mq-btn:not(.is-light), .s-change[aria-expanded="true"], .as-mini.is-dark, .bookmark[aria-pressed="true"]) {
+  --gb-ink: var(--bead-ink);
+}
+/* On the cream QR card the night prominent button is dark ink: a white bead would vanish on cream */
+:root:root[data-theme="dark"] :is(.qr-card, .phone, .win) {
+  --bead: radial-gradient(120% 90% at 50% 0%, #2C4A47 0%, #14332E 60%, #0B2220 100%);
+  --bead-ink: #FFFFFF;
+  --bead-shadow: inset 0 1.5px .5px rgba(255,255,255,.35), 0 10px 20px -10px rgba(0,0,0,.6);
+}
+/* The selected tab is the brightest lens in its group; at night its label glows */
+:root:root :is(.nav-item[aria-current="page"], .nav-split.active, .nav-item.active) { color: var(--lens-ink); }
+:root:root[data-theme="dark"] :is(.nav-item[aria-current="page"], .nav-split.active, .nav-item.active) { text-shadow: 0 0 10px rgba(255,255,255,.7); }
+
+/* ---------- Glass controls: blur and saturate what's under them (lens maps add the bending: effects/lens.js) ---------- */
+:root:root :is(.header .nav, .inbox-btn, .acct-btn, .m-toast, .tabs, .ab-bar, .ev-scanbar) {
+  -webkit-backdrop-filter: var(--lg-filter); backdrop-filter: var(--lg-filter);
+}
+/* Menus carry text, so their glass is thick: you still see the water, never through the words */
+:root:root :is(.nav-menu, .acct-menu, .ab-menu, .inbox-pop, .ms-menu, .ev-suggest, .rx-picker:not(.vw-picker), .rx-who:not(.viewer *), .mp, .ab-pulse) {
+  -webkit-backdrop-filter: blur(16px) saturate(170%); backdrop-filter: blur(16px) saturate(170%);
+}
+
+/* ---------- Content is solid: cards, panels, lists, sheets, the footer (print white by day, card colour at night) ---------- */
+:root:root :is(.panel, .site-foot, .sp-card, .sp-faq, .faq-panel, .s-list, .ev-card, .step, .auth-card, .modal-card, .acct-card, .vgate-card, dialog.ev-ask, .mq-ask) {
+  background: var(--print) !important;
+  border-color: transparent !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  box-shadow: var(--card-shadow) !important;
+}
+:root:root :is(.panel, .site-foot, .sp-card, .faq-panel, .s-list)::after { content: none; }
+:root:root :is(.panel, .site-foot, .sp-card, .sp-faq, .faq-panel, .s-list) { --radius: var(--r-card); border-radius: var(--r-card); }
+
+/* ---------- The rim. Backgrounds can't hold a ring (the rim layer shows through the clear fill), so the fill keeps a
+   plain white edge and the iridescent ring is drawn on its own, masked to 1.5px (shore.css's ::after) ---------- */
+:root:root { --rim-white: linear-gradient(180deg, #fff, rgba(255,255,255,.5) 45%, rgba(255,255,255,.4) 60%, rgba(255,255,255,.9)); --iris-a: 1; }
+:root:root[data-theme="dark"] { --rim-white: linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,.14) 45%, rgba(255,255,255,.1) 60%, rgba(255,255,255,.3)); --iris-a: .75; }
+:root:root, :root:root[data-theme="dark"] {
+  /* (glass.css paints the rim layer under the whole fill, so through a 30% fill it reads as solid white: the rim layer
+     is clear, and the edge comes from the inset highlights in the shadow plus the iridescent ring below) */
+  --g-rim: linear-gradient(#0000, #0000); --g-rim-menu: linear-gradient(#0000, #0000);
+  --gb-clear-rim: linear-gradient(#0000, #0000); --gb-pearl-rim: linear-gradient(#0000, #0000); --gb-smoke-rim: linear-gradient(#0000, #0000);
+}
+/* Glass panes (.glass: the tab group, pills): glass.css already masks ::after to a ring for its pointer shine;
+   it becomes the iridescent rim, always on */
+:root:root :where(.glass)::after { background: var(--iris); opacity: var(--iris-a); transition: none; }
+/* Glass buttons */
+:where(.btn-light, .btn-pearl, .btn-dark, .ab-btn, .ab-icon, .ab-act, .todo-act, .s-change, .as-ghost, .as-save, .ev-link, .m-copy,
+    .auth-alt, .mq-btn, .inbox-btn, .acct-btn, .vgate-primary, .vgate-ghost, .acct-actions button, .rx-undo) { position: relative; }
+:root:root :is(.btn-light, .btn-pearl, .btn-dark, .ab-btn, .ab-icon, .ab-act, .todo-act, .s-change, .as-ghost, .as-save, .ev-link, .m-copy,
+    .auth-alt, .mq-btn, .inbox-btn, .acct-btn, .vgate-primary, .vgate-ghost, .acct-actions button, .rx-undo)::after {
+  content: ""; position: absolute; inset: -1px; z-index: 2; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  background: var(--iris); opacity: var(--iris-a);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* The prominent bead's ring is fainter */
+:root:root :is(.btn-dark, .todo-act:not(.is-light), .ab-act.is-primary, .as-save, .vgate-primary, .mq-btn:not(.is-light))::after { padding: 1.2px; opacity: calc(var(--iris-a) * .8); }
+
+/* ---------- Glass in the header has to see the water. An element with a view-transition-name is a "backdrop root":
+   glass inside it can only blur and bend what the element itself paints. The header was named as one piece for the
+   page-to-page motion, so its glass saw nothing behind it. The names move to the header's glass pieces themselves:
+   each still stays put while the page changes (and the current tab still glides), and each one's glass reaches the
+   water. (Anything else in the header, like its scroll veil, now changes with the page.) ---------- */
+:root:root:not(.intro-on) .header { view-transition-name: none; }
+:root:root:not(.intro-on) .header .brand { view-transition-name: site-brand; }
+:root:root:not(.intro-on) .header .nav { view-transition-name: site-nav; }
+:root:root:not(.intro-on) .header .inbox-btn { view-transition-name: site-bell; }
+:root:root:not(.intro-on) .header .acct-btn { view-transition-name: site-acct; }
+:root:root:not(.theming)::view-transition-group(site-brand), :root:root:not(.theming)::view-transition-group(site-nav),
+:root:root:not(.theming)::view-transition-group(site-bell), :root:root:not(.theming)::view-transition-group(site-acct) {
+  animation-duration: .42s; animation-timing-function: cubic-bezier(.22, 1, .36, 1);
+}
+:root:root:not(.theming)::view-transition-old(site-brand), :root:root:not(.theming)::view-transition-old(site-nav),
+:root:root:not(.theming)::view-transition-old(site-bell), :root:root:not(.theming)::view-transition-old(site-acct) { display: none; }
+:root:root:not(.theming)::view-transition-new(site-brand), :root:root:not(.theming)::view-transition-new(site-nav),
+:root:root:not(.theming)::view-transition-new(site-bell), :root:root:not(.theming)::view-transition-new(site-acct) { animation: none; }
+@media (max-width: 600px) {
+  :root:root:not(.theming)::view-transition-group(site-brand), :root:root:not(.theming)::view-transition-group(site-nav),
+  :root:root:not(.theming)::view-transition-group(site-bell), :root:root:not(.theming)::view-transition-group(site-acct) { animation: none; }
+}

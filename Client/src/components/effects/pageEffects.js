@@ -10,6 +10,7 @@
    (Home has its own, larger set of effects in src/page-scripts/home.js.) */
 /* eslint-disable */
 import { WATER_FRAG, WATER_T0, waterUniforms, setWater } from './water.js';
+import { startLens } from './lens.js';
 export function createPageEffects({ hover = 'a, button, input, .live-media', rimThrottle = false } = {}) {
     // Everything it adds to the page (listeners, the animation frame, the WebGL context) is undone by stop()
     const undo = [];
@@ -168,6 +169,9 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
         };
       }
     }
+
+    // ---- Liquid Glass: the controls bend the water at their rim (effects/lens.js) ----
+    undo.push(startLens());
 
     // ---- Glass rim light follows the pointer ----
     function lightUp(glass) {
