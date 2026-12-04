@@ -28,7 +28,7 @@ export default function start() {
     const photo = (n, w = 400, h = w) => {
       if (PHOTO_SRC[n]) return PHOTO_SRC[n];
       const id = PICSUM[n], m = Math.max(w, h);
-      const size = m <= 40 && id === 1015 ? 36 : m <= 96 ? 96 : m <= 480 || id !== 1015 ? 480 : 1200;
+      const size = m <= 40 && id === 1015 ? 36 : m <= 96 ? 96 : m <= 240 ? 240 : m <= 480 || id !== 1015 ? 480 : 900;
       return `assets/photos/${id}-${size}.webp`;
     };
     for (const img of document.querySelectorAll('img[data-p]')) {
