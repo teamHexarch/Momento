@@ -539,25 +539,6 @@
   --gb-danger-clear-rim: linear-gradient(#0000, #0000); border-color: color-mix(in srgb, var(--danger) 60%, transparent);
 }
 
-/* Settings, on every screen: everything down the middle */
-.s-head, .s-group > h2, .s-group > .s-help { text-align: center; }
-.s-head .s-lede { margin-inline: auto; }
-.s-group .s-line.s-line { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-.s-group .s-line.s-line > * { align-self: center; margin-inline: 0; }
-.s-group .s-line.s-line > .s-text { align-self: stretch; }
-.s-group .s-row .s-state { margin-left: 0; text-align: center; }
-.s-group .s-row, .s-group .s-part { flex-wrap: wrap; justify-content: center; text-align: center; }
-.s-group :is(.s-line, .s-row, .s-part) > .s-text { flex: none; width: 100%; justify-items: center; }
-.s-group .s-photo-acts { justify-content: center; }
-.s-group .s-perm-sub { justify-items: center; }
-.s-group .s-part > :is(.s-part-size, .s-change, .s-part-keep) { margin-inline: 0; text-align: center; }
-.s-group .s-store-top.s-store-top { flex-direction: column; justify-content: center; align-items: center; text-align: center; }
-.s-group .s-store-top .btn { align-self: center; }
-.s-group :is(.s-panel, .s-delete, .s-profile) { text-align: center; }
-.s-group :is(.s-form-acts, .acct-field) { justify-content: center; justify-items: center; }
-.s-group .s-store .s-row { box-sizing: border-box; width: calc(100% + 2.5rem); }
-@media (max-width: 600px) { .s-group .s-store .s-row { width: calc(100% + 2rem); } }
-
 /* ---------- Moving between pages from the navigation: one motion, the same for every section and screen size.
    The bar and the highlighted tab are simply in place on the next page (gliding them meant stretching one page's
    picture of the bar into another's width, which stuttered and looked different for each pair of sections), and the
@@ -619,3 +600,24 @@ html:root:root.is-arriving .page-wrap { animation: nav-fade-in .16s linear both;
 
 /* The unread count sits on top of the bell's glass: its rim (the ring drawn at z-index 2) was crossing over the badge */
 :root:root .inbox-btn .inbox-pip { z-index: 4; }
+
+/* The live album's two buttons (Open album, Add your photos): they spring up with a wobble when the pointer arrives,
+   a streak of light runs across while it stays, and they squash when pressed. The pointer light (above) and the slight
+   pull towards the pointer carry on as before. */
+html:root:root:root:root .live-actions .btn { overflow: hidden; transition: transform .35s cubic-bezier(.2, .8, .2, 1), translate .45s cubic-bezier(.34, 1.7, .5, 1), scale .3s cubic-bezier(.34, 1.7, .5, 1); }
+.live-actions .btn::before { content: ""; position: absolute; top: -20%; bottom: -20%; left: 0; width: 40%; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.75), transparent); transform: translateX(-160%) skewX(-20deg); }
+:root[data-theme="dark"] .live-actions .btn::before { background: linear-gradient(90deg, transparent, rgba(255,255,255,.3), transparent); }
+@media (hover: hover) {
+  html:root:root:root:root:root:root:root:root .live-actions .btn:hover { translate: 0 -4px; scale: 1.045; animation: live-jelly .55s cubic-bezier(.3, .7, .3, 1); }
+  .live-actions .btn:hover::before { animation: live-shine 1.5s cubic-bezier(.4, 0, .2, 1) infinite; }
+  .live-actions .btn:hover .btn-label { animation: live-hop .5s cubic-bezier(.34, 1.7, .5, 1); }
+}
+html:root:root:root:root:root:root:root:root:root .live-actions .btn:active { translate: 0 0; scale: .95; animation: none; transition-duration: .1s; }
+@keyframes live-jelly { 0% { scale: 1; } 35% { scale: 1.09 .94; } 62% { scale: 1.02 1.07; } 82% { scale: 1.06 1.02; } 100% { scale: 1.045; } }
+@keyframes live-shine { 0% { transform: translateX(-160%) skewX(-20deg); } 65%, 100% { transform: translateX(380%) skewX(-20deg); } }
+@keyframes live-hop { 40% { translate: 0 -3px; } }
+@media (prefers-reduced-motion: reduce) {
+  html:root:root:root:root .live-actions .btn:is(:hover, :active) { animation: none; translate: none; scale: none; }
+  .live-actions .btn:hover::before, .live-actions .btn:hover .btn-label { animation: none; }
+}
