@@ -159,8 +159,8 @@
 @media (max-width: 599px) {
   :root:root .page-wrap > main.page :is(.s-head, .sp-head, .so-head, .hero) { padding-top: calc(100px + env(safe-area-inset-top, 0px)); }
 }
-/* Settings is one 640 column (PDF p. 17), hanging from the edge like every other page, not centred */
-:root:root .page-wrap > main.page :is(.s-cols, .s-head) { max-width: 640px; margin-inline: 0; }
+/* Settings is one 640 column (PDF p. 17), centred on the page */
+:root:root .page-wrap > main.page :is(.s-cols, .s-head) { max-width: 640px; margin-inline: auto; }
 /* Home on the same edge: the hero text, and the sections below it */
 :root:root .hero-left { left: var(--edge); }
 :root:root :is(.hiw, .feat) { padding-left: var(--edge); padding-right: var(--edge); }
@@ -539,23 +539,24 @@
   --gb-danger-clear-rim: linear-gradient(#0000, #0000); border-color: color-mix(in srgb, var(--danger) 60%, transparent);
 }
 
-/* Settings on phones: everything down the middle */
-@media (max-width: 600px) {
-  .s-head, .s-group > h2, .s-group > .s-help { text-align: center; }
-  .s-head .s-lede { margin-inline: auto; }
-  .s-group .s-line.s-line { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-  .s-group .s-line.s-line > * { align-self: center; margin-inline: 0; }
-  .s-group .s-line.s-line > .s-text { align-self: stretch; }
-  .s-group .s-row .s-state { margin-left: 0; text-align: center; }
-  .s-group .s-store .s-row { box-sizing: border-box; width: calc(100% + 2rem); }
-  .s-group .s-row, .s-group .s-part { flex-wrap: wrap; justify-content: center; text-align: center; }
-  .s-group :is(.s-line, .s-row, .s-part) > .s-text { flex: none; width: 100%; justify-items: center; }
-  .s-group .s-photo-acts { justify-content: center; }
-  .s-group .s-perm-sub { justify-items: center; }
-  .s-group .s-part > :is(.s-part-size, .s-change, .s-part-keep) { margin-inline: 0; text-align: center; }
-  .s-group .s-store-top { align-items: center; text-align: center; }
-  .s-group .s-store-top .btn { align-self: center; }
-}
+/* Settings, on every screen: everything down the middle */
+.s-head, .s-group > h2, .s-group > .s-help { text-align: center; }
+.s-head .s-lede { margin-inline: auto; }
+.s-group .s-line.s-line { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.s-group .s-line.s-line > * { align-self: center; margin-inline: 0; }
+.s-group .s-line.s-line > .s-text { align-self: stretch; }
+.s-group .s-row .s-state { margin-left: 0; text-align: center; }
+.s-group .s-row, .s-group .s-part { flex-wrap: wrap; justify-content: center; text-align: center; }
+.s-group :is(.s-line, .s-row, .s-part) > .s-text { flex: none; width: 100%; justify-items: center; }
+.s-group .s-photo-acts { justify-content: center; }
+.s-group .s-perm-sub { justify-items: center; }
+.s-group .s-part > :is(.s-part-size, .s-change, .s-part-keep) { margin-inline: 0; text-align: center; }
+.s-group .s-store-top.s-store-top { flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+.s-group .s-store-top .btn { align-self: center; }
+.s-group :is(.s-panel, .s-delete, .s-profile) { text-align: center; }
+.s-group :is(.s-form-acts, .acct-field) { justify-content: center; justify-items: center; }
+.s-group .s-store .s-row { box-sizing: border-box; width: calc(100% + 2.5rem); }
+@media (max-width: 600px) { .s-group .s-store .s-row { width: calc(100% + 2rem); } }
 
 /* ---------- Moving between pages from the navigation: one motion, the same for every section and screen size.
    The bar and the highlighted tab are simply in place on the next page (gliding them meant stretching one page's
@@ -586,3 +587,35 @@ html:root:root.is-arriving .page-wrap { animation: nav-fade-in .16s linear both;
 /* Phones: the bar starts in the same place on every section (centred, it shifted sideways whenever a page had one
    button more or fewer on the right) */
 @media (max-width: 600px) { :root:root:root .header .nav-wrap { margin-inline: 0 auto; } }
+
+/* ---------- Buttons under the pointer: liquid glass. A pool of light follows the pointer across the pane, the rim
+   brightens and the glass swells a little; components/effects/lens.js bends what is behind it. This replaces the colour
+   flooding in and the label rolling over. ---------- */
+.btn .btn-fill { display: none; }
+.btn:hover .roll { transform: none; }
+:root:root { --spot: rgba(255,255,255,.95); --spot-soft: rgba(255,255,255,.35); }
+:root:root[data-theme="dark"] { --spot: rgba(255,255,255,.34); --spot-soft: rgba(255,255,255,.1); }
+@media (hover: hover) {
+  :root:root:root :is(.btn-dark, .btn-light, .btn-pearl, .todo-act, .m-copy, .m-toast-act, .m-del, .auth-alt, .auth-close, .auth-skip, .auth-login, .acct-x, .acct-actions button, .vgate-actions button, .album-code button, .modal-card:not(.album-card) .close, .acct-links a, .acct-photo-btn, .pw-eye, .nav-caret, .s-change, .s-cancel, .s-delete-btn, .as-save, .as-ghost, .as-mini, .mp-done, .ab-btn, .ab-icon, .ab-act, .ab-tool, .tool-icon, .rx-undo, .bookmark, .lk-heart, .join-scan, .gd-x, .ea-chip, .ev-link, .ev-follow, .ev-x, .ev-cover-btn, .mq-btn, .mq-x, .mq-tile-btn, .vw-btn, .vw-nav, .sf-top, .tab):hover:not(:disabled, [aria-disabled="true"]) {
+    --gb-sheen: radial-gradient(90px circle at var(--lx, 50%) var(--ly, 0%), var(--spot), var(--spot-soft) 45%, transparent 100%);
+    --gb-lift: transparent;
+    filter: brightness(1.04) saturate(1.15);
+    box-shadow: var(--gb-shadow, 0 0 #0000), inset 0 0 0 1px var(--spot-soft), inset 0 1px 1px var(--spot), 0 10px 24px -14px rgba(10,40,38,.55);
+  }
+  :root:root:root :is(.btn-dark, .btn-light, .btn-pearl, .todo-act, .m-copy, .m-toast-act, .m-del, .auth-alt, .auth-close, .auth-skip, .auth-login, .acct-x, .acct-actions button, .vgate-actions button, .album-code button, .modal-card:not(.album-card) .close, .acct-links a, .acct-photo-btn, .pw-eye, .nav-caret, .s-change, .s-cancel, .s-delete-btn, .as-save, .as-ghost, .as-mini, .mp-done, .ab-btn, .ab-icon, .ab-act, .ab-tool, .tool-icon, .rx-undo, .bookmark, .lk-heart, .join-scan, .gd-x, .ea-chip, .ev-link, .ev-follow, .ev-x, .ev-cover-btn, .mq-btn, .mq-x, .mq-tile-btn, .vw-btn, .vw-nav, .sf-top, .tab):hover:not(:disabled, [aria-disabled="true"], :active, .bookmark, .vw-nav, .tab) { scale: 1.035; }
+  /* The solid bead (the main action): a softer pool, so its label stays clear */
+  :root:root:root :is(.btn-dark, .todo-act:not(.is-light), .as-save, .mp-done, .ab-act.is-primary, .vgate-primary, .acct-primary, .mq-btn:not(.is-light)):hover:not(:disabled, [aria-disabled="true"]) { --spot: rgba(255,255,255,.28); --spot-soft: rgba(255,255,255,.08); }
+  /* The label keeps its resting colour (it used to flip to match the colour flooding in) */
+  :root:root:root :is(.btn-dark):hover:not(:disabled) { color: var(--gb-ink, var(--bead-ink)); }
+  :root:root:root :is(.btn-light, .btn-pearl, .todo-act.is-light):hover:not(:disabled) { color: var(--ink); }
+}
+/* Touch: the same light where the finger presses */
+@media (hover: none) {
+  :root:root:root :is(.btn-dark, .btn-light, .btn-pearl, .todo-act, .m-copy, .m-toast-act, .m-del, .auth-alt, .auth-close, .auth-skip, .auth-login, .acct-x, .acct-actions button, .vgate-actions button, .album-code button, .modal-card:not(.album-card) .close, .acct-links a, .acct-photo-btn, .pw-eye, .nav-caret, .s-change, .s-cancel, .s-delete-btn, .as-save, .as-ghost, .as-mini, .mp-done, .ab-btn, .ab-icon, .ab-act, .ab-tool, .tool-icon, .rx-undo, .bookmark, .lk-heart, .join-scan, .gd-x, .ea-chip, .ev-link, .ev-follow, .ev-x, .ev-cover-btn, .mq-btn, .mq-x, .mq-tile-btn, .vw-btn, .vw-nav, .sf-top, .tab):active:not(:disabled, [aria-disabled="true"]) {
+    --gb-sheen: radial-gradient(90px circle at var(--lx, 50%) var(--ly, 50%), var(--spot), var(--spot-soft) 45%, transparent 100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) { :root:root:root :is(.btn-dark, .btn-light, .btn-pearl, .todo-act, .m-copy, .m-toast-act, .m-del, .auth-alt, .auth-close, .auth-skip, .auth-login, .acct-x, .acct-actions button, .vgate-actions button, .album-code button, .modal-card:not(.album-card) .close, .acct-links a, .acct-photo-btn, .pw-eye, .nav-caret, .s-change, .s-cancel, .s-delete-btn, .as-save, .as-ghost, .as-mini, .mp-done, .ab-btn, .ab-icon, .ab-act, .ab-tool, .tool-icon, .rx-undo, .bookmark, .lk-heart, .join-scan, .gd-x, .ea-chip, .ev-link, .ev-follow, .ev-x, .ev-cover-btn, .mq-btn, .mq-x, .mq-tile-btn, .vw-btn, .vw-nav, .sf-top, .tab):hover { scale: none !important; } }
+
+/* The unread count sits on top of the bell's glass: its rim (the ring drawn at z-index 2) was crossing over the badge */
+:root:root .inbox-btn .inbox-pip { z-index: 4; }

@@ -14,7 +14,38 @@ const NS = 'http://www.w3.org/2000/svg';
 // would cost a filter pass per button on every frame of the water)
 export const LENS_SEL = '.header .nav, .inbox-btn, .acct-btn, .nav-menu.is-open, .acct-menu, .ab-bar, .tabs, .ev-scanbar, .m-toast';
 
+// Every button: lit where the pointer is (styles/design.css reads --lx and --ly), and, while the pointer is on it, bent
+// like the header's controls. One at a time, so a page full of buttons costs the same as one
+const BTN_SEL = '.btn, .todo-act, .m-copy, .m-toast-act, .m-del, .auth-alt, .auth-close, .auth-skip, .auth-login, .acct-x, '
+  + '.acct-actions button, .vgate-actions button, .album-code button, .modal-card:not(.album-card) .close, .acct-links a, '
+  + '.acct-photo-btn, .pw-eye, .nav-caret, .s-change, .s-cancel, .s-delete-btn, .as-save, .as-ghost, .as-mini, .mp-done, '
+  + '.ab-btn, .ab-icon, .ab-act, .ab-tool, .tool-icon, .rx-undo, .bookmark, .lk-heart, .join-scan, .gd-x, .ea-chip, .ev-link, '
+  + '.ev-follow, .ev-x, .ev-cover-btn, .mq-btn, .mq-x, .mq-tile-btn, .vw-btn, .vw-nav, .sf-top, .tab';
+
+function followPointer() {
+  let x = 0, y = 0, el = null, queued = 0;
+  const onMove = (e) => {
+    el = e.target.closest?.(BTN_SEL) || null;
+    x = e.clientX; y = e.clientY;
+    if (!el || queued) return;
+    queued = requestAnimationFrame(() => {
+      queued = 0;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      el.style.setProperty('--lx', `${x - r.left}px`);
+      el.style.setProperty('--ly', `${y - r.top}px`);
+    });
+  };
+  addEventListener('pointermove', onMove, { passive: true });
+  addEventListener('pointerdown', onMove, { passive: true });
+  return () => { removeEventListener('pointermove', onMove); removeEventListener('pointerdown', onMove); cancelAnimationFrame(queued); };
+}
+
+// Maps are kept by size: a button hovered again, or the next one of the same size, reuses its map instead of drawing it
+const maps = new Map();
 function lensMap(W, H, r, bezel) {
+  const size = `${W}x${H}r${r}b${bezel}`;
+  if (maps.has(size)) return maps.get(size);
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'), img = g.createImageData(W, H), d = img.data;
   const hx = W / 2, hy = H / 2;
@@ -38,7 +69,10 @@ function lensMap(W, H, r, bezel) {
     d[i] = 128 + dx * 127; d[i + 1] = 128 + dy * 127; d[i + 2] = 128; d[i + 3] = 255;
   }
   g.putImageData(img, 0, 0);
-  return c.toDataURL();
+  const url = c.toDataURL();
+  if (maps.size > 60) maps.clear();
+  maps.set(size, url);
+  return url;
 }
 
 export function startLens(scope = document) {
@@ -50,7 +84,8 @@ export function startLens(scope = document) {
   // frame, which they can't keep up with (measured: 25 fps instead of 50 scrolling Home with the CPU slowed 4x)
   const lowPower = matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4 || !!navigator.connection?.saveData;
   if (lowPower) root.classList.add('glass-lite');
-  if (!chromium || lowPower) return () => {};
+  const unfollow = followPointer();
+  if (!chromium || lowPower) return unfollow;
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('width', 0); svg.setAttribute('height', 0); svg.setAttribute('aria-hidden', 'true');
   svg.style.cssText = 'position:absolute;width:0;height:0;pointer-events:none';
@@ -112,7 +147,20 @@ export function startLens(scope = document) {
   lessGlass.addEventListener('change', refit);
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(scan));
   scan();
+  // The button under the pointer gets its own lens, and gives it back when the pointer leaves
+  let under = null;
+  const onOver = (e) => {
+    const b = e.target.closest?.(BTN_SEL) || null;
+    if (b === under) return;
+    if (under && !under.matches(LENS_SEL)) clear(under);
+    under = b;
+    if (b && e.pointerType === 'mouse' && !b.matches(LENS_SEL) && !b.matches(':disabled, [aria-disabled="true"]')) fit(b);
+  };
+  addEventListener('pointerover', onOver, { passive: true });
   return () => {
+    unfollow();
+    removeEventListener('pointerover', onOver);
+    if (under && !under.matches(LENS_SEL)) clear(under);
     ro.disconnect(); mo.disconnect(); themeMo.disconnect(); lessGlass.removeEventListener('change', refit);
     cancelAnimationFrame(queued);
     for (const el of watched) clear(el);
