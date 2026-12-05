@@ -241,19 +241,10 @@ export function useCardLight() {
 }
 
 /**
- * Nav flourish: only Home has a page intro. On the other pages the current nav item gives a short nudge once per tab
- * (the Settings knobs slide into place), 250 ms after the page has loaded. Transform only; skipped for reduced motion.
+ * The nav gives no extra nudge on arrival: it happened only on a section's first visit, so sections moved differently.
+ * The one movement is the highlight sliding as you press a section (public/assets/api.js).
  */
-export function flourish() {
-  const page = document.documentElement.dataset.page;
-  const cur = document.querySelector('.nav > .nav-item[aria-current="page"]');
-  if (!cur || !(cur as HTMLElement).animate || page === 'home' || reducedMotion()) return;
-  try { if (sessionStorage.getItem('momento-flourish-' + page)) return; sessionStorage.setItem('momento-flourish-' + page, '1'); } catch {}
-  const SPRING = 'cubic-bezier(.34, 1.4, .64, 1)';
-  const knobs = cur.classList.contains('nav-settings') ? [...cur.querySelectorAll('svg circle')] : [];
-  if (knobs.length) knobs.forEach((k, i) => k.animate([{ transform: `translateX(${i ? 3 : -3}px)` }, { transform: 'none' }], { duration: 480, delay: i * 90, easing: SPRING }));
-  else cur.animate([{ transform: 'none' }, { transform: 'translateY(-2px) scale(1.1)', offset: 0.4 }, { transform: 'none' }], { duration: 380, easing: SPRING });
-}
+export function flourish() {}
 export function useFlourish() {
   useEffect(() => {
     if (document.documentElement.dataset.page === 'home') return;

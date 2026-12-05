@@ -576,3 +576,13 @@ html:root:root.is-arriving .page-wrap { animation: nav-fade-in .16s linear both;
   :root:root:root:not(.theming)::view-transition-old(root), :root:root:root:not(.theming)::view-transition-new(root),
   html:root:root:is(.is-leaving, .is-arriving) .page-wrap { animation: none; }
 }
+
+/* The highlight on its way to the section just pressed (public/assets/api.js): it travels behind the labels, and the
+   sections' own highlights are off while it does */
+:root:root .header .nav { position: relative; }
+:root:root .header .nav > .nav-glide { position: absolute; z-index: 0; box-sizing: border-box; pointer-events: none; will-change: left, width; }
+:root:root .header .nav.is-sliding > :is(.nav-item, .nav-split) { position: relative; z-index: 1; background: none !important; box-shadow: none !important; border-color: transparent !important; }
+:root:root .header .nav.is-sliding { justify-content: flex-start; }
+/* Phones: the bar starts in the same place on every section (centred, it shifted sideways whenever a page had one
+   button more or fewer on the right) */
+@media (max-width: 600px) { :root:root:root .header .nav-wrap { margin-inline: 0 auto; } }

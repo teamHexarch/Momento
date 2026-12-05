@@ -30,6 +30,63 @@ for (const type of ['pageswap', 'pagereveal']) {
   });
 }
 
+// The header's section links: the highlight slides to the section pressed, then the page changes. The slide runs on the
+// page you are leaving, which is idle, so it never stutters while the next page is starting up; that page then opens with
+// its highlight already in the same place. (styles/design.css: .nav-glide)
+(() => {
+  const SLIDE = { duration: 240, easing: 'cubic-bezier(.3, .7, .2, 1)', fill: 'both' };
+  let undo = null;
+  // A page brought back with Back / Forward still shows the slid state: put it as it was
+  addEventListener('pageshow', () => { undo?.(); undo = null; });
+  addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const link = e.target.closest?.('.header .nav a.nav-item');
+    if (!link || link.target || link.origin !== location.origin || link.pathname === location.pathname) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const nav = link.closest('.nav');
+    const from = nav.querySelector(':scope > .nav-split.active, :scope > .nav-item[aria-current="page"], :scope > .nav-item.active')
+      || nav.querySelector(':scope > .nav-split:has(> [aria-current="page"])');
+    const to = link.closest('.nav-split') || link;
+    if (!from || from === to || !nav.animate) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (undo) return;   // already on the way
+
+    const items = [...nav.children];
+    const before = items.map((el) => el.getBoundingClientRect());
+    const look = getComputedStyle(from);
+    const pill = document.createElement('span');
+    pill.className = 'nav-glide';
+    pill.setAttribute('aria-hidden', 'true');
+    Object.assign(pill.style, { background: look.background, boxShadow: look.boxShadow, borderRadius: look.borderRadius });
+
+    // Lay the bar out as the next page will have it (on phones only the current section shows its name)
+    const marked = [...nav.querySelectorAll('[aria-current], .active')].map((el) => [el, el.getAttribute('aria-current'), el.classList.contains('active')]);
+    for (const [el] of marked) { el.removeAttribute('aria-current'); el.classList.remove('active'); }
+    link.setAttribute('aria-current', 'page');
+    if (to !== link) to.classList.add('active');
+    nav.classList.add('is-sliding');
+    nav.append(pill);
+    const after = items.map((el) => el.getBoundingClientRect());
+    const box = nav.getBoundingClientRect();
+    const edge = nav.clientLeft;
+    const place = (r) => ({ left: `${r.left - box.left - edge}px`, top: `${r.top - box.top - nav.clientTop}px`, width: `${r.width}px`, height: `${r.height}px` });
+    const moves = items.map((el, i) => el.animate([{ transform: `translateX(${before[i].left - after[i].left}px)` }, { transform: 'none' }], SLIDE));
+    const glide = pill.animate([place(before[items.indexOf(from)]), place(after[items.indexOf(to)])], SLIDE);
+    moves.push(glide);
+
+    undo = () => {
+      moves.forEach((a) => a.cancel());
+      pill.remove();
+      nav.classList.remove('is-sliding');
+      link.removeAttribute('aria-current');
+      to.classList.remove('active');
+      for (const [el, current, active] of marked) { if (current) el.setAttribute('aria-current', current); if (active) el.classList.add('active'); }
+    };
+    glide.finished.then(() => location.assign(link.href), () => {});
+  }, true);
+})();
+
 (() => {
   const self = document.currentScript;
   // A page opened straight from the folder (file://) counts as local too, so double-clicking
