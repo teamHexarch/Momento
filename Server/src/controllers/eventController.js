@@ -93,7 +93,7 @@ export async function join(req, res) {
   const album = await Album.findById(req.params.id);
   if (album && await User.exists({ _id: album.host, isMinor: true })) throw new HttpError(404, 'Event not found.');
   if (!album || album.visibility !== 'public') throw new HttpError(404, 'Event not found.');
-  const result = await admit(album, req.user, req.body);
+  const result = await admit(album, req.user, req.body, { found: true });
   res.status(result.pending ? 202 : result.already ? 200 : 201).json({ ...result, id: album.id });
 }
 export async function requests(req, res) {

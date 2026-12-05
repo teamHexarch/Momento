@@ -21,12 +21,12 @@ export async function sendVerificationEmail(user) {
   return { sent: true };
 }
 
-// Marks the account verified if the token is real and unexpired: { user, issuedAt } or null
+// Marks the account verified if the token is real and unexpired: { user } or null
 export async function confirmEmail(token) {
   const found = await redeemTokenRow(token, 'verify');
   if (!found) return null;
-  const { user, row } = found;
+  const { user } = found;
   user.emailVerified = true;
   await user.save();
-  return { user, issuedAt: row.createdAt?.getTime() ?? (row.expiresAt.getTime() - LINK_HOURS * 3600000) };
+  return { user };
 }

@@ -32,7 +32,7 @@ export function inZone(point, zone) {
 // the caller → already a member? → is joining open (host switch + deadline, on server time)? →
 // does this album check location, and is the guest in range? → otherwise a pending request the host
 // approves or declines. Approved, location and invite admissions each save one membership.
-export async function admit(album, user, body = {}) {
+export async function admit(album, user, body = {}, { found = false } = {}) {
   const member = await Membership.findOne({ album: album._id, user: user._id });
   if (member && member.via !== 'group') return { already: true };
   if (await hasGroupAccess(user._id, album)) {
@@ -46,7 +46,9 @@ export async function admit(album, user, body = {}) {
   const closed = !album.joiningOpen || (deadline && deadline <= new Date());
   // A public event (on the Events map) lets anyone in while joining is open: no location check and no
   // waiting for the host
-  const needsLocation = album.visibility !== 'public' && !album.group && album.locationRequired && !!album.zone?.radiusM;
+  // A public event found on the map (no code from the host) is joined only from its venue: anyone can ask where public
+  // events are with any coordinates, so without this a stranger anywhere could join and see every photo
+  const needsLocation = !album.group && !!album.zone?.radiusM && (found || (album.visibility !== 'public' && album.locationRequired));
   if (!closed && needsLocation && body.location === undefined) throw new HttpError(409, 'Check your location to join this event.', 'check-location');
   if (closed || (needsLocation && !inZone(body.location, album.zone))) {
     await Album.updateOne({ _id: album._id, 'requests.user': { $ne: user._id } },

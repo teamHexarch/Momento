@@ -136,6 +136,13 @@ export function setUpAuth(): () => void {
     const next = new URLSearchParams(location.search).get('next') || '';
     return /^(?:albums|events|reviews|review)(?:\.html)?([?#]|$)/.test(next) ? next : 'albums';
   };
+  // Where signing in leads. After a "confirm your email" link opened while signed out, it is that link again (held in
+  // this tab until now), so the address is confirmed by the person who knows the password
+  const destination = () => {
+    let token = '';
+    try { token = sessionStorage.getItem('momento-verify') || ''; sessionStorage.removeItem('momento-verify'); } catch {}
+    return token ? `${(window as unknown as { MOMENTO_API: string }).MOMENTO_API}/api/auth/verify-email?token=${encodeURIComponent(token)}` : nextPage();
+  };
   // Sent here by an invite link (events.html?join=…): the dialog says so
   const fromInvite = /[?&]join=/.test(nextPage());
   // The album code in that invite link: sent with sign-up, so confirming the email joins the album
@@ -170,7 +177,7 @@ export function setUpAuth(): () => void {
     if (M().account.get()) {
       // Already signed in: scanning the code just opens the photobook; anything else carries straight on
       if (opts.fromScan) { onDone = null; opts.onDone?.(); return; }
-      location.href = nextPage(); return;
+      location.href = destination(); return;
     }
     scanNote.hidden = !fromScan;
     skip.hidden = !fromScan;
@@ -287,7 +294,7 @@ export function setUpAuth(): () => void {
         choices.querySelector<HTMLElement>('input')?.focus();
       } else {
         M().account.set(result.user);
-        location.href = nextPage();
+        location.href = destination();
       }
     } catch (err) { if (current === challenge) deviceError.textContent = (err as Error).message; }
     finally { if (current === challenge) { deviceAction.disabled = !!ticket && !choices.childElementCount; resend.disabled = false; } }
@@ -335,7 +342,7 @@ export function setUpAuth(): () => void {
           // A new account picks its language before going in
           if (newAccount) await M().chooseLanguage?.();
           setBusy('Opening your albums…');
-          location.href = nextPage();
+          location.href = destination();
         } catch (err) {
           googleBtn.disabled = submit.disabled = false;
           setBusy(null, idle());
@@ -381,7 +388,7 @@ export function setUpAuth(): () => void {
       // Stays busy until the next page has loaded, so it never looks like nothing happened
       leaving = true;
       setBusy('Opening your albums…');
-      location.href = nextPage();
+      location.href = destination();
     } catch (err) { loginError(err as Err); }
     finally {
       if (!leaving) { submit.disabled = false; setBusy(null, idle); }
@@ -397,8 +404,10 @@ export function setUpAuth(): () => void {
   const linkParams = new URLSearchParams(location.search);
   const resetToken = linkParams.get('reset'), approveToken = linkParams.get('email-approve');
   const emailResult = linkParams.get('email'), verified = linkParams.get('verified');
-  if (resetToken || approveToken || emailResult || verified) {
-    ['reset', 'email-approve', 'email', 'verified'].forEach((k) => linkParams.delete(k));
+  const verifyToken = linkParams.get('verify');
+  if (verifyToken) { try { sessionStorage.setItem('momento-verify', verifyToken); } catch {} }
+  if (resetToken || approveToken || emailResult || verified || verifyToken) {
+    ['reset', 'email-approve', 'email', 'verified', 'verify'].forEach((k) => linkParams.delete(k));
     history.replaceState(null, '', location.pathname + (linkParams.size ? '?' + linkParams : '') + location.hash);
   }
   const ICON_X = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -536,7 +545,10 @@ export function setUpAuth(): () => void {
   // Once the page has started (it used to be DOMContentLoaded, which the old scripts now get once they have all run)
   cleanup.push(onLegacyReady(() => {
     // From an invite link most people are new, so it opens on Sign up (Log in is one tap away)
-    if (new URLSearchParams(location.search).has('login')) openAuth({ mode: fromInvite || new URLSearchParams(location.search).has('signup') ? 'signup' : 'login' });
+    if (verifyToken) {
+      openAuth({ mode: 'login' });
+      M().toast('Log in to confirm your email', 'Use the password you chose when you signed up.');
+    } else if (new URLSearchParams(location.search).has('login')) openAuth({ mode: fromInvite || new URLSearchParams(location.search).has('signup') ? 'signup' : 'login' });
     if (resetToken) openReset(resetToken);
     else if (approveToken) openApprove(approveToken);
     // The confirm link from the new address lands here (the move logged every device out, so ?login opens Log in)
@@ -544,6 +556,7 @@ export function setUpAuth(): () => void {
     if (emailResult === 'taken') M().toast('Email not changed', 'Another account already uses that address.');
     if (emailResult === 'invalid') M().toast('That link has expired', 'Start the change again from Settings.');
     if (verified === 'session_limit') M().toast('Your email is verified', 'Log in to choose a device to log out.');
+    if (verified === 'other') M().toast('That link is for another account', 'Log out, then open the link in your email again.');
     if (verified === 'invalid') M().toast('This verification link has expired', 'It may already have been used. Sign in to check your account or request a new link.');
   }));
 

@@ -6,6 +6,7 @@ import { config } from '../config/env.js';
 import { User } from '../models/User.js';
 import { HttpError } from '../utils/httpError.js';
 import { startSession, endSession } from '../utils/session.js';
+import { peekTokenRow } from '../services/emailTokenService.js';
 import { cleanText, tidy, lengthOf, LIMITS } from '../utils/text.js';
 import { sendVerificationEmail, confirmEmail } from '../services/verificationService.js';
 import { sendResetEmail, resetPassword as applyNewPassword } from '../services/passwordResetService.js';
@@ -350,23 +351,21 @@ export async function deleteMe(req, res) {
 
 // ---- Confirming the email address ----
 
-// The link in the email lands here, then goes on to the home page, which says how it went.
-// It confirms the address for 24 hours, but it only logs the browser in when it's opened within
-// 15 minutes of being sent (a login link must be short-lived); later, they log in as usual.
-const LOGIN_LINK_MS = 15 * 60000;
+// The link in the "confirm your email" message. It confirms only from a browser already signed in to that same
+// account, and never signs anyone in by itself: otherwise someone could sign up with another person's email, and that
+// person's click would confirm (and open) an account whose password the stranger chose (audit H2). Someone who did sign
+// up knows the password: signed out, they're sent to log in, and the website then follows the link again.
 export async function verifyEmail(req, res) {
-  const confirmed = await confirmEmail(req.query.token);
+  const token = String(req.query.token || '');
+  const found = await peekTokenRow(token, 'verify');
+  if (!found) return res.redirect(303, `${config.frontendUrl}/?verified=invalid`);
+  // Nothing is confirmed and the link isn't used up in either of these two cases
+  if (!req.user) return res.redirect(303, `${config.frontendUrl}/?login=1&verify=${encodeURIComponent(token)}`);
+  if (String(req.user._id) !== String(found.user._id)) return res.redirect(303, `${config.frontendUrl}/?verified=other`);
+  const confirmed = await confirmEmail(token);
   if (!confirmed) return res.redirect(303, `${config.frontendUrl}/?verified=invalid`);
-  const { user, issuedAt } = confirmed;
+  const { user } = confirmed;
   await audit('email.verified', { req, actor: user._id, target: user._id });
-  const sameUser = String(req.user?._id) === String(user._id);
-  if (!sameUser && Date.now() - issuedAt > LOGIN_LINK_MS) return res.redirect(303, `${config.frontendUrl}/?login=1&verified=1`);
-  try {
-    if (!sameUser) await startSession(res, user);
-  } catch (error) {
-    if (error.code !== 'session_limit') throw error;
-    return res.redirect(303, `${config.frontendUrl}/?login=1&verified=session_limit`);
-  }
   // Signed up through an invite link: join that album now and open it
   const pending = await User.findById(user._id).select('+pendingJoin');
   if (pending?.pendingJoin) {

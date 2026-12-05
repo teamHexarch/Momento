@@ -33,7 +33,7 @@ export function verificationHtml(user, link, hours = 24) {
   const first = firstName(user);
   return layout({
     heading: `${first ? `${first}, confirm` : 'Confirm'} your email`,
-    paragraphs: ['Tap the button to confirm this is your address. It keeps your account safe and lets us help if you forget your password.'],
+    paragraphs: ['Tap the button to confirm this is your address. It keeps your account safe and lets us help if you forget your password.', 'If this device isn’t signed in, you’ll be asked for your password first.'],
     button: { href: link, label: 'Confirm my email' },
     footer: `The link works for ${hours} hours. If you didn’t create a Momento account, you can ignore this email.`,
   });
