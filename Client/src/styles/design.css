@@ -519,3 +519,60 @@
    in the same ink */
 :root:root :is(.zone-ctrl, .ev-range) { --sl-lo: var(--ink); --sl-hi: var(--ink); }
 :root:root[data-theme="dark"] :is(.zone-ctrl, .ev-range) { --sl-lo: #EEF3F2; --sl-hi: #EEF3F2; }
+
+/* Event / Album on the cover: white on near-solid ink in both themes, so the word reads on any photo (the daylight
+   object tokens above would otherwise ink it dark at night) */
+:root:root:root:root .tag.kind { color: #fff; background: rgba(8, 24, 21, .86); font-size: .8rem; font-weight: 700; }
+
+/* Phones, album cards: the group and the host are two matching rows under the photo count, names in full */
+@media (max-width: 600px) {
+  .album .foot-row { flex-direction: column; align-items: stretch; }
+  .album .foot-row > :is(.grp, .role) { max-width: 100%; margin: 0; padding: .4rem .65rem; border-radius: 12px; line-height: 1.3; white-space: normal; overflow-wrap: anywhere; }
+  .album .tag.status { white-space: normal; line-height: 1.25; }
+}
+
+/* A destructive button (Delete my account, Remove, Clear): the red is a thin edge. As a rim layer under the clear
+   glass it filled the whole button red, behind a red label */
+:root:root { --gb-danger-clear-rim: linear-gradient(#0000, #0000); }
+:root:root :is(.m-del, .s-change.is-danger, .s-part .s-change, .s-delete-btn, .ab-act.is-danger, .ab-tool.is-danger,
+    .acct-photo-btn.is-danger, .as-mini[data-approve="0"], .as-ghost[data-cover-remove]):not(.is-solid) {
+  --gb-danger-clear-rim: linear-gradient(#0000, #0000); border-color: color-mix(in srgb, var(--danger) 60%, transparent);
+}
+
+/* Settings on phones: everything down the middle */
+@media (max-width: 600px) {
+  .s-head, .s-group > h2, .s-group > .s-help { text-align: center; }
+  .s-head .s-lede { margin-inline: auto; }
+  .s-group .s-line.s-line { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .s-group .s-line.s-line > * { align-self: center; margin-inline: 0; }
+  .s-group .s-line.s-line > .s-text { align-self: stretch; }
+  .s-group .s-row .s-state { margin-left: 0; text-align: center; }
+  .s-group .s-store .s-row { box-sizing: border-box; width: calc(100% + 2rem); }
+  .s-group .s-row, .s-group .s-part { flex-wrap: wrap; justify-content: center; text-align: center; }
+  .s-group :is(.s-line, .s-row, .s-part) > .s-text { flex: none; width: 100%; justify-items: center; }
+  .s-group .s-photo-acts { justify-content: center; }
+  .s-group .s-perm-sub { justify-items: center; }
+  .s-group .s-part > :is(.s-part-size, .s-change, .s-part-keep) { margin-inline: 0; text-align: center; }
+  .s-group .s-store-top { align-items: center; text-align: center; }
+  .s-group .s-store-top .btn { align-self: center; }
+}
+
+/* ---------- Moving between pages from the navigation: one motion, the same for every section and screen size.
+   The bar and the highlighted tab are simply in place on the next page (gliding them meant stretching one page's
+   picture of the bar into another's width, which stuttered and looked different for each pair of sections), and the
+   page cross-fades quickly, with no sinking or rising. ---------- */
+:root:root:root:not(.theming)::view-transition-group(site-header), :root:root:root:not(.theming)::view-transition-group(site-brand),
+:root:root:root:not(.theming)::view-transition-group(site-nav), :root:root:root:not(.theming)::view-transition-group(site-bell),
+:root:root:root:not(.theming)::view-transition-group(site-acct), :root:root:root:not(.theming)::view-transition-group(nav-current),
+:root:root:root:not(.theming)::view-transition-new(nav-current) { animation: none; }
+:root:root:root:not(.theming)::view-transition-old(nav-current) { display: none; }
+:root:root:root:not(.theming)::view-transition-old(root) { animation: nav-fade-out .16s linear both; }
+:root:root:root:not(.theming)::view-transition-new(root) { animation: nav-fade-in .16s linear both; }
+html:root:root.is-leaving .page-wrap { animation: nav-fade-out .14s linear both; }
+html:root:root.is-arriving .page-wrap { animation: nav-fade-in .16s linear both; }
+@keyframes nav-fade-out { to { opacity: 0; } }
+@keyframes nav-fade-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  :root:root:root:not(.theming)::view-transition-old(root), :root:root:root:not(.theming)::view-transition-new(root),
+  html:root:root:is(.is-leaving, .is-arriving) .page-wrap { animation: none; }
+}
