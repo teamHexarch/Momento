@@ -16,7 +16,7 @@
     function syncOtp() {
       const chars = otpBoxes.map((b) => b.value).join('');
       joinCode.value = chars.length > 3 ? chars.slice(0, 3) + '-' + chars.slice(3) : chars;
-      otpBoxes.forEach((b) => b.classList.toggle('is-filled', !!b.value));
+      otpBoxes.forEach((b) => { b.classList.toggle('is-filled', !!b.value); b.removeAttribute('aria-invalid'); });
       otp.classList.remove('is-error');
       return chars;
     }
@@ -49,12 +49,20 @@
         else if (e.key === 'ArrowRight' && i < otpBoxes.length - 1) { e.preventDefault(); otpBoxes[i + 1].focus(); }
       });
     });
+    // The note under the code, in the design's two states: a green check ("Album found") or a red warning triangle
+    // (client/styles/design.css: .note.is-ok, .note.error)
+    function say(text, kind = '') {
+      joinNote.textContent = text;
+      joinNote.classList.toggle('error', kind === 'error');
+      joinNote.classList.toggle('is-ok', kind === 'ok');
+    }
     function otpError() {
+      otpBoxes.forEach((b) => b.setAttribute('aria-invalid', 'true'));
       otp.classList.add('is-error'); otp.classList.remove('is-shake');
       void otp.offsetWidth; otp.classList.add('is-shake');
     }
     function openJoin(code = '') {
-      setOtp(code); joinNote.textContent = ''; joinNote.classList.remove('error');
+      setOtp(code); say('');
       if (!joinModal.open) {
         restoreCursor = document.documentElement.classList.contains('has-cursor');
         document.documentElement.classList.remove('has-cursor');
@@ -91,11 +99,10 @@
       e.preventDefault();
       const code = joinCode.value.trim().toUpperCase().replace(/\s/g, '');
       if (!/^[A-Z0-9]{3}-?[A-Z0-9]{4}$/.test(code)) {
-        joinNote.classList.add('error');
-        joinNote.textContent = 'Codes are 7 letters and numbers, like K7Q-48DM.';
+        say('Codes are 7 letters and numbers, like K7Q-48DM.', 'error');
         otpError(); focusOtp(); return;
       }
-      joinNote.classList.remove('error');
+      say('');
       const button = joinForm.querySelector('[type="submit"]');
       if (button.disabled) return;
       button.disabled = true;
@@ -103,16 +110,18 @@
       // code goes with them, so they're joined as soon as they're back
       if (!(await MQ.sessionReady?.catch?.(() => null))) {
         try { await guestJoin(code); }
-        catch (err) { joinNote.classList.add('error'); joinNote.textContent = err.message; otpError(); }
+        catch (err) { say(err.message, 'error'); otpError(); }
         finally { button.disabled = false; }
         return;
       }
       try {
         const { album, pending } = await MQ.eventAdmission('/api/albums/join', { code });
-        if (pending) { joinNote.textContent = 'Your request is waiting for the host.'; loadJoined(); return; }
+        if (pending) { say('Album found. Your request is waiting for the host.', 'ok'); loadJoined(); return; }
+        // Joined (the server has added them, or they already were): the invite link in the address becomes the normal page
+        tidyJoinLink();
         joinModal.close();
         openAlbumHere(album.id);
-      } catch (err) { joinNote.classList.add('error'); joinNote.textContent = err.message; otpError(); }
+      } catch (err) { say(err.message, 'error'); otpError(); }
       finally { button.disabled = false; }
     });
 
@@ -124,10 +133,18 @@
       MQ.needLogin({ action: 'join', next: 'events?join=' + encodeURIComponent(album.code || clean), album });
     }
 
+    // ?join=CODE is only for arriving; once the person is in the album it is dropped from the address (and a reload
+    // doesn't try to join again)
+    function tidyJoinLink() {
+      const u = new URL(location.href);
+      if (!u.searchParams.has('join')) return;
+      u.searchParams.delete('join');
+      history.replaceState(history.state, '', u);
+    }
     function submitInvite(code) {
       if (!/^[A-Z0-9]{3}-?[A-Z0-9]{4}$/i.test(code)) {
         openJoin();
-        joinNote.textContent = 'This invitation is invalid. Enter the code from your host.';
+        say('This invitation is invalid. Enter the code from your host.', 'error');
         return;
       }
       openJoin(code);

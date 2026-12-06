@@ -622,3 +622,29 @@ html:root:root:root:root:root:root:root:root:root .live-actions .btn:active { tr
   html:root:root:root:root .live-actions .btn:is(:hover, :active) { animation: none; translate: none; scale: none; }
   .live-actions .btn:hover::before, .live-actions .btn:hover .btn-label { animation: none; }
 }
+
+/* ---------- Messages under fields and for failed requests (PDF p. 6, "Form fields") ----------
+   Success: a green check and the words ("Album found"). Error: a red warning triangle and the words ("Enter a full email
+   address"), and the field gets a red 2 px edge. Never colour alone. The same for every error from the server
+   (403, 404, 429, 5xx...) wherever it is shown. */
+:root:root { --msg-ok: #1E7B46; --msg-err: #B3261E; --msg-err-bg: transparent; }
+:root:root[data-theme="dark"] { --msg-ok: #7FD6A2; --msg-err: #FF8A80; }
+:root:root :is(.auth-error, .acct-status.is-error, .s-note.is-error, .ev-status.is-error, .ev-acts-note.is-error, .gr-status.is-error,
+    .sp-note.is-error, .note.error, p.error, span.error, .status-line.is-error, .auth-captcha-error):not(:empty) { color: var(--msg-err); font-weight: 600; }
+:root:root :is(.note.is-ok, .acct-status.is-ok, .s-note.is-ok, .ev-status.is-ok, .sp-note.is-ok, .status-line.is-ok):not(:empty) { color: var(--msg-ok); font-weight: 600; }
+:root:root :is(.auth-error, .acct-status.is-error, .s-note.is-error, .ev-status.is-error, .ev-acts-note.is-error, .gr-status.is-error,
+    .sp-note.is-error, .note.error, p.error, span.error, .status-line.is-error, .note.is-ok, .acct-status.is-ok, .s-note.is-ok, .ev-status.is-ok,
+    .sp-note.is-ok, .status-line.is-ok):not(:empty)::before {
+  content: ""; display: inline-block; flex: none; width: 1.05em; height: 1.05em; margin-right: .45em; vertical-align: -.17em; background: currentColor;
+  -webkit-mask: var(--msg-icon) center / contain no-repeat; mask: var(--msg-icon) center / contain no-repeat;
+}
+:root:root :is(.auth-error, .acct-status.is-error, .s-note.is-error, .ev-status.is-error, .ev-acts-note.is-error, .gr-status.is-error,
+    .sp-note.is-error, .note.error, p.error, span.error, .status-line.is-error):not(:empty)::before {
+  --msg-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.6 22.4 21H1.6L12 2.6Zm-1.1 7.2v5.6h2.2V9.8h-2.2Zm0 7.2v2.2h2.2V17h-2.2Z' fill-rule='evenodd'/%3E%3C/svg%3E");
+}
+:root:root :is(.note.is-ok, .acct-status.is-ok, .s-note.is-ok, .ev-status.is-ok, .sp-note.is-ok, .status-line.is-ok):not(:empty)::before {
+  --msg-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 12.8 5 5 10-11'/%3E%3C/svg%3E");
+}
+/* A field in error: a red 2 px edge (the code boxes, and any input a script marks aria-invalid) */
+:root:root :is(.otp.is-error input, input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"]) { box-shadow: inset 0 0 0 2px var(--msg-err); }
+:root:root .status-line { margin: 0 0 1rem; font-size: .95rem; }

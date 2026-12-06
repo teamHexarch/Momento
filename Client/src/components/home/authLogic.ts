@@ -321,8 +321,10 @@ export function setUpAuth(): () => void {
   on(googleBtn, 'click', async () => {
     error.textContent = '';
     if (!googleId) { showError('Google sign-in isn’t switched on yet. Use your email for now.'); return; }
-    // A new account (Sign up) needs the date of birth first; Log in sends one only if it was filled in
-    const age = form.dataset.mode === 'signup' ? ageFields() : (field('birthDate').value ? ageFields() : {});
+    // Google never asks for the date of birth up front, on Sign up or Log in: someone who already has an account just
+    // gets in. Only a brand-new Google account needs it, and the server says so (age-required, handled below), so the
+    // date is sent only when it was already typed in
+    const age = field('birthDate').value ? ageFields() : {};
     if (!age) return;
     try { await loadGsi(); } catch (err) { showError((err as Error).message); return; }
     const idle = () => (form.dataset.mode === 'signup' ? 'Create account' : 'Log in');
@@ -346,7 +348,7 @@ export function setUpAuth(): () => void {
         } catch (err) {
           googleBtn.disabled = submit.disabled = false;
           setBusy(null, idle());
-          // A new Google account from Log in: switch to Sign up and ask for the date of birth
+          // A new Google account (from Log in or Sign up): ask for the date of birth now
           if ((err as Err).code === 'age-required') {
             setMode('signup');
             showError('New to Momento? Enter your date of birth, then press Continue with Google again.');

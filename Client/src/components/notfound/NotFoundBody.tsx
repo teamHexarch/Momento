@@ -6,6 +6,7 @@ export default function NotFoundBody() {
       </header>
 
       <main>
+        <p className="status-line is-error" role="status">Error 404 · Page not found</p>
         <h1>This page doesn’t exist</h1>
         <p>The link may be mistyped or out of date. If someone sent you an album, ask them for its code or QR code again.</p>
         <div className="acts">

@@ -131,6 +131,9 @@ for (const type of ['pageswap', 'pagereveal']) {
       error.status = response.status;
       error.code = data.code;
       if (data.code === 'session_limit' || data.code === 'SESSION_LIMIT_REACHED') { error.challenge = data.challenge; error.devices = data.devices; error.pendingLoginToken = data.pendingLoginToken; }
+      // An error on our side comes with a reference the team can find in the log (the message says it, small)
+      if (response.status >= 500 && data.requestId) error.message += ` (Reference ${String(data.requestId).slice(0, 8)})`;
+      error.requestId = data.requestId;
       error.retryAt = data.retryAt;
       error.data = data;   // anything else the server sent with it (e.g. the current termsVersion)
       throw error;
