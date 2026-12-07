@@ -27,8 +27,8 @@ export default function RollButton(props: AsButton | AsLink) {
       const el = ref.current;
       if (!el || e.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const r = el.getBoundingClientRect();
-      el.style.setProperty('--bx', `${(e.clientX - r.left - r.width / 2) * .18}px`);
-      el.style.setProperty('--by', `${(e.clientY - r.top - r.height / 2) * .3}px`);
+      el.style.setProperty('--bx', `${Math.max(-3, Math.min(3, (e.clientX - r.left - r.width / 2) * .18))}px`);
+      el.style.setProperty('--by', `${Math.max(-2, Math.min(2, (e.clientY - r.top - r.height / 2) * .3))}px`);
     },
   };
   const inside = (

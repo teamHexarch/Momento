@@ -233,8 +233,8 @@ export default function start() {
           bq = false;
           if (!btn.matches(':hover')) return;   // pointer already left; keep the reset
           const r = btn.getBoundingClientRect();
-          btn.style.setProperty('--bx', `${(bx - r.left - r.width / 2) * .18}px`);
-          btn.style.setProperty('--by', `${(by - r.top - r.height / 2) * .3}px`);
+          btn.style.setProperty('--bx', `${Math.max(-3, Math.min(3, (bx - r.left - r.width / 2) * .18))}px`);
+          btn.style.setProperty('--by', `${Math.max(-2, Math.min(2, (by - r.top - r.height / 2) * .3))}px`);
         });
       });
     }

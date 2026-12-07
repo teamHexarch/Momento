@@ -718,3 +718,45 @@ main:focus { outline: none; }
    pass under it as the page moves */
 :root:root:root .hero-cta .gl-on { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 :root:root:root .gl-on:is(.btn-dark, .nl-login) { --gl-tint: var(--bead-tint); }
+
+/* ---------- Calm glass: the albums tab bar and the open album's bottom bar (Add photos, camera) ----------
+   Plain translucent glass with a soft white edge (no rainbow rim, no bending filter), pill-shaped everywhere, and on hover
+   only a 1 px lift: no swelling, pulling towards the pointer or blowing out to white */
+:root:root:root .tabs, :root:root:root .tabs :is(.tab, .tab-pill) { border-radius: 9999px; }
+:root:root:root .tools::after, :root:root:root .tabs::after, :root:root:root :is(.tabs, .ab-bar) :is(.btn, .tab, .tab-pill)::after {
+  background: linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,.1) 50%, rgba(255,255,255,.3)) !important;
+}
+html:root:root:root:root:root:root .tabs .tab { transition: background-color .2s ease, color .2s ease; }
+html:root:root:root:root:root:root .ab-bar .btn:not(:active) { transform: none !important; }
+html:root:root:root:root:root:root .ab-bar .btn:active { transform: scale(.97) !important; }
+html:root:root:root:root:root:root .ab-bar .btn { transition: translate .2s ease, scale .2s ease, box-shadow .2s ease, filter .2s ease; }
+@media (hover: hover) {
+  html:root:root:root:root:root:root .tabs .tab:hover { filter: none !important; scale: none !important; box-shadow: none !important; background: color-mix(in srgb, var(--ink) 8%, transparent) !important; }
+  /* the highlighted tab already has its pill behind it */
+  html:root:root:root:root:root:root:root .tabs .tab:is([aria-selected="true"], [aria-pressed="true"]):hover { background: transparent !important; }
+  html:root:root:root:root:root:root .ab-bar .btn:hover:not(:disabled) {
+    --gb-sheen: none; translate: 0 -1px; scale: none !important; filter: none !important;
+    box-shadow: var(--gb-shadow, 0 0 #0000), inset 0 1px 1px rgba(255,255,255,.6), 0 8px 18px -12px rgba(0,0,0,.55) !important;
+  }
+  /* the solid main button dims a shade instead of glaring; the camera stays clear glass with a crisp icon */
+  html:root:root:root:root:root:root:root .ab-bar #albumAdd:hover:not(:disabled) { filter: brightness(.95) !important; }
+}
+@media (prefers-reduced-motion: reduce) { html:root:root:root:root:root:root .ab-bar .btn:hover { translate: none; } }
+/* One background for the tab bar: the tabs sit straight on it. Their own backdrop filter brightened just that stretch,
+   which read as a second box inside the bar */
+:root:root:root .tools .tabs { -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* Light theme: the highlighted tab needs an edge and a tint to show on the white bar */
+:root:root:root:not([data-theme="dark"]) :is(.tabs .tab-pill, .ab-filters .ab-chip[aria-pressed="true"]) {
+  background: color-mix(in srgb, var(--ink) 9%, #fff) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 20%, transparent), inset 0 1px 1px #fff, 0 1px 2px rgba(14,42,40,.12);
+}
+
+/* Log in and Sign up (in the header, and in the sign-in window) stay exactly where they are under the pointer: they
+   light up, but don't lift, swell, or get pulled towards the mouse. Pressing still dips them a little */
+html:root:root:root:root:root:root:root:root :is(.auth-out .btn, .auth-out .auth-login, .nl-login, .auth-submit, .auth-card .auth-alt, .auth-tabs button) {
+  /* (not scale(var(--press)): --press is .95 at the root in this design, so at rest it would shrink them) */
+  transform: none !important;
+}
+/* (kept apart: the build merges translate and scale into transform when they share a rule, and they'd stop working) */
+html:root:root:root:root:root:root:root:root :is(.auth-out .btn, .auth-out .auth-login, .nl-login, .auth-submit, .auth-card .auth-alt, .auth-tabs button):hover { scale: 1 !important; translate: 0px 0px !important; }
+html:root:root:root:root:root:root:root:root:root :is(.auth-out .btn, .auth-out .auth-login, .nl-login, .auth-submit, .auth-card .auth-alt, .auth-tabs button):active { transform: scale(.97) !important; }

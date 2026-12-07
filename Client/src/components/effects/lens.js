@@ -12,7 +12,8 @@ const NS = 'http://www.w3.org/2000/svg';
 // Glass controls (PDF p. 12): the header's tab group, the bell, the account chip, menus, segmented controls, the album
 // toolbar and floating bars. (Secondary buttons keep the CSS glass: there can be dozens on a page, and a lens each
 // would cost a filter pass per button on every frame of the water)
-export const LENS_SEL = '.header .nav, .inbox-btn, .acct-btn, .nav-menu.is-open, .acct-menu, .ab-bar, .tabs, .ev-scanbar, .m-toast';
+// (not the albums tab bar or the album's bottom bar: bent glass showed as a hard-edged box with coloured fringes there)
+export const LENS_SEL = '.header .nav, .inbox-btn, .acct-btn, .nav-menu.is-open, .acct-menu, .ev-scanbar, .m-toast';
 
 // Every button: lit where the pointer is (styles/design.css reads --lx and --ly), and, while the pointer is on it, bent
 // like the header's controls. One at a time, so a page full of buttons costs the same as one
@@ -173,7 +174,7 @@ export function startLens(scope = document) {
     if (b === under) return;
     if (under && !under.matches(LENS_SEL)) clear(under);
     under = b;
-    if (b && e.pointerType === 'mouse' && !b.classList.contains('gl-on') && !b.matches(LENS_SEL) && !b.matches(':disabled, [aria-disabled="true"]')) fit(b);
+    if (b && e.pointerType === 'mouse' && !b.classList.contains('gl-on') && !b.closest('.tabs, .ab-bar') && !b.matches(LENS_SEL) && !b.matches(':disabled, [aria-disabled="true"]')) fit(b);
   };
   addEventListener('pointerover', onOver, { passive: true });
   return () => {

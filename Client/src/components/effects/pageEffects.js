@@ -222,8 +222,8 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
       btn.addEventListener('pointerleave', (e) => { origin(e); btn.style.setProperty('--bx', '0px'); btn.style.setProperty('--by', '0px'); });
       if (useCursor) btn.addEventListener('pointermove', (e) => {
         const r = btn.getBoundingClientRect();
-        btn.style.setProperty('--bx', `${(e.clientX - r.left - r.width / 2) * .18}px`);
-        btn.style.setProperty('--by', `${(e.clientY - r.top - r.height / 2) * .3}px`);
+        btn.style.setProperty('--bx', `${Math.max(-3, Math.min(3, (e.clientX - r.left - r.width / 2) * .18))}px`);
+        btn.style.setProperty('--by', `${Math.max(-2, Math.min(2, (e.clientY - r.top - r.height / 2) * .3))}px`);
       });
     }
 
