@@ -22,10 +22,27 @@ const BTN_SEL = '.btn, .todo-act, .m-copy, .m-toast-act, .m-del, .auth-alt, .aut
   + '.ab-btn, .ab-icon, .ab-act, .ab-tool, .tool-icon, .rx-undo, .bookmark, .lk-heart, .join-scan, .gd-x, .ea-chip, .ev-link, '
   + '.ev-follow, .ev-x, .ev-cover-btn, .mq-btn, .mq-x, .mq-tile-btn, .vw-btn, .vw-nav, .sf-top, .tab';
 
+// Can this button swell on hover without being cut off? Not wide ones (they fill their row) and not ones close to the
+// edge of a box that scrolls or clips (the filter chips, the album's Add photos bar)
+function canSwell(el) {
+  if (el.offsetWidth > 220) return false;
+  const r = el.getBoundingClientRect();
+  let a = el.parentElement;
+  for (let n = 0; a && n < 6; n++, a = a.parentElement) {
+    const s = getComputedStyle(a);
+    if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+    const q = a.getBoundingClientRect();
+    if (r.left - q.left < 8 || q.right - r.right < 8 || r.top - q.top < 8 || q.bottom - r.bottom < 8) return false;
+  }
+  return true;
+}
+
 function followPointer() {
   let x = 0, y = 0, el = null, queued = 0;
   const onMove = (e) => {
-    el = e.target.closest?.(BTN_SEL) || null;
+    const hit = e.target.closest?.(BTN_SEL) || null;
+    if (hit && hit !== el) hit.classList.toggle('no-swell', !canSwell(hit));
+    el = hit;
     x = e.clientX; y = e.clientY;
     if (!el || queued) return;
     queued = requestAnimationFrame(() => {

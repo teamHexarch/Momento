@@ -132,7 +132,22 @@ export async function request<T = unknown>(path: string, init: RequestInit = {})
       code: data.code, challenge: data.code === 'session_limit' || data.code === 'SESSION_LIMIT_REACHED' ? data.challenge : undefined, retryAt: data.retryAt,
     });
   }
-  return data as T;
+  return scrubAvatars(data) as T;
+}
+// A Google profile photo address can't be shown (the site's security policy loads pictures only from Momento, and the
+// browser logs an error for each): the server now copies them into Momento's own storage, and until it has, the site
+// shows initials. Any avatar field that still holds one is emptied here.
+const GOOGLE_PIC = /^https:\/\/[\w-]+\.googleusercontent\.com\//;
+function scrubAvatars(v: unknown, depth = 0): unknown {
+  if (!v || typeof v !== 'object' || depth > 6) return v;
+  if (Array.isArray(v)) { v.forEach((x) => scrubAvatars(x, depth + 1)); return v; }
+  const o = v as Record<string, unknown>;
+  for (const k of Object.keys(o)) {
+    const x = o[k];
+    if (typeof x === 'string') { if (/avatar/i.test(k) && GOOGLE_PIC.test(x)) o[k] = ''; }
+    else scrubAvatars(x, depth + 1);
+  }
+  return v;
 }
 const send = <T>(method: string, path: string, body?: unknown) =>
   request<T>(path, body === undefined ? { method } : { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
