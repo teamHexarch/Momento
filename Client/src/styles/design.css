@@ -653,3 +653,30 @@ html:root:root:root:root:root:root:root:root:root .live-actions .btn:active { tr
 .skip-link { position: fixed; left: 12px; top: -80px; z-index: 100000; padding: .7rem 1.1rem; border-radius: 100px; background: #14332E; color: #fff; font: 650 .95rem system-ui, sans-serif; text-decoration: none; }
 .skip-link:focus { top: 12px; outline: 3px solid #0A66C2; outline-offset: 2px; }
 main:focus { outline: none; }
+
+/* ---------- Phones, signed out: the header fits on one line ----------
+   Design 2.0 made the tabs and buttons bigger (44 px zone, 36 px tabs) and its rules beat the compact ones in home.css
+   and glass.css, so on a phone the logo + tabs + Log in + Sign up were wider than the screen and Sign up was cut off.
+   Here: the tabs show only their icons (the highlighted one is still marked) and lose the sections arrow, Log in and
+   Sign up share a tighter pill, and under 390 px Sign up stands alone (its window has a Log in tab). */
+@media (max-width: 599px) {
+  :root:root:root:not(.has-account) .header:has(#authOut:not([hidden])) .nav-label { display: none !important; }
+  :root:root:root:not(.has-account) .header:has(#authOut:not([hidden])) .nav-caret { display: none !important; }
+  :root:root:root:not(.has-account) .header:has(#authOut:not([hidden])) .nav-item,
+  :root:root:root:not(.has-account) .header:has(#authOut:not([hidden])) :is(.nav-home, .nav-albums, .nav-social, .nav-settings):is(:not([aria-current="page"]), [aria-current="page"]) { padding: 0 10px !important; }
+  :root:root:root:not(.has-account) .header:has(#authOut:not([hidden])) .nav-split:has(> .nav-home[aria-current="page"]) > .nav-home { padding-right: 10px !important; }
+  :root:root:root:not(.has-account) .header:has(#authOut:not([hidden])) .auth-out { padding: 3px; }
+  :root:root:root:not(.has-account) .header:has(#authOut:not([hidden])) .auth-out .auth-login { padding: 0 .55rem 0 .7rem; font-size: .84rem; min-height: 2.25rem; }
+  :root:root:root:not(.has-account) .header:has(#authOut:not([hidden])) .auth-out .btn { padding: 0 .8rem; font-size: .84rem; min-height: 2.25rem; }
+}
+@media (max-width: 389px) {
+  :root:root:root:not(.has-account) .header:has(#authOut:not([hidden])) .auth-out { padding: 0; border: 0; background: none; box-shadow: none; }
+  :root:root:root:not(.has-account) .header:has(#authOut:not([hidden])) .auth-out .auth-login { display: none; }
+  :root:root:root:not(.has-account) .header:has(#authOut:not([hidden])) .auth-out .btn { min-height: 2.5rem; padding: 0 .95rem; font-size: .88rem; }
+}
+/* The same on My albums, Social and the other pages for a signed-out visitor: one "Log in" button beside the tabs */
+@media (max-width: 599px) {
+  :root:root:root .header:has(.nl-login) .nav-label { display: none !important; }
+  :root:root:root .header:has(.nl-login) .nav-item { padding: 0 10px !important; }
+  :root:root:root .header:has(.nl-login) .nl-login { white-space: nowrap; padding: 0 .95rem; min-height: 2.5rem; font-size: .88rem; }
+}
