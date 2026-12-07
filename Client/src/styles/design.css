@@ -680,3 +680,21 @@ main:focus { outline: none; }
   :root:root:root .header:has(.nl-login) .nav-item { padding: 0 10px !important; }
   :root:root:root .header:has(.nl-login) .nl-login { white-space: nowrap; padding: 0 .95rem; min-height: 2.5rem; font-size: .88rem; }
 }
+
+/* Home hero on the narrowest phones: "Create an album" and "Join with a code" keep their whole labels. Each button is at
+   least as wide as its words; when two don't fit side by side the second drops underneath, both full width */
+@media (max-width: 480px) {
+  :root:root:root .hero-cta { display: flex; flex-wrap: wrap; }
+  :root:root:root .hero-cta .btn { flex: 1 1 max-content; min-width: max-content; white-space: nowrap; padding-left: .8rem; padding-right: .8rem; }
+}
+@media (max-width: 339px) {
+  /* 320 px phones: one row, slightly smaller words, so the picture card below isn't pushed over them */
+  :root:root:root .hero-cta { flex-wrap: nowrap; gap: .5rem; }
+  :root:root:root .hero-cta .btn { flex: 1 1 0; min-width: 0; padding-left: .4rem; padding-right: .4rem; font-size: .84rem; }
+}
+/* Phones, signed out: the tabs take the room between the logo and Sign up, so the gaps are even instead of one big hole */
+@media (max-width: 599px) {
+  :root:root:root:not(.has-account) .header:has(#authOut:not([hidden])) .nav-wrap { flex: 1 1 0; min-width: 0; display: flex; }
+  :root:root:root:not(.has-account) .header:has(#authOut:not([hidden])) .nav { flex: 1 1 auto; width: 100%; justify-content: space-between; }
+  :root:root:root:not(.has-account) .header:has(#authOut:not([hidden])) .nav > :is(.nav-item, .nav-split) { flex: 1 1 0; justify-content: center; }
+}
