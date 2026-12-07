@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { createPageEffects } from './pageEffects.js';
+import { useSkipLink } from '../shell/effects';
 
 /**
  * An inner page's chrome, for a page with no page script of its own (Support): the effects (cursor, silk background,
@@ -9,6 +10,7 @@ import { createPageEffects } from './pageEffects.js';
  * is one). Everything is undone on unmount. Pages that still have a page script start the same effects from it.
  */
 export default function PageChrome({ hover }: { hover?: string }) {
+  useSkipLink();
   useEffect(() => {
     const root = document.documentElement;
     const fx = createPageEffects(hover ? { hover } : {});

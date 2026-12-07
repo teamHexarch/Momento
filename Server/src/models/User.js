@@ -97,7 +97,7 @@ userSchema.methods.toPublic = function () {
     verificationResendAt: this.verificationResendAt || null,
     plan: this.plan,
     hasPassword: !!this.passwordHash,
-    notify: { photos: this.notify?.photos ?? true, closing: this.notify?.closing ?? true, recap: this.notify?.recap ?? false, activity: this.notify?.activity ?? true },
+    notify: { photos: this.notify?.photos ?? true, closing: this.notify?.closing ?? true, recap: this.notify?.recap ?? false, activity: this.notify?.activity ?? true, feedback: this.notify?.feedback ?? true },
     providers: this.googleId ? ['google'] : [],
   };
 };

@@ -1082,14 +1082,15 @@ export async function remind(req, res) {
   ]);
   const added = new Set(contributors.map(String));
   const ids = guests.map((g) => g.user).filter((u) => !added.has(String(u))).slice(0, REMIND_MAX);
-  const people = await User.find({ _id: { $in: ids } }, 'name email');
+  // Guests who turned these emails off aren't sent them; the rest get an unsubscribe link (as the closing-soon email does)
+  const people = await User.find({ _id: { $in: ids }, 'notify.closing': { $ne: false } }, 'name email');
+  const { unsubscribeUrl } = await import('./privacyController.js');
   const link = `${config.frontendUrl}/albums?album=${album.id}`;
   const info = { name: album.name, closesLabel: closes && closesLabel(closes) };
-  const results = await Promise.allSettled(people.map((p) => sendEmail({
-    to: p.email,
-    subject: `Add your photos to ${album.name}`,
-    html: reminderHtml(p, info, req.user.name, link),
-  })));
+  const results = await Promise.allSettled(people.map((p) => {
+    const unsubscribe = unsubscribeUrl(p, 'closing');
+    return sendEmail({ to: p.email, subject: `Add your photos to ${album.name}`, html: reminderHtml(p, info, req.user.name, link, unsubscribe), unsubscribe });
+  }));
   const sent = results.filter((r) => r.status === 'fulfilled').length;
   results.filter((r) => r.status === 'rejected').forEach((r) => console.error(`Reminder failed: ${r.reason?.message}`));
   if (!sent && people.length) throw new HttpError(502, 'The reminder couldn’t be sent just now. Try again in a few minutes.');

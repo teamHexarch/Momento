@@ -161,7 +161,7 @@ export async function updateMe(req, res) {
   // Notification choices: only the known switches, only true/false
   const notify = req.body?.notify;
   if (notify && typeof notify === 'object') {
-    for (const key of ['photos', 'closing', 'recap', 'activity']) {
+    for (const key of ['photos', 'closing', 'recap', 'activity', 'feedback']) {
       if (typeof notify[key] === 'boolean') req.user.set(`notify.${key}`, notify[key]);
     }
   }

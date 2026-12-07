@@ -7,7 +7,7 @@ import CreateDialog, { type CreateHandle, type CreateOpts } from './CreateDialog
 import { AskDialog, ChooseDialog, ConfirmDialog, type AskOpts, type ChooseOpts, type ConfirmOpts, type QuestionHandle } from './Questions';
 import { momentoGlobal, shell } from './core';
 import { api } from '@/lib/api';
-import { flourish, useCardLight, useFlourish, usePageLeave, useTrail } from './effects';
+import { flourish, useCardLight, useFlourish, usePageLeave, useSkipLink, useTrail } from './effects';
 import { intro } from './intro';
 import TermsReaccept from './TermsReaccept';
 import FeatureSwitches from './FeatureSwitches';
@@ -41,6 +41,7 @@ export default function Shell({ trailFromMainLoop = false, choose = false }: {
   usePageLeave();
   useCardLight();
   useFlourish();
+  useSkipLink();
 
   useEffect(() => {
     setPath(location.pathname);

@@ -40,7 +40,7 @@ async function picked(req, own = false) {
   const names = await hosted(req.user._id, req.body?.album);
   const filter = { $or: [{ album: { $in: [...names.keys()] } }, ...(own ? [{ deletedBy: req.user._id, uploader: req.user._id }] : [])], deletedAt: { $ne: null } };
   if (req.body?.all !== true) filter._id = { $in: readIds(req.body) };
-  return Photo.find(filter, 'storageKey');
+  return Photo.find(filter, 'storageKey flaggedAt');
 }
 
 // POST /api/trash  { photoIds }  → { moved, skipped }
@@ -90,7 +90,8 @@ export async function restore(req, res) {
 
 // POST /api/trash/purge  { photoIds } | { all: true[, album] }  → { purged }  (for good, files too)
 export async function purge(req, res) {
-  const photos = await picked(req, true);
+  // A photo hidden by reports stays until staff decide (it may be evidence): never erased from the bin
+  const photos = (await picked(req, true)).filter((p) => !p.flaggedAt);
   await deletePhotos(photos.map((p) => p.storageKey));
   const r = await Photo.deleteMany({ _id: { $in: photos.map((p) => p._id) } });
   res.json({ purged: r.deletedCount });
@@ -98,7 +99,7 @@ export async function purge(req, res) {
 
 // Removes photos that have been in the bin for more than 30 days (run by the server every few hours)
 export async function purgeExpired() {
-  const old = await Photo.find({ deletedAt: { $lt: new Date(Date.now() - KEEP_DAYS * DAY) } }, 'storageKey').limit(500);
+  const old = await Photo.find({ deletedAt: { $lt: new Date(Date.now() - KEEP_DAYS * DAY) }, flaggedAt: null }, 'storageKey').limit(500);
   if (!old.length) return 0;
   await deletePhotos(old.map((p) => p.storageKey));
   await Photo.deleteMany({ _id: { $in: old.map((p) => p._id) } });

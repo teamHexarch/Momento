@@ -1,8 +1,6 @@
-# Momento (momento.hexarch.org). Search engines may read the public pages; signed-in and staff pages are kept out.
+# Momento (momento.hexarch.org). Search engines may read the public pages; staff pages are kept out. (My albums and Settings show only a sign-in prompt until someone logs in; their data never comes with the page.)
 User-agent: *
 Allow: /
-Disallow: /albums
-Disallow: /settings
 Disallow: /review.html
 Disallow: /groups.html
 

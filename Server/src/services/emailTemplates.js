@@ -2,6 +2,9 @@
 // ignore <style> blocks and modern CSS.
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Who is sending: in every email (the Spam Act and CAN-SPAM want the sender and a contact address). Set
+// EMAIL_POSTAL_ADDRESS in the server settings to add the street address.
+const SENDER = process.env.EMAIL_POSTAL_ADDRESS || 'HexArch Limited, Victoria, Australia';
 const firstName = (user) => (user?.name || '').trim().split(/\s+/)[0];
 
 /**
@@ -23,6 +26,7 @@ function layout({ heading, paragraphs, button, footer, code, unsubscribe }) {
         ${footer ? `<p style="margin:28px 0 0;font-size:13px;line-height:1.6;color:#8A8697">${esc(footer)}</p>` : ''}
         ${button ? `<p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:#8A8697;word-break:break-all">Button not working? Paste this into your browser:<br>${esc(button.href)}</p>` : ''}
         ${unsubscribe ? `<p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:#8A8697"><a href="${esc(unsubscribe)}" style="color:#8A8697">Unsubscribe from these emails</a></p>` : ''}
+        <p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:#8A8697">Momento, run by ${esc(SENDER)} · team@hexarch.org</p>
       </td></tr>
     </table>
   </td></tr></table>
@@ -173,13 +177,14 @@ export function recapHtml(user, total, albums, link, unsubscribe) {
   });
 }
 
-export function reminderHtml(guest, album, hostName, link) {
+export function reminderHtml(guest, album, hostName, link, unsubscribe) {
   const first = firstName(guest);
   return layout({
     heading: `Add your photos to ${album.name}`,
     paragraphs: [`${first ? `Hi ${first}, ` : ''}${hostName || 'The host'} would love your photos from ${album.name}. Everyone in the album will see what you add.${album.closesLabel ? ` The album takes new photos until ${album.closesLabel}.` : ''}`],
     button: { href: link, label: 'Add my photos' },
     footer: 'You’re getting this because you joined this album and the host sent a reminder.',
+    unsubscribe,
   });
 }
 

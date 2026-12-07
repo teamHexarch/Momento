@@ -38,6 +38,7 @@ const SWITCHES = [
   { key: 'photos', title: 'Someone adds photos', sub: 'to an album I’m in', label: 'Someone adds photos to an album I’m in' },
   { key: 'closing', title: 'An album is about to close', sub: 'so I can download my photos in time', label: 'An album is about to close' },
   { key: 'recap', title: 'Weekly recap', sub: 'the best new photos from my albums', label: 'Weekly recap' },
+  { key: 'feedback', title: 'How did your event go?', sub: 'one email the day after an event I host', label: 'How did your event go?' },
 ] as const;
 type SwitchKey = (typeof SWITCHES)[number]['key'];
 
@@ -60,7 +61,7 @@ export const SettingsDialog = forwardRef<OpenHandle, { onSettingsPage: boolean }
   const form = useRef<HTMLFormElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const account = useAccount();
-  const [sw, setSw] = useState<Record<SwitchKey, boolean>>({ photos: true, closing: true, recap: false });
+  const [sw, setSw] = useState<Record<SwitchKey, boolean>>({ photos: true, closing: true, recap: false, feedback: true });
   const [status, setStatus] = useState<{ msg: string; bad: boolean }>({ msg: '', bad: false });
   const [photoBusy, setPhotoBusy] = useState(false);
   const [avatarBusy, setAvatarBusy] = useState(false);
@@ -73,7 +74,7 @@ export const SettingsDialog = forwardRef<OpenHandle, { onSettingsPage: boolean }
       const f = form.current!;
       (f.elements.namedItem('name') as HTMLInputElement).value = a.name;
       (f.elements.namedItem('email') as HTMLInputElement).value = a.email;
-      flushSync(() => { setSw({ photos: !!a.notify.photos, closing: !!a.notify.closing, recap: !!a.notify.recap }); say(''); });
+      flushSync(() => { setSw({ photos: !!a.notify.photos, closing: !!a.notify.closing, recap: !!a.notify.recap, feedback: a.notify.feedback !== false }); say(''); });
       dlg.current!.launch();
     },
   }));

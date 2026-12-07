@@ -71,6 +71,12 @@ notificationRoutes.post('/push', pushLimit, async (req, res) => {
   const s = req.body?.subscription;
   const endpoint = String(s?.endpoint || '');
   if (!/^https:\/\//.test(endpoint) || endpoint.length > 1000 || !s?.keys?.p256dh || !s?.keys?.auth) throw new HttpError(400, 'That push subscription isn’t valid.');
+  // Only the browsers' own push services (the server will send to this address), and an address already used by
+  // another account is never reassigned
+  let host = '';
+  try { host = new URL(endpoint).hostname; } catch { /* checked next */ }
+  if (!/(^|\.)(googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)$/.test(host)) throw new HttpError(400, 'That push subscription isn’t valid.');
+  if (await PushSubscription.exists({ endpoint, user: { $ne: req.user._id } })) throw new HttpError(409, 'That device is already linked to another account. Log out there first.');
   await PushSubscription.findOneAndUpdate({ endpoint }, { user: req.user._id, endpoint, keys: { p256dh: String(s.keys.p256dh), auth: String(s.keys.auth) } }, { upsert: true });
   res.status(201).json({ ok: true });
 });

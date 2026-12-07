@@ -28,8 +28,8 @@ export function policy(inlineHashes = []) {
   const d = {
     'default-src': ["'self'"],
     'script-src': ["'self'", ...inlineHashes.map((h) => `'sha256-${h}'`), ...GLOBE_SCRIPT, ...GOOGLE_SIGN_IN, ...RECAPTCHA, 'blob:'],
-    'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', ...GOOGLE_SIGN_IN],
-    'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
+    'style-src': ["'self'", "'unsafe-inline'", ...GOOGLE_SIGN_IN],
+    'font-src': ["'self'", 'data:'],
     'img-src': ["'self'", 'data:', 'blob:', ...API, ...PHOTO_STORAGE, ...GLOBE_DATA],
     'media-src': ["'self'", 'data:', 'blob:', ...API, ...PHOTO_STORAGE],
     'connect-src': ["'self'", 'data:', 'blob:', ...API, ...PHOTO_STORAGE, ...GLOBE_DATA, ...GOOGLE_SIGN_IN],

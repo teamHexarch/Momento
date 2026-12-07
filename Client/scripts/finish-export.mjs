@@ -8,7 +8,10 @@
 // GitHub Pages finds /albums/index.html (the old /albums.html addresses would then need redirect pages).
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { withPolicy } from './csp.mjs';
+// Next's own copy of terser: nothing extra to install
+const { minify } = createRequire(import.meta.url)('next/dist/compiled/terser');
 
 const out = path.resolve(import.meta.dirname, '..', 'out');
 const fail = (msg) => { console.error('finish-export: ' + msg); process.exit(1); };
@@ -37,6 +40,18 @@ for (const name of fs.readdirSync(out)) {
 for (const f of ['.nojekyll', 'CNAME', '404.html', 'index.html', 'groups.html']) {
   if (!fs.existsSync(path.join(out, f))) fail(`out/${f} is missing`);
 }
+// The old page scripts in assets/ are copied as written: shrink them (names at the top level are kept, so scripts that
+// share globals still work). A file that can't be shrunk is left as it is.
+let shrunk = 0, savedBytes = 0;
+const jsFiles = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? jsFiles(path.join(dir, e.name)) : e.name.endsWith('.js') ? [path.join(dir, e.name)] : []));
+for (const file of jsFiles(path.join(out, 'assets'))) {
+  const code = fs.readFileSync(file, 'utf8');
+  try {
+    const result = await minify(code, { compress: true, mangle: true, format: { comments: /@license|@preserve|^!/ } });
+    if (result.code && result.code.length < code.length * 0.97) { fs.writeFileSync(file, result.code); shrunk++; savedBytes += code.length - result.code.length; }
+  } catch (err) { console.warn(`finish-export: left ${path.relative(out, file)} as it is (${err.message})`); }
+}
+console.log(`finish-export: ${shrunk} scripts shrunk, ${Math.round(savedBytes / 1024)} KB saved`);
 // Every page gets its Content-Security-Policy, with the hashes of its own inline scripts (scripts/csp.mjs). Done last,
 // so the hashes match the files exactly as they're published.
 let secured = 0;

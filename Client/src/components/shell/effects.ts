@@ -189,6 +189,24 @@ export function useTrail(mainLoop: boolean) {
  * Leaving a page, in browsers that can't cross-fade between pages themselves: the page fades and lifts away
  * (CSS .is-leaving), then the next one loads. (Browsers with View Transitions do this on their own.)
  */
+/** "Skip to content": the first thing a keyboard or screen reader reaches, so the header's links can be skipped */
+export function useSkipLink() {
+  useEffect(() => {
+    const main = document.querySelector<HTMLElement>('main');
+    if (!main || document.querySelector('.skip-link')) return;
+    main.id ||= 'main-content';
+    main.tabIndex = -1;
+    const link = document.createElement('a');
+    link.className = 'skip-link';
+    link.href = '#' + main.id;
+    link.textContent = 'Skip to content';
+    // (not a hash change: some pages open things from the address's #…)
+    link.addEventListener('click', (e) => { e.preventDefault(); main.focus(); main.scrollIntoView(); });
+    document.body.prepend(link);
+    return () => link.remove();
+  }, []);
+}
+
 export function usePageLeave() {
   useEffect(() => {
     const root = document.documentElement;

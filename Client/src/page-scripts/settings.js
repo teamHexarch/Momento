@@ -94,7 +94,7 @@ export default function start() {
     // ---- Settings: choices are remembered here; name, email and notifications live in the account ----
     const STORE = 'momento-settings';
     // Saved on this device: alerts for public events nearby (assets/nearby.js reads it)
-    const DEFAULTS = { nearby: false, notify: { photos: true, closing: true, recap: false, activity: true } };
+    const DEFAULTS = { nearby: false, notify: { photos: true, closing: true, recap: false, activity: true, feedback: true } };
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) {}
     const S = { ...DEFAULTS, ...saved, notify: { ...DEFAULTS.notify, ...(saved.notify || {}) } };

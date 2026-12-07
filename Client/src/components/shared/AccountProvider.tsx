@@ -5,13 +5,13 @@ import { onLegacyReady } from '@/lib/legacy';
 import { api } from '@/lib/api';
 
 /** Which emails a person gets. Pages differ in the defaults they assume (see NOTIFY below) */
-export type Notify = { photos: boolean; closing: boolean; recap: boolean; activity?: boolean };
+export type Notify = { photos: boolean; closing: boolean; recap: boolean; activity?: boolean; feedback?: boolean };
 /** The signed-in person, as the server sends it (GET /api/auth/me), plus whatever the pages have updated */
 export type Account = { name: string; email: string; notify: Notify; [k: string]: unknown };
 
 /** The notification defaults the pages have always assumed. My albums, Settings and Social also list `activity: true`;
  *  Home and Support never did (`activity` prop). */
-const NOTIFY: Notify = { photos: true, closing: true, recap: false };
+const NOTIFY: Notify = { photos: true, closing: true, recap: false, feedback: true };
 
 const AKEY = 'momento-account';
 /** Set while the server has said nobody is signed in (this tab), so the next page can start with the guest header */

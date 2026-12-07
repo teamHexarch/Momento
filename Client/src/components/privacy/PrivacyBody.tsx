@@ -1,12 +1,13 @@
 export default function PrivacyBody() {
   return (
     <>
+      <a className="skip-link" href="#main-content">Skip to content</a>
       <header className="top">
         <a className="brand" href="/"><img src="assets/momento-icon.png" alt="" />Momento</a>
         <a className="back" href="/">Back to Momento</a>
       </header>
 
-      <main>
+      <main id="main-content">
         <h1>Privacy policy</h1>
         <p className="updated">Last updated 28 November 2026</p>
         {/* LEGAL REVIEW: this policy was rewritten for Australian law on 26 November 2026 (age check, photo details,

@@ -19,7 +19,7 @@
 
 /* ---------- Types ---------- */
 
-export type Notify = { photos: boolean; closing: boolean; recap: boolean; activity?: boolean };
+export type Notify = { photos: boolean; closing: boolean; recap: boolean; activity?: boolean; feedback?: boolean };
 export type User = {
   id: string; name: string; email: string; avatarUrl?: string; hasAvatar?: boolean;
   emailVerified?: boolean; verificationResendAt?: string | null; plan?: string; hasPassword?: boolean; providers?: string[];
