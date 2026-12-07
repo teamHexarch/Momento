@@ -33,18 +33,30 @@ function canSwell(el) {
     const s = getComputedStyle(a);
     if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
     const q = a.getBoundingClientRect();
-    if (r.left - q.left < 8 || q.right - r.right < 8 || r.top - q.top < 8 || q.bottom - r.bottom < 8) return false;
+    if (r.left - q.left < 7 || q.right - r.right < 7 || r.top - q.top < 7 || q.bottom - r.bottom < 7) return false;
   }
   return true;
 }
 
+// The liquid lean (styles/design.css, "Action pills"): a few pixels after the pointer, stretched the way it went.
+// Wide buttons stretch far less, so their ends don't travel
+function lean(el, r, x, y) {
+  const near = (v) => Math.max(-1, Math.min(1, v));
+  const nx = near((x - r.left - r.width / 2) / (r.width / 2)), ny = near((y - r.top - r.height / 2) / (r.height / 2));
+  const roomy = !el.classList.contains('no-swell'), k = roomy ? 1 : .2, base = roomy ? 1.022 : 1.004;
+  el.style.setProperty('--qx', `${(nx * 4).toFixed(2)}px`);
+  // (little upward travel where room is tight: the filter chips sit 2 px under the top of the scrolling album)
+  el.style.setProperty('--qy', `${(roomy ? ny * 3 : Math.max(-.8, ny * 2)).toFixed(2)}px`);
+  el.style.setProperty('--sx', (base + (Math.abs(nx) * .026 - Math.abs(ny) * .01) * k).toFixed(4));
+  el.style.setProperty('--sy', (base + (Math.abs(ny) * .024 - Math.abs(nx) * .016) * k).toFixed(4));
+}
 function followPointer() {
-  let x = 0, y = 0, el = null, queued = 0;
+  let x = 0, y = 0, el = null, queued = 0, mouse = false;
   const onMove = (e) => {
     const hit = e.target.closest?.(BTN_SEL) || null;
     if (hit && hit !== el) hit.classList.toggle('no-swell', !canSwell(hit));
     el = hit;
-    x = e.clientX; y = e.clientY;
+    x = e.clientX; y = e.clientY; mouse = e.pointerType === 'mouse';
     if (!el || queued) return;
     queued = requestAnimationFrame(() => {
       queued = 0;
@@ -52,6 +64,7 @@ function followPointer() {
       const r = el.getBoundingClientRect();
       el.style.setProperty('--lx', `${x - r.left}px`);
       el.style.setProperty('--ly', `${y - r.top}px`);
+      if (mouse) lean(el, r, x, y);
     });
   };
   addEventListener('pointermove', onMove, { passive: true });
