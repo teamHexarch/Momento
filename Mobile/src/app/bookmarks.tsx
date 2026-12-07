@@ -1,0 +1,40 @@
+import { useEffect, useState } from 'react';
+import { FlatList, Image, Pressable, useWindowDimensions, View } from 'react-native';
+import { router } from 'expo-router';
+import { api, type Photo } from '@/api';
+import { albumPhotos } from '@/poll/useAlbum';
+import { useI18n } from '@/i18n';
+import { useTheme } from '@/theme/ThemeProvider';
+import { space } from '@/theme/tokens';
+import { Empty, Loading, TopBar } from '@/ui/Layout';
+import { useFeedback } from '@/ui/Feedback';
+
+/** Bookmarked photos, from every album (GET /api/photos/bookmarked) */
+export default function Bookmarks() {
+  const { c } = useTheme();
+  const { t } = useI18n();
+  const { fail } = useFeedback();
+  const { width } = useWindowDimensions();
+  const [photos, setPhotos] = useState<Photo[] | null>(null);
+  useEffect(() => {
+    api.photos.bookmarked().then((r) => { setPhotos(r.photos); albumPhotos.set('bookmarks', r.photos); }).catch((e) => { fail(e); setPhotos([]); });
+  }, [fail]);
+  const tile = (width - space[1] * 4) / 3;
+  return (
+    <View style={{ flex: 1, backgroundColor: c.paper }}>
+      <TopBar title={t('Bookmarked photos')} onBack={() => router.back()} />
+      {photos === null ? <Loading /> : (
+        <FlatList
+          data={photos} numColumns={3} keyExtractor={(p) => p.id}
+          contentContainerStyle={{ gap: space[1], padding: space[1] }} columnWrapperStyle={{ gap: space[1] }}
+          ListEmptyComponent={<Empty icon="bookmark" title={t('No bookmarks yet')} detail={t('Tap the bookmark on a photo to keep it here.')} />}
+          renderItem={({ item: p, index }) => (
+            <Pressable onPress={() => router.push({ pathname: '/photo/[id]', params: { id: p.id, list: 'bookmarks', index: String(index) } })} accessibilityRole="imagebutton">
+              <Image source={{ uri: p.miniUrl || p.thumbnailUrl }} style={{ width: tile, height: tile, borderRadius: 4, backgroundColor: c.paper2 }} />
+            </Pressable>
+          )}
+        />
+      )}
+    </View>
+  );
+}

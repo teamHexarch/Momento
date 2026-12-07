@@ -1,0 +1,113 @@
+{
+  "expo": {
+    "name": "Momento",
+    "slug": "momento",
+    "version": "0.1.0",
+    "scheme": "momento",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#DDEBE3",
+    "experiments": {
+      "typedRoutes": true
+    },
+    "ios": {
+      "bundleIdentifier": "org.hexarch.momento",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "org.hexarch.momento",
+      "versionCode": 2,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon-foreground.png",
+        "backgroundImage": "./assets/icon-background.png",
+        "monochromeImage": "./assets/icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.VIBRATE"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_MEDIA_AUDIO",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/icon-foreground.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "backgroundColor": "#DDEBE3",
+          "dark": {
+            "image": "./assets/icon-foreground.png",
+            "backgroundColor": "#0A1A1F"
+          }
+        }
+      ],
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/Newsreader.ttf",
+            "./assets/fonts/Switzer-Regular.ttf",
+            "./assets/fonts/Switzer-Medium.ttf",
+            "./assets/fonts/Switzer-Semibold.ttf",
+            "./assets/fonts/ShantellSans.ttf"
+          ]
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Momento uses the camera to scan album QR codes and take photos for your albums.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Some events check you are at the venue before you join, and Events shows what is on near you."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose photos to add to your albums.",
+          "cameraPermission": "Take photos for your albums.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Save album photos to your gallery.",
+          "savePhotosPermission": "Save album photos to your gallery.",
+          "isAccessMediaLocationEnabled": false,
+          "granularPermissions": ["photo"]
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#2F7F77"
+        }
+      ],
+      "expo-background-task",
+      "expo-sharing",
+      "expo-localization",
+      "expo-web-browser",
+      "@react-native-community/datetimepicker"
+    ]
+  }
+}

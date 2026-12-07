@@ -1,0 +1,60 @@
+# Builds the React Native app (Mobile/: Expo, its own screens talking to api.hexarch.org) into a test APK.
+# No one needs Android Studio: GitHub's machines have the Android SDK. The APK is attached to the run
+# (Actions > Mobile app > the run > Artifacts > momento-rn-test), ready to install on a phone.
+# It's a release build (the app's code is inside the APK, so it runs without a computer) signed with React Native's
+# public test key: fine for testing, not for the Play Store. Signing with the real key, kept in GitHub's secrets,
+# comes later (Mobile/README.md).
+
+name: Mobile app
+
+on:
+  push:
+    paths: ['Mobile/**', '.github/workflows/mobile.yml']
+  pull_request:
+    paths: ['Mobile/**', '.github/workflows/mobile.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: Mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Mobile/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - name: Install
+        run: npm ci
+      - name: Check the code
+        run: |
+          npm run typecheck
+          npm test
+      - name: Make the Android project (Expo prebuild)
+        run: npx expo prebuild -p android --no-install
+        env:
+          EXPO_NO_TELEMETRY: 1
+      - name: Build the test APK
+        working-directory: Mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace -PreactNativeArchitectures=arm64-v8a,x86_64
+      - name: Keep the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: momento-rn-test
+          path: Mobile/android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 30
+          if-no-files-found: error

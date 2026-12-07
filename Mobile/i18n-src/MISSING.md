@@ -1,0 +1,416 @@
+# Phrases the app shows in English for now
+
+Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur, yue, id]), then run `npm run i18n`.
+
+- $1 invited you
+- $1 left
+- %1 answered
+- %1 devices are logged in. Sign one out to continue here.
+- %1 entries
+- %1 found it
+- %1 h
+- %1 h ago
+- %1 km away
+- %1 km zone
+- %1 members
+- %1 min
+- %1 more new notifications
+- %1 photos are too big
+- %1 photos didn’t upload
+- %1 photos restored
+- %1 photos to guess. Starts when the host starts it.
+- %1 points
+- %1 questions. Starts when the host starts it.
+- %1 selected
+- %1 stars
+- %1 tiles · %2 lines · %3 points
+- %1 weren’t yours to delete
+- %1 wins · %2 losses
+- 1 entry
+- 1 found it
+- 1 star
+- 1 vote
+- 1 win
+- A day before
+- A guest
+- A host
+- A summary when guests add photos
+- About us
+- Activity on public events
+- Add a comment
+- Add an answer
+- Add photos
+- Add photos to the album first.
+- Add the first ones from your gallery or camera.
+- Add your photos?
+- Album
+- Album bookmarked
+- Album code
+- Album name
+- Album settings
+- Albums closing
+- Albums you share with a group open for everyone in it.
+- All
+- Allow Momento to save photos to your gallery, in your phone’s settings.
+- Allow access to your photos
+- Allow location to check you’re at the event.
+- Allow the camera to scan the album’s QR code.
+- Allowed
+- Answer in. Wait for the reveal.
+- Anything else? (optional)
+- Appearance
+- Ask to join
+- Asked the host
+- Asking for feedback
+- At least 8 characters.
+- Back
+- Before an album stops taking photos
+- Bookmark album
+- Bookmarked
+- Bookmarked photos
+- Bullying, hate or violence
+- Camera
+- Camera access is off
+- Camera access is off for Momento. Turn it on in your phone’s settings to scan codes.
+- Cancel
+- Change email
+- Change password
+- Change picture
+- Change the winners
+- Change your email
+- Change your password
+- Check your email
+- Check your inbox and spam folder.
+- Checking you’re at the event…
+- Choose a photo
+- Choose from gallery
+- Clear all notifications?
+- Clear downloaded pictures
+- Cleared
+- Close
+- Close entries and shortlist
+- Closed to new photos
+- Copy link
+- Couldn’t find where you are.
+- Couldn’t find where you are. Step outside or near a window, then try again.
+- Cover saved
+- Create
+- Create an account
+- Create an album
+- Dark
+- Date
+- Date taken
+- Decline
+- Declined
+- Delete
+- Delete $1?
+- Delete album
+- Delete comment
+- Delete for good
+- Delete group
+- Delete my account
+- Delete my review
+- Delete this album?
+- Delete this comment?
+- Delete this game?
+- Delete your review?
+- Deleted and hidden
+- Dismiss
+- Download all
+- Each part (optional)
+- Email
+- Email me about
+- Empty Recently deleted?
+- End this game now?
+- Enter a photo
+- Enter the code
+- Enter your current password. We’ll email you a code.
+- Enter your email and password.
+- Entered
+- Event
+- Events
+- Events near you
+- Every entry (only you see these)
+- Every photo in it is deleted for everyone. This can’t be undone.
+- Everything Momento keeps about you, as a file
+- File name
+- Fill in every box
+- Forgot your password?
+- Friend group
+- Friend groups
+- Full quality, kept in Momento’s private cloud. Yours to download, print or relive.
+- Games are off for this event
+- Games are only for events
+- Group invite
+- Guess now for %1 points
+- Guests
+- Guests add photos straight from their phones and cameras.
+- Guests can join only while they’re at the venue
+- Guests scan this to join
+- Guests who haven’t added photos get a nudge.
+- Hidden
+- Hide
+- Hosting
+- How it works
+- I agree
+- If there’s an account for $1, a reset link is on its way.
+- In your gallery, in the Momento album
+- Invite
+- Invite people
+- It goes to Recently deleted for 30 days.
+- It shows me and I want it removed
+- Its albums stay, but the group is gone for everyone.
+- It’s my photo, used without permission
+- Join
+- Join $1 on Momento: $2
+- Join the album
+- Join the group
+- Joined
+- Joining is closed. You can ask the host to let you in.
+- Judging
+- Language
+- Last active $1
+- Leave
+- Leave $1?
+- Leave group
+- Leave this album?
+- Left photo
+- Less motion
+- Light
+- Live now
+- Live, with a venue and times
+- Loading…
+- Location
+- Location is off for Momento. Turn it on in your phone’s settings to join this event.
+- Location needed
+- Log in
+- Log in to join
+- Log out
+- Log out?
+- Logged in on
+- Make a group for the people you share with often. Albums you share with it open for everyone in it.
+- Make the game
+- Menu
+- Momento makes a QR code and a code to type. Print it, show it on a screen, or send the link.
+- Momento on the web
+- Momento picks the photos and asks “Whose photo is this?”.
+- Moments, kept.
+- More
+- My albums
+- Name
+- Name or address
+- New
+- New friend group
+- New password
+- New photos
+- New photos, join requests and more, checked about every 15 minutes
+- New photos, join requests and replies show up here.
+- New to Momento?
+- Newest added
+- Next
+- No
+- No albums yet
+- No bookmarks yet
+- No games yet
+- No one else
+- No photos from you yet
+- No photos yet
+- No public events nearby
+- No, just people with the code
+- None
+- Not asked yet
+- Not confirmed yet
+- Not this time
+- Not uploaded: you didn’t agree
+- Nothing deleted
+- Nothing here yet
+- Notifications
+- Nudity or sexual content
+- OK
+- OR
+- On this phone
+- One scan, a quick sign-up, and they’re in.
+- Only from your view. Show them again from Deleted and hidden.
+- Only the Momento team sees it.
+- Open for entries
+- Open the album
+- Open the link in the email first.
+- Open the link we sent to $1.
+- Otherwise the most loved photo takes over once the event starts
+- Our team will look at it.
+- Overall
+- Password
+- People nearby can find it on Events
+- Phone notifications
+- Photo
+- Photos can be up to %1 MB each.
+- Photos each person can enter
+- Photos from any day
+- Photos from this event
+- Photos shown again
+- Photos stay here for 30 days, then they’re deleted for good.
+- Pick the winners
+- Picture saved
+- Place (optional)
+- Point your camera at the QR code on the host’s card or screen.
+- Points are counted and the winners are shown to everyone.
+- Polls, trivia and photo battles during the event
+- Press and hold an entry to take it back.
+- Press and hold your photo to take it out.
+- Profile picture
+- React
+- Ready
+- Recaps
+- Recently deleted
+- Remind guests to add photos
+- Remove bookmark
+- Remove picture
+- Remove the deadline
+- Remove the last
+- Rename
+- Rename group
+- Report an issue
+- Reset your password
+- Restore
+- Restore all
+- Retry
+- Review Momento
+- Review deleted
+- Right photo
+- Right ✓
+- Right?
+- SCAN
+- Same as my phone
+- Save
+- Saved to your gallery
+- Scan a host’s QR code to join their album, or start your own.
+- Scan and join
+- Scan the QR code on the host’s card or screen.
+- Search for the venue
+- Seconds for each photo
+- Seconds to answer (5 to 120)
+- See public events happening around you, and join from the venue.
+- Select photos
+- Send
+- Send a reminder?
+- Send code
+- Send link
+- Send review
+- Send the email again
+- Sent
+- Settings
+- Share
+- Share the code so guests can join and add their photos.
+- Share with a friend group
+- Shortlist
+- Show all
+- Sign in to review Momento.
+- Sign out
+- Sign out $1?
+- Sign out everywhere else
+- Sign out of your other devices?
+- Sign out the oldest
+- Signed out of $1
+- Signed out of your other devices
+- Some photos are being checked before they appear.
+- Something else
+- Something not working, or an idea? Tell us and we’ll reply by email.
+- Something went wrong
+- Space on this phone
+- Start a poll, a quiz or a photo game for your guests.
+- Started by $1
+- Stops the moving scan line and other animations
+- Take a photo
+- Take it off
+- Take it out
+- Take this photo off the tile?
+- Take this photo out of the battle?
+- Tap a tile and choose one of your photos from this event.
+- Tap another option to change your vote
+- Tap the bookmark on a photo to keep it here.
+- Tell us a little more, so we can help.
+- Tell us how Momento worked for you. Only the Momento team sees your review.
+- Thanks for telling us
+- Thanks for your review
+- Thanks, we got it
+- That code didn’t work
+- That event has already happened, so it can’t be a live event.
+- That isn’t a Momento code
+- The album’s most loved photo is its cover until you choose one.
+- The best moments after an event
+- The card uses Momento’s prompts, like “Candid laugh” and “The cake”.
+- The passwords don’t match.
+- The photo didn’t arrive. Try again.
+- The picture didn’t upload. Try again.
+- The upload didn’t work. Try again.
+- Theme
+- They go to Recently deleted for 30 days.
+- This album didn’t open
+- This album is big, so it’s being zipped. You’ll get a notification when it’s ready.
+- This can’t be empty.
+- This can’t be undone.
+- This event checks you’re at the venue: Momento will ask for your location once.
+- This phone
+- To keep your account safe.
+- Too big to upload
+- Too many devices
+- Try a wider distance, or check back later.
+- Try again
+- Try another code
+- Turn it on in your phone’s settings to take photos.
+- Turn it on in your phone’s settings.
+- Turn off to stop new guests (they can still ask you)
+- Turn on your phone’s location, then try again.
+- Turn them back on in the album’s settings.
+- Until $1
+- Up to 60 characters.
+- Update review
+- Uploading %1 photos…
+- Use the photos instead
+- Use where I am now
+- Venue check
+- Venue: $1
+- Waiting for at least 2 photos from other people.
+- Waiting for the host to let you in
+- Waiting on you
+- Waiting to join
+- We sent a 6-digit code to $1.
+- We sent a link to $1. Open it on this phone, then come back.
+- We’ll email you a link to choose a new one.
+- We’ll reply by email.
+- We’ll send a link to the new address to confirm it.
+- We’ve asked $1 to let you in. You’ll get a notification when they do.
+- What happened?
+- What’s wrong with it?
+- When everyone has answered, tap Next.
+- When it starts
+- When the host starts a game, it shows here.
+- Who added them
+- Who comes $1?
+- You
+- You have %1 points
+- You left $1
+- You need to be at the venue to join
+- You reviewed Momento on $1. Change it any time.
+- You started it
+- You took these photos or have the right to share them, and they follow the Terms ($1).
+- You used Momento as
+- You won! 🎉
+- Your Momento data
+- Your account is deleted
+- Your albums, photos and comments are deleted for good. This can’t be undone.
+- Your details
+- Your name
+- Your password
+- Your photos stay in it. You can join again with the code.
+- Your score: %1
+- You’ll get a notification when they let you in.
+- You’re already in this album
+- You’re here
+- You’re in!
+- You’re logged in
+- You’ve entered %1 of %2 · %3 votes
+- You’ve won %1 games
+- first
+- second
+- third
