@@ -144,6 +144,14 @@ export default function SettingsPage() {
                 </div>
               </section>
 
+              {/* Motion: the moving water behind the pages can be paused (also paused for anyone whose device asks for less motion) */}
+              <section className="s-group" style={{ '--d': '.39s' } as CSSProperties} aria-labelledby="g-motion">
+                <h2 id="g-motion">Motion</h2>
+                <div className="s-list panel">
+                  <div className="s-row" data-row=""><span className="s-text"><b>Pause the moving background</b><small>Stops the animated water behind the pages</small></span><button className="s-sw" type="button" role="switch" aria-checked="false" aria-label="Pause the moving background" data-key="still"></button><span className="s-state" aria-hidden="true"></span></div>
+                </div>
+              </section>
+
               {/* Language: menus, buttons and settings (assets/i18n.js). Picking one reloads the page in it */}
               <section className="s-group" style={{ '--d': '.4s' } as CSSProperties} aria-labelledby="g-lang">
                 <h2 id="g-lang">Language</h2>

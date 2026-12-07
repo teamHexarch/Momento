@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { Album } from '../models/Album.js';
 import { Membership } from '../models/Membership.js';
+import { User } from '../models/User.js';
 import { HttpError } from '../utils/httpError.js';
 import { hasGroupAccess } from './groupAccess.js';
 
@@ -50,7 +51,10 @@ export async function admit(album, user, body = {}, { found = false } = {}) {
   // events are with any coordinates, so without this a stranger anywhere could join and see every photo
   const needsLocation = !album.group && !!album.zone?.radiusM && (found || (album.visibility !== 'public' && album.locationRequired));
   if (!closed && needsLocation && body.location === undefined) throw new HttpError(409, 'Check your location to join this event.', 'check-location');
-  if (closed || (needsLocation && !inZone(body.location, album.zone))) {
+  // A public event found on the map where a young person is (or wants to be) among the guests: the host lets each
+  // newcomer in, since where someone says they are can't be proved
+  const needsApproval = found && (user.isMinor || !!(await User.exists({ _id: { $in: await Membership.distinct('user', { album: album._id }) }, isMinor: true })));
+  if (closed || needsApproval || (needsLocation && !inZone(body.location, album.zone))) {
     await Album.updateOne({ _id: album._id, 'requests.user': { $ne: user._id } },
       { $push: { requests: { user: user._id, name: user.name || 'Guest', status: 'pending', at: new Date() } } });
     // The host hears someone is waiting

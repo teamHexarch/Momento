@@ -1,0 +1,29 @@
+Momento: notices for other people's work
+=========================================
+
+Momento (c) 2026 HexArch Limited. The parts below were made by others and are used under their own licences.
+
+Fonts (served from this site, in assets/fonts)
+- Newsreader, by Production Type: SIL Open Font License 1.1.
+- Shantell Sans, by Shantell Martin and collaborators: SIL Open Font License 1.1.
+- Switzer, by Indian Type Foundry (Fontshare): Fontshare Free Font End User License.
+- Twemoji Country Flags: Twemoji artwork (c) Twitter, Inc. and other contributors, CC BY 4.0; font tooling by Mozilla (Apache License 2.0).
+
+Code in the website
+- jsQR (QR scanning), by Cosmo Wolfe and contributors: Apache License 2.0.
+- QR Code Generator for JavaScript, (c) 2009 Kazuhiko Arase: MIT License.
+- React, Next.js: MIT License.
+- MapLibre GL JS (the map on the Social page, loaded from unpkg): BSD 3-Clause License.
+
+Code on the server
+- sharp (image processing) and libvips: Apache License 2.0 and LGPL 3.0 or later.
+- libheif-js and heic-decode (iPhone photos): LGPL 3.0 and ISC/MIT.
+- Express, Mongoose, and the other packages in Server/package.json: mostly MIT, BSD and ISC.
+
+Pictures and map data
+- Earth at night image (Social page globe): NASA Earth Observatory, public domain; please credit NASA.
+- Map pictures: Esri, Maxar, Earthstar Geographics and the GIS user community (server.arcgisonline.com).
+- Place search: Photon by komoot, using (c) OpenStreetMap contributors data under the Open Database Licence.
+- Sample photos on the home page: placeholder pictures for the preview; to be replaced with photos Momento has permission to use.
+
+This list was written by hand: check each licence's current text before relying on it, and add an item whenever a package or asset is added.

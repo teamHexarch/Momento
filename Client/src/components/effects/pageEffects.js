@@ -16,8 +16,12 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
     const undo = [];
     // The drawing code below calls addEventListener(...) on the window; this records each one so stop() can take it off
     const addEventListener = (type, fn, opts) => { window.addEventListener(type, fn, opts); undo.push(() => window.removeEventListener(type, fn, opts)); };
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Still: the device asks for less motion, or the person paused the moving background in Settings (saved on this device)
+    const paused = () => { try { return JSON.parse(localStorage.getItem('momento-settings') || '{}').still === true; } catch (e) { return false; } };
+    let still = matchMedia('(prefers-reduced-motion: reduce)').matches || paused();
     const finePointer = matchMedia('(pointer: fine)').matches;
+    // Settings flips it without a reload
+    addEventListener('momento:still', () => { still = matchMedia('(prefers-reduced-motion: reduce)').matches || paused(); });
     const root = document.documentElement;
     const lerp = (a, b, t) => a + (b - a) * t;
     const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);

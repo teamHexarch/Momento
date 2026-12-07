@@ -6,6 +6,7 @@ import { config } from '../config/env.js';
 import { User } from '../models/User.js';
 import { HttpError } from '../utils/httpError.js';
 import { startSession, endSession } from '../utils/session.js';
+import { adoptGoogleAvatar } from '../services/avatarService.js';
 import { peekTokenRow } from '../services/emailTokenService.js';
 import { cleanText, tidy, lengthOf, LIMITS } from '../utils/text.js';
 import { sendVerificationEmail, confirmEmail } from '../services/verificationService.js';
@@ -148,6 +149,8 @@ export async function logout(req, res) {
 
 export function me(req, res) {
   const u = req.user;
+  // People who signed up with Google: their photo is copied into Momento's own storage the first time they are seen
+  if (u?.avatarUrl && !u.avatarKey) adoptGoogleAvatar(u).catch((err) => console.error(`Google photo not copied: ${err.message}`));
   res.json({ user: u ? { ...u.toPublic(), ...(u.suspendedAt && { suspended: true }) } : null,
     // Which Terms and Privacy Policy are current, and whether this person has accepted them
     ...(u && { policies: { current: currentPolicies(), upToDate: hasAccepted(u), required: config.policies.enforce } }) });

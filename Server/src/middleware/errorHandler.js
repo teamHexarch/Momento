@@ -1,5 +1,6 @@
 import { HttpError } from '../utils/httpError.js';
 import { EmailError } from '../services/emailService.js';
+import { ErrorLog } from '../models/ErrorLog.js';
 
 // Turns anything a route throws into { error } with a sensible status. Unexpected errors answer only
 // a plain sentence and the request ID; the details (stack, database messages) go to the log alone.
@@ -19,5 +20,8 @@ export function errorHandler(err, req, res, next) {
   if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON.' });
   if (err.status === 413 || err.type === 'entity.too.large') return res.status(413).json({ error: 'That request is too large.' });
   console.error(`[${req.id}] ${req.method} ${req.originalUrl.split('?')[0]}: ${err.stack || err}`);
+  // Kept for 14 days under the same reference the person sees (never fails the answer)
+  ErrorLog.create({ requestId: req.id, route: `${req.method} ${req.originalUrl.split('?')[0]}`.slice(0, 200), status: 500,
+    message: String(err.message || err).slice(0, 500), stack: String(err.stack || '').slice(0, 2000) }).catch(() => {});
   res.status(500).json({ error: 'Something went wrong on our side.', requestId: req.id });
 }

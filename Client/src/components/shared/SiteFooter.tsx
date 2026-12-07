@@ -106,6 +106,7 @@ export default function SiteFooter({ home = false }: { home?: boolean }) {
           <li><a className="sf-link" href={`${P}#faq`}>FAQ</a></li>
           <li><a className="sf-link" href="privacy">Privacy policy</a></li>
           <li><a className="sf-link" href="terms">Terms of Service</a></li>
+          <li><a className="sf-link" href="licences.txt">Licences</a></li>
           <li data-foot-account="" hidden={!signedIn}><button className="sf-link" type="button" data-foot-act="settings" onClick={(e) => momento()?.openSettings?.(e.currentTarget)}>Account settings</button></li>
         </>)}
       </div>

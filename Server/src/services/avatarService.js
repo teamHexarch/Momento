@@ -23,7 +23,28 @@ export function avatarOf(user) {
     const v = user.avatarKey.slice(-12, -5);
     return `${config.publicUrl}/api/users/${user._id}/avatar?v=${v}`;
   }
-  return user.avatarUrl || '';
+  // A Google photo address is never handed to the site: the browser would load it from Google (the site's security policy
+  // refuses other hosts, and it would tell Google who looked). Google photos are copied into Momento's own storage instead
+  // (adoptGoogleAvatar below); until that is done the site shows initials.
+  return '';
+}
+
+const GOOGLE_PICTURE = /^https:\/\/[\w-]+\.googleusercontent\.com\//;
+const adopting = new Set();
+/** Copies a Google profile photo into Momento's own storage (once), then forgets Google's address */
+export async function adoptGoogleAvatar(user) {
+  if (!user || user.avatarKey || !user.avatarUrl || adopting.has(String(user._id))) return;
+  const id = String(user._id);
+  adopting.add(id);
+  try {
+    const { User } = await import('../models/User.js');
+    if (!GOOGLE_PICTURE.test(user.avatarUrl)) { await User.updateOne({ _id: user._id }, { $set: { avatarUrl: '' } }); return; }
+    const res = await fetch(user.avatarUrl.replace(/=s\d+(-c)?$/, '=s256-c'), { signal: AbortSignal.timeout(8000), redirect: 'error' });
+    const bytes = res.ok ? Buffer.from(await res.arrayBuffer()) : null;
+    if (!bytes || bytes.length > 2 * 1024 * 1024) return;   // tried again at the next visit
+    await saveAvatar(user, bytes);
+    await User.updateOne({ _id: user._id }, { $set: { avatarUrl: '' } });
+  } finally { adopting.delete(id); }
 }
 
 export async function saveAvatar(user, upload) {
