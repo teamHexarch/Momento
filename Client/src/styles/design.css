@@ -602,27 +602,6 @@ html:root:root.is-arriving .page-wrap { animation: nav-fade-in .16s linear both;
 /* The unread count sits on top of the bell's glass: its rim (the ring drawn at z-index 2) was crossing over the badge */
 :root:root .inbox-btn .inbox-pip { z-index: 4; }
 
-/* The live album's two buttons (Open album, Add your photos): they spring up with a wobble when the pointer arrives,
-   a streak of light runs across while it stays, and they squash when pressed. The pointer light (above) and the slight
-   pull towards the pointer carry on as before. */
-html:root:root:root:root .live-actions .btn { overflow: hidden; transition: transform .35s cubic-bezier(.2, .8, .2, 1), translate .45s cubic-bezier(.34, 1.7, .5, 1), scale .3s cubic-bezier(.34, 1.7, .5, 1); }
-.live-actions .btn::before { content: ""; position: absolute; top: -20%; bottom: -20%; left: 0; width: 40%; pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,.75), transparent); transform: translateX(-160%) skewX(-20deg); }
-:root[data-theme="dark"] .live-actions .btn::before { background: linear-gradient(90deg, transparent, rgba(255,255,255,.3), transparent); }
-@media (hover: hover) {
-  html:root:root:root:root:root:root:root:root .live-actions .btn:hover { translate: 0 -4px; scale: 1.045; animation: live-jelly .55s cubic-bezier(.3, .7, .3, 1); }
-  .live-actions .btn:hover::before { animation: live-shine 1.5s cubic-bezier(.4, 0, .2, 1) infinite; }
-  .live-actions .btn:hover .btn-label { animation: live-hop .5s cubic-bezier(.34, 1.7, .5, 1); }
-}
-html:root:root:root:root:root:root:root:root:root .live-actions .btn:active { translate: 0 0; scale: .95; animation: none; transition-duration: .1s; }
-@keyframes live-jelly { 0% { scale: 1; } 35% { scale: 1.09 .94; } 62% { scale: 1.02 1.07; } 82% { scale: 1.06 1.02; } 100% { scale: 1.045; } }
-@keyframes live-shine { 0% { transform: translateX(-160%) skewX(-20deg); } 65%, 100% { transform: translateX(380%) skewX(-20deg); } }
-@keyframes live-hop { 40% { translate: 0 -3px; } }
-@media (prefers-reduced-motion: reduce) {
-  html:root:root:root:root .live-actions .btn:is(:hover, :active) { animation: none; translate: none; scale: none; }
-  .live-actions .btn:hover::before, .live-actions .btn:hover .btn-label { animation: none; }
-}
-
 /* ---------- Messages under fields and for failed requests (PDF p. 6, "Form fields") ----------
    Success: a green check and the words ("Album found"). Error: a red warning triangle and the words ("Enter a full email
    address"), and the field gets a red 2 px edge. Never colour alone. The same for every error from the server
@@ -735,8 +714,7 @@ html:root:root:root:root:root:root .ab-bar .btn { transition: translate .2s ease
   /* the highlighted tab already has its pill behind it */
   html:root:root:root:root:root:root:root .tabs .tab:is([aria-selected="true"], [aria-pressed="true"]):hover { background: transparent !important; }
   html:root:root:root:root:root:root .ab-bar .btn:hover:not(:disabled) {
-    --gb-sheen: none; translate: 0 -1px; scale: none !important; filter: none !important;
-    box-shadow: var(--gb-shadow, 0 0 #0000), inset 0 1px 1px rgba(255,255,255,.6), 0 8px 18px -12px rgba(0,0,0,.55) !important;
+    translate: 0 -1px;
   }
   /* the solid main button dims a shade instead of glaring; the camera stays clear glass with a crisp icon */
   html:root:root:root:root:root:root:root .ab-bar #albumAdd:hover:not(:disabled) { filter: brightness(.95) !important; }
@@ -753,10 +731,46 @@ html:root:root:root:root:root:root .ab-bar .btn { transition: translate .2s ease
 
 /* Log in and Sign up (in the header, and in the sign-in window) stay exactly where they are under the pointer: they
    light up, but don't lift, swell, or get pulled towards the mouse. Pressing still dips them a little */
-html:root:root:root:root:root:root:root:root :is(.auth-out .btn, .auth-out .auth-login, .nl-login, .auth-submit, .auth-card .auth-alt, .auth-tabs button) {
+html:root:root:root:root:root:root:root:root :is(.auth-out .btn, .auth-out .auth-login, .nl-login, .auth-tabs button) {
   /* (not scale(var(--press)): --press is .95 at the root in this design, so at rest it would shrink them) */
   transform: none !important;
 }
 /* (kept apart: the build merges translate and scale into transform when they share a rule, and they'd stop working) */
-html:root:root:root:root:root:root:root:root :is(.auth-out .btn, .auth-out .auth-login, .nl-login, .auth-submit, .auth-card .auth-alt, .auth-tabs button):hover { scale: 1 !important; translate: 0px 0px !important; }
-html:root:root:root:root:root:root:root:root:root :is(.auth-out .btn, .auth-out .auth-login, .nl-login, .auth-submit, .auth-card .auth-alt, .auth-tabs button):active { transform: scale(.97) !important; }
+html:root:root:root:root:root:root:root:root :is(.auth-out .btn, .auth-out .auth-login, .nl-login, .auth-tabs button):hover { scale: 1 !important; translate: 0px 0px !important; }
+html:root:root:root:root:root:root:root:root:root :is(.auth-out .btn, .auth-out .auth-login, .nl-login, .auth-tabs button):active { transform: scale(.97) !important; }
+
+/* ---------- Action pills: a gentle liquid hover ----------
+   Every standalone pill button in the page and its windows (not the header or the tab bars). The pool of light follows the
+   pointer, the pill lifts 1 px and swells a touch on a soft spring, then settles. Wide pills barely swell. No bending filter
+   and no wide glow here: both showed as a squared box around the rounded edges, wherever a card or bar clipped them */
+html:root:root:root:root:root:root :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost):not(.hero-cta .btn, .qr-card .btn) {
+  --gb-clear-shadow: var(--lg-rim-in), 0 6px 14px -10px rgba(8, 30, 28, .5);
+  --gb-pearl-shadow: var(--lg-rim-in), 0 6px 14px -10px rgba(8, 30, 28, .5);
+  --bead-shadow: inset 0 1.5px .5px rgba(255,255,255,.85), inset 0 -3px 8px rgba(190,90,10,.45), inset 0 8px 14px -8px rgba(255,255,255,.7), 0 7px 14px -10px rgba(238,134,40,.9);
+  --gb-smoke-shadow: var(--bead-shadow);
+}
+html:root:root:root:root:root:root[data-theme="dark"] :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost):not(.hero-cta .btn, .qr-card .btn) {
+  --bead-shadow: inset 0 1.5px .5px #fff, inset 0 -3px 8px rgba(120,150,160,.45), 0 7px 16px -10px rgba(0,0,0,.6);
+}
+html:root:root:root:root:root:root :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost)::before, html:root:root:root:root:root:root :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost)::after { border-radius: inherit; }
+html:root:root:root:root:root:root :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost) { transition-property: transform, scale, translate, box-shadow, opacity, color; transition-duration: .32s; transition-timing-function: cubic-bezier(.3, 1.4, .5, 1); }
+@media (hover: hover) {
+  html:root:root:root:root:root:root :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost):hover:not(:disabled, [aria-disabled="true"], :active) {
+    scale: 1.022 !important; translate: 0px -1px !important; filter: none !important;
+    box-shadow: var(--gb-shadow, 0 0 #0000), inset 0 0 0 1px var(--spot-soft), inset 0 1px 1px var(--spot), 0 8px 16px -11px rgba(10,40,38,.55);
+  }
+  html:root:root:root:root:root:root:root :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost).no-swell:hover:not(:disabled, [aria-disabled="true"], :active) { scale: 1.005 !important; }
+  /* the album's Add photos and camera: a softer light, so the white button doesn't glare and the icon stays crisp */
+  html:root:root:root:root:root:root:root .ab-bar .btn:hover { --spot: rgba(255,255,255,.18); --spot-soft: rgba(255,255,255,.06); }
+}
+html:root:root:root:root:root:root :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost):active:not(:disabled) { scale: .97 !important; }
+/* the filter chips sit in a scrolling row exactly their height, which slices anything drawn outside them into a flat edge:
+   light and shade inside only, and no movement */
+html:root:root:root:root:root:root:root:root:root:root .ab-filters .ab-chip {
+  --gb-clear-shadow: var(--lg-rim-in); --gb-pearl-shadow: var(--lg-rim-in); --gb-smoke-shadow: inset 0 1.5px .5px rgba(255,255,255,.7); --bead-shadow: inset 0 1.5px .5px rgba(255,255,255,.7);
+}
+html:root:root:root:root:root:root:root:root:root:root .ab-filters .ab-chip:hover:not(:disabled, :active) {
+  translate: 0px 0px !important; scale: 1 !important;
+  box-shadow: var(--gb-shadow, 0 0 #0000), inset 0 0 0 1px var(--spot-soft), inset 0 1px 1px var(--spot);
+}
+@media (prefers-reduced-motion: reduce) { html:root:root:root:root:root:root:root:root :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost):is(:hover, :active) { scale: 1 !important; translate: 0px 0px !important; } }

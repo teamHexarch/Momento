@@ -15,8 +15,8 @@ const NS = 'http://www.w3.org/2000/svg';
 // (not the albums tab bar or the album's bottom bar: bent glass showed as a hard-edged box with coloured fringes there)
 export const LENS_SEL = '.header .nav, .inbox-btn, .acct-btn, .nav-menu.is-open, .acct-menu, .ev-scanbar, .m-toast';
 
-// Every button: lit where the pointer is (styles/design.css reads --lx and --ly), and, while the pointer is on it, bent
-// like the header's controls. One at a time, so a page full of buttons costs the same as one
+// Every button: lit where the pointer is (styles/design.css reads --lx and --ly). Buttons aren't bent on hover: the
+// bending filter drew a squared box around their rounded edges on some screens
 const BTN_SEL = '.btn, .todo-act, .m-copy, .m-toast-act, .m-del, .auth-alt, .auth-close, .auth-skip, .auth-login, .acct-x, '
   + '.acct-actions button, .vgate-actions button, .album-code button, .modal-card:not(.album-card) .close, .acct-links a, '
   + '.acct-photo-btn, .pw-eye, .nav-caret, .s-change, .s-cancel, .s-delete-btn, .as-save, .as-ghost, .as-mini, .mp-done, '
@@ -167,20 +167,8 @@ export function startLens(scope = document) {
   lessGlass.addEventListener('change', refit);
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(scan));
   scan();
-  // The button under the pointer gets its own lens, and gives it back when the pointer leaves
-  let under = null;
-  const onOver = (e) => {
-    const b = e.target.closest?.(BTN_SEL) || null;
-    if (b === under) return;
-    if (under && !under.matches(LENS_SEL)) clear(under);
-    under = b;
-    if (b && e.pointerType === 'mouse' && !b.classList.contains('gl-on') && !b.closest('.tabs, .ab-bar') && !b.matches(LENS_SEL) && !b.matches(':disabled, [aria-disabled="true"]')) fit(b);
-  };
-  addEventListener('pointerover', onOver, { passive: true });
   return () => {
     unfollow();
-    removeEventListener('pointerover', onOver);
-    if (under && !under.matches(LENS_SEL)) clear(under);
     ro.disconnect(); mo.disconnect(); themeMo.disconnect(); lessGlass.removeEventListener('change', refit);
     cancelAnimationFrame(queued);
     for (const el of watched) clear(el);
