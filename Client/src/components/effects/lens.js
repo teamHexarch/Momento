@@ -110,6 +110,8 @@ export function startLens(scope = document) {
   const lenses = new Map();   // element -> { id, key }
   let n = 0;
   const fit = (el) => {
+    // Drawn by the water's shader instead (effects/glassPass.js)
+    if (el.classList.contains('gl-on')) return clear(el);
     if (lessGlass.matches) return clear(el);
     const W = Math.round(el.offsetWidth), H = Math.round(el.offsetHeight);
     if (W < 8 || H < 8 || W > 1600 || H > 400) return clear(el);
@@ -171,7 +173,7 @@ export function startLens(scope = document) {
     if (b === under) return;
     if (under && !under.matches(LENS_SEL)) clear(under);
     under = b;
-    if (b && e.pointerType === 'mouse' && !b.matches(LENS_SEL) && !b.matches(':disabled, [aria-disabled="true"]')) fit(b);
+    if (b && e.pointerType === 'mouse' && !b.classList.contains('gl-on') && !b.matches(LENS_SEL) && !b.matches(':disabled, [aria-disabled="true"]')) fit(b);
   };
   addEventListener('pointerover', onOver, { passive: true });
   return () => {

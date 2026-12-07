@@ -704,3 +704,17 @@ main:focus { outline: none; }
 :root:root :is(.tabs .tab-pill, .ab-filters .ab-chip[aria-pressed="true"]) {
   box-shadow: inset 0 1.5px .5px rgba(255,255,255,1), inset 0 -1px 1px rgba(255,255,255,.6), inset 0 0 0 1px rgba(255,255,255,.5), inset 0 0 12px rgba(255,255,255,.18);
 }
+
+/* ---------- Liquid glass (effects/glassPass.js) ----------
+   The hero and header buttons are drawn as lenses by the water's shader, so their own fill gives way to a light tint and
+   the water bends through them. The main button keeps its colour (the sun by day, the moon by night) as that tint. Text,
+   icons, rims, hover and press states are the buttons' own, as before. */
+:root:root { --bead-tint: rgba(245, 154, 62, .72); --gl-clear: rgba(255, 255, 255, .2); }
+:root:root[data-theme="dark"] { --bead-tint: rgba(236, 243, 242, .64); --gl-clear: rgba(255, 255, 255, .07); }
+:root:root:root .gl-on {
+  background: linear-gradient(var(--gl-tint, var(--gl-clear)), var(--gl-tint, var(--gl-clear))) !important;
+}
+/* Buttons on the bare water need nothing behind them but the water. The header keeps its soft blur: pictures and text
+   pass under it as the page moves */
+:root:root:root .hero-cta .gl-on { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+:root:root:root .gl-on:is(.btn-dark, .nl-login) { --gl-tint: var(--bead-tint); }

@@ -3,7 +3,8 @@
    <HomeScripts> (through LegacyScripts) at the point the first old script used to run, so its DOMContentLoaded and load
    listeners still run in their original order. Converting it into React components is the next step for this page. */
 /* eslint-disable */
-import { WATER_FRAG, WATER_T0, waterUniforms, setWater } from '@/components/effects/water.js';
+import { WATER_FRAG, makeProgram, WATER_T0, waterUniforms, setWater } from '@/components/effects/water.js';
+import { createGlass, glassSupported } from '@/components/effects/glassPass.js';
 import { startLens } from '@/components/effects/lens.js';
 
 export default function start() {
@@ -67,23 +68,16 @@ export default function start() {
     let renderFluid = () => {};
     if (gl) {
       const vert = 'attribute vec2 a; void main() { gl_Position = vec4(a, 0.0, 1.0); }';
-      const frag = WATER_FRAG;   // the water (effects/water.js)
-      const prog = gl.createProgram();
-      for (const [type, src] of [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]]) {
-        const s = gl.createShader(type);
-        gl.shaderSource(s, src);
-        gl.compileShader(s);
-        gl.attachShader(prog, s);
-      }
-      gl.bindAttribLocation(prog, 0, 'a');
-      gl.linkProgram(prog);
-      if (gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      const prog = makeProgram(gl, WATER_FRAG);
+      if (prog) {
         gl.useProgram(prog);
         gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
         gl.enableVertexAttribArray(0);
         gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
         const u = waterUniforms(gl, prog);
+        // The hero and header buttons are drawn as liquid glass on top of the water (effects/glassPass.js)
+        const glass = glassSupported(gl) ? createGlass(gl, prog, canvas, { lowPower: LOW_POWER_SILK }) : null;
         // The water's colours ease between Shore and Moonlight (effects/water.js); the light follows a beat later
         const THEME = window.__theme || (window.__theme = { target: 0, a: 0, b: 0 });
         const sizeCanvas = () => {
@@ -115,6 +109,8 @@ export default function start() {
         }, { passive: true });
         renderFluid = (dt) => {
           const k = (rate) => 1 - Math.exp(-dt * rate);
+          // The buttons move with the page: when they have, the water is drawn again so the glass stays on them
+          if (glass && glass.update()) flow.dirty = true;
           if (scrolling && drawn && !flow.dirty && Math.abs(THEME.target - THEME.a) <= .002 && Math.abs(THEME.target - THEME.b) <= .002) return;
           if (!still) flow.t += dt * 0.6;
           // Ease toward the chosen theme (instantly with reduced motion)
@@ -133,7 +129,7 @@ export default function start() {
           flow.acc = 0; flow.dirty = false;
           gl.uniform1f(u.t, WATER_T0 + flow.t);
           setWater(gl, u, THEME.a, THEME.b);
-          gl.drawArrays(gl.TRIANGLES, 0, 3);
+          if (glass) glass.draw(); else gl.drawArrays(gl.TRIANGLES, 0, 3);
           // Shown once there is something drawn: before that an opaque canvas is blank (glass.css, canvas.bg)
           if (!drawn) { drawn = true; canvas.classList.add('is-drawn'); }
         };
