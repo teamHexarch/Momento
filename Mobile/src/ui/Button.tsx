@@ -1,76 +1,118 @@
 import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, size } from '@/theme/tokens';
+import { radius, size, space } from '@/theme/tokens';
+import { GlassSurface, glassInk, type GlassVariant } from './glass';
+import { tick } from './haptics';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
-type Kind = 'primary' | 'glass' | 'danger' | 'plain';
+export type ButtonKind = 'primary' | 'glass' | 'tinted' | 'danger' | 'dangerGlass' | 'plain';
+const GLASS: Record<Exclude<ButtonKind, 'plain'>, GlassVariant> = { primary: 'primary', glass: 'clear', tinted: 'tinted', danger: 'danger', dangerGlass: 'clear' };
 
 /**
- * The site's buttons: primary is the "bead" (orange by day, pearl by night), glass is the clear pill, danger
- * is for deleting, plain is a text link. Every button is at least 44 points tall (the tap target).
+ * The site's buttons, in its computer glass:
+ *   primary      the one main action on a screen (orange by day, moon white by night)
+ *   glass        every other action (clear glass)
+ *   tinted       deep green, for the daylight objects (the QR card)
+ *   danger       solid red, the final delete
+ *   dangerGlass  a destructive action that still asks first (Delete my account, Remove): clear, red edge and words
+ *   plain        a text link
+ * 44 tall, 52 with `big` (the hero), 32 with `small` (inside rows; the tap target stays 44).
  */
 export function Button({
-  title, onPress, kind = 'primary', icon, busy, disabled, big, small, style, accessibilityLabel,
+  title, onPress, kind = 'primary', icon, busy, disabled, big, small, style, accessibilityLabel, accessibilityHint, surface,
 }: {
-  title: string; onPress?: () => void; kind?: Kind; icon?: IconName; busy?: boolean; disabled?: boolean;
-  big?: boolean; small?: boolean; style?: StyleProp<ViewStyle>; accessibilityLabel?: string;
+  title: string; onPress?: () => void; kind?: ButtonKind; icon?: IconName; busy?: boolean; disabled?: boolean;
+  big?: boolean; small?: boolean; style?: StyleProp<ViewStyle>; accessibilityLabel?: string; accessibilityHint?: string;
+  /** what the glass sits on, when that isn't the page or a Card (see GlassSurface) */
+  surface?: string;
 }) {
   const { c } = useTheme();
-  const off = disabled || busy;
-  const bg = kind === 'primary' ? c.bead[1] : kind === 'danger' ? c.danger : kind === 'glass' ? c.glass : 'transparent';
-  const ink = kind === 'primary' ? c.beadInk : kind === 'danger' ? (c.scheme === 'dark' ? '#2A0A08' : '#FFFFFF') : kind === 'plain' ? c.link : c.ink;
-  const h = big ? size.btnLg : small ? size.btnSm : size.btn;
+  const off = !!(disabled || busy);
+  const ink = kind === 'plain' ? c.link : kind === 'dangerGlass' ? c.danger : glassInk(GLASS[kind], c);
+  const press = () => { tick(); onPress?.(); };
+  const body = (
+    <>
+      <View style={[styles.row, busy && styles.hidden]}>
+        {icon && <Icon name={icon} size={small ? 16 : 18} color={ink} strokeWidth={2} />}
+        <Text variant={big ? 'buttonLg' : small ? 'buttonSm' : 'button'} style={{ color: ink, flexShrink: 1 }} numberOfLines={1}>{title}</Text>
+      </View>
+      {busy && <ActivityIndicator color={ink} style={StyleSheet.absoluteFill} />}
+    </>
+  );
+  const a11y = {
+    accessibilityRole: 'button' as const, accessibilityLabel: accessibilityLabel ?? title, accessibilityHint,
+    accessibilityState: { disabled: off, busy: !!busy }, hitSlop: small ? 6 : 0,
+  };
+  const box: StyleProp<ViewStyle> = [styles.base, { minHeight: big ? size.btnLg : small ? size.btnSm : size.btn, paddingHorizontal: small ? 14 : space[5] }];
+
+  if (kind === 'plain') {
+    return (
+      <Pressable {...a11y} disabled={off} onPress={press} style={({ pressed }) => [box, { opacity: disabled ? 0.45 : pressed ? 0.6 : 1 }, style]}>
+        {body}
+      </Pressable>
+    );
+  }
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? title}
-      accessibilityState={{ disabled: !!off, busy: !!busy }}
-      disabled={off}
-      onPress={() => { Haptics.selectionAsync().catch(() => {}); onPress?.(); }}
-      hitSlop={small ? 6 : 0}
-      style={({ pressed }) => [
-        styles.base,
-        { height: h, paddingHorizontal: small ? 14 : 22, backgroundColor: bg, opacity: off ? 0.55 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
-        kind === 'glass' && { borderWidth: StyleSheet.hairlineWidth, borderColor: c.rule },
-        kind === 'primary' && { shadowColor: c.scheme === 'dark' ? '#DCEBFF' : '#EE8628', shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
-        style,
-      ]}
-    >
-      {busy ? <ActivityIndicator color={ink} /> : (
-        <View style={styles.row}>
-          {icon && <Icon name={icon} size={small ? 16 : 20} color={ink} />}
-          <Text variant={small ? 'small' : 'bodyStrong'} style={{ color: ink }} numberOfLines={1}>{title}</Text>
-        </View>
-      )}
-    </Pressable>
+    // busy keeps its full colour: only a disabled button fades
+    <GlassSurface {...a11y} variant={GLASS[kind]} surface={surface} disabled={off} onPress={press} style={[box, busy && !disabled && styles.solid, style]}>
+      {kind === 'dangerGlass' && <View pointerEvents="none" style={[styles.edge, { borderColor: c.danger }]} />}
+      {body}
+    </GlassSurface>
   );
 }
 
-/** A round icon-only button (header, toolbars) */
-export function IconButton({ name, onPress, label, color, size: s = 24, badge, style }: {
+/** What glass lies on over a photo or the camera: see-through and dark in both themes (design.css --g-hud) */
+const HUD = { surface: 'rgba(10,26,31,0.6)', color: '#0A1A1F' };
+
+/**
+ * A round icon-only button: a 44 glass circle (header, toolbars). `size` is the icon's. `bare` drops the glass, for
+ * rows and lists (the default under 20), since every pane of glass costs a little. A white icon gets dark see-through
+ * glass, for buttons over photos. `active` fills it like the primary button (a bookmark that is on).
+ */
+export function IconButton({ name, onPress, label, color, size: s = 22, badge, style, diameter = size.tap, bare = s < 20, active, disabled }: {
   name: IconName; onPress?: () => void; label: string; color?: string; size?: number; badge?: number; style?: StyleProp<ViewStyle>;
+  diameter?: number; bare?: boolean; active?: boolean; disabled?: boolean;
 }) {
   const { c } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={8}
-      style={({ pressed }) => [styles.icon, { backgroundColor: pressed ? c.paper2 : 'transparent' }, style]}
-    >
-      <Icon name={name} size={s} color={color} />
+  const over = /^#f{3}(f{3})?$/i.test(color ?? '');
+  const press = () => { tick(); onPress?.(); };
+  const body = (
+    <>
+      <Icon name={name} size={s} color={color ?? (active ? c.lg.accentInk : c.ink)} />
       {!!badge && (
         <View style={[styles.badge, { backgroundColor: c.cherry }]}>
-          <Text variant="caption" style={{ color: '#fff', fontSize: 10, lineHeight: 13 }}>{badge > 99 ? '99+' : badge}</Text>
+          <Text variant="caption" style={styles.badgeText}>{badge > 99 ? '99+' : badge}</Text>
         </View>
       )}
-    </Pressable>
+    </>
+  );
+  const a11y = {
+    accessibilityRole: 'button' as const, accessibilityLabel: badge ? `${label}, ${badge}` : label,
+    accessibilityState: { disabled: !!disabled, selected: active }, hitSlop: diameter < size.tap ? (size.tap - diameter) / 2 : 4,
+  };
+  const box: StyleProp<ViewStyle> = [styles.base, { width: diameter, height: diameter }];
+  if (bare) {
+    return (
+      <Pressable {...a11y} disabled={disabled} onPress={press} style={({ pressed }) => [box, pressed && { backgroundColor: c.track }, disabled && styles.faded, style]}>
+        {body}
+      </Pressable>
+    );
+  }
+  return (
+    <GlassSurface {...a11y} {...(over ? HUD : null)} variant={active ? 'primary' : 'clear'} disabled={disabled} onPress={press} style={[box, style]}>
+      {body}
+    </GlassSurface>
   );
 }
 
 const styles = StyleSheet.create({
   base: { borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  icon: { width: size.tap, height: size.tap, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  badge: { position: 'absolute', top: 4, right: 2, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  hidden: { opacity: 0 },
+  solid: { opacity: 1 },
+  faded: { opacity: 0.45 },
+  edge: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: radius.pill, borderWidth: 1, opacity: 0.6 },
+  badge: { position: 'absolute', top: -1, right: -1, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { color: '#FFFFFF', fontSize: 10, lineHeight: 13 },
 });

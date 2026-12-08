@@ -1,15 +1,23 @@
-import { type ReactNode } from 'react';
+import { Children, createContext, useContext, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import {
-  ActivityIndicator, Pressable, RefreshControl, StyleSheet, Switch, TextInput, useWindowDimensions, View,
+  ActivityIndicator, Pressable, RefreshControl, StyleSheet, TextInput, useWindowDimensions, View,
   type StyleProp, type TextInputProps, type ViewStyle,
 } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, margin, radius, space } from '@/theme/tokens';
+import { fonts, margin, radius, space, type Palette } from '@/theme/tokens';
+import { t } from '@/i18n';
 import { useBackdropScroll } from './Backdrop';
+import { IconButton } from './Button';
+import { GlassBackground, GlassSurface } from './glass';
+import { tick } from './haptics';
 import { Icon, type IconName } from './Icon';
+import { Switch, useHeld } from './Switch';
 import { Text } from './Text';
+
+/** inside a Screen's side margins, so an Empty doesn't add its own */
+const Padded = createContext(false);
 
 /** A screen's contents on the page's ground (Page, in Backdrop.tsx): scrolling, pull to refresh */
 export function Screen({ children, refreshing, onRefresh, scroll = true, padded = true, style }: {
@@ -19,7 +27,8 @@ export function Screen({ children, refreshing, onRefresh, scroll = true, padded 
   const { width } = useWindowDimensions();
   const backdrop = useBackdropScroll();
   const pad = padded ? { paddingHorizontal: margin(width), paddingTop: space[4], paddingBottom: space[12] } : null;
-  if (!scroll) return <View style={[{ flex: 1 }, pad, style]}>{children}</View>;
+  const inside = <Padded.Provider value={padded}>{children}</Padded.Provider>;
+  if (!scroll) return <View style={[{ flex: 1 }, pad, style]}>{inside}</View>;
   return (
     <Animated.ScrollView
       {...backdrop}
@@ -28,93 +37,192 @@ export function Screen({ children, refreshing, onRefresh, scroll = true, padded 
       keyboardShouldPersistTaps="handled"
       refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.ink3} colors={[c.tide]} progressBackgroundColor={c.print} /> : undefined}
     >
-      {children}
+      {inside}
     </Animated.ScrollView>
   );
 }
 
-/** A stack screen's own top bar (album, photo, forms): back, title, optional right side */
+/** A stack screen's own top bar (album, photo, forms): a glass back button, the title, optional right side */
 export function TopBar({ title, onBack, right }: { title?: string; onBack?: () => void; right?: ReactNode }) {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   return (
-    <View style={[styles.topBar, { paddingTop: insets.top + 6 }]}>
-      {onBack ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} hitSlop={10} style={styles.back}>
-          <Icon name="back" />
-        </Pressable>
-      ) : <View style={styles.back} />}
-      <Text variant="heading" numberOfLines={1} style={{ flex: 1 }}>{title}</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>{right}</View>
+    <View style={[styles.topBar, { paddingTop: insets.top + space[2], paddingHorizontal: margin(width) }]}>
+      {onBack && <IconButton name="back" label={t('Back')} onPress={onBack} />}
+      <Text variant="title2" accessibilityRole="header" numberOfLines={1} style={{ flex: 1 }}>{title}</Text>
+      <View style={styles.right}>{right}</View>
     </View>
   );
 }
 
-/** A raised paper card (the site's "print" surface) */
-export function Card({ children, style, onPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
-  const { c } = useTheme();
-  const body = [styles.card, { backgroundColor: c.print, shadowColor: c.shade, borderColor: c.rule }, style];
-  if (!onPress) return <View style={body}>{children}</View>;
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [body, { transform: [{ scale: pressed ? 0.985 : 1 }] }]}>
-      {children}
-    </Pressable>
-  );
-}
-
-/** A labelled text field */
-export function Field({ label, hint, error, style, ...input }: TextInputProps & { label: string; hint?: string; error?: string | null }) {
-  const { c } = useTheme();
-  return (
-    <View style={{ gap: 6 }}>
-      <Text variant="small" tone="ink2">{label}</Text>
-      <TextInput
-        placeholderTextColor={c.ink3}
-        accessibilityLabel={label}
-        {...input}
-        style={[styles.input, { color: c.ink, backgroundColor: c.print, borderColor: error ? c.danger : c.rule }, style]}
-      />
-      {!!error && <Text variant="caption" tone="danger">{error}</Text>}
-      {!error && !!hint && <Text variant="caption" tone="ink3">{hint}</Text>}
-    </View>
-  );
-}
-
-/** A tappable row in a list (settings, menus) */
-export function Row({ icon, title, detail, onPress, right, danger }: {
-  icon?: IconName; title: string; detail?: string; onPress?: () => void; right?: ReactNode; danger?: boolean;
+/**
+ * The website's panel in its computer glass: nearly solid print, 28 corners, a thick bright rim and a soft shadow.
+ * `plain` is solid print with no rim (the website's dialogs). Plain views both, so lists can hold many.
+ */
+export function Card({ children, style, onPress, plain, accessibilityLabel }: {
+  children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; plain?: boolean; accessibilityLabel?: string;
 }) {
   const { c } = useTheme();
+  const press = onPress && (() => { tick(); onPress(); });
+  if (!plain) {
+    return (
+      <GlassSurface variant="card" onPress={press} accessibilityLabel={accessibilityLabel} style={[styles.card, style]}>
+        {children}
+      </GlassSurface>
+    );
+  }
+  const box = [styles.card, { borderRadius: radius.card, backgroundColor: c.print, boxShadow: c.css.cardShadow }, style];
+  const body = <GlassBackground color={c.print}>{children}</GlassBackground>;
+  if (!press) return <View style={box}>{body}</View>;
   return (
-    <Pressable
-      accessibilityRole={onPress ? 'button' : undefined} onPress={onPress} disabled={!onPress}
-      style={({ pressed }) => [styles.row, { backgroundColor: pressed ? c.paper2 : 'transparent' }]}
-    >
-      {icon && <Icon name={icon} size={22} color={danger ? c.danger : c.ink2} />}
-      <View style={{ flex: 1 }}>
-        <Text variant="bodyStrong" tone={danger ? 'danger' : 'ink'}>{title}</Text>
-        {!!detail && <Text variant="small" tone="ink3">{detail}</Text>}
-      </View>
-      {right ?? (onPress ? <Icon name="forward" size={18} color={c.ink3} /> : null)}
+    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={press} style={({ pressed }) => [box, pressed && styles.pressed]}>
+      {body}
     </Pressable>
   );
 }
 
-export function SwitchRow({ title, detail, value, onChange, disabled }: { title: string; detail?: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+/** A green tick or red warning with its words, under a field or after a request (never colour alone) */
+export function Message({ kind, text }: { kind: 'ok' | 'error'; text: string }) {
   const { c } = useTheme();
+  const ink = kind === 'ok' ? c.msgOk : c.msgErr;
   return (
-    <Row title={title} detail={detail} right={
-      <Switch value={value} onValueChange={onChange} disabled={disabled} accessibilityLabel={title}
-        trackColor={{ true: c.tide, false: c.rule }} thumbColor={c.print} />
-    } />
+    <View style={styles.message} accessibilityLiveRegion="polite">
+      <Icon name={kind === 'ok' ? 'check' : 'report'} size={15} color={ink} strokeWidth={2.4} />
+      <Text variant="small" style={{ color: ink, fontFamily: fonts.bodySemibold, flex: 1 }}>{text}</Text>
+    </View>
   );
 }
 
-/** A group of rows on one card, with a small heading */
-export function Section({ title, children }: { title?: string; children: ReactNode }) {
+/** A labelled text field: the website's glass well, with the focus ring and messages. `style` is the input's */
+export function Field({ label, hint, error, ok, right, inputRef, style, onFocus, onBlur, ...input }: TextInputProps & {
+  /** leave out only where the title above already names the field (then give accessibilityLabel) */
+  label?: string; hint?: string; error?: string | null; ok?: string | null; right?: ReactNode; inputRef?: Ref<ComponentRef<typeof TextInput>>;
+}) {
+  const { c } = useTheme();
+  const [focus, setFocus] = useState(false);
+  const off = input.editable === false;
   return (
-    <View style={{ gap: space[2] }}>
-      {!!title && <Text variant="label" tone="ink3" style={{ marginLeft: space[2] }}>{title}</Text>}
-      <Card style={{ paddingVertical: space[1], paddingHorizontal: 0 }}>{children}</Card>
+    <View style={{ gap: 6 }}>
+      {!!label && <Text style={[styles.fieldLabel, { color: c.ink2 }]}>{label}</Text>}
+      <View style={[styles.well, { backgroundColor: c.input, boxShadow: fieldRim(c, focus, !!error) }, off && styles.faded]}>
+        <TextInput
+          ref={inputRef}
+          placeholderTextColor={c.ink3}
+          selectionColor={c.focus}
+          accessibilityLabel={label}
+          accessibilityHint={error ?? hint}
+          {...input}
+          onFocus={(e) => { setFocus(true); onFocus?.(e); }}
+          onBlur={(e) => { setFocus(false); onBlur?.(e); }}
+          style={[styles.input, { color: c.ink }, input.multiline && styles.multiline, style]}
+        />
+        {right}
+      </View>
+      {error ? <Message kind="error" text={error} /> : ok ? <Message kind="ok" text={ok} /> : !!hint && <Text variant="caption" tone="ink3">{hint}</Text>}
+    </View>
+  );
+}
+
+function fieldRim(c: Palette, focus: boolean, error: boolean) {
+  if (error) return `inset 0px 0px 0px 2px ${c.msgErr}`;
+  if (focus) return `inset 0px 0px 0px 2px ${c.focus}, 0px 0px 0px 4px ${c.focusHalo}`;
+  return `inset 0px 1.5px 1px rgba(255,255,255,${c.scheme === 'dark' ? 0.22 : 0.9}), inset 0px 0px 0px 1px ${c.inputBorder}`;
+}
+
+/** The hairline between rows */
+export function Divider() {
+  const { c } = useTheme();
+  return <View style={[styles.divider, { backgroundColor: c.scheme === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(20,51,46,0.09)' }]} />;
+}
+
+type RowProps = {
+  icon?: IconName; title: string; detail?: string; onPress?: () => void; right?: ReactNode; danger?: boolean;
+  /** the icon chip's colour (the website's coloured chips); a faint wash by default */
+  chip?: string;
+  /** one of a set of choices (a radio row); the chosen one gets a tick */
+  selected?: boolean;
+  /** more under the detail (a status line) */
+  children?: ReactNode;
+};
+
+/** A row in a list (settings, menus): icon chip, title, detail, and what sits on the right */
+export function Row({ icon, title, detail, onPress, right, danger, chip, selected, children }: RowProps) {
+  const { c } = useTheme();
+  const choice = selected !== undefined;
+  const body = (
+    <>
+      {icon && <Chip icon={icon} chip={chip} danger={danger} />}
+      <View style={styles.text}>
+        <Text style={[styles.title, danger && { color: c.danger }]}>{title}</Text>
+        {!!detail && <Text style={[styles.detail, { color: c.ink2 }]}>{detail}</Text>}
+        {children}
+      </View>
+      {right ?? (choice ? <View style={[styles.tick, !selected && styles.hidden]}><Icon name="check" size={20} color={c.link} strokeWidth={2.4} /></View>
+        : onPress ? <Icon name="forward" size={18} color={c.ink3} /> : null)}
+    </>
+  );
+  if (!onPress) return <View style={styles.row}>{body}</View>;
+  return (
+    <Pressable
+      accessibilityRole={choice ? 'radio' : 'button'} accessibilityState={choice ? { checked: selected } : undefined}
+      onPress={() => { tick(); onPress(); }} unstable_pressDelay={60}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: c.track }]}
+    >
+      {body}
+    </Pressable>
+  );
+}
+
+function Chip({ icon, chip, danger }: { icon: IconName; chip?: string; danger?: boolean }) {
+  const { c } = useTheme();
+  return (
+    <View style={[styles.chip, { backgroundColor: chip ?? c.track }]}>
+      <Icon name={icon} size={19} color={danger ? c.danger : chip ? '#31413D' : c.ink} strokeWidth={2} />
+    </View>
+  );
+}
+
+/** A row with the website's switch and its On / Off word. The whole row toggles. Return the save's promise from onChange */
+export function SwitchRow({ title, detail, value, onChange, disabled, icon, chip }: {
+  title: string; detail?: string; value: boolean; onChange: (v: boolean) => unknown; disabled?: boolean; icon?: IconName; chip?: string;
+}) {
+  const { c } = useTheme();
+  const [on, set] = useHeld(value, onChange);
+  const [pressed, setPressed] = useState(false);
+  return (
+    <View style={[styles.row, pressed && { backgroundColor: c.track }]}>
+      {/* beside the switch, not around it, so one touch never toggles twice; screen readers get the switch alone */}
+      <Pressable
+        accessible={false} importantForAccessibility="no-hide-descendants" disabled={disabled} unstable_pressDelay={60}
+        onPressIn={() => setPressed(true)} onPressOut={() => setPressed(false)} onPress={() => { tick(); set(!on); }}
+        style={styles.toggle}
+      >
+        {icon && <Chip icon={icon} chip={chip} />}
+        <View style={styles.text}>
+          <Text style={styles.title}>{title}</Text>
+          {!!detail && <Text style={[styles.detail, { color: c.ink2 }]}>{detail}</Text>}
+        </View>
+        <Text style={[styles.state, { color: on ? c.link : c.ink2 }]}>{on ? t('On') : t('Off')}</Text>
+      </Pressable>
+      <Switch value={on} onChange={set} disabled={disabled} label={title} hint={detail} />
+    </View>
+  );
+}
+
+/** A group of rows on one card, under the website's section heading, with an optional note below */
+export function Section({ title, note, children }: { title?: string; note?: string; children: ReactNode }) {
+  return (
+    <View style={{ gap: space[3] }}>
+      {!!title && <Text variant="title" accessibilityRole="header">{title}</Text>}
+      <Card style={styles.list}>
+        {Children.toArray(children).map((child, i) => (
+          <View key={i}>
+            {i > 0 && <Divider />}
+            {child}
+          </View>
+        ))}
+      </Card>
+      {!!note && <Text variant="small" tone="ink2" style={{ paddingHorizontal: space[2] }}>{note}</Text>}
     </View>
   );
 }
@@ -122,42 +230,69 @@ export function Section({ title, children }: { title?: string; children: ReactNo
 export function Loading({ label }: { label?: string }) {
   const { c } = useTheme();
   return (
-    <View style={styles.center}>
-      <ActivityIndicator color={c.tide} size="large" />
+    <View style={styles.center} accessibilityRole="progressbar" accessibilityLabel={label}>
+      <ActivityIndicator color={c.ink2} size="large" />
       {!!label && <Text tone="ink3">{label}</Text>}
     </View>
   );
 }
 
+/** The website's empty state: a card with a serif title, a few words and what to do next */
 export function Empty({ icon = 'image', title, detail, children }: { icon?: IconName; title: string; detail?: string; children?: ReactNode }) {
   const { c } = useTheme();
+  const padded = useContext(Padded);
   return (
-    <View style={[styles.center, { paddingVertical: space[12] }]}>
-      <Icon name={icon} size={40} color={c.ink3} strokeWidth={1.4} />
-      <Text variant="heading" style={{ textAlign: 'center' }}>{title}</Text>
-      {!!detail && <Text tone="ink3" style={{ textAlign: 'center', maxWidth: 320 }}>{detail}</Text>}
-      {children}
+    <View style={[styles.empty, padded && styles.flush]}>
+      <Card style={styles.emptyCard}>
+        <View style={[styles.emptyIcon, { backgroundColor: c.paper2 }]}>
+          <Icon name={icon} size={22} strokeWidth={2} />
+        </View>
+        <Text variant="title2" accessibilityRole="header">{title}</Text>
+        {!!detail && <Text tone="ink2">{detail}</Text>}
+        {!!children && <View style={styles.emptyActions}>{children}</View>}
+      </Card>
     </View>
   );
 }
 
-export function Pill({ text, tone = 'ink2', bg }: { text: string; tone?: 'ink2' | 'tide' | 'danger' | 'link'; bg?: string }) {
+export function Pill({ text, tone = 'ink2', bg, dot }: { text: string; tone?: 'ink2' | 'tide' | 'danger' | 'link'; bg?: string; dot?: string }) {
   const { c } = useTheme();
   return (
-    <View style={{ borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3, backgroundColor: bg ?? c.paper2, alignSelf: 'flex-start' }}>
-      <Text variant="caption" tone={tone} style={{ fontFamily: fonts.bodyMedium }}>{text}</Text>
+    <View style={[styles.pill, { backgroundColor: bg ?? c.paper2 }]}>
+      {!!dot && <View style={[styles.dot, { backgroundColor: dot }]} />}
+      <Text variant="caption" tone={tone} style={{ fontFamily: fonts.bodySemibold }}>{text}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  topBar: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[2], paddingBottom: space[2] },
-  back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  card: {
-    borderRadius: radius.card, padding: space[5], borderWidth: StyleSheet.hairlineWidth,
-    shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 2,
-  },
-  input: { minHeight: 48, borderRadius: radius.chip + 4, borderWidth: 1, paddingHorizontal: space[4], fontFamily: fonts.body, fontSize: 16 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], minHeight: 56, paddingVertical: space[2] },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingBottom: space[2], minHeight: 44 },
+  right: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  card: { padding: space[5] },
+  pressed: { transform: [{ scale: 0.985 }] },
+  message: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  fieldLabel: { fontFamily: fonts.bodySemibold, fontSize: 13, lineHeight: 18 },
+  well: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.group },
+  faded: { opacity: 0.55 },
+  input: { flex: 1, minHeight: 48, paddingHorizontal: space[4], paddingVertical: space[2], fontFamily: fonts.bodyMedium, fontSize: 16 },
+  multiline: { minHeight: 136, paddingVertical: space[3], textAlignVertical: 'top' },
+  divider: { height: 1, marginHorizontal: space[4] },
+  list: { paddingHorizontal: 0, paddingVertical: 6 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], minHeight: 60, paddingVertical: space[3], borderRadius: radius.menu },
+  toggle: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  chip: { width: 35, height: 35, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  text: { flex: 1, gap: 2 },
+  title: { fontFamily: fonts.bodySemibold, fontSize: 16, lineHeight: 21, letterSpacing: -0.16 },
+  detail: { fontFamily: fonts.body, fontSize: 14.5, lineHeight: 20 },
+  tick: { width: 20 },
+  hidden: { opacity: 0 },
+  state: { fontFamily: fonts.bodySemibold, fontSize: 15, lineHeight: 20 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[3], padding: space[6] },
+  empty: { flexGrow: 1, justifyContent: 'center', alignSelf: 'stretch', padding: space[4] },
+  flush: { padding: 0 },
+  emptyCard: { padding: space[8], gap: space[3], alignItems: 'flex-start' },
+  emptyIcon: { width: 42, height: 42, borderRadius: radius.group, alignItems: 'center', justifyContent: 'center' },
+  emptyActions: { gap: space[3], alignItems: 'flex-start', marginTop: space[3], alignSelf: 'stretch' },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, alignSelf: 'flex-start' },
+  dot: { width: 7, height: 7, borderRadius: 4 },
 });

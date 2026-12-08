@@ -22,7 +22,7 @@ export function RequireLogin({ children, title, detail }: { children: ReactNode;
     return (
       <Screen scroll={false} padded={false}>
         <Empty icon="lock" title={title ?? t('Log in to see your albums.')} detail={detail}>
-          <View style={{ gap: space[3], alignSelf: 'stretch', paddingHorizontal: space[6] }}>
+          <View style={{ gap: space[3], alignSelf: 'stretch' }}>
             <Button big title={t('Log in')} onPress={() => router.push('/login')} />
             <Button kind="glass" title={t('Create an account')} onPress={() => router.push('/signup')} />
           </View>
@@ -34,7 +34,7 @@ export function RequireLogin({ children, title, detail }: { children: ReactNode;
     return (
       <Screen scroll={false} padded={false}>
         <Empty icon="mail" title={t('Confirm your email')} detail={t('We sent a link to $1. Open it on this phone, then come back.', user.email)}>
-          <View style={{ gap: space[3], alignSelf: 'stretch', paddingHorizontal: space[6] }}>
+          <View style={{ gap: space[3], alignSelf: 'stretch' }}>
             <Button big title={t('I’ve confirmed it')} onPress={async () => { const u = await refresh(); if (u?.emailVerified === false) toast(t('Not confirmed yet'), t('Open the link in the email first.')); }} />
             <Button kind="glass" title={t('Send the email again')} onPress={async () => {
               try { await api.auth.resendVerification(); toast(t('Sent'), t('Check your inbox and spam folder.')); } catch (e) { fail(e); }
