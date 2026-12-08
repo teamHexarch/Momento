@@ -10,7 +10,7 @@ export type Palette = {
   shade: string; glass: string; backdrop: string; disabledInk: string;
   /** the primary button ("bead"): orange by day, pearl by night */
   bead: [string, string, string]; beadInk: string;
-  /** the page itself, behind the five glows (liquid.css) */
+  /** the page itself, under the water */
   ground: string;
   copperSoft: string; focusHalo: string; msgOk: string; msgErr: string;
   track: string; input: string; inputBorder: string;
@@ -52,7 +52,7 @@ export const shore: Palette = {
   sun: '#F59A3E', link: '#94450A', focus: '#0A66C2', danger: '#B3261E', cherry: '#D9442F', tide: '#2F7F77',
   shade: '#0E2A28', glass: 'rgba(251,250,243,0.82)', backdrop: 'rgba(14,42,40,0.32)', disabledInk: '#5E7670',
   bead: ['#FFD08A', '#F8A54C', '#EE8628'], beadInk: '#2A1606',
-  ground: '#EEF3EE',
+  ground: '#DDEBE3',
   copperSoft: '#C4650F', focusHalo: 'rgba(10,102,194,0.22)', msgOk: '#1E7B46', msgErr: '#B3261E',
   track: 'rgba(20,51,46,0.07)', input: 'rgba(251,250,243,0.7)', inputBorder: 'rgba(20,51,46,0.22)',
   lg: {
@@ -87,7 +87,7 @@ export const moonlight: Palette = {
   sun: '#F4F7F6', link: '#FFB27A', focus: '#6FB2FF', danger: '#FF8A80', cherry: '#FF6B5B', tide: '#8ED3CB',
   shade: '#000000', glass: 'rgba(19,39,45,0.82)', backdrop: 'rgba(0,0,0,0.5)', disabledInk: '#8CA0A0',
   bead: ['#FFFFFF', '#EEF3F4', '#D3DEE0'], beadInk: '#0B1D22',
-  ground: '#08181E',
+  ground: '#0A1A1F',
   copperSoft: '#FFD2AE', focusHalo: 'rgba(111,178,255,0.22)', msgOk: '#7FD6A2', msgErr: '#FF8A80',
   track: 'rgba(238,243,242,0.07)', input: 'rgba(19,39,45,0.7)', inputBorder: 'rgba(238,243,242,0.22)',
   lg: {
@@ -114,19 +114,6 @@ export const moonlight: Palette = {
     lensShadow: 'inset 0px 1.5px 0.5px #FFFFFF, inset 0px -1px 1px rgba(255,255,255,0.6), inset 0px 0px 0px 1px rgba(255,255,255,0.5), 0px 0px 22px -2px rgba(235,244,255,0.55), inset 0px 0px 12px rgba(255,255,255,0.18)',
   },
   scheme: 'dark',
-};
-
-/** The page's five soft glows (liquid.css), first one on top. x, y: share of the page; rx, ry: points; until: where it is gone */
-export const glows = {
-  places: [
-    { x: 0.06, y: 0.08, rx: 832, ry: 608, until: 0.68 },
-    { x: 0.96, y: 0.14, rx: 736, ry: 576, until: 0.68 },
-    { x: 0.7, y: 0.58, rx: 768, ry: 640, until: 0.7 },
-    { x: 0.14, y: 0.82, rx: 864, ry: 672, until: 0.7 },
-    { x: 0.92, y: 0.96, rx: 768, ry: 608, until: 0.7 },
-  ],
-  light: ['rgba(255,168,88,0.62)', 'rgba(64,196,178,0.60)', 'rgba(255,128,130,0.38)', 'rgba(98,164,255,0.42)', 'rgba(255,168,88,0.36)'],
-  dark: ['rgba(214,110,40,0.55)', 'rgba(24,150,140,0.62)', 'rgba(150,62,120,0.48)', 'rgba(42,96,190,0.50)', 'rgba(214,110,40,0.34)'],
 };
 
 /** Fonts embedded by the expo-font plugin (app.json); on Android a family is the file's name */

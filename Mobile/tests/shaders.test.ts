@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { BACKDROP, GLASS } from '../src/ui/glass/shaders.ts';
+import { GLASS, WATER, WATER_PALETTE } from '../src/ui/glass/shaders.ts';
 import { glassUniforms, rgba } from '../src/ui/glass/material.ts';
-import { glows, moonlight, shore } from '../src/theme/tokens.ts';
+import { moonlight, shore } from '../src/theme/tokens.ts';
 
 // canvaskit-wasm comes with @shopify/react-native-skia: the same shader language as on the phone
 const require = createRequire(import.meta.url);
@@ -25,11 +25,15 @@ function check(effect: ReturnType<typeof compile>, values: Record<string, number
   assert.equal(names.flatMap((n) => values[n]).length, effect.getUniformFloatCount());
 }
 
-test('the backdrop shader compiles and gets every value', () => {
-  check(compile(BACKDROP), {
-    uPage: [390, 800], uScroll: 0, uScale: 2, uBase: rgba(shore.ground), uColor: glows.light.flatMap(rgba),
-    uPlace: glows.places.flatMap((g) => [g.x, g.y, g.rx, g.ry]), uUntil: glows.places.map((g) => g.until),
-  });
+test('the water shader compiles and gets every value', () => {
+  const effect = compile(WATER);
+  for (const p of Object.values(WATER_PALETTE)) {
+    check(effect, {
+      res: [80, 170], px: 2.6, t: 20, leakA: p.leakA, leakB: p.leakB, causticAmt: p.causticAmt, moon: p.moon,
+      cPaper: rgba(p.cPaper).slice(0, 3), cTray: rgba(p.cTray).slice(0, 3), cLight: rgba(p.cLight).slice(0, 3),
+      cLeakA: rgba(p.cLeakA).slice(0, 3), cLeakB: rgba(p.cLeakB).slice(0, 3),
+    });
+  }
 });
 
 test('the glass shader compiles, and every kind of glass fills it', () => {

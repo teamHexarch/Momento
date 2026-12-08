@@ -1,5 +1,5 @@
 /**
- * The page's glows and the glass, as Skia runtime shaders. No imports: tests/shaders.test.ts compiles them in Node.
+ * The page's water and the glass, as Skia runtime shaders. No imports: tests/shaders.test.ts compiles them in Node.
  *
  * The glass optics (bevel, top reflection, inner shading, rim light, press glow, pointer light, caustic, edge lines)
  * are ported from the website's Client/src/components/liquid-glass/engine.ts: Liquid Glass components
@@ -17,27 +17,95 @@
  * ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
-/** The five elliptical radial gradients, drawn bottom one first, with a little noise against banding */
-export const BACKDROP = `
-uniform float2 uPage;
-uniform float uScroll;
-uniform float uScale;
-uniform float4 uBase;
-uniform float4 uColor[5];
-uniform float4 uPlace[5];
-uniform float uUntil[5];
-
-half4 main(float2 xy) {
-  float2 p = xy * uScale + float2(0.0, uScroll);
-  float3 col = uBase.rgb;
-  for (int i = 4; i >= 0; i--) {
-    float t = length((p - uPlace[i].xy * uPage) / uPlace[i].zw);
-    col = mix(col, uColor[i].rgb, uColor[i].a * clamp(1.0 - t / uUntil[i], 0.0, 1.0));
+/** The website's water (Client/src/components/effects/water.js), line for line in Skia's shader language */
+export const WATER = `
+  uniform float2 res; uniform float t; uniform float px;
+  uniform float3 cPaper, cTray, cLight, cLeakA, cLeakB;
+  uniform float leakA, leakB, causticAmt, moon;
+  // Stable hash (no sin), so the noise doesn't break into blocks at lower precision
+  float hash(float2 p){ float3 p3 = fract(float3(p.xyx)*.1031); p3 += dot(p3, p3.yzx+33.33); return fract((p3.x+p3.y)*p3.z); }
+  float noise(float2 p){ float2 i=floor(p), f=fract(p); float2 u=f*f*(3.-2.*f);
+    return mix(mix(hash(i),hash(i+float2(1,0)),u.x), mix(hash(i+float2(0,1)),hash(i+float2(1,1)),u.x), u.y); }
+  float fbm(float2 p){ float s=0., a=.5; for(int i=0;i<4;i++){ s+=a*noise(p); p=p*2.03+float2(3.1,7.7); a*=.5; } return s; }
+  // The surface: wave trains crossing at different angles, lengths and speeds. Its slope bends the light; where the
+  // bent light folds, it piles up into bright lines
+  void waves(float2 p, float tt, out float2 g, out float3 H){
+    g = float2(0.); H = float3(0.);
+    for (int i = 0; i < 9; i++) {
+      float fi = float(i);
+      float ang = fi * 2.399 + .35;
+      float k = 26. + fi * 6.5 + 5. * sin(fi * 1.7);
+      float2 d = float2(cos(ang), sin(ang));
+      float a = .055 / (k * k) * (1. + .5 * sin(fi * 3.1));
+      float w = sqrt(9.8 * k) * .075;
+      float ph = dot(d, p) * k - w * tt + fi * 1.9;
+      float s = sin(ph), c = cos(ph);
+      g += a * k * c * d;
+      H += -a * k * k * s * float3(d.x * d.x, d.y * d.y, d.x * d.y);
+    }
   }
-  col += (fract(52.9829189 * fract(dot(xy, float2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
-  return half4(half3(col), 1.0);
-}
+  // Caustic filaments: the coordinates are bent by the waves several times over (each pass bends the last); light
+  // gathers where the bent field crosses zero: smooth, branching lines that brighten where they meet
+  float causticLines(float2 p, float tt, float sharp){
+    float2 i = p; float c = 0.;
+    for (int n = 0; n < 4; n++) {
+      float fn = float(n);
+      float s = tt * (.32 + fn * .07);
+      i = p + .85 * float2(cos(s - i.x) + sin(s + i.y), sin(s - i.y) + cos(s + i.x));
+      float v = sin(i.x + s) * cos(i.y - s * .8);
+      c += exp(-abs(v) * sharp);
+    }
+    return c / 4.;
+  }
+  half4 main(float2 xy){
+    // GL counts up from the bottom, Skia down from the top
+    float2 frag = float2(xy.x, res.y - xy.y);
+    float2 uv = frag/res; float asp = res.x/res.y;
+    float2 q = float2(uv.x*asp, uv.y);
+    float2 p = q * 1.25 + (float2(fbm(q * 1.3 + t * .02), fbm(q * 1.3 + 7.7 - t * .018)) - .5) * .35;
+    float2 g; float3 H; waves(p, t, g, H);
+    // Caustics on the floor, with a touch of dispersion: red, green and blue focus a hair apart
+    float2 cp = q * 6.4 + (float2(fbm(q * 1.1 + t * .015), fbm(q * 1.1 + 5.3 - t * .012)) - .5) * 1.4;
+    float3 caus = float3(causticLines(cp * 1.006, t, 9.), causticLines(cp, t, 9.5), causticLines(cp * .994, t, 10.));
+    caus = pow(caus, float3(2.6)) * 1.7;
+    caus = caus / (1. + caus * .9);
+    caus *= .55 + .45 * smoothstep(.3, .7, fbm(q * 1.6 + float2(t * .02, -t * .015) + 9.));
+    // The floor: shallows at the edges, deeper toward the middle, gently mottled
+    float depthTint = smoothstep(.0, 1.1, length((uv - .5) * float2(asp, 1.) * 1.1));
+    float mott = fbm(q * 6. + 3.) * .5 + fbm(q * 22.) * .5;
+    float3 col = mix(cTray, cPaper, depthTint * .8 + .2) * (.965 + mott * .07);
+    col += cLight * caus * causticAmt * 1.15;
+    float sheen = dot(g, normalize(float2(-.6, .8)));
+    col *= 1. + sheen * 1.6;
+    // The sun or moon, top right, and a soft light low on the left
+    float2 la = float2(asp*(.92 + .08*sin(t*.07)), .95 + .1*sin(t*.05+1.));
+    float2 lb = float2(asp*(.05 + .07*cos(t*.06)), .08 + .12*sin(t*.045));
+    float wob = fbm(q*1.5 + t*.03)*.35;
+    float sc = clamp(asp, .55, 1.);
+    float ga = exp(-pow(length(q-la)/((.62+wob*.4)*sc), 2.));
+    float gb = exp(-pow(length(q-lb)/((.55+wob*.3)*sc), 2.));
+    col = mix(col, cLeakA, ga*leakA);
+    col = mix(col, cLeakB, gb*leakB);
+    // Glints: where a ripple faces the low sun or moon it flashes, gathered into a path under the light
+    if (moon > 0.) {
+      float path = exp(-pow((q.x - la.x + .08 * sc + (1. - uv.y) * .1 * sc) / ((.1 + (1. - uv.y) * .16) * sc * sc), 2.)) * smoothstep(-.2, 1., uv.y);
+      float3 n = normalize(float3(-g * 30., 1.));
+      float3 r = reflect(float3(0., 0., -1.), n);
+      float3 L = normalize(float3(.25, .9, .35));
+      float spec = pow(max(dot(r, L), 0.), 24.) * (.4 + 1.2 * caus.g);
+      col += moon * cLeakA * path * (spec * 2.2 * sc + .05);
+    }
+    // About one colour step of noise stops the smooth water from banding
+    col += (hash(frag * px + fract(t)) - .5) / 220.;
+    return half4(half3(col), 1.0);
+  }
 `;
+
+/** Its colours: Shore by day, Moonlight by night (water.js PAL) */
+export const WATER_PALETTE = {
+  light: { cPaper: '#DCEBE2', cTray: '#9ED2CB', cLight: '#FFF4DA', cLeakA: '#FF9B45', cLeakB: '#EBD6AE', leakA: 0.55, leakB: 0.6, causticAmt: 0.72, moon: 0.8 },
+  dark: { cPaper: '#0B2430', cTray: '#020A0F', cLight: '#8FB4C2', cLeakA: '#EAF2FF', cLeakB: '#03121A', leakA: 0.22, leakB: 0.6, causticAmt: 0.8, moon: 1 },
+};
 
 /** One rounded pane of glass. Lengths are in points; uUnit is one design unit (the lens is designed 120 units tall) */
 export const GLASS = `

@@ -7,7 +7,7 @@ import { Canvas, Fill, Shader, Skia } from '@shopify/react-native-skia';
 import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useTheme } from '@/theme/ThemeProvider';
 import { motion, radius as radii } from '@/theme/tokens';
-import { glassColor, glassUniforms, type GlassVariant } from './material';
+import { glassColor, glassUniforms, rgba, type GlassVariant } from './material';
 import { GLASS } from './shaders';
 
 const effect = Skia.RuntimeEffect.Make(GLASS);
@@ -55,9 +55,14 @@ function Pane({
   const { c, still } = useTheme();
   const around = useContext(Under);
   const [size, setSize] = useState({ width: 0, height: 0 });
-  const under = surface ?? (variant === 'bar' ? c.lg.bar : around ?? c.ground);
+  const base = surface ?? (variant === 'bar' ? c.lg.bar : around ?? c.ground);
+  // over the water, clear glass that lies on the page (not on a card) lets it through; the bars stay solid, for words
+  const through = variant === 'clear' && surface === undefined && (!around || around === c.lg.bar) ? 0.68 : 0;
+  const [red, green, blue] = rgba(base);
+  const under = through ? `rgba(${Math.round(red * 255)},${Math.round(green * 255)},${Math.round(blue * 255)},${through})` : base;
   const r = radius ?? (variant === 'menu' ? radii.menu : radii.pill);
-  const fill = glassColor({ variant, c, surface: under, color });
+  // glass on top of this one, and its words, still go by the solid colour
+  const fill = glassColor({ variant, c, surface: through ? base : under, color });
   const pressable = !!(onPress || onLongPress);
 
   const material = useMemo(
@@ -124,7 +129,7 @@ function Pane({
   const solid = surface === undefined || !surface.startsWith('rgba');
   const box: StyleProp<ViewStyle> = [
     { borderRadius: r },
-    solid && { backgroundColor: fill },
+    solid && !through && { backgroundColor: fill },
     shadow && solid && { boxShadow: c.scheme === 'dark' ? '0px 6px 16px -4px rgba(0,0,0,0.5)' : '0px 6px 16px -4px rgba(10,40,38,0.24)' },
     disabled && styles.off,
     style,

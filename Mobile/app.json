@@ -7,7 +7,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#EEF3EE",
+    "backgroundColor": "#DDEBE3",
     "experiments": {
       "typedRoutes": true
     },
@@ -46,10 +46,10 @@
           "image": "./assets/splash-light.png",
           "imageWidth": 220,
           "resizeMode": "contain",
-          "backgroundColor": "#EEF3EE",
+          "backgroundColor": "#DDEBE3",
           "dark": {
             "image": "./assets/splash-dark.png",
-            "backgroundColor": "#08181E"
+            "backgroundColor": "#0A1A1F"
           }
         }
       ],
