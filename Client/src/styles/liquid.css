@@ -1,0 +1,52 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "../components/liquid-glass";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ---------- Where the library's glass meets the site's own styles ---------- */
+/* the glass reaches past the button as it swells: nothing may clip it, and its springs move the button, not CSS */
+html:root:root:root:root:root:root:root:root [data-kit="clear"][data-glass-ready],
+html:root:root:root:root:root:root:root:root [data-kit="tinted"][data-glass-ready] {
+  overflow: visible !important; filter: none !important; background: transparent !important; box-shadow: none !important;
+  border-color: transparent !important; transition: color .2s ease, opacity .2s ease !important;
+}
+html:root:root:root:root:root:root:root:root [data-kit][data-glass-ready]:is([data-kit="clear"], [data-kit="tinted"])::before,
+html:root:root:root:root:root:root:root:root [data-kit][data-glass-ready]:is([data-kit="clear"], [data-kit="tinted"])::after { display: none !important; }
+html:root [data-kit] { --glass-tint: #ffffff; }
+html:root[data-theme="dark"] [data-kit="menu"] { --glass-tint: #12282e; }
+/* the main buttons' colour, which tinted glass takes */
+html:root:root:root:root:root:root:root:root [data-kit="tinted"]:not([data-glass-ready]) { background: #ee8a2e !important; }
+html:root:root:root:root:root:root:root:root[data-theme="dark"] [data-kit="tinted"]:not([data-glass-ready]) { background: #e6eeef !important; }
+html:root:root:root:root:root:root:root:root [data-kit="tinted"].s-delete-btn:not([data-glass-ready]) { background: #b93d32 !important; }
+/* menus, cards, search boxes and the header bar: the glass is their surface */
+html:root:root:root:root:root:root :is([data-kit="panel"], [data-kit="menu"])[data-glass-ready] { background: transparent !important; box-shadow: none !important; border-color: transparent !important; }
+/* text fields: the glass lies behind, the field itself is clear */
+glass-under { position: absolute; display: block; pointer-events: none; isolation: isolate; background: rgba(255,255,255,.08); }
+glass-under[data-glass-ready] { background: transparent; }
+html:root:root:root:root:root:root [data-kit="field"] { position: relative; z-index: 1; background: transparent !important; }
+/* tab bars: the library's lens is the highlight */
+html:root:root:root [data-kit="tabs"] .tab-pill { display: none !important; }
+[data-kit="tabs"] [role="tab"] { position: relative; isolation: isolate; }
+[data-kit="tabs"] [data-glass-highlight] { position: absolute; inset: 0; z-index: -1; border-radius: 9999px; pointer-events: none; background: #ffffff; }
+:root[data-theme="dark"] [data-kit="tabs"] [data-glass-highlight] { background: #33565e; }
+[data-kit="tabs"][data-glass-moving] [data-glass-highlight] { opacity: 0; }
+html:root:root:root:root:root:root:root [data-kit="tabs"] [role="tab"] { background: transparent !important; box-shadow: none !important; }
+/* switches and pickers: the library's piece shows, the original stays for the page's code and for forms */
+html:root:root:root [data-kit="switch"], html:root:root:root [data-kit="select"] {
+  position: absolute !important; width: 1px !important; height: 1px !important; margin: -1px !important; padding: 0 !important; overflow: hidden !important; clip-path: inset(50%) !important; border: 0 !important; min-height: 0 !important;
+}
+glass-switch, glass-select { display: inline-flex; flex: none; }
+.s-row glass-switch { order: 1; }
+glass-select { display: block; width: 100%; }
+glass-select .kit-select { width: 100%; gap: 0; }
+glass-switch label:empty, glass-switch label > span:empty, glass-select .kit-select > label:empty { display: none; }
+/* words on the main buttons: dark on the sun and the moon, white on the deep green and the red */
+html:root:root:root:root:root:root:root:root [data-kit="tinted"], html:root:root:root:root:root:root:root:root [data-kit="tinted"] * { color: #2a1505 !important; }
+html:root:root:root:root:root:root:root:root[data-theme="dark"] [data-kit="tinted"], html:root:root:root:root:root:root:root:root[data-theme="dark"] [data-kit="tinted"] * { color: #10262b !important; }
+html:root:root:root:root:root:root:root:root:root .qr-card [data-kit="tinted"]:not([data-glass-ready]) { background: #173a32 !important; }
+html:root:root:root:root:root:root:root:root:root .qr-card [data-kit="tinted"], html:root:root:root:root:root:root:root:root:root .qr-card [data-kit="tinted"] *,
+html:root:root:root:root:root:root:root:root:root [data-kit="tinted"].s-delete-btn, html:root:root:root:root:root:root:root:root:root [data-kit="tinted"].s-delete-btn * { color: #ffffff !important; }
+/* the album's filter chips scroll in a row that would cut the glass off as it swells: give it room, taken back by the margin */
+html[data-glass]:root .ab-filters { padding: 8px; margin: -8px; }
+@media (max-width: 780px) { html[data-glass]:root .ab-filters { flex-basis: calc(100% + 16px); } }

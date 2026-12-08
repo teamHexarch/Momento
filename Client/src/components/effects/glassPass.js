@@ -10,6 +10,7 @@
    to the screen as before. Only buttons that sit directly on the water can show it bending, so only those are listed. */
 /* eslint-disable */
 import { makeProgram } from './water.js';
+import { fullGlass } from '../shell/fullGlass.js';
 
 const SEL = ['.hero-cta .btn', '.header .nav', '.header .auth-out .btn', '.header .inbox-btn', '.header .acct-btn', '.header .nl-login'].join(', ');
 const MAX = 8;
@@ -117,7 +118,7 @@ export function createGlass(gl, waterProg, canvas, { lowPower = false } = {}) {
   function update() {
     if (!enabled || broken) { count = 0; on = []; return false; }
     const now = performance.now();
-    if (!els.length || now - lastScan > 250) { lastScan = now; els = [...document.querySelectorAll(SEL)].slice(0, 24); }
+    if (!els.length || now - lastScan > 250) { lastScan = now; els = fullGlass() ? [] : [...document.querySelectorAll(SEL)].slice(0, 24); }
     const W = innerWidth; H = innerHeight; sx = canvas.width / W;
     const sy = canvas.height / H;
     let n = 0, s = ''; const list = [];

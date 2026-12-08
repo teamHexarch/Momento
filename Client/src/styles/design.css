@@ -739,42 +739,42 @@ html:root:root:root:root:root:root:root:root:root :is(.auth-out .btn, .auth-out 
    wobbles as the pointer arrives, then leans and stretches a few pixels after it (effects/lens.js gives --qx, --qy,
    --sx and --sy), and springs back when the pointer leaves. No bending filter and no wide glow here: both showed as a
    squared box around the rounded edges, wherever a card or row clipped them */
-html:root:root:root:root:root:root :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost):not(.hero-cta .btn, .qr-card .btn) {
+html:not([data-glass]):root:root:root:root:root:root :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost):not(.hero-cta .btn, .qr-card .btn) {
   --gb-clear-shadow: var(--lg-rim-in), 0 6px 14px -10px rgba(8, 30, 28, .5);
   --gb-pearl-shadow: var(--lg-rim-in), 0 6px 14px -10px rgba(8, 30, 28, .5);
   --bead-shadow: inset 0 1.5px .5px rgba(255,255,255,.85), inset 0 -3px 8px rgba(190,90,10,.45), inset 0 8px 14px -8px rgba(255,255,255,.7), 0 7px 14px -10px rgba(238,134,40,.9);
   --gb-smoke-shadow: var(--bead-shadow);
 }
-html:root:root:root:root:root:root[data-theme="dark"] :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost):not(.hero-cta .btn, .qr-card .btn) {
+html:not([data-glass]):root:root:root:root:root:root[data-theme="dark"] :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost):not(.hero-cta .btn, .qr-card .btn) {
   --bead-shadow: inset 0 1.5px .5px #fff, inset 0 -3px 8px rgba(120,150,160,.45), 0 7px 16px -10px rgba(0,0,0,.6);
 }
-html:root:root:root:root:root:root :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost)::before, html:root:root:root:root:root:root :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost)::after { border-radius: inherit; }
+html:not([data-glass]):root:root:root:root:root:root :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost)::before, html:not([data-glass]):root:root:root:root:root:root :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost)::after { border-radius: inherit; }
 /* --bx and --by are the older small pull some buttons had: the lean below takes its place, so the two don't add up */
-html:root:root:root:root:root:root :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost) { --bx: 0px !important; --by: 0px !important; transition-property: transform, scale, translate, box-shadow, opacity, color; transition-duration: .45s; transition-timing-function: cubic-bezier(.3, 1.7, .5, 1); }
+html:not([data-glass]):root:root:root:root:root:root :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost) { --bx: 0px !important; --by: 0px !important; transition-property: transform, scale, translate, box-shadow, opacity, color; transition-duration: .45s; transition-timing-function: cubic-bezier(.3, 1.7, .5, 1); }
 @keyframes pill-wobble { 22% { scale: 1.075 .93; } 44% { scale: .965 1.07; } 66% { scale: 1.045 .98; } 84% { scale: 1.01 1.035; } }
 @keyframes pill-wobble-wide { 22% { scale: 1.014 .92; } 44% { scale: .993 1.065; } 66% { scale: 1.008 .975; } 84% { scale: 1 1.022; } }
 @media (hover: hover) {
-  html:root:root:root:root:root:root :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost):hover:not(:disabled, [aria-disabled="true"], :active) {
+  html:not([data-glass]):root:root:root:root:root:root :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost):hover:not(:disabled, [aria-disabled="true"], :active) {
     translate: var(--qx, 0px) var(--qy, -1px); scale: var(--sx, 1.022) var(--sy, 1.022); filter: none !important;
     animation: pill-wobble .7s ease-in-out;
   }
-  html:root:root:root:root:root:root:root :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost).no-swell:hover:not(:disabled, [aria-disabled="true"], :active) { scale: var(--sx, 1.004) var(--sy, 1.004); animation-name: pill-wobble-wide; }
-  html:root:root:root:root:root:root :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost):not(.hero-cta .btn, .qr-card .btn):hover:not(:disabled, [aria-disabled="true"], :active) {
+  html:not([data-glass]):root:root:root:root:root:root:root :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost).no-swell:hover:not(:disabled, [aria-disabled="true"], :active) { scale: var(--sx, 1.004) var(--sy, 1.004); animation-name: pill-wobble-wide; }
+  html:not([data-glass]):root:root:root:root:root:root :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost):not(.hero-cta .btn, .qr-card .btn):hover:not(:disabled, [aria-disabled="true"], :active) {
     box-shadow: var(--gb-shadow, 0 0 #0000), inset 0 0 0 1px var(--spot-soft), inset 0 1px 1px var(--spot), 0 8px 16px -11px rgba(10,40,38,.55);
   }
   /* the album's Add photos and camera: a softer light, so the white button doesn't glare and the icon stays crisp */
-  html:root:root:root:root:root:root:root .ab-bar .btn:hover { --spot: rgba(255,255,255,.18); --spot-soft: rgba(255,255,255,.06); }
+  html:not([data-glass]):root:root:root:root:root:root:root .ab-bar .btn:hover { --spot: rgba(255,255,255,.18); --spot-soft: rgba(255,255,255,.06); }
 }
-html:root:root:root:root:root:root :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost):active:not(:disabled) { scale: .97; }
+html:not([data-glass]):root:root:root:root:root:root :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost):active:not(:disabled) { scale: .97; }
 /* The filter chips sit in a scrolling row, which cuts off whatever is drawn past its edge: the row gets room for them to
    move in (taken back by the margin, so nothing shifts), and their light and shade stay inside */
-html:root .ab-filters { padding: 8px; margin: -8px; }
-@media (max-width: 780px) { html:root .ab-filters { flex-basis: calc(100% + 16px); } }
-html:root:root:root:root:root:root:root:root:root:root .ab-filters .ab-chip {
+html:not([data-glass]):root .ab-filters { padding: 8px; margin: -8px; }
+@media (max-width: 780px) { html:not([data-glass]):root .ab-filters { flex-basis: calc(100% + 16px); } }
+html:not([data-glass]):root:root:root:root:root:root:root:root:root:root .ab-filters .ab-chip {
   --gb-clear-shadow: var(--lg-rim-in); --gb-pearl-shadow: var(--lg-rim-in); --gb-smoke-shadow: inset 0 1.5px .5px rgba(255,255,255,.7); --bead-shadow: inset 0 1.5px .5px rgba(255,255,255,.7);
 }
-html:root:root:root:root:root:root:root:root:root:root .ab-filters .ab-chip:hover:not(:disabled, [aria-disabled="true"], :active) { box-shadow: var(--lg-rim-in), inset 0 0 0 1px var(--spot-soft), inset 0 1px 1px var(--spot); }
+html:not([data-glass]):root:root:root:root:root:root:root:root:root:root .ab-filters .ab-chip:hover:not(:disabled, [aria-disabled="true"], :active) { box-shadow: var(--lg-rim-in), inset 0 0 0 1px var(--spot-soft), inset 0 1px 1px var(--spot); }
 /* the chosen chip keeps the same inside-only light under the pointer: its outer glow is what drew the square round "All" */
-html:root:root:root:root:root:root:root:root:root:root .ab-filters .ab-chip[aria-pressed="true"]:hover:not(:disabled, [aria-disabled="true"], :active) { box-shadow: inset 0 1.5px .5px rgba(255,255,255,1), inset 0 -1px 1px rgba(255,255,255,.6), inset 0 0 0 1px rgba(255,255,255,.5), inset 0 0 12px rgba(255,255,255,.18); }
-html:root:root:root:root:root:root:root:root:root:root:not([data-theme="dark"]) .ab-filters .ab-chip[aria-pressed="true"]:hover:not(:disabled, [aria-disabled="true"], :active) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 20%, transparent), inset 0 1px 1px #fff; }
-@media (prefers-reduced-motion: reduce) { html:root:root:root:root:root:root:root:root :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost):is(:hover, :active) { scale: 1 !important; translate: 0px 0px !important; animation: none !important; } }
+html:not([data-glass]):root:root:root:root:root:root:root:root:root:root .ab-filters .ab-chip[aria-pressed="true"]:hover:not(:disabled, [aria-disabled="true"], :active) { box-shadow: inset 0 1.5px .5px rgba(255,255,255,1), inset 0 -1px 1px rgba(255,255,255,.6), inset 0 0 0 1px rgba(255,255,255,.5), inset 0 0 12px rgba(255,255,255,.18); }
+html:not([data-glass]):root:root:root:root:root:root:root:root:root:root:not([data-theme="dark"]) .ab-filters .ab-chip[aria-pressed="true"]:hover:not(:disabled, [aria-disabled="true"], :active) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 20%, transparent), inset 0 1px 1px #fff; }
+@media (prefers-reduced-motion: reduce) { html:not([data-glass]):root:root:root:root:root:root:root:root :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost):is(:hover, :active) { scale: 1 !important; translate: 0px 0px !important; animation: none !important; } }

@@ -4,6 +4,7 @@
    listeners still run in their original order. Converting it into React components is the next step for this page. */
 /* eslint-disable */
 import { WATER_FRAG, makeProgram, WATER_T0, waterUniforms, setWater } from '@/components/effects/water.js';
+import { fullGlass } from '@/components/shell/fullGlass.js';
 import { createGlass, glassSupported } from '@/components/effects/glassPass.js';
 import { startLens } from '@/components/effects/lens.js';
 
@@ -58,7 +59,7 @@ export default function start() {
     startLens();
 
     const canvas = document.getElementById('bg');
-    const gl = canvas.getContext('webgl', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power' });
+    const gl = canvas.getContext('webgl', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power', preserveDrawingBuffer: fullGlass() });
     // The silk is soft, so it is drawn into a modest buffer (about 300k pixels on any screen, at most half
     // the screen size) that the browser scales up smoothly. The drift is slow, so redrawing about 30 times
     // a second looks fluid. The background never moves with the scroll: it is fixed to the screen.

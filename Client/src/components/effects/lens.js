@@ -8,6 +8,7 @@
 
    const stop = startLens(root);   // root: where to look for glass controls (default: document); stop() undoes it */
 /* eslint-disable */
+import { fullGlass } from '../shell/fullGlass.js';
 const NS = 'http://www.w3.org/2000/svg';
 // Glass controls (PDF p. 12): the header's tab group, the bell, the account chip, menus, segmented controls, the album
 // toolbar and floating bars. (Secondary buttons keep the CSS glass: there can be dozens on a page, and a lens each
@@ -116,7 +117,8 @@ export function startLens(scope = document) {
   const lowPower = matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4 || !!navigator.connection?.saveData;
   if (lowPower) root.classList.add('glass-lite');
   const unfollow = followPointer();
-  if (!chromium || lowPower) return unfollow;
+  // Where the Liquid Glass library draws the controls, no bending filter on top of it
+  if (!chromium || lowPower || fullGlass()) return unfollow;
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('width', 0); svg.setAttribute('height', 0); svg.setAttribute('aria-hidden', 'true');
   svg.style.cssText = 'position:absolute;width:0;height:0;pointer-events:none';

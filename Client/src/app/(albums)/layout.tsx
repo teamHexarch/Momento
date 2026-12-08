@@ -1,3 +1,4 @@
+import GlassEverywhere from '@/components/shell/GlassEverywhere';
 import type { Viewport } from 'next';
 import SharedHead from '@/legacy/SharedHead';
 import { pageViewport } from '@/lib/metadata';
@@ -16,6 +17,7 @@ import '@/styles/album-tools.css';
 // so the Games button's rainbow wins over the plain glass)
 import '@/styles/games.css';
 import '@/styles/design.css';   // design language 2.0 (Shore & Moonlight): loads last, re-points the tokens
+import '@/styles/liquid.css';
 
 export const viewport: Viewport = pageViewport;
 
@@ -46,7 +48,7 @@ export default function AlbumsLayout({ children }: { children: React.ReactNode }
           variant="inner"
         />
       </head>
-      <body>{children}</body>
+      <body>{children}<GlassEverywhere /></body>
     </html>
   );
 }
