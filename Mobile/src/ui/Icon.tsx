@@ -50,6 +50,16 @@ const P: Record<string, (string | { c: [number, number, number] } | { r: [number
   phone: [{ r: [6.5, 2.5, 11, 19, 2.5] }, 'M11 18h2'],
   globe: [{ c: [12, 12, 8.5] }, 'M3.5 12h17M12 3.5c2.4 2.6 3.5 5.4 3.5 8.5s-1.1 5.9-3.5 8.5c-2.4-2.6-3.5-5.4-3.5-8.5S9.6 6.1 12 3.5z'],
   zap: ['M13 3L5 13.5h6l-1 7.5 8-10.5h-6z'],
+  // the website's navigation icons (GlassNav.tsx)
+  home: ['M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4v-5H9v5H5a1 1 0 0 1-1-1z'],
+  stack: ['M4 7h12v12H4zM8 7V4h12v12h-4'],
+  social: ['M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-6 8a6 6 0 0 1 12 0M16 5.2a3 3 0 0 1 0 5.6M17 13.4a6 6 0 0 1 4 5.6'],
+  sliders: ['M4 7h10M18 7h2M4 17h2M10 17h10M14 4.5v5M6 14.5v5'],
+  help: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm-2.5-11.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 17h.01'],
+  enter: ['M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l4-4-4-4M14 12H4'],
+  userPlus: ['M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm-7 9a7 7 0 0 1 14 0M19 8v6M16 11h6'],
+  radar: [{ c: [12, 12, 8.5] }, { c: [12, 12, 4.5] }, 'M12 12l5.5-5.5', { c: [12, 12, 0.6] }],
+  compare: ['M8.5 7L4 12l4.5 5M15.5 7l4.5 5-4.5 5'],
 };
 
 export type IconName = keyof typeof P;
@@ -76,6 +86,21 @@ export function LogoMark({ size = 28, color }: { size?: number; color?: string }
     <Svg width={size} height={size} viewBox="0 0 28 28" fill="none" stroke={ink} strokeWidth={2.2} strokeLinecap="round">
       <Circle cx={14} cy={14} r={11} />
       <Path d="M7 14h14" />
+    </Svg>
+  );
+}
+
+/** The website's album glyph (SvgSprite.tsx #glyph-album): a bound album with a picture on it */
+export function AlbumGlyph({ size = 24, color }: { size?: number; color?: string }) {
+  const { c } = useTheme();
+  const ink = color ?? c.ink;
+  return (
+    <Svg width={size} height={size} viewBox="165.5 161.5 700 700" fill={ink} stroke={ink} strokeLinejoin="round" strokeLinecap="round">
+      {[328, 432, 536, 640].map((y) => <Rect key={y} x={197} y={y} width={130} height={40} rx={20} fill="none" strokeWidth={22} />)}
+      <Rect x={262} y={232} width={560} height={559} rx={88} fill="none" strokeWidth={44} />
+      <Path d="M428 331h230L543 468z" strokeWidth={20} />
+      <Circle cx={542} cy={524} r={27} stroke="none" />
+      <Path d="M361 691l96-134 85 59 85-59 99 134z" strokeWidth={20} />
     </Svg>
   );
 }

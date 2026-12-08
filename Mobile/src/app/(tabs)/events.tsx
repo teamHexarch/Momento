@@ -18,7 +18,7 @@ type Invite = { id: string; group: { id: string; name: string }; by?: string; me
 const RADII = [1000, 5000, 10000];
 
 /**
- * Events (the site's Social page): friend groups and their invites, your requests waiting on a host, and public
+ * Social (the site's page of that name, at /events): friend groups and their invites, your requests waiting on a host, and public
  * events near you (a list by distance; the website's 3D globe needs a map key the app doesn't have yet).
  */
 export default function EventsTab() {
@@ -98,7 +98,7 @@ export default function EventsTab() {
 
   return (
     <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }}>
-      <Text variant="display">{t('Events')}</Text>
+      <Text variant="display">{t('Social')}</Text>
 
       {(invites.length > 0 || requests.length > 0) && (
         <Section title={t('Needs you')}>

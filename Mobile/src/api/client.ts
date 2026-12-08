@@ -77,8 +77,8 @@ export async function request<T = unknown>(path: string, init: RequestOptions = 
       typeof data.code === 'string' ? data.code : undefined,
       data,
     );
-    // A login that ended (signed out elsewhere, expired, removed from the device list)
-    if (response.status === 401 && !path.startsWith('/api/auth/login')) signedOutListeners.forEach((fn) => fn());
+    // A login that ended (signed out elsewhere, expired, removed). A wrong password is also a 401, without this code
+    if (response.status === 401 && data.code === 'login-required') signedOutListeners.forEach((fn) => fn());
     throw err;
   }
   return data as T;

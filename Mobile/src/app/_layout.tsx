@@ -11,6 +11,7 @@ import { AccountProvider } from '@/auth/AccountProvider';
 import { FeedbackProvider } from '@/ui/Feedback';
 import { Page } from '@/ui/Backdrop';
 import { UnreadProvider } from '@/notify/UnreadProvider';
+import { NearbyWatch } from '@/settings/NearbyWatch';
 import { UploadProvider } from '@/upload/UploadProvider';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -30,6 +31,7 @@ export default function RootLayout() {
                 <UnreadProvider>
                   <UploadProvider>
                     <Navigator />
+                    <NearbyWatch />
                   </UploadProvider>
                 </UnreadProvider>
               </AccountProvider>

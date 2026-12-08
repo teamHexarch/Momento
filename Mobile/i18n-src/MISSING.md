@@ -26,19 +26,23 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - %1 tiles · %2 lines · %3 points
 - %1 weren’t yours to delete
 - %1 wins · %2 losses
+- (with Google)
 - 1 entry
 - 1 found it
 - 1 star
 - 1 vote
 - 1 win
+- 6-digit code
 - A day before
 - A guest
 - A host
-- A summary when guests add photos
+- A small dot when someone joins or adds photos. Never a pop-up
+- About
 - About us
-- Activity on public events
+- Activity on my public albums
 - Add a comment
 - Add an answer
+- Add photo
 - Add photos
 - Add photos to the album first.
 - Add the first ones from your gallery or camera.
@@ -48,9 +52,10 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Album code
 - Album name
 - Album settings
-- Albums closing
+- Albums
 - Albums you share with a group open for everyone in it.
 - All
+- Allow
 - Allow Momento to save photos to your gallery, in your phone’s settings.
 - Allow access to your photos
 - Allow location to check you’re at the event.
@@ -61,10 +66,8 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Appearance
 - Ask to join
 - Asked the host
-- Asking for feedback
-- At least 8 characters.
 - Back
-- Before an album stops taking photos
+- Blocked
 - Bookmark album
 - Bookmarked
 - Bookmarked photos
@@ -73,23 +76,23 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Camera access is off
 - Camera access is off for Momento. Turn it on in your phone’s settings to scan codes.
 - Cancel
+- Change
 - Change email
 - Change password
-- Change picture
 - Change the winners
-- Change your email
-- Change your password
 - Check your email
 - Check your inbox and spam folder.
+- Checking you’re at the event, finding events nearby
 - Checking you’re at the event…
-- Choose a photo
+- Checking…
+- Choose a new password
 - Choose from gallery
 - Clear all notifications?
-- Clear downloaded pictures
-- Cleared
+- Clear saved pictures
 - Close
 - Close entries and shortlist
 - Closed to new photos
+- Continue
 - Copy link
 - Couldn’t find where you are.
 - Couldn’t find where you are. Step outside or near a window, then try again.
@@ -97,6 +100,7 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Create
 - Create an account
 - Create an album
+- Current password
 - Dark
 - Date
 - Date taken
@@ -119,20 +123,19 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Download all
 - Each part (optional)
 - Email
-- Email me about
 - Empty Recently deleted?
 - End this game now?
 - Enter a photo
-- Enter the code
-- Enter your current password. We’ll email you a code.
 - Enter your email and password.
 - Entered
 - Event
-- Events
+- Event alerts are saved on this device. Activity follows your account.
 - Events near you
 - Every entry (only you see these)
 - Every photo in it is deleted for everyone. This can’t be undone.
-- Everything Momento keeps about you, as a file
+- Everything saves by itself as you change it.
+- FAQ
+- Features
 - File name
 - Fill in every box
 - Forgot your password?
@@ -148,13 +151,18 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Guests can join only while they’re at the venue
 - Guests scan this to join
 - Guests who haven’t added photos get a nudge.
+- Help
+- Help and support
 - Hidden
 - Hide
+- Home
 - Hosting
+- How did your event go?
 - How it works
 - I agree
 - If there’s an account for $1, a reset link is on its way.
 - In your gallery, in the Momento album
+- In your phone’s settings for Momento, turn $1 on.
 - Invite
 - Invite people
 - It goes to Recently deleted for 30 days.
@@ -165,9 +173,11 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Join $1 on Momento: $2
 - Join the album
 - Join the group
+- Join with a code
 - Joined
 - Joining is closed. You can ask the host to let you in.
 - Judging
+- Just a quick one: name, email and date of birth. Guests scan the QR code or type the seven-character code and start sharing in about a minute.
 - Language
 - Last active $1
 - Leave
@@ -175,8 +185,8 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Leave group
 - Leave this album?
 - Left photo
-- Less motion
 - Light
+- Light or dark
 - Live now
 - Live, with a venue and times
 - Loading…
@@ -192,17 +202,22 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Make the game
 - Menu
 - Momento makes a QR code and a code to type. Print it, show it on a screen, or send the link.
+- Momento makes a QR code and a seven-character code. Print it, show it on a screen, or send the link.
 - Momento on the web
+- Momento only asks when a feature needs it. To turn one off again, use your phone’s settings.
 - Momento picks the photos and asks “Whose photo is this?”.
 - Moments, kept.
 - More
+- Motion
 - My albums
 - Name
 - Name or address
 - New
+- New email
 - New friend group
 - New password
-- New photos
+- New password again
+- New photos, join requests and more
 - New photos, join requests and more, checked about every 15 minutes
 - New photos, join requests and replies show up here.
 - New to Momento?
@@ -228,19 +243,23 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Nudity or sexual content
 - OK
 - OR
-- On this phone
+- Off: notifications aren’t allowed
+- On
+- On because your phone asks for less motion
 - One scan, a quick sign-up, and they’re in.
 - Only from your view. Show them again from Deleted and hidden.
 - Only the Momento team sees it.
 - Open for entries
+- Open phone settings
+- Open settings
 - Open the album
 - Open the link in the email first.
-- Open the link we sent to $1.
 - Otherwise the most loved photo takes over once the event starts
 - Our team will look at it.
 - Overall
 - Password
 - People nearby can find it on Events
+- Permissions on this device
 - Phone notifications
 - Photo
 - Photos can be up to %1 MB each.
@@ -249,22 +268,24 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Photos from this event
 - Photos shown again
 - Photos stay here for 30 days, then they’re deleted for good.
+- Photos upload at full quality, so use Wi-Fi for big batches if your data is limited.
 - Pick the winners
-- Picture saved
 - Place (optional)
 - Point your camera at the QR code on the host’s card or screen.
 - Points are counted and the winners are shown to everyone.
 - Polls, trivia and photo battles during the event
 - Press and hold an entry to take it back.
 - Press and hold your photo to take it out.
-- Profile picture
+- Profile photo
+- Public events near me
+- Questions
 - React
 - Ready
-- Recaps
 - Recently deleted
+- Reduce motion
 - Remind guests to add photos
+- Remove
 - Remove bookmark
-- Remove picture
 - Remove the deadline
 - Remove the last
 - Rename
@@ -280,9 +301,10 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Right ✓
 - Right?
 - SCAN
-- Same as my phone
 - Save
+- Save name
 - Saved to your gallery
+- Scan
 - Scan a host’s QR code to join their album, or start your own.
 - Scan and join
 - Scan the QR code on the host’s card or screen.
@@ -292,11 +314,13 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - See public events happening around you, and join from the venue.
 - Select photos
 - Send
+- Send a new code
 - Send a reminder?
 - Send code
 - Send link
 - Send review
 - Send the email again
+- Send the link again
 - Sent
 - Settings
 - Share
@@ -304,32 +328,41 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Share with a friend group
 - Shortlist
 - Show all
+- Shown beside your name in groups and albums
 - Sign in to review Momento.
 - Sign out
 - Sign out $1?
 - Sign out everywhere else
 - Sign out of your other devices?
 - Sign out the oldest
+- Sign up
 - Signed out of $1
 - Signed out of your other devices
+- Slide to $1
+- Social
 - Some photos are being checked before they appear.
 - Something else
 - Something not working, or an idea? Tell us and we’ll reply by email.
 - Something went wrong
-- Space on this phone
+- Something went wrong. Please try again.
+- Space on this device
 - Start a poll, a quiz or a photo game for your guests.
 - Started by $1
-- Stops the moving scan line and other animations
+- Stops the animations across the app
+- System
+- System follows your device’s own setting.
 - Take a photo
 - Take it off
 - Take it out
 - Take this photo off the tile?
 - Take this photo out of the battle?
+- Taking photos and scanning QR codes
 - Tap a tile and choose one of your photos from this event.
 - Tap another option to change your vote
 - Tap the bookmark on a photo to keep it here.
 - Tell us a little more, so we can help.
 - Tell us how Momento worked for you. Only the Momento team sees your review.
+- Tells me when I’m inside a public event’s zone. Needs location
 - Thanks for telling us
 - Thanks for your review
 - Thanks, we got it
@@ -337,13 +370,10 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - That event has already happened, so it can’t be a live event.
 - That isn’t a Momento code
 - The album’s most loved photo is its cover until you choose one.
-- The best moments after an event
 - The card uses Momento’s prompts, like “Candid laugh” and “The cake”.
-- The passwords don’t match.
 - The photo didn’t arrive. Try again.
 - The picture didn’t upload. Try again.
 - The upload didn’t work. Try again.
-- Theme
 - They go to Recently deleted for 30 days.
 - This album didn’t open
 - This album is big, so it’s being zipped. You’ll get a notification when it’s ready.
@@ -351,7 +381,6 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - This can’t be undone.
 - This event checks you’re at the venue: Momento will ask for your location once.
 - This phone
-- To keep your account safe.
 - Too big to upload
 - Too many devices
 - Try a wider distance, or check back later.
@@ -363,7 +392,6 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Turn on your phone’s location, then try again.
 - Turn them back on in the album’s settings.
 - Until $1
-- Up to 60 characters.
 - Update review
 - Uploading %1 photos…
 - Use the photos instead
@@ -374,11 +402,9 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Waiting for the host to let you in
 - Waiting on you
 - Waiting to join
-- We sent a 6-digit code to $1.
 - We sent a link to $1. Open it on this phone, then come back.
 - We’ll email you a link to choose a new one.
 - We’ll reply by email.
-- We’ll send a link to the new address to confirm it.
 - We’ve asked $1 to let you in. You’ll get a notification when they do.
 - What happened?
 - What’s wrong with it?
@@ -396,12 +422,10 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - You took these photos or have the right to share them, and they follow the Terms ($1).
 - You used Momento as
 - You won! 🎉
-- Your Momento data
-- Your account is deleted
-- Your albums, photos and comments are deleted for good. This can’t be undone.
 - Your details
 - Your name
 - Your password
+- Your password, to confirm
 - Your photos stay in it. You can join again with the code.
 - Your score: %1
 - You’ll get a notification when they let you in.
@@ -412,5 +436,6 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - You’ve entered %1 of %2 · %3 votes
 - You’ve won %1 games
 - first
+- one email the day after an event I host
 - second
 - third

@@ -83,7 +83,7 @@ function Albums() {
       {years.length === 0 ? (
         <Empty icon="albums" title={filter === 'all' ? t('No albums yet') : t('Nothing here yet')}
           detail={filter === 'all' ? t('Scan a host’s QR code to join their album, or start your own.') : undefined}>
-          {filter === 'all' && <Button title={t('Scan and join')} icon="scan" onPress={() => router.navigate('/')} />}
+          {filter === 'all' && <Button title={t('Scan and join')} icon="scan" onPress={() => router.navigate('/scan')} />}
         </Empty>
       ) : years.map(([year, albums]) => (
         <View key={year} style={{ gap: space[3] }}>

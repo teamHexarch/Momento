@@ -19,7 +19,8 @@ export type MenuItem = {
   /** stays open when pressed (a theme choice, so the change can be seen) */
   keepOpen?: boolean;
 };
-export type MenuEntry = MenuItem | 'separator' | false | null | undefined;
+/** `heading` names the choices under it */
+export type MenuEntry = MenuItem | { heading: string } | 'separator' | false | null | undefined;
 
 type Rect = { x: number; y: number; w: number; h: number };
 const GAP = 8;
@@ -123,6 +124,7 @@ export function Menu({ trigger, items, header, children, width = 240, align, lab
                     {items?.map((item, i) => {
                       if (!item) return null;
                       if (item === 'separator') return <View key={i} style={[styles.sep, { backgroundColor: c.rule }]} />;
+                      if ('heading' in item) return <Text key={i} variant="caption" tone="ink3" accessibilityRole="header" style={styles.heading}>{item.heading}</Text>;
                       const ink = item.danger ? c.danger : c.ink;
                       return (
                         <Pressable
@@ -166,6 +168,7 @@ const styles = StyleSheet.create({
   words: { flex: 1 },
   label: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 20 },
   sep: { height: 1, marginHorizontal: space[3], marginVertical: space[1] },
+  heading: { fontFamily: fonts.bodySemibold, paddingHorizontal: space[3], paddingVertical: 6 },
   badge: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
   badgeText: { color: '#FFFFFF', fontSize: 11, lineHeight: 14 },
 });
