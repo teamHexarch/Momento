@@ -24,6 +24,8 @@ const ICONS = {
   settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 4.5v5M6 14.5v5',
   help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm-2.5-11.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 17h.01',
   menu: 'M4 7h16M4 12h16M4 17h16',
+  enter: 'M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l4-4-4-4M14 12H4',
+  join: 'M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm-7 9a7 7 0 0 1 14 0M19 8v6M16 11h6',
 };
 const PAGES = [
   { key: 'home', label: 'Home', href: '/' },
@@ -64,10 +66,17 @@ function useLayers(): GlassSearchLayer[] {
   ];
 }
 
-function Find({ wide }: { wide: boolean }) {
+function Find({ wide, spot }: { wide: boolean; spot: HTMLElement }) {
   const layers = useLayers();
+  // on the narrowest phones the word doesn't fit and showed cut in half: the magnifying glass stands alone
+  const [roomy, setRoomy] = useState(true);
+  useEffect(() => {
+    const size = new ResizeObserver(() => { if (spot.offsetWidth) setRoomy(spot.offsetWidth >= 112); });
+    size.observe(spot);
+    return () => size.disconnect();
+  }, [spot]);
   return (
-    <GlassSearch label="Search Momento" placeholder="Search" layers={layers} material="tinted" empty="Nothing matches"
+    <GlassSearch label="Search Momento" placeholder={roomy ? 'Search' : ''} layers={layers} material="tinted" empty="Nothing matches"
       layersAfter={wide ? 2000 : 2147483647} className="w-full"
       onAction={(item) => { location.href = item.value; }} />
   );
@@ -79,12 +88,18 @@ const THEMES = ['light', 'dark', 'system'] as const;
 function PhoneMenu() {
   const [pref, setPref] = useState('system');
   const acct = (act: string) => document.querySelector<HTMLElement>(`.acct-menu [data-act="${act}"]`);
+  // Home says whether someone is signed out: its Log in and Sign up buttons are then in the menu too
+  const signedOut = () => !!document.querySelector('#authOut:not([hidden])');
+  const enter = (which: string) => document.querySelector<HTMLElement>(`#authOut [data-auth="${which}"]`)?.click();
   return (
     <GlassMenu modal={false} onOpenChange={(open) => { if (open) setPref(document.querySelector('.acct-seg [aria-checked="true"]')?.getAttribute('data-theme') ?? 'system'); }}>
       <GlassMenuTrigger className="kit-burger" aria-label="Menu" data-glass-fill="">{icon(ICONS.menu)}</GlassMenuTrigger>
       <GlassMenuContent align="end" className="kit-menu">
         {PAGES.map((p) => <GlassMenuItem key={p.key} onSelect={() => { location.href = p.href; }}>{icon(ICONS[p.key])}{p.label}</GlassMenuItem>)}
         <GlassMenuItem onSelect={() => { location.href = '/reviews'; }}>{icon(ICONS.social)}Reviews</GlassMenuItem>
+        {signedOut() && <GlassMenuSeparator />}
+        {signedOut() && <GlassMenuItem onSelect={() => enter('login')}>{icon(ICONS.enter)}Log in</GlassMenuItem>}
+        {signedOut() && <GlassMenuItem onSelect={() => enter('signup')}>{icon(ICONS.join)}Sign up</GlassMenuItem>}
         <GlassMenuSeparator />
         <GlassMenuRadioGroup value={pref} onValueChange={(v) => { setPref(String(v)); document.querySelector<HTMLElement>(`.acct-seg [data-theme="${v}"]`)?.click(); }}>
           <GlassMenuLabel>Appearance</GlassMenuLabel>
@@ -92,7 +107,7 @@ function PhoneMenu() {
         </GlassMenuRadioGroup>
         <GlassMenuSeparator />
         <GlassMenuItem onSelect={() => { const b = acct('help'); if (b) b.click(); else momentoGlobal().openHelp(); }}>{icon(ICONS.help)}Help and support</GlassMenuItem>
-        {acct('logout') && !document.querySelector('#authOut:not([hidden])') && <GlassMenuItem destructive onSelect={() => acct('logout')?.click()}>Log out</GlassMenuItem>}
+        {acct('logout') && !signedOut() && <GlassMenuItem destructive onSelect={() => acct('logout')?.click()}>Log out</GlassMenuItem>}
       </GlassMenuContent>
     </GlassMenu>
   );
@@ -150,7 +165,7 @@ export default function GlassNav() {
             </GlassButtonGroupItem>
           ))}
         </GlassButtonGroup>, spots.nav)}
-      {createPortal(<Find wide={wide} />, spots.find)}
+      {createPortal(<Find wide={wide} spot={spots.find} />, spots.find)}
       {!wide && createPortal(<PhoneMenu />, spots.menu)}
       {!wide && createPortal(
         <GlassTabs aria-label="Main" size="lg" value={page || null} className="kit-dock"
