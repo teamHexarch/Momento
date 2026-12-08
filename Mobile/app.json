@@ -107,7 +107,8 @@
       "expo-sharing",
       "expo-localization",
       "expo-web-browser",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "./plugins/keep-room-databases"
     ]
   }
 }
