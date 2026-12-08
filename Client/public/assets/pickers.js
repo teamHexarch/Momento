@@ -362,6 +362,8 @@
 // Album select menus: native values/events, with Momento's glass menu in every browser.
 // The original select remains the source of truth for sharing, validation and form resets.
 (() => {
+  // With a mouse and WebGL2 the Liquid Glass picker stands in for these selects (src/components/shell/fullGlass.js)
+  if (window.__fullGlass ?? (matchMedia('(hover: hover) and (pointer: fine)').matches && !!document.createElement('canvas').getContext('webgl2'))) return;
   const selector = '#mCreate .m-share select, #mCreate select[name="evLead"], #mCreate select[name="evVis"], dialog.ev-ask select[name="reason"]';
   const controls = new WeakMap();
   let current = null, sequence = 0, typed = '', typedAt = 0;

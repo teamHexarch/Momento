@@ -13,6 +13,10 @@ Code in the website
 - jsQR (QR scanning), by Cosmo Wolfe and contributors: Apache License 2.0.
 - QR Code Generator for JavaScript, (c) 2009 Kazuhiko Arase: MIT License.
 - React, Next.js: MIT License.
+- Liquid Glass components (liquidglass.onemorethink.dev), with work from bilalgursen/liquid-glass, Glass-HQ/liquid-glass,
+  Glisse and Liquid Glass Studio: MIT License.
+- UI SDK (@ui-sdk/core, @ui-sdk/react): Apache License 2.0.
+- Tailwind CSS: MIT License.
 - MapLibre GL JS (the map on the Social page, loaded from unpkg): BSD 3-Clause License.
 
 Code on the server

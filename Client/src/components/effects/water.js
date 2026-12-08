@@ -126,3 +126,18 @@ export function setWater(gl, u, a, b) {
   for (const k of NUM_FLOOR) gl.uniform1f(u[k], mix1(k, a));
   for (const k of NUM_LIGHT) gl.uniform1f(u[k], mix1(k, b));
 }
+
+/** Compiles a program from the vertex and fragment sources, or null if it doesn't link */
+export function makeProgram(gl, frag, name = 'Water') {
+  const prog = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, 'attribute vec2 a; void main() { gl_Position = vec4(a, 0.0, 1.0); }'], [gl.FRAGMENT_SHADER, frag]]) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) console.warn(`${name} shader did not compile:`, gl.getShaderInfoLog(sh));
+    gl.attachShader(prog, sh);
+  }
+  gl.bindAttribLocation(prog, 0, 'a');
+  gl.linkProgram(prog);
+  return gl.getProgramParameter(prog, gl.LINK_STATUS) ? prog : null;
+}

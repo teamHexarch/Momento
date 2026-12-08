@@ -1,3 +1,4 @@
+import GlassEverywhere from '@/components/shell/GlassEverywhere';
 import type { Viewport } from 'next';
 import SharedHead from '@/legacy/SharedHead';
 import { pageViewport } from '@/lib/metadata';
@@ -9,6 +10,7 @@ import '@/styles/glass.css';
 import '@/styles/touch.css';
 import '@/styles/nav-extra.css';   // the header menu's Reviews link
 import '@/styles/design.css';   // design language 2.0 (Shore & Moonlight): loads last, re-points the tokens
+import '@/styles/liquid.css';
 
 export const viewport: Viewport = pageViewport;
 
@@ -22,7 +24,7 @@ export default function SupportLayout({ children }: { children: React.ReactNode 
           momentoStore
         />
       </head>
-      <body>{children}</body>
+      <body>{children}<GlassEverywhere /></body>
     </html>
   );
 }

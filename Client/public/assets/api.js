@@ -138,6 +138,18 @@ for (const type of ['pageswap', 'pagereveal']) {
       error.data = data;   // anything else the server sent with it (e.g. the current termsVersion)
       throw error;
     }
+    // A Google profile photo address can't be shown (the security policy loads pictures only from Momento); the
+    // server copies them into its own storage, and until then the site shows initials
+    const scrub = (v, depth = 0) => {
+      if (!v || typeof v !== 'object' || depth > 6) return;
+      if (Array.isArray(v)) { v.forEach((x) => scrub(x, depth + 1)); return; }
+      for (const k of Object.keys(v)) {
+        const x = v[k];
+        if (typeof x === 'string') { if (/avatar/i.test(k) && /^https:\/\/[\w-]+\.googleusercontent\.com\//.test(x)) v[k] = ''; }
+        else scrub(x, depth + 1);
+      }
+    };
+    scrub(data);
     return data;
   };
   window.momentoJson = (method, body) => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });

@@ -212,8 +212,8 @@ export default function start() {
             <h2 class="year-num">${y}</h2>
             <p class="year-meta"></p>
           </div>
-          <div class="grid"></div>`;
-        years.set(y, { el, grid: el.querySelector('.grid'), meta: el.querySelector('.year-meta') });
+          <div class="album-grid"></div>`;
+        years.set(y, { el, grid: el.querySelector('.album-grid'), meta: el.querySelector('.year-meta') });
         reveal.observe(el);
       }
       return years.get(y);

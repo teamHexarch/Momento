@@ -9,7 +9,8 @@
 
    (Home has its own, larger set of effects in src/page-scripts/home.js.) */
 /* eslint-disable */
-import { WATER_FRAG, WATER_T0, waterUniforms, setWater } from './water.js';
+import { WATER_FRAG, makeProgram, WATER_T0, waterUniforms, setWater } from './water.js';
+import { createGlass, glassSupported } from './glassPass.js';
 import { startLens } from './lens.js';
 export function createPageEffects({ hover = 'a, button, input, .live-media', rimThrottle = false } = {}) {
     // Everything it adds to the page (listeners, the animation frame, the WebGL context) is undone by stop()
@@ -91,7 +92,8 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
 
     // ---- Living background: the same silk shader as the landing page ----
     const canvas = document.getElementById('bg');
-    const gl = canvas.getContext('webgl', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power' });
+    // the background is a still gradient now (styles/liquid.css): no water is drawn
+    const gl = canvas.dataset.still !== undefined ? null : canvas.getContext('webgl', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power' });
     // The silk is soft, so it is drawn into a modest buffer (about 300k pixels on any screen, at most half
     // the screen size) that the browser scales up smoothly. The drift is slow, so redrawing about 30 times
     // a second looks fluid. The background never moves with the scroll: it is fixed to the screen.
@@ -101,23 +103,16 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
     let renderFluid = () => {};
     if (gl) {
       const vert = 'attribute vec2 a; void main() { gl_Position = vec4(a, 0.0, 1.0); }';
-      const frag = WATER_FRAG;   // the water (effects/water.js)
-      const prog = gl.createProgram();
-      for (const [type, src] of [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]]) {
-        const s = gl.createShader(type);
-        gl.shaderSource(s, src);
-        gl.compileShader(s);
-        gl.attachShader(prog, s);
-      }
-      gl.bindAttribLocation(prog, 0, 'a');
-      gl.linkProgram(prog);
-      if (gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      const prog = makeProgram(gl, WATER_FRAG);
+      if (prog) {
         gl.useProgram(prog);
         gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
         gl.enableVertexAttribArray(0);
         gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
         const u = waterUniforms(gl, prog);
+        // The hero and header buttons are drawn as liquid glass on top of the water (effects/glassPass.js)
+        const glass = glassSupported(gl) ? createGlass(gl, prog, canvas, { lowPower: LOW_POWER_SILK }) : null;
         // The water's colours ease between Shore and Moonlight (effects/water.js); the light follows a beat later
         const THEME = window.__theme || (window.__theme = { target: 0, a: 0, b: 0 });
         const sizeCanvas = () => {
@@ -149,6 +144,8 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
         }, { passive: true });
         renderFluid = (dt) => {
           const k = (rate) => 1 - Math.exp(-dt * rate);
+          // The buttons move with the page: when they have, the water is drawn again so the glass stays on them
+          if (glass && glass.update()) flow.dirty = true;
           if (scrolling && drawn && !flow.dirty && Math.abs(THEME.target - THEME.a) <= .002 && Math.abs(THEME.target - THEME.b) <= .002) return;
           if (!still) flow.t += dt * 0.6;
           // Ease toward the chosen theme (instantly with reduced motion)
@@ -167,7 +164,7 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
           flow.acc = 0; flow.dirty = false;
           gl.uniform1f(u.t, WATER_T0 + flow.t);
           setWater(gl, u, THEME.a, THEME.b);
-          gl.drawArrays(gl.TRIANGLES, 0, 3);
+          if (glass) glass.draw(); else gl.drawArrays(gl.TRIANGLES, 0, 3);
           // Shown once there is something drawn: before that an opaque canvas is blank (glass.css, canvas.bg)
           if (!drawn) { drawn = true; canvas.classList.add('is-drawn'); }
         };
@@ -226,8 +223,8 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
       btn.addEventListener('pointerleave', (e) => { origin(e); btn.style.setProperty('--bx', '0px'); btn.style.setProperty('--by', '0px'); });
       if (useCursor) btn.addEventListener('pointermove', (e) => {
         const r = btn.getBoundingClientRect();
-        btn.style.setProperty('--bx', `${(e.clientX - r.left - r.width / 2) * .18}px`);
-        btn.style.setProperty('--by', `${(e.clientY - r.top - r.height / 2) * .3}px`);
+        btn.style.setProperty('--bx', `${Math.max(-3, Math.min(3, (e.clientX - r.left - r.width / 2) * .18))}px`);
+        btn.style.setProperty('--by', `${Math.max(-2, Math.min(2, (e.clientY - r.top - r.height / 2) * .3))}px`);
       });
     }
 

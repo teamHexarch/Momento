@@ -8,25 +8,56 @@
 
    const stop = startLens(root);   // root: where to look for glass controls (default: document); stop() undoes it */
 /* eslint-disable */
+import { fullGlass } from '../shell/fullGlass.js';
 const NS = 'http://www.w3.org/2000/svg';
 // Glass controls (PDF p. 12): the header's tab group, the bell, the account chip, menus, segmented controls, the album
 // toolbar and floating bars. (Secondary buttons keep the CSS glass: there can be dozens on a page, and a lens each
 // would cost a filter pass per button on every frame of the water)
-export const LENS_SEL = '.header .nav, .inbox-btn, .acct-btn, .nav-menu.is-open, .acct-menu, .ab-bar, .tabs, .ev-scanbar, .m-toast';
+// (not the albums tab bar or the album's bottom bar: bent glass showed as a hard-edged box with coloured fringes there)
+export const LENS_SEL = '.header .nav, .inbox-btn, .acct-btn, .nav-menu.is-open, .acct-menu, .ev-scanbar, .m-toast';
 
-// Every button: lit where the pointer is (styles/design.css reads --lx and --ly), and, while the pointer is on it, bent
-// like the header's controls. One at a time, so a page full of buttons costs the same as one
+// Every button: lit where the pointer is (styles/design.css reads --lx and --ly). Buttons aren't bent on hover: the
+// bending filter drew a squared box around their rounded edges on some screens
 const BTN_SEL = '.btn, .todo-act, .m-copy, .m-toast-act, .m-del, .auth-alt, .auth-close, .auth-skip, .auth-login, .acct-x, '
   + '.acct-actions button, .vgate-actions button, .album-code button, .modal-card:not(.album-card) .close, .acct-links a, '
   + '.acct-photo-btn, .pw-eye, .nav-caret, .s-change, .s-cancel, .s-delete-btn, .as-save, .as-ghost, .as-mini, .mp-done, '
   + '.ab-btn, .ab-icon, .ab-act, .ab-tool, .tool-icon, .rx-undo, .bookmark, .lk-heart, .join-scan, .gd-x, .ea-chip, .ev-link, '
   + '.ev-follow, .ev-x, .ev-cover-btn, .mq-btn, .mq-x, .mq-tile-btn, .vw-btn, .vw-nav, .sf-top, .tab';
 
+// Can this button swell on hover without being cut off? Not wide ones (they fill their row) and not ones close to the
+// edge of a box that scrolls or clips (the filter chips, the album's Add photos bar)
+export function canSwell(el, widest = 220) {
+  if (el.offsetWidth > widest) return false;
+  const r = el.getBoundingClientRect();
+  let a = el.parentElement;
+  for (let n = 0; a && n < 6; n++, a = a.parentElement) {
+    const s = getComputedStyle(a);
+    if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+    const q = a.getBoundingClientRect();
+    if (r.left - q.left < 7 || q.right - r.right < 7 || r.top - q.top < 7 || q.bottom - r.bottom < 7) return false;
+  }
+  return true;
+}
+
+// The liquid lean (styles/design.css, "Action pills"): a few pixels after the pointer, stretched the way it went.
+// Wide buttons stretch far less, so their ends don't travel
+function lean(el, r, x, y) {
+  const near = (v) => Math.max(-1, Math.min(1, v));
+  const nx = near((x - r.left - r.width / 2) / (r.width / 2)), ny = near((y - r.top - r.height / 2) / (r.height / 2));
+  const roomy = !el.classList.contains('no-swell'), k = roomy ? 1 : .2, base = roomy ? 1.022 : 1.004;
+  el.style.setProperty('--qx', `${(nx * 4).toFixed(2)}px`);
+  // (little upward travel where room is tight: the filter chips sit 2 px under the top of the scrolling album)
+  el.style.setProperty('--qy', `${(roomy ? ny * 3 : Math.max(-.8, ny * 2)).toFixed(2)}px`);
+  el.style.setProperty('--sx', (base + (Math.abs(nx) * .026 - Math.abs(ny) * .01) * k).toFixed(4));
+  el.style.setProperty('--sy', (base + (Math.abs(ny) * .024 - Math.abs(nx) * .016) * k).toFixed(4));
+}
 function followPointer() {
-  let x = 0, y = 0, el = null, queued = 0;
+  let x = 0, y = 0, el = null, queued = 0, mouse = false;
   const onMove = (e) => {
-    el = e.target.closest?.(BTN_SEL) || null;
-    x = e.clientX; y = e.clientY;
+    const hit = e.target.closest?.(BTN_SEL) || null;
+    if (hit && hit !== el) hit.classList.toggle('no-swell', !canSwell(hit));
+    el = hit;
+    x = e.clientX; y = e.clientY; mouse = e.pointerType === 'mouse';
     if (!el || queued) return;
     queued = requestAnimationFrame(() => {
       queued = 0;
@@ -34,6 +65,7 @@ function followPointer() {
       const r = el.getBoundingClientRect();
       el.style.setProperty('--lx', `${x - r.left}px`);
       el.style.setProperty('--ly', `${y - r.top}px`);
+      if (mouse) lean(el, r, x, y);
     });
   };
   addEventListener('pointermove', onMove, { passive: true });
@@ -85,7 +117,8 @@ export function startLens(scope = document) {
   const lowPower = matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4 || !!navigator.connection?.saveData;
   if (lowPower) root.classList.add('glass-lite');
   const unfollow = followPointer();
-  if (!chromium || lowPower) return unfollow;
+  // Where the Liquid Glass library draws the controls, no bending filter on top of it
+  if (!chromium || lowPower || fullGlass()) return unfollow;
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('width', 0); svg.setAttribute('height', 0); svg.setAttribute('aria-hidden', 'true');
   svg.style.cssText = 'position:absolute;width:0;height:0;pointer-events:none';
@@ -93,6 +126,8 @@ export function startLens(scope = document) {
   const lenses = new Map();   // element -> { id, key }
   let n = 0;
   const fit = (el) => {
+    // Drawn by the water's shader instead (effects/glassPass.js)
+    if (el.classList.contains('gl-on')) return clear(el);
     if (lessGlass.matches) return clear(el);
     const W = Math.round(el.offsetWidth), H = Math.round(el.offsetHeight);
     if (W < 8 || H < 8 || W > 1600 || H > 400) return clear(el);
@@ -147,20 +182,8 @@ export function startLens(scope = document) {
   lessGlass.addEventListener('change', refit);
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(scan));
   scan();
-  // The button under the pointer gets its own lens, and gives it back when the pointer leaves
-  let under = null;
-  const onOver = (e) => {
-    const b = e.target.closest?.(BTN_SEL) || null;
-    if (b === under) return;
-    if (under && !under.matches(LENS_SEL)) clear(under);
-    under = b;
-    if (b && e.pointerType === 'mouse' && !b.matches(LENS_SEL) && !b.matches(':disabled, [aria-disabled="true"]')) fit(b);
-  };
-  addEventListener('pointerover', onOver, { passive: true });
   return () => {
     unfollow();
-    removeEventListener('pointerover', onOver);
-    if (under && !under.matches(LENS_SEL)) clear(under);
     ro.disconnect(); mo.disconnect(); themeMo.disconnect(); lessGlass.removeEventListener('change', refit);
     cancelAnimationFrame(queued);
     for (const el of watched) clear(el);
