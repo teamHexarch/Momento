@@ -26,8 +26,8 @@ const BTN_SEL = '.btn, .todo-act, .m-copy, .m-toast-act, .m-del, .auth-alt, .aut
 
 // Can this button swell on hover without being cut off? Not wide ones (they fill their row) and not ones close to the
 // edge of a box that scrolls or clips (the filter chips, the album's Add photos bar)
-function canSwell(el) {
-  if (el.offsetWidth > 220) return false;
+export function canSwell(el, widest = 220) {
+  if (el.offsetWidth > widest) return false;
   const r = el.getBoundingClientRect();
   let a = el.parentElement;
   for (let n = 0; a && n < 6; n++, a = a.parentElement) {

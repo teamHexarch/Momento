@@ -2,6 +2,12 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 @source "../components/liquid-glass";
+/* without Tailwind's reset, the browser's own button and field styles show through the library's controls */
+@layer base {
+  :where(glass-tabs, glass-search, glass-menu, glass-select, glass-switch, [data-glass-popup]) :where(button, input) {
+    appearance: none; margin: 0; padding: 0; border: 0 solid; background-color: transparent; font: inherit; color: inherit;
+  }
+}
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /* ---------- Where the library's glass meets the site's own styles ---------- */
@@ -25,15 +31,8 @@ html:root:root:root:root:root:root :is([data-kit="panel"], [data-kit="menu"])[da
 glass-under { position: absolute; display: block; pointer-events: none; isolation: isolate; background: rgba(255,255,255,.08); }
 glass-under[data-glass-ready] { background: transparent; }
 html:root:root:root:root:root:root [data-kit="field"] { position: relative; z-index: 1; background: transparent !important; }
-/* tab bars: the library's lens is the highlight */
-html:root:root:root [data-kit="tabs"] .tab-pill { display: none !important; }
-[data-kit="tabs"] [role="tab"] { position: relative; isolation: isolate; }
-[data-kit="tabs"] [data-glass-highlight] { position: absolute; inset: 0; z-index: -1; border-radius: 9999px; pointer-events: none; background: #ffffff; }
-:root[data-theme="dark"] [data-kit="tabs"] [data-glass-highlight] { background: #33565e; }
-[data-kit="tabs"][data-glass-moving] [data-glass-highlight] { opacity: 0; }
-html:root:root:root:root:root:root:root [data-kit="tabs"] [role="tab"] { background: transparent !important; box-shadow: none !important; }
-/* switches and pickers: the library's piece shows, the original stays for the page's code and for forms */
-html:root:root:root [data-kit="switch"], html:root:root:root [data-kit="select"] {
+/* the library's piece shows, the original stays for the page's code and for forms */
+html:root:root:root:root:root:root:root:root:root:root :is([data-kit="switch"], [data-kit="select"], [data-kit="tabs"], [data-kit="dropdown"], [data-kit="search"]) {
   position: absolute !important; width: 1px !important; height: 1px !important; margin: -1px !important; padding: 0 !important; overflow: hidden !important; clip-path: inset(50%) !important; border: 0 !important; min-height: 0 !important;
 }
 glass-switch, glass-select { display: inline-flex; flex: none; }
@@ -50,3 +49,42 @@ html:root:root:root:root:root:root:root:root:root [data-kit="tinted"].s-delete-b
 /* the album's filter chips scroll in a row that would cut the glass off as it swells: give it room, taken back by the margin */
 html[data-glass]:root .ab-filters { padding: 8px; margin: -8px; }
 @media (max-width: 780px) { html[data-glass]:root .ab-filters { flex-basis: calc(100% + 16px); } }
+
+/* tab bars: the library's GlassTabs, in the place of ours */
+glass-tabs { display: flex; flex: none; max-width: 100%; min-width: 0; }
+html[data-glass] .auth-tabs[data-kit] + * { margin-top: 0; }
+html:root:root:root:root:root:root glass-tabs [role="radio"] { gap: .35rem; font-family: var(--font-main); font-size: .9rem; }
+glass-tabs .kit-tab { display: inline-flex; align-items: center; gap: .35rem; }
+glass-tabs .kit-tab small { font-size: .78rem; opacity: .65; font-variant-numeric: tabular-nums; }
+glass-tabs .kit-tab small:empty { display: none; }
+.auth-card glass-tabs, .bin-card glass-tabs { justify-content: center; margin-block: .4rem; }
+/* the chosen tab's pill (its colour is the travelling lens's too): clear to see on the deep water */
+html:root:root:root[data-theme="dark"] glass-tabs [data-glass-highlight] { background-color: #3f636c; }
+/* dropdowns: the library's menu button takes the original's place and size */
+glass-menu { display: inline-flex; flex: none; }
+html:root:root:root:root:root:root glass-menu .kit-trigger { height: var(--kit-h, 40px); padding-inline: 1rem; font-family: var(--font-main); font-size: .84rem; }
+html:root:root:root:root:root:root glass-menu:is([data-for="abMore"], [data-for="nav-caret"]) .kit-trigger { width: var(--kit-h); min-width: 0; padding: 0; }
+html:root:root:root:root:root:root glass-menu[data-for="nav-caret"] .kit-trigger { background: transparent; border-color: transparent; box-shadow: none; color: inherit; }
+glass-menu .kit-face { display: inline-flex; align-items: center; gap: .45rem; }
+html:root:root:root:root:root:root glass-menu .kit-face > * { color: inherit; }
+.ab-who-wrap glass-menu { justify-content: flex-end; }
+.kit-menu .kit-row { display: flex; align-items: center; gap: .6rem; width: 100%; font-family: var(--font-main); }
+.kit-menu .kit-row[data-on]::after { content: "✓"; margin-inline-start: auto; padding-inline-start: .8rem; }
+.kit-menu .kit-row svg { flex: none; }
+html:root[data-glass] .nav-wrap:has(glass-menu) .nav-menu { display: none !important; }
+/* menus and search: the page's own colour, never black. A menu takes its button's fill (data-glass-fill) */
+html:root:root:root:root:root:root[data-glass] :is(glass-menu, glass-select) [data-glass-fill]:not([data-glass-ready]) { background-color: #ffffff; }
+html:root:root:root:root:root:root[data-glass][data-theme="dark"] :is(glass-menu, glass-select) [data-glass-fill]:not([data-glass-ready]) { background-color: #24464f; }
+html:root[data-glass] [data-glass-popup] { color: var(--ink); }
+/* the album search: the library's field, which opens into its results */
+glass-search { display: block; position: relative; z-index: 30; flex: 0 0 min(320px, 34vw); height: 48px; }
+html:root:root glass-search [data-glass-host] { font-size: .95rem; }
+glass-search > * { width: 100%; }
+html:root:root:root:root:root:root glass-search input { border: 0 !important; outline: none !important; background: transparent !important; box-shadow: none !important; font-family: var(--font-main); }
+/* other search boxes: the focus ring goes round the pill, not square round the words */
+html:root:root:root:root:root:root[data-glass] :is(.rx-search, .ev-search) input:focus-visible { outline: none; box-shadow: none; }
+html:root[data-glass] :is(.rx-search, .ev-search):focus-within { outline: 3px solid var(--focus); outline-offset: 1px; border-radius: 9999px; }
+/* the album window: room above the filters, which sat 2 px under the top of the scrolling area and were cut there */
+html:root[data-glass] #albumModal .ab-tools { padding-top: 10px; }
+html:root[data-glass] glass-search [data-glass-host] { --glass-tint: #ffffff; }
+html:root[data-glass][data-theme="dark"] glass-search [data-glass-host] { --glass-tint: #1d3b43; }

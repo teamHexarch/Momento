@@ -672,8 +672,7 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
     if (style.display === 'none' || style.visibility === 'hidden') return
     const opacity = parentOpacity * Number(style.opacity)
     if (opacity < 0.01) return
-    // Momento: something pinned BEHIND the page (the water) stays in its z order
-    if (!isDeferred && element !== root && (style.position === 'fixed' || style.position === 'sticky') && !(Number(style.zIndex) < 0)) {
+    if (!isDeferred && element !== root && (style.position === 'fixed' || style.position === 'sticky')) {
       deferred.push({ element, opacity: parentOpacity })
       found?.pinned.push(element)
       return
