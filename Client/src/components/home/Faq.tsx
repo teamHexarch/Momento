@@ -5,7 +5,7 @@ export default function Faq() {
         <div className="divider rise-in"><span className="divider-label glass">FAQ</span><span className="divider-line" aria-hidden="true"></span></div>
         <div className="panel faq-panel rise-in">
           <h2 className="section-title ink" data-text="Questions">Questions</h2>
-          <span className="grow-line"></span>
+          <span className="grow"></span>
           <div className="faq-list">
             <div className="qa">
               <button type="button" aria-expanded="false"><span>Do guests need an account?</span><i></i></button>

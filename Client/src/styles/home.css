@@ -397,7 +397,7 @@
     .leaf, .page-static, .board { position: absolute; inset: 0; transform-origin: 0 50%; transform-style: preserve-3d; }
     .leaf.cover, .board { inset: -10px -12px -10px 0; }
     .face { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; container-type: size; }
-    .face, .board, .edge, .thick, .bind-ring { outline: 1px solid transparent; }
+    .face, .board, .edge, .thick, .ring { outline: 1px solid transparent; }
     .face.back { transform: rotateY(180deg); }
 
     /* Album thickness, seen while it's closed */
@@ -487,13 +487,13 @@
 
     /* Spiral binding, as in the logo glyph */
     .rings { position: absolute; top: 5%; bottom: 5%; left: 0; width: 0; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
-    .bind-ring {
+    .ring {
       position: relative; width: calc(var(--page-w) * .085); height: calc(var(--page-w) * .03); margin-left: calc(var(--page-w) * -.0425);
       border-radius: 100px;
       background: linear-gradient(to bottom, #FDFCFA 0%, #D7DCDB 30%, #5E7670 52%, #CDD4D2 72%, #F3F5F5 100%);
       box-shadow: 0 1.5px 2px rgba(20, 51, 46,.45), 0 3px 6px rgba(20, 51, 46,.2), inset 0 0 0 .5px rgba(20, 51, 46,.35);
     }
-    .bind-ring::after { content: ""; position: absolute; inset: 30% 18%; border-radius: 100px; background: rgba(20, 51, 46,.62); }
+    .ring::after { content: ""; position: absolute; inset: 30% 18%; border-radius: 100px; background: rgba(20, 51, 46,.62); }
     .holes { position: absolute; top: 5%; bottom: 5%; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
     .holes.left { left: 1.8cqw; }
     .holes.right { right: 1.8cqw; }
@@ -660,7 +660,7 @@
     }
 
     /* Lines under titles that draw themselves as you scroll */
-    .grow-line { display: block; height: 1.5px; margin-top: 1.4rem; background: var(--line); transform-origin: left center; transform: scaleX(0); }
+    .grow { display: block; height: 1.5px; margin-top: 1.4rem; background: var(--line); transform-origin: left center; transform: scaleX(0); }
 
     /* ---------- Sections after the album ---------- */
     .rise-in { opacity: 0; translate: 0 14px; transition: opacity .6s ease, translate .8s var(--out); }
