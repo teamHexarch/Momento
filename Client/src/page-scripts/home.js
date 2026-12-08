@@ -58,8 +58,7 @@ export default function start() {
     startLens();
 
     const canvas = document.getElementById('bg');
-    // the background is a still gradient now (styles/liquid.css): no water is drawn
-    const gl = canvas.dataset.still !== undefined ? null : canvas.getContext('webgl', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power' });
+    const gl = canvas.getContext('webgl', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power' });
     // The silk is soft, so it is drawn into a modest buffer (about 300k pixels on any screen, at most half
     // the screen size) that the browser scales up smoothly. The drift is slow, so redrawing about 30 times
     // a second looks fluid. The background never moves with the scroll: it is fixed to the screen.
@@ -416,7 +415,7 @@ export default function start() {
     const board = el('board');
     const edge = el('edge');
     const thick = el('thick');
-    const rings = el('rings', '<span class="bind-ring"></span>'.repeat(12));
+    const rings = el('rings', '<span class="ring"></span>'.repeat(12));
     album.style.setProperty('--leaves', n);
     cover.append(thick);
     board.style.transform = `translateZ(${-(n + 1) * STEP}px)`;
@@ -1496,7 +1495,7 @@ export default function start() {
 
     // ---- Growing lines: the rules under titles draw themselves as they scroll into view ----
     (() => {
-      const grows = [...document.querySelectorAll('.grow-line, .divider-line')];
+      const grows = [...document.querySelectorAll('.grow, .divider-line')];
       // Read phase, then write phase: the loop measures every element before changing any
       const tops = [];
       window.measureLines = () => { grows.forEach((g, i) => { tops[i] = g.getBoundingClientRect().top; }); };

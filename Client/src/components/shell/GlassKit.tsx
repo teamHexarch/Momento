@@ -11,15 +11,10 @@
 //   <select> pickers                       GlassSelect, writing to the original <select>
 //   dropdown menus                         GlassDropdownMenu, clicking the original item
 //   the album search                       GlassSearch, typing into the original field
-//   questions and answers                  GlassAccordion with the page's own words
-//   checkboxes, sliders                    Checkbox, RangeSlider, driving the original input
 
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
-import { Checkbox } from '@/components/liquid-glass/controls/Checkbox';
-import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider';
-import { GlassAccordion, GlassAccordionClose, GlassAccordionContent, GlassAccordionItem, GlassAccordionList, GlassAccordionNext, GlassAccordionPrevious, GlassAccordionTrigger } from '@/components/liquid-glass/glass-accordion';
 import { COHESION, SPRINGS } from '@/components/liquid-glass/engine';
 import { GlassDropdownMenu, GlassDropdownMenuContent, GlassDropdownMenuItem, GlassDropdownMenuSeparator, GlassDropdownMenuTrigger } from '@/components/liquid-glass/glass-dropdown-menu';
 import { GlassLayer } from '@/components/liquid-glass/glass-layer';
@@ -52,23 +47,15 @@ const OVERLAID = '.nav-caret, .acct-btn';
 const TABS = '[role="tablist"]';
 const SWITCHES = 'button[role="switch"]';
 const SEARCH = '#search';
-const FAQ = '.faq-list > .qa:first-child, .sp-faq > .qa:first-child';
-const CHECKS = 'input[type="checkbox"]';
-const RANGES = 'input[type="range"]';
 const FIELDS = 'textarea, select, input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="range"], [type="submit"], [type="button"], [type="color"])';
-const EVERY = [BUTTONS, PANELS, CARDS, MENUS, DROPDOWNS, TABS, SWITCHES, FIELDS, FAQ, CHECKS, RANGES].join(', ');
+const EVERY = [BUTTONS, PANELS, CARDS, MENUS, DROPDOWNS, TABS, SWITCHES, FIELDS].join(', ');
 
-type Kind = 'button' | 'panel' | 'card' | 'menu' | 'dropdown' | 'tabs' | 'switch' | 'select' | 'search' | 'field' | 'faq' | 'check' | 'range';
+type Kind = 'button' | 'panel' | 'card' | 'menu' | 'dropdown' | 'tabs' | 'switch' | 'select' | 'search' | 'field';
 type Mount = { id: number; kind: Kind; el: HTMLElement; host: HTMLElement; material: 'clear' | 'tinted'; behind: string; trigger?: string };
 
 const kindOf = (el: Element): Kind | null => {
   // the library's own pieces, and what this file adds
   if (el.closest('[data-glass-popup], [data-kit-own]')) return null;
-  // the accordion's own plus signs are not the page's
-  if (el.matches('.qa i') && el.closest('[data-kit-faq]')) return null;
-  if (el.matches(FAQ)) return 'faq';
-  if (el.matches(CHECKS)) return 'check';
-  if (el.matches(RANGES)) return 'range';
   if (el.matches(SWITCHES)) return 'switch';
   if (el.matches(TABS)) return 'tabs';
   if (el.matches(DROPDOWNS)) return document.getElementById(el.getAttribute('aria-controls') ?? '') ? 'dropdown' : null;
@@ -114,20 +101,6 @@ function prepare(el: HTMLElement, kind: Kind, id: number): Mount {
     el.before(under);
     el.dataset.kit = 'field';
     mount.host = under;
-  } else if (kind === 'faq') {
-    const list = el.parentElement as HTMLElement;
-    mount.el = list;
-    mount.host = document.createElement('glass-faq');
-    mount.host.setAttribute('data-kit-own', '');
-    el.before(mount.host);
-    list.setAttribute('data-kit-faq', '');
-  } else if (kind === 'check') {
-    // the real box stays the thing that is clicked and read (the consent to upload is one); the library's only draws it
-    mount.host = document.createElement('glass-check');
-    mount.host.setAttribute('data-kit-own', '');
-    mount.host.setAttribute('aria-hidden', 'true');
-    el.before(mount.host);
-    el.dataset.kit = 'check';
   } else if (kind === 'search') {
     const pill = el.closest<HTMLElement>('.search') ?? el;
     mount.host = standIn(pill, 'glass-search', 'before');
@@ -149,7 +122,7 @@ function prepare(el: HTMLElement, kind: Kind, id: number): Mount {
     mount.host.style.setProperty('--kit-h', `${height}px`);
   } else {
     // a switch's stand-in goes before it, so the page's styles that follow the original (its On / Off word) still apply
-    mount.host = standIn(el, `glass-${kind}`, kind === 'switch' ? 'before' : 'after');
+    mount.host = standIn(el, `glass-${kind}`, kind === 'select' ? 'after' : 'before');
     el.dataset.kit = kind;
   }
   return mount;
@@ -326,76 +299,6 @@ function Finder({ input, host }: { input: HTMLInputElement; host: HTMLElement })
   );
 }
 
-function Faq({ list }: { list: HTMLElement }) {
-  const items = () => [...list.querySelectorAll<HTMLElement>(':scope > .qa')];
-  const asked = useRead(() => items().map((q) => ({ q: q.querySelector('button span')?.textContent ?? '', a: q.querySelector('.qa-a')?.innerHTML ?? '' })), [list]);
-  return (
-    // the library's pills: each opens into a card, with its own steps and close buttons
-    <GlassAccordion className="kit-faq">
-      <GlassAccordionPrevious />
-      <GlassAccordionNext />
-      <GlassAccordionList>
-        {asked.map((item, i) => (
-          <GlassAccordionItem key={i} value={String(i)}>
-            <GlassAccordionTrigger>{item.q}</GlassAccordionTrigger>
-            <GlassAccordionContent>
-              <b className="kit-q">{item.q}</b>
-              <Copy className="kit-answer" from={items()[i]?.querySelector('.qa-a') ?? undefined} seen={item.a} />
-            </GlassAccordionContent>
-          </GlassAccordionItem>
-        ))}
-      </GlassAccordionList>
-      <GlassAccordionClose />
-    </GlassAccordion>
-  );
-}
-
-/** A tick box or slider whose value the page's scripts also set: looked at again now and then */
-function useValue<T>(input: HTMLInputElement, read: () => T) {
-  const [state, setState] = useState(read);
-  useEffect(() => {
-    const last = { key: '' };
-    const sync = () => { const now = read(), key = JSON.stringify(now); if (key !== last.key) { last.key = key; setState(now); } };
-    input.addEventListener('change', sync);
-    input.addEventListener('input', sync);
-    const again = setInterval(sync, 300);
-    sync();
-    return () => { input.removeEventListener('change', sync); input.removeEventListener('input', sync); clearInterval(again); };
-  }, [input]);
-  return state;
-}
-
-/** What names the original input, for screen readers */
-const nameOf = (input: HTMLInputElement) => input.getAttribute('aria-label') || input.closest('label')?.textContent?.trim() || '';
-
-function Tick({ input, host, dark }: { input: HTMLInputElement; host: HTMLElement; dark: boolean }) {
-  const state = useValue(input, () => ({ on: input.checked, off: input.disabled }));
-  useLayoutEffect(() => {
-    // drawn exactly over the real box, which is see-through and on top
-    const place = () => {
-      host.style.left = `${input.offsetLeft + input.offsetWidth / 2}px`;
-      host.style.top = `${input.offsetTop + input.offsetHeight / 2}px`;
-      host.querySelector('button')?.setAttribute('tabindex', '-1');
-    };
-    place();
-    const again = setInterval(place, 300);
-    const ring = () => host.toggleAttribute('data-focus', input.matches(':focus-visible'));
-    input.addEventListener('focus', ring);
-    input.addEventListener('blur', ring);
-    return () => { clearInterval(again); input.removeEventListener('focus', ring); input.removeEventListener('blur', ring); };
-  }, [input, host]);
-  return <Checkbox checked={state.on} disabled={state.off} label="" theme={(dark ? 'dark' : 'light') as never} color={dark ? '#3fbfa8' : '#ee8a2e'} />;
-}
-
-function Slide({ input, dark }: { input: HTMLInputElement; dark: boolean }) {
-  const state = useValue(input, () => ({ value: Number(input.value), min: Number(input.min || 0), max: Number(input.max || 100), step: Number(input.step) || 1 }));
-  return (
-    <RangeSlider value={state.value} min={state.min} max={state.max} step={state.step} label={nameOf(input)} showValue={false} startIcon="none" endIcon="none"
-      theme={(dark ? 'dark' : 'light') as never} color={dark ? '#3fbfa8' : '#ee8a2e'}
-      onChange={(next) => { input.value = String(next); input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true })); }} />
-  );
-}
-
 function Toggle({ original, host, dark }: { original: HTMLButtonElement; host: HTMLElement; dark: boolean }) {
   const state = useRead(() => ({ on: original.getAttribute('aria-checked') === 'true', off: original.disabled, hidden: original.hidden }), [original]);
   // a settings row toggles when clicked anywhere: a click on the glass switch must not count a second time
@@ -541,9 +444,6 @@ export default function GlassKit() {
           m.kind === 'menu' ? glass({ swell: false, pull: false, tint: dark ? 0.86 : 0.82, blur: 16 }) :
           m.kind === 'field' ? <Under field={m.el} host={m.host}>{glass({ swell: false, pull: false })}</Under> :
           m.kind === 'tabs' ? <Tabs list={m.el} /> :
-          m.kind === 'faq' ? <Faq list={m.el} /> :
-          m.kind === 'check' ? <Tick input={m.el as HTMLInputElement} host={m.host} dark={dark} /> :
-          m.kind === 'range' ? <Slide input={m.el as HTMLInputElement} dark={dark} /> :
           m.kind === 'dropdown' ? <Dropdown trigger={m.el} host={m.host} /> :
           m.kind === 'search' ? <Finder input={m.el as HTMLInputElement} host={m.host} /> :
           m.kind === 'switch' ? <Toggle original={m.el as HTMLButtonElement} host={m.host} dark={dark} /> :

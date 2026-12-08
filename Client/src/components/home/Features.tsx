@@ -7,7 +7,7 @@ export default function Features() {
           <div className="zone-copy">
             <h2 className="section-title ink" data-text="Only the people&#10;who were there">Only the people<br />who were there</h2>
             <p className="section-lede">Want it kept to the people at the venue? Turn on the venue check for an event, and guests can join only while they’re there, so a wedding album never fills with strangers’ photos.</p>
-            <span className="grow-line"></span>
+            <span className="grow"></span>
             <div className="zone-ctrl">
               <div className="zone-ctrl-top"><label htmlFor="zoneR">Sharing zone</label><output id="zoneOut" htmlFor="zoneR">150 m</output></div>
               <input type="range" id="zoneR" min="0" max="100" defaultValue="40" />
@@ -59,7 +59,7 @@ export default function Features() {
           <div className="quality-copy">
             <h2 className="section-title ink" data-text="Every pixel,&#10;as it was shot">Every pixel,<br />as it was shot</h2>
             <p className="section-lede">Chat apps shrink your photos to save space. Momento keeps your photos at full quality, so the album looks as good as the camera that took it.</p>
-            <span className="grow-line"></span>
+            <span className="grow"></span>
             <div className="qc-files">
               <b>Full-quality photos</b>
               <ul>

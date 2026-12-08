@@ -1,13 +1,9 @@
 'use client';
 
-import { forwardRef, lazy, Suspense, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import ShellDialog, { type DialogHandle } from './ShellDialog';
 import { ICON, shell } from './core';
-import { fullGlass } from './fullGlass';
-
-// loaded only where the Liquid Glass library is used
-const SlideToConfirm = lazy(() => import('@/components/liquid-glass/glass-slide-to-confirm').then((m) => ({ default: m.GlassSlideToConfirm })));
 
 /* Confirm, Ask and Choose: the shell's three question windows (Momento.confirm / ask / choose).
    Each resolves once: the answer, or false / null when closed (Cancel, the X, Escape, a press outside). */
@@ -24,12 +20,10 @@ export const ConfirmDialog = forwardRef<QuestionHandle<ConfirmOpts, boolean>>(fu
   const done = useRef<((v: boolean) => void) | null>(null);
   const [q, setQ] = useState<Required<Omit<ConfirmOpts, 'from'>>>({ title: '', body: '', ok: 'Delete', danger: true });
   const answer = (v: boolean) => { const r = done.current; done.current = null; if (r) r(v); };
-  const [round, setRound] = useState(0);   // a fresh slider for each question
-  const [slide, setSlide] = useState(false);
   useImperativeHandle(ref, () => ({
     ask: ({ title, body = '', ok = 'Delete', danger = true, from = null }) => new Promise((resolve) => {
       shell.returnTo = from;
-      flushSync(() => { setQ({ title, body, ok, danger }); setRound((n) => n + 1); setSlide(danger && fullGlass()); });
+      flushSync(() => setQ({ title, body, ok, danger }));
       done.current = resolve;
       dlg.current!.launch();
       dlg.current!.el()?.querySelector<HTMLElement>('.acct-ghost')?.focus(); // the safe choice has focus
@@ -41,13 +35,7 @@ export const ConfirmDialog = forwardRef<QuestionHandle<ConfirmOpts, boolean>>(fu
         <i className="m-warn-ic" aria-hidden="true" hidden={!q.danger}>{ICON.bigBin()}</i>
         <h2 id="mConfirmTitle">{q.title}</h2>
         <p className="acct-sub">{q.body}</p>
-        <div className="acct-actions"><button className="acct-ghost" type="button" data-close="">Cancel</button><button className={slide ? 'kit-hidden-ok' : q.danger ? 'acct-primary is-danger' : 'acct-primary'} tabIndex={slide ? -1 : undefined} type="button" data-ok="" onClick={() => { const r = done.current; done.current = null; dlg.current!.dismiss(); if (r) r(true); }}>{q.ok}</button>
-          {slide && (
-            <Suspense fallback={null}>
-              <SlideToConfirm key={round} className="kit-confirm" fillClassName="bg-[#b93d32] text-white" onConfirm={() => { dlg.current?.el()?.querySelector<HTMLElement>('[data-ok]')?.click(); }}>{`Slide to ${q.ok.toLowerCase()}`}</SlideToConfirm>
-            </Suspense>
-          )}
-        </div>
+        <div className="acct-actions"><button className="acct-ghost" type="button" data-close="">Cancel</button><button className={q.danger ? 'acct-primary is-danger' : 'acct-primary'} type="button" data-ok="" onClick={() => { const r = done.current; done.current = null; dlg.current!.dismiss(); if (r) r(true); }}>{q.ok}</button></div>
       </div>
     </ShellDialog>
   );

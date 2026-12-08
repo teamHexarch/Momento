@@ -2,12 +2,9 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 @source "../components/liquid-glass";
-@source "../components/shell/GlassNav.tsx";
-@source "../components/shell/GlassKit.tsx";
-@source "../components/shell/Questions.tsx";
 /* without Tailwind's reset, the browser's own button and field styles show through the library's controls */
 @layer base {
-  :where(glass-tabs, glass-search, glass-menu, glass-select, glass-switch, glass-faq, glass-check, glass-range, .kit-confirm, glass-brand, glass-nav, glass-find, glass-burger, glass-dock, [data-glass-popup]) :where(button, input) {
+  :where(glass-tabs, glass-search, glass-menu, glass-select, glass-switch, [data-glass-popup]) :where(button, input) {
     appearance: none; margin: 0; padding: 0; border: 0 solid; background-color: transparent; font: inherit; color: inherit;
   }
 }
@@ -35,7 +32,7 @@ glass-under { position: absolute; display: block; pointer-events: none; isolatio
 glass-under[data-glass-ready] { background: transparent; }
 html:root:root:root:root:root:root [data-kit="field"] { position: relative; z-index: 1; background: transparent !important; }
 /* the library's piece shows, the original stays for the page's code and for forms */
-html:root:root:root:root:root:root:root:root:root:root :is([data-kit="switch"], [data-kit="select"], [data-kit="tabs"], [data-kit="dropdown"], [data-kit="search"], [data-kit="range"]) {
+html:root:root:root:root:root:root:root:root:root:root :is([data-kit="switch"], [data-kit="select"], [data-kit="tabs"], [data-kit="dropdown"], [data-kit="search"]) {
   position: absolute !important; width: 1px !important; height: 1px !important; margin: -1px !important; padding: 0 !important; overflow: hidden !important; clip-path: inset(50%) !important; border: 0 !important; min-height: 0 !important;
 }
 glass-switch, glass-select { display: inline-flex; flex: none; }
@@ -137,90 +134,3 @@ html:root:root[data-glass] glass-search [role="option"] > .shrink-0.pr-1,
 html:root:root[data-glass] glass-search [class*="max-h-"] > div > .shrink-0.pr-1 { display: none; }
 /* four whole rows of 64 px (the list's padding is added to this): no half row at the bottom */
 html:root:root:root:root[data-glass] glass-search [class*="max-h-"] { max-height: 256px; scrollbar-width: none; }
-
-/* ---------- The backdrop: still colour in Momento's teal and orange, for the glass to bend ---------- */
-#bg[data-still], html:root:root .grain { display: none !important; }
-html:root:root:root:root { background: #eef3ee !important; }
-html:root:root:root:root body {
-  min-height: 100%;
-  background-color: #eef3ee !important;
-  background-image:
-    radial-gradient(52rem 38rem at 6% 8%, rgba(255, 168, 88, .62), transparent 68%),
-    radial-gradient(46rem 36rem at 96% 14%, rgba(64, 196, 178, .60), transparent 68%),
-    radial-gradient(48rem 40rem at 70% 58%, rgba(255, 128, 130, .38), transparent 70%),
-    radial-gradient(54rem 42rem at 14% 82%, rgba(98, 164, 255, .42), transparent 70%),
-    radial-gradient(48rem 38rem at 92% 96%, rgba(255, 168, 88, .36), transparent 70%) !important;
-  background-repeat: no-repeat !important;
-}
-html:root:root:root:root[data-theme="dark"] { background: #08181e !important; }
-html:root:root:root:root[data-theme="dark"] body {
-  background-color: #08181e !important;
-  background-image:
-    radial-gradient(52rem 38rem at 6% 8%, rgba(214, 110, 40, .55), transparent 68%),
-    radial-gradient(46rem 36rem at 96% 14%, rgba(24, 150, 140, .62), transparent 68%),
-    radial-gradient(48rem 40rem at 70% 58%, rgba(150, 62, 120, .48), transparent 70%),
-    radial-gradient(54rem 42rem at 14% 82%, rgba(42, 96, 190, .50), transparent 70%),
-    radial-gradient(48rem 38rem at 92% 96%, rgba(214, 110, 40, .34), transparent 70%) !important;
-}
-html.is-embed:root:root, html.is-embed:root:root body { background: transparent !important; }
-
-/* ---------- Navigation (components/shell/GlassNav.tsx) ---------- */
-html:root:root:root:root[data-glass-nav] .header :is(.brand, .nav-wrap) { display: none !important; }
-glass-brand, glass-nav, glass-find, glass-burger { display: flex; align-items: center; pointer-events: auto; }
-html:root:root:root[data-glass-nav] .header { display: flex; align-items: center; justify-content: flex-start; gap: .75rem; }
-glass-brand .kit-mark { display: inline-flex; align-items: center; gap: .45rem; }
-glass-brand .glyph { width: 1.5rem; height: 1.5rem; }
-glass-brand .brand-word { width: 6.4rem; height: 1.5rem; }
-html:root:root:root:root:root:root glass-brand .kit-brand { padding-inline: 1rem; color: var(--ink); text-decoration: none; }
-glass-nav { margin-inline: auto; }
-@media (min-width: 1360px) { glass-nav { position: absolute; left: 50%; translate: -50% 0; } glass-brand { margin-inline-end: auto; } }
-html:root:root:root:root:root:root glass-nav a { padding-inline: 1rem; font-family: var(--font-main); font-weight: 600; color: var(--ink); text-decoration: none; }
-html:root:root:root:root:root:root glass-nav a[aria-current="page"] { background-color: color-mix(in srgb, var(--ink) 14%, transparent); }
-glass-find { position: relative; z-index: 40; flex: 0 0 auto; width: clamp(14.6rem, 19vw, 18rem); height: 48px; }
-glass-find > * { width: 100%; }
-html:root:root:root:root:root:root glass-find input { border: 0 !important; outline: none !important; background: transparent !important; box-shadow: none !important; font-family: var(--font-main); }
-/* the pinned bar's glass takes its own colour, so nothing is copied while the page scrolls under it */
-html:root:root:root:root:root:root[data-glass-nav] :is(glass-brand, glass-nav, glass-find, glass-burger) :is([data-glass-host], [data-glass-fill]):not([data-glass-ready]) { background-color: #fbfcf8; color: var(--ink); }
-html:root:root:root:root:root:root[data-glass-nav][data-theme="dark"] :is(glass-brand, glass-nav, glass-find, glass-burger) :is([data-glass-host], [data-glass-fill]):not([data-glass-ready]) { background-color: #1b333b; }
-glass-burger .kit-burger { width: 48px; height: 48px; padding: 0; }
-@media (min-width: 768px) { glass-burger { display: none; } }
-@media (min-width: 768px) and (max-width: 1099px) { glass-find { width: 9rem; } html:root:root:root:root:root:root:root glass-nav a { padding-inline: .6rem; } glass-brand .brand-word { display: none; } }
-glass-dock { display: none; }
-@media (max-width: 767px) {
-  html:root:root:root:root:root[data-glass-nav] .header :is(.acct, .me-slot, .auth-in) { display: none !important; }
-  html:root:root[data-glass-nav] .header { align-items: center; flex-wrap: nowrap; gap: .5rem; padding-inline: .75rem; }
-  glass-brand { margin-inline-end: 0; }
-  glass-brand .brand-word { display: none; }
-  glass-nav { display: none; }
-  /* under 232 px the library makes no droplets (on a phone they had no room to be seen apart) */
-  glass-find { flex: 1 1 auto; width: auto; min-width: 0; max-width: 14.4rem; margin-inline-end: auto; order: 1; }
-  glass-burger { order: 3; }
-  html:root:root[data-glass-nav] .header .inbox { order: 2; }
-  glass-dock { display: block; position: fixed; left: 1rem; right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); z-index: 50; }
-  html:root:root:root:root:root:root:root:root glass-dock .kit-dock { display: flex; width: 100%; padding: .3rem; background: #fbfcf8 !important; box-shadow: 0 14px 34px -14px rgba(6, 30, 36, .45) !important; }
-  html:root:root:root:root:root:root:root:root[data-theme="dark"] glass-dock .kit-dock { background: #172c34 !important; }
-  html:root:root:root:root:root:root glass-dock [role="radio"] { flex: 1 1 0; height: 3.1rem; padding: 0; font-family: var(--font-main); }
-  glass-dock .kit-dock-item { display: flex; flex-direction: column; align-items: center; gap: .1rem; font-size: .68rem; font-weight: 600; }
-  html:root:root[data-glass-nav] main { padding-bottom: 6.5rem; }
-}
-/* a window over the whole page covers the dock; the small prompts at the bottom sit above it instead */
-html:root:root:has(dialog:modal) glass-dock { display: none; }
-@media (max-width: 767px) { html:root:root:root[data-glass-nav] :is(.mq-ask, .m-toast, .jh-card) { margin-bottom: 5rem; } }
-
-/* ---------- Questions: the library's accordion in place of the list ---------- */
-html:root:root:root[data-glass] [data-kit-faq] > .qa { display: none !important; }
-glass-faq { display: block; width: 100%; }
-glass-faq .kit-faq { width: 100%; font-family: var(--font-main); color: var(--ink); }
-html:root:root:root:root:root:root glass-faq button { color: var(--ink); font-weight: 650; text-align: start; }
-glass-faq .kit-q { display: block; margin-bottom: .45rem; font-size: 1.05rem; }
-glass-faq .kit-answer { display: block; }
-glass-faq .kit-answer p { margin: 0 0 .5rem; }
-
-/* ---------- Tick boxes, sliders and slide-to-confirm ---------- */
-glass-check { position: absolute; display: inline-flex; translate: -50% -50%; pointer-events: none; }
-glass-check[data-focus] { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 8px; }
-html:root:root:root:root:root:root[data-glass] input[data-kit="check"] { position: relative; z-index: 1; width: 1.5rem; height: 1.5rem; flex: none; opacity: 0; cursor: pointer; }
-glass-check label:empty, glass-check label > span:empty { display: none; }
-glass-range { display: block; width: 100%; }
-html:root[data-glass] .acct-actions .kit-hidden-ok { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; margin: -1px; }
-.kit-confirm { flex: 1 1 14rem; font-family: var(--font-main); }

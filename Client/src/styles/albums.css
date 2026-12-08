@@ -408,7 +408,7 @@
     .year-num { margin: 0; font-size: clamp(1.9rem, 3vw, 2.5rem); line-height: 1.05; font-weight: 700; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
     .year-meta { margin: 0; color: var(--slate); font-size: .95rem; line-height: 1.5; opacity: 0; transition: opacity .6s ease; }
     .year.is-in .year-meta { opacity: 1; }
-    .album-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); align-content: start; }
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); align-content: start; }
 
     /* An album: a cover in a glass frame, then its name, date and who's in it */
     .album {
@@ -1226,7 +1226,7 @@
 
     /* Three albums across down to tablet portrait; two only on phones */
     @media (max-width: 700px) {
-      .album-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 900px) {
       .brand-word { display: none; }
@@ -1267,7 +1267,7 @@
       .tools .tab { gap: .2rem; padding-inline: .25rem; font-size: .84rem; }
     }
     @media (max-width: 600px) {
-      .album-grid { gap: var(--s2) .65rem; }
+      .grid { gap: var(--s2) .65rem; }
       .actions .btn { flex: 1; }
       .actions #scanOpen { order: 3; flex-basis: 100%; }
       /* All five filters fit on one row: no sideways scrolling (and dragging) inside the bar, and no clipped pill.
