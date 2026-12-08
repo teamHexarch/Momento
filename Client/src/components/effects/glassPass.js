@@ -63,8 +63,11 @@ const FRAG = `
     gl_FragColor = vec4(col, 1.);
   }`;
 
-/** Does this device give the shader room for the shapes? (most phones and PCs give far more than WebGL 1 guarantees) */
+/** Not on touch screens: the water's buffer there is far smaller than the screen and the canvas can be taller than the
+    window (the browser's bars), so after a refresh the shapes showed as pixelated copies under the real buttons. Phones
+    keep the buttons' own CSS glass. Elsewhere: does the device give the shader room for the shapes? */
 export function glassSupported(gl) {
+  if (matchMedia('(pointer: coarse)').matches) return false;
   try { return gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS) >= 32 && !!gl.createFramebuffer; } catch (e) { return false; }
 }
 
