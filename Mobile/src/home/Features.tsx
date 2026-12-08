@@ -21,7 +21,7 @@ export function Features({ focused }: { focused: boolean }) {
   const inner = width - 2 * margin(width) - 2 * PAD;
   const items: { icon: IconName; title: string; text: string }[] = [
     { icon: 'users', title: t('Your people, in one place'), text: t('Start a group for the friends you share with most. Everyone in it sees every album shared with it, and new people join with an invite link, QR code or album code.') },
-    { icon: 'radar', title: t('Events near you'), text: t('Scan the map for public events happening around you, or search any town. Turn on alerts and Momento tells you when one starts nearby.') },
+    { icon: 'radar', title: t('Events near you'), text: t('See public events happening around you and how far away each one is. Turn on alerts and Momento tells you when you’re at one.') },
     { icon: 'bookmark', title: t('Keep the ones you love'), text: t('Bookmark your favourite photos and save albums you want to come back to. They all wait on the Bookmarked tab in My albums.') },
   ];
   return (

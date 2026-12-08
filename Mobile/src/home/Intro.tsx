@@ -128,7 +128,7 @@ export function Intro({ onLand, onDone, onGone }: { onLand: () => void; onDone: 
   return (
     <Modal transparent visible statusBarTranslucent navigationBarTranslucent animationType="none" onRequestClose={skip}>
       <Animated.View style={[styles.fill, allStyle]} onLayout={(e) => setSize(e.nativeEvent.layout)}>
-        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: c.paper }, veilStyle]} />
+        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: c.ground }, veilStyle]} />
         {size.width > 0 && (
           <View style={[styles.lock, { gap, flexDirection: rtl ? 'row-reverse' : 'row' }]} importantForAccessibility="no-hide-descendants">
             <Animated.View style={markStyle}><AlbumGlyph size={mark} color={c.ink} /></Animated.View>

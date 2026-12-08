@@ -9,6 +9,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, margin, radius, space, type Palette } from '@/theme/tokens';
 import { t } from '@/i18n';
 import { useBackdropScroll } from './Backdrop';
+import { useBarSpace } from './bars';
 import { IconButton } from './Button';
 import { GlassBackground, GlassSurface } from './glass';
 import { tick } from './haptics';
@@ -26,7 +27,12 @@ export function Screen({ children, refreshing, onRefresh, scroll = true, padded 
   const { c } = useTheme();
   const { width } = useWindowDimensions();
   const backdrop = useBackdropScroll();
-  const pad = padded ? { paddingHorizontal: margin(width), paddingTop: space[4], paddingBottom: space[12] } : null;
+  const bars = useBarSpace();
+  const pad = {
+    paddingHorizontal: padded ? margin(width) : 0,
+    paddingTop: bars.top + (padded ? space[4] : 0),
+    paddingBottom: bars.bottom + (padded ? space[8] : 0),
+  };
   const inside = <Padded.Provider value={padded}>{children}</Padded.Provider>;
   if (!scroll) return <View style={[{ flex: 1 }, pad, style]}>{inside}</View>;
   return (
@@ -35,7 +41,7 @@ export function Screen({ children, refreshing, onRefresh, scroll = true, padded 
       style={{ flex: 1 }}
       contentContainerStyle={[pad, { gap: space[4] }, style]}
       keyboardShouldPersistTaps="handled"
-      refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.ink3} colors={[c.tide]} progressBackgroundColor={c.print} /> : undefined}
+      refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.ink3} colors={[c.tide]} progressBackgroundColor={c.print} progressViewOffset={bars.top} /> : undefined}
     >
       {inside}
     </Animated.ScrollView>

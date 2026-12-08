@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import Animated, { useAnimatedRef, useScrollOffset } from 'react-native-reanimated';
 import { store } from '@/store';
 import { useBackdropScroll } from '@/ui/Backdrop';
+import { homeTop, useBarSpace } from '@/ui/bars';
 import { Faq } from './Faq';
 import { Features } from './Features';
 import { Hero, type Phase } from './Hero';
@@ -17,6 +18,11 @@ export default function HomeScreen() {
   const backdrop = useBackdropScroll();
   const ref = useAnimatedRef<Animated.ScrollView>();
   const scroll = useScrollOffset(ref);
+  const bars = useBarSpace();
+  useEffect(() => {
+    homeTop.current = () => ref.current?.scrollTo({ y: 0, animated: true });
+    return () => { homeTop.current = null; };
+  }, [ref]);
   const [phase, setPhase] = useState<Phase>(() => (store.get('intro') ? null : 'hold'));
   const [opening, setOpening] = useState(() => phase === 'hold');
 
@@ -25,7 +31,7 @@ export default function HomeScreen() {
       <View style={styles.fill}>
         <Animated.ScrollView
           ref={ref} {...backdrop} showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.page}
+          contentContainerStyle={{ paddingTop: bars.top + 36, paddingBottom: bars.bottom + 24 }}
         >
           <Hero phase={phase} focused={focused} />
           <HowItWorks focused={focused} />
@@ -38,5 +44,4 @@ export default function HomeScreen() {
   );
 }
 
-// the header and the dock sit outside the screen; their soft veils reach 20 points into it
-const styles = StyleSheet.create({ fill: { flex: 1 }, page: { paddingTop: 36, paddingBottom: 40 } });
+const styles = StyleSheet.create({ fill: { flex: 1 } });

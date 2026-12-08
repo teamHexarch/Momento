@@ -5,6 +5,7 @@ import { router, useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import Reanimated from 'react-native-reanimated';
 import { useBackdropScroll } from '@/ui/Backdrop';
+import { useBarSpace } from '@/ui/bars';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radius, space } from '@/theme/tokens';
 import { useI18n } from '@/i18n';
@@ -22,6 +23,7 @@ export default function ScanAndJoin() {
   const { t } = useI18n();
   const { toast } = useFeedback();
   const backdrop = useBackdropScroll();
+  const bars = useBarSpace();
   const [permission, requestPermission] = useCameraPermissions();
   const [active, setActive] = useState(false);
   const [code, setCode] = useState('');
@@ -62,7 +64,7 @@ export default function ScanAndJoin() {
   const granted = permission?.granted;
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Reanimated.ScrollView {...backdrop} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+      <Reanimated.ScrollView {...backdrop} contentContainerStyle={[styles.page, { paddingTop: bars.top + space[3], paddingBottom: bars.bottom + space[8] }]} keyboardShouldPersistTaps="handled">
         <View style={styles.frameWrap}>
           <View style={[styles.frame, { backgroundColor: c.scheme === 'dark' ? '#000' : c.ink }]}>
             {granted ? active && (
@@ -191,13 +193,13 @@ function CodeBoxes({ value, onChange, onDone }: { value: string; onChange: (v: s
 }
 
 const styles = StyleSheet.create({
-  page: { padding: space[5], paddingBottom: space[12], gap: space[6] },
+  page: { padding: space[5], gap: space[6] },
   frameWrap: { gap: space[3] },
   frame: { aspectRatio: 1, width: '100%', maxWidth: 420, alignSelf: 'center', borderRadius: radius.card, overflow: 'hidden' },
   ask: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[4], padding: space[8] },
   band: { position: 'absolute', left: 22, right: 22, height: 44, flexDirection: 'row', alignItems: 'center', gap: space[3] },
   bandLine: { flex: 1, height: 3, borderRadius: 2 },
-  scanWord: { fontFamily: fonts.display, fontSize: 30, letterSpacing: 6 },
+  scanWord: { fontFamily: fonts.display, fontSize: 30, lineHeight: 38, letterSpacing: 6 },
   or: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   rule: { flex: 1, height: StyleSheet.hairlineWidth },
   boxes: { flexDirection: 'row', alignItems: 'center', gap: 6, justifyContent: 'center' },

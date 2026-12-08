@@ -1,15 +1,15 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { api, type AlbumList } from '@/api';
 import { useI18n } from '@/i18n';
-import { useTheme } from '@/theme/ThemeProvider';
-import { radius, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 import { AlbumCard } from '@/ui/AlbumCard';
 import { Button } from '@/ui/Button';
 import { Card, Empty, Loading, Screen } from '@/ui/Layout';
 import { RequireLogin } from '@/ui/RequireLogin';
 import { Text } from '@/ui/Text';
+import { Segmented } from '@/ui/Segmented';
 import { useFeedback } from '@/ui/Feedback';
 import { displayCode } from '@/join/code';
 
@@ -21,7 +21,6 @@ export default function AlbumsTab() {
 }
 
 function Albums() {
-  const { c } = useTheme();
   const { t } = useI18n();
   const { fail } = useFeedback();
   const [data, setData] = useState<AlbumList | null>(null);
@@ -63,22 +62,14 @@ function Albums() {
         </View>
       )}
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space[2] }}>
-        {([['all', t('All')], ['hosting', t('Hosting')], ['saved', t('Bookmarked')]] as [Filter, string][]).map(([k, label]) => (
-          <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: filter === k }} onPress={() => setFilter(k)}
-            style={[styles.chip, { backgroundColor: filter === k ? c.ink : 'transparent', borderColor: filter === k ? c.ink : c.rule }]}>
-            <Text variant="small" style={{ color: filter === k ? c.paper : c.ink2 }}>{label}</Text>
-          </Pressable>
-        ))}
-        <Pressable accessibilityRole="button" onPress={() => router.push('/bookmarks')} style={[styles.chip, { borderColor: c.rule }]}>
-          <Text variant="small" tone="ink2">{t('Bookmarked photos')}</Text>
-        </Pressable>
-        {(data.trashCount > 0 || data.hiddenCount > 0) && (
-          <Pressable accessibilityRole="button" onPress={() => router.push('/bin')} style={[styles.chip, { borderColor: c.rule }]}>
-            <Text variant="small" tone="ink2">{t('Deleted and hidden')}</Text>
-          </Pressable>
-        )}
-      </ScrollView>
+      <Segmented<Filter>
+        label={t('My albums')} value={filter} onChange={setFilter}
+        options={[{ value: 'all', label: t('All') }, { value: 'hosting', label: t('Hosting') }, { value: 'saved', label: t('Bookmarked') }]}
+      />
+      <View style={styles.links}>
+        <Button small kind="glass" title={t('Bookmarked photos')} onPress={() => router.push('/bookmarks')} />
+        {(data.trashCount > 0 || data.hiddenCount > 0) && <Button small kind="glass" title={t('Deleted and hidden')} onPress={() => router.push('/bin')} />}
+      </View>
 
       {years.length === 0 ? (
         <Empty icon="albums" title={filter === 'all' ? t('No albums yet') : t('Nothing here yet')}
@@ -97,5 +88,5 @@ function Albums() {
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  chip: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 14, height: 36, justifyContent: 'center' },
+  links: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
 });

@@ -6,22 +6,18 @@ import type { BottomTabBarProps } from 'expo-router/tabs';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, motion, radius, space } from '@/theme/tokens';
 import { useI18n } from '@/i18n';
+import { DOCK, dockBottom } from './bars';
 import { GlassSurface } from './glass';
 import { tick } from './haptics';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
-const ITEM = 50;
-const PAD = 5;
-/** the Scan button's size, and how far it stands above the dock */
+const { item: ITEM, pad: PAD, raise: RAISE } = DOCK;
 const SCAN = 52;
-const RAISE = 20;
-const FADE = 20;
 
 /**
  * The website's floating dock (GlassNav.tsx) with Scan raised in its middle. The chosen page lies on a pill that slides
- * to the next with a spring. The bar takes its own room under the screens, so nothing hides behind it; what scrolls
- * down to it fades into the page.
+ * to the next with a spring. It floats over the screens, which pad themselves by useBarSpace().
  */
 export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const { c, still } = useTheme();
@@ -77,9 +73,8 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   };
 
   return (
-    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom + space[2], space[4]) }]}>
-      <View pointerEvents="none" style={[styles.fade, { backgroundImage: `linear-gradient(to bottom, ${c.ground}00 0%, ${c.ground}D9 18%, ${c.ground}99 100%)` }]} />
-      <View style={styles.wrap}>
+    <View pointerEvents="box-none" style={[styles.bar, { paddingBottom: dockBottom(insets) }]}>
+      <View pointerEvents="box-none" style={styles.wrap}>
         <GlassSurface variant="bar" surface={c.lg.dock} style={[styles.dock, { boxShadow: c.css.dockShadow }]}>
           <View style={styles.row} accessibilityRole="tablist" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
             {slot > 0 && (
@@ -121,8 +116,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
 }
 
 const styles = StyleSheet.create({
-  bar: { paddingHorizontal: space[4] },
-  fade: { position: 'absolute', left: 0, right: 0, top: -FADE, bottom: 0 },
+  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space[4] },
   wrap: { width: '100%', maxWidth: 520, alignSelf: 'center', paddingTop: RAISE },
   dock: { padding: PAD, borderRadius: radius.pill },
   row: { flexDirection: 'row' },

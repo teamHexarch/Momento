@@ -10,7 +10,7 @@ export function Avatar({ name, uri, size = 44 }: { name?: string; uri?: string |
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: c.paper2, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: c.rule }}>
       {uri ? <Image source={{ uri }} style={{ width: size, height: size }} /> : (
-        <Text style={{ fontFamily: fonts.display, fontSize: size * 0.45, lineHeight: size * 0.55, color: c.ink2 }}>{letter}</Text>
+        <Text style={{ fontFamily: fonts.bodySemibold, fontSize: size * 0.45, lineHeight: size * 0.55, color: c.ink2 }}>{letter}</Text>
       )}
     </View>
   );

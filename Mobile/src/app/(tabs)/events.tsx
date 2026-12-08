@@ -1,17 +1,17 @@
 import { useCallback, useState } from 'react';
-import { Pressable, Share, StyleSheet, View } from 'react-native';
+import { Share, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { api, API_BASE, ApiError, type Group, type NearbyEvent } from '@/api';
 import { useAccount } from '@/auth/AccountProvider';
 import { useI18n } from '@/i18n';
-import { useTheme } from '@/theme/ThemeProvider';
-import { radius, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 import { currentLocation, LocationError } from '@/join/location';
 import { AlbumCard } from '@/ui/AlbumCard';
 import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
 import { Card, Empty, Row, Screen, Section } from '@/ui/Layout';
 import { Text } from '@/ui/Text';
+import { Segmented } from '@/ui/Segmented';
 import { useFeedback } from '@/ui/Feedback';
 
 type Invite = { id: string; group: { id: string; name: string }; by?: string; members?: number };
@@ -22,7 +22,6 @@ const RADII = [1000, 5000, 10000];
  * events near you (a list by distance; the website's 3D globe needs a map key the app doesn't have yet).
  */
 export default function EventsTab() {
-  const { c } = useTheme();
   const { t } = useI18n();
   const { user, config } = useAccount();
   const { toast, fail, ask, confirm, choose } = useFeedback();
@@ -118,15 +117,11 @@ export default function EventsTab() {
         <View style={styles.head}>
           <Text variant="title">{t('Events near you')}</Text>
         </View>
-        <View style={{ flexDirection: 'row', gap: space[2] }}>
-          {RADII.map((r) => (
-            <Pressable key={r} accessibilityRole="radio" accessibilityState={{ selected: radiusM === r }}
-              onPress={() => { setRadiusM(r); if (events) findNearby(r); }}
-              style={[styles.chip, { backgroundColor: radiusM === r ? c.ink : 'transparent', borderColor: radiusM === r ? c.ink : c.rule }]}>
-              <Text variant="small" style={{ color: radiusM === r ? c.paper : c.ink2 }}>{t('%1 km', r / 1000)}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <Segmented
+          label={t('Distance')} value={String(radiusM)}
+          options={RADII.map((r) => ({ value: String(r), label: t('%1 km', r / 1000) }))}
+          onChange={(v) => { setRadiusM(Number(v)); if (events) findNearby(Number(v)); }}
+        />
         {events === null ? (
           <Card style={{ gap: space[3], alignItems: 'center' }}>
             <Text tone="ink2" style={{ textAlign: 'center' }}>{t('See public events happening around you, and join from the venue.')}</Text>
@@ -170,5 +165,4 @@ export default function EventsTab() {
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  chip: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 14, height: 36, justifyContent: 'center' },
 });

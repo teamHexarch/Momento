@@ -73,6 +73,9 @@ function Glows({ width, height, scroll }: { width: number; height: number; scrol
   );
 }
 
+/** How far the page in front is scrolled (the floating header watches it) */
+export const usePageScrollY = () => useContext(Ctx)?.y;
+
 /**
  * Makes the page's glows travel with a scrolling list. Spread the result on an Animated.ScrollView or Animated.FlatList
  * (from react-native-reanimated). Screen does this by itself.

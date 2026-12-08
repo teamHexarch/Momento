@@ -123,7 +123,7 @@ function PrintCard({ phase, live }: { phase: Phase; live: boolean }) {
             {/* a made-up couple: not translated, as on the site */}
             <Text style={styles.title}>Amira &amp; Joel’s wedding</Text>
             <Button
-              big kind={c.scheme === 'dark' ? 'tinted' : 'primary'} surface={shore.print}
+              big kind="tinted" surface={shore.print}
               title={t('Scan the code')} onPress={scan} style={styles.scan}
             />
           </View>
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   ctaButton: { flexGrow: 1, paddingHorizontal: space[3] },
   stage: { marginTop: 36, alignItems: 'center' },
   floater: { padding: 6, paddingBottom: 22, borderRadius: 3, backgroundColor: '#FCFBF8', boxShadow: '0px 2px 4px rgba(20,51,46,0.1), 0px 14px 28px rgba(20,51,46,0.2)' },
-  card: { paddingTop: 13, paddingHorizontal: 13, borderRadius: 4, backgroundColor: shore.print, boxShadow: '0px 2px 5px rgba(20,51,46,0.12), 0px 28px 52px -18px rgba(20,51,46,0.42)' },
+  card: { transform: [{ rotate: '-1.5deg' }], paddingTop: 13, paddingHorizontal: 13, borderRadius: 4, backgroundColor: shore.print, boxShadow: '0px 2px 5px rgba(20,51,46,0.12), 0px 28px 52px -18px rgba(20,51,46,0.42)' },
   photo: {
     aspectRatio: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 2,
     backgroundImage: 'linear-gradient(160deg, #E7F0EE 0%, #F0ECE9 55%, #E2EEEC 100%)',
@@ -230,7 +230,7 @@ const styles = StyleSheet.create({
   beam: { position: 'absolute', height: 2, borderRadius: 2, backgroundColor: '#6F9896', boxShadow: '0px 0px 14px 4px rgba(111,152,150,0.5)' },
   strip: { alignItems: 'center', paddingTop: 10, paddingBottom: 14 },
   event: { fontFamily: fonts.bodySemibold, fontSize: 11.5, lineHeight: 16, color: shore.ink3 },
-  title: { fontFamily: fonts.hand, fontSize: 21.5, lineHeight: 25, textAlign: 'center', color: '#4F5C59' },
+  title: { fontFamily: fonts.hand, fontVariationSettings: "'wght' 600", fontSize: 21.5, lineHeight: 27, textAlign: 'center', color: '#4F5C59' },
   scan: { alignSelf: 'stretch', marginTop: 10, paddingHorizontal: space[3] },
   pillRow: { position: 'absolute', top: -18, left: 0, right: 0, alignItems: 'center' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 36, paddingLeft: 11, paddingRight: 13, borderRadius: 18, backgroundColor: '#FFFFFF', boxShadow: '0px 0px 0px 1px rgba(20,51,46,0.06), 0px 8px 20px -8px rgba(20,51,46,0.35)' },

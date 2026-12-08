@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Easing, View } from 'react-native';
 import { Tabs } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { motion } from '@/theme/tokens';
 import { AppHeader } from '@/ui/AppHeader';
 import { TabBar } from '@/ui/TabBar';
+import { BarSpace, barSpace } from '@/ui/bars';
 
 /** Home (index) is the tab the app opens on */
 export const unstable_settings = { anchor: 'index' };
@@ -11,9 +13,10 @@ export const unstable_settings = { anchor: 'index' };
 /** The dock's five tabs, cross-fading as the website's pages do, under one header that stays put */
 export default function TabsLayout() {
   const [home, setHome] = useState(true);
+  const insets = useSafeAreaInsets();
   return (
+    <BarSpace.Provider value={barSpace(insets)}>
     <View style={{ flex: 1 }}>
-      <AppHeader home={home} />
       <Tabs
         backBehavior="initialRoute"
         tabBar={(props) => <TabBar {...props} />}
@@ -29,6 +32,8 @@ export default function TabsLayout() {
         <Tabs.Screen name="events" />
         <Tabs.Screen name="settings" />
       </Tabs>
+      <AppHeader home={home} />
     </View>
+    </BarSpace.Provider>
   );
 }

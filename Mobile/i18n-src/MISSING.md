@@ -120,6 +120,7 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Delete your review?
 - Deleted and hidden
 - Dismiss
+- Distance
 - Download all
 - Each part (optional)
 - Email
@@ -233,6 +234,7 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - No public events nearby
 - No, just people with the code
 - None
+- Not allowed yet
 - Not asked yet
 - Not confirmed yet
 - Not this time
@@ -311,6 +313,7 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Search for the venue
 - Seconds for each photo
 - Seconds to answer (5 to 120)
+- See public events happening around you and how far away each one is. Turn on alerts and Momento tells you when you’re at one.
 - See public events happening around you, and join from the venue.
 - Select photos
 - Send
