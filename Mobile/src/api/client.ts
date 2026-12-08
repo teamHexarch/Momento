@@ -12,7 +12,7 @@ import Constants from 'expo-constants';
  * Native requests carry no Origin header, so the server's CORS and same-origin write checks let them through.
  */
 export const API_BASE = 'https://api.hexarch.org';
-/** The website, for sign-up (its reCAPTCHA only works there), the Terms and email links */
+/** The website: sign-up's robot box runs under its address, and the Terms and email links point there */
 export const SITE = 'https://momento.hexarch.org';
 
 const version = Constants.expoConfig?.version ?? '0';

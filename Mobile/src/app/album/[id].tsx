@@ -31,7 +31,8 @@ export default function AlbumRoute() {
  * share the code, QR and link; select photos to download, hide or delete; host settings, games, deleted photos.
  */
 function AlbumScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // invite=1 (from Home's Invite button) opens with the code, QR and link showing
+  const { id, invite } = useLocalSearchParams<{ id: string; invite?: string }>();
   const { c } = useTheme();
   const { t } = useI18n();
   const { width } = useWindowDimensions();
@@ -43,7 +44,7 @@ function AlbumScreen() {
   const a = useAlbum(id, sort);
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [sharing, setSharing] = useState(false);
+  const [sharing, setSharing] = useState(invite === '1');
   const [busy, setBusy] = useState(false);
 
   // Opening the album reads its notifications (not join requests: those still wait for an answer)

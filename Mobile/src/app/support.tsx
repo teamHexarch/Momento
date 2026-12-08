@@ -11,11 +11,12 @@ import { Button } from '@/ui/Button';
 import { Field, Screen, TopBar } from '@/ui/Layout';
 import { Text } from '@/ui/Text';
 import { useFeedback } from '@/ui/Feedback';
+import { Faq } from '@/support/Faq';
 
 /** The server's topics (Server/src/routes/supportRoutes.js), sent as they are */
 const TOPICS = ['Joining an album', 'Uploads', 'Something else'] as const;
 
-/** Report an issue (the ☰ menu): the website's support form, POST /api/support */
+/** Help and support (the ☰ menu): common questions, then the website's support form, POST /api/support */
 export default function Support() {
   const { c } = useTheme();
   const { t } = useI18n();
@@ -41,8 +42,11 @@ export default function Support() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <TopBar title={t('Report an issue')} onBack={() => router.back()} />
+      <TopBar title={t('Help and support')} onBack={() => router.back()} />
       <Screen>
+        <Text variant="title2" accessibilityRole="header">{t('Questions')}</Text>
+        <Faq />
+        <Text variant="title2" accessibilityRole="header" style={{ marginTop: space[4] }}>{t('Report an issue')}</Text>
         <Text tone="ink2">{t('Something not working, or an idea? Tell us and we’ll reply by email.')}</Text>
         <View style={{ flexDirection: 'row', gap: space[2], flexWrap: 'wrap' }}>
           {TOPICS.map((tp) => (

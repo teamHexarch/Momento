@@ -43,16 +43,17 @@ opens on Scan and Join.
 | Albums | List with invites, Hosting and Bookmarked filters; new album or event; host settings; share sheet with QR |
 | Album | Live updates, sorting, upload queue (batches, retries, direct uploads), select to save, hide or delete with undo, download all, bin and hidden photos |
 | Photo | Swipe through, reactions, comments, bookmark, save to gallery, report, delete |
-| Events | Events near you (by distance), join requests, friend groups and invites |
+| Events | The website's scan on a 3D globe and a native map (MapLibre, Esri imagery, no key): how far to look, place search, your rough area when location is off, follow me, album prints that stack far out, event zones, night dimming; the list by distance; join requests, friend groups and invites |
 | Games | Poll, quiz, photo battle, scavenger bingo, mystery crop, photo competition; hosts make and run them; leaderboards |
 | Profile | Photo, name, email, password, signed-in devices, review Momento, log out |
 | Settings | Email and phone alerts, permissions, theme, 12 languages (Arabic and Urdu right to left), less motion, cache, export data, delete account |
+| Sign up and log in | Native, one screen with both tabs: age check, guardian box, terms; only the "I'm not a robot" box is a web page |
 | Other | Log in with the device limit flow, forgot password, notifications inbox, Report an issue, About, Terms, Privacy |
 
 ### How the login works without server changes
 
-The server keeps you logged in with the `momento_session` cookie. On Android, React Native's `fetch`, its images and
-the sign-up WebView all share the system cookie store, so the login and its 12-hour renewal work by themselves.
+The server keeps you logged in with the `momento_session` cookie. On Android, React Native's `fetch`, and its images
+share the system cookie store, so the login and its 12-hour renewal work by themselves.
 Uploads and downloads that run natively don't use that store. The small local module `modules/momento-cookies`
 gives them the cookie and saves any new cookie the server sends back.
 
@@ -64,9 +65,8 @@ The app works around these for now. Each one needs a server change to work prope
 | --- | --- | --- |
 | Google sign-in | Not in the app | Accept an Android Google ID token (a new Android OAuth client in Google Cloud). The client secret never goes in the app. |
 | Push notifications | The app checks for new notifications every minute while it's open, and about every 15 minutes in the background | Firebase Cloud Messaging (a Firebase project, `google-services.json`, and the server sending to FCM) |
-| Sign-up | Opens the website's sign-up form inside the app, because of reCAPTCHA | A captcha that works in apps, or reCAPTCHA keys for Android |
+| Robot check on sign-up | The website's reCAPTCHA box, shown on its own over the native form | A captcha that works in apps, or reCAPTCHA keys for Android, to drop the web box |
 | Join links | `momento://` links and QR codes. `https://` links open the website | `/.well-known/assetlinks.json` with the release key's SHA-256, for Android App Links |
-| Map | A list of events by distance, with OpenStreetMap place search (Photon) | A Google Maps Android API key, to show a map |
 
 ## Release key (later)
 
@@ -90,9 +90,22 @@ Mobile/
   scripts/build-i18n.mjs  Translations from Client/i18n-src and Mobile/i18n-src
   src/app/                Screens (expo-router: a file is a route)
   src/api/                The server's endpoints and types
+  src/events/             The Events map and scan (geo.ts is the maths, tested)
   src/upload/             The upload queue
   src/poll/               Live album updates
   src/games/              Game views
   src/ui/, src/theme/     Components, the Shore and Moonlight themes
   tests/                  Unit tests
 ```
+
+## The Events globe and map
+
+The website shows events on a MapLibre globe. MapLibre's React Native library (11.5.x) can't draw one, so the app
+draws its own and hands over to a flat MapLibre map close in:
+
+- `src/events/globe/shader.ts`: the Earth as a Skia shader (day, night, twilight from the real sun, atmosphere).
+- `src/events/globe/math.ts`: where a place lands on that globe. `Globe.tsx` adds spinning, pinch and markers.
+- `src/events/EventsGlobe.tsx`: the scan's flight and the handover. `EventsMap.tsx` is the close-up map.
+- `assets/globe/`: NASA's Blue Marble (via NASA GIBS) and Earth at night, both public domain.
+
+`GLOBE_PNG=/some/folder npm test` writes pictures of the globe to look at.

@@ -24,6 +24,9 @@ export const api = {
     consent: () => request<{ current: { tos: string; privacy: string }; upToDate: boolean; required?: boolean }>('/api/auth/consent'),
     acceptConsent: (v: { tos: string; privacy: string }) => send<{ upToDate: boolean }>('POST', '/api/auth/consent', v),
     update: (patch: { name?: string; notify?: Partial<Notify> }) => send<{ user: User }>('PATCH', '/api/auth/me', patch),
+    /** The captcha token comes from the sign-up screen's robot box; the server checks the age and the terms too */
+    signup: (b: { name: string; email: string; password: string; birthDate: string; guardianOk: boolean; acceptTerms: true; termsVersion?: string; captchaToken: string; joinCode?: string }) =>
+      send<{ user: User }>('POST', '/api/auth/signup', b),
     login: (b: { email: string; password: string }) => send<{ user: User }>('POST', '/api/auth/login', b),
     logout: () => request<unknown>('/api/auth/logout', { method: 'POST' }),
     removeAvatar: () => request<{ user: User }>('/api/auth/avatar', { method: 'DELETE' }),

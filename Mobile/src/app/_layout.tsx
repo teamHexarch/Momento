@@ -53,12 +53,14 @@ function Navigator() {
       {/* every screen stands on its own opaque ground, so two never show through each other as they slide */}
       <Stack
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.ground }, animation: 'slide_from_right' }}
-        screenLayout={({ route, children }) => (route.name === 'photo/[id]' ? children : <Page>{children}</Page>)}
+        screenLayout={({ route, children }) => (route.name === 'photo/[id]' || route.name === 'how-it-works' ? children : <Page>{children}</Page>)}
       >
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="login" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="signup" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="photo/[id]" options={{ animation: 'fade', contentStyle: { backgroundColor: '#000' } }} />
+        {/* a pop-up over whatever screen opened it, which shows through, darkened */}
+        <Stack.Screen name="how-it-works" options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
       </Stack>
     </NavigationTheme>
   );

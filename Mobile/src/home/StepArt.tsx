@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Image, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { cubicBezier } from 'react-native-reanimated';
-import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
+import Svg, { Path, Rect } from 'react-native-svg';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, shore } from '@/theme/tokens';
 import { useI18n } from '@/i18n';
@@ -10,7 +10,7 @@ import { photos } from './photos';
 import { Pin } from './Pin';
 
 /**
- * The five little drawings of How it works (home.css .art-*). They stay daylight at night, where the copper accent
+ * The three little drawings of How it works (home.css .art-*). They stay daylight at night, where the copper accent
  * turns deep green. `live` runs their loops (on screen); with reduce motion they stand still.
  */
 export const ART_HEIGHT = 164;
@@ -116,77 +116,6 @@ export function CodeArt({ live }: ArtProps) {
   );
 }
 
-/** the radar's sweep: a conic fade of 70 degrees, as thin wedges */
-const WEDGES = Array.from({ length: 14 }, (_, i) => {
-  const at = (deg: number) => `${(110 * Math.sin((deg * Math.PI) / 180)).toFixed(2)} ${(-110 * Math.cos((deg * Math.PI) / 180)).toFixed(2)}`;
-  return { d: `M0 0L${at(290 + i * 5)}A110 110 0 0 1 ${at(295 + i * 5)}Z`, a: (0.34 * (i + 1)) / 14 };
-});
-const SPIN = { from: { transform: [{ rotate: '0deg' }] }, to: { transform: [{ rotate: '360deg' }] } };
-const PING = { from: { transform: [{ scale: 0.8 }], opacity: 1 }, to: { transform: [{ scale: 1.45 }], opacity: 0 } };
-
-export function RadarArt({ live }: ArtProps) {
-  const { t } = useI18n();
-  const { accent, tint, loop } = useArt(live);
-  return (
-    <Art style={{ backgroundImage: 'radial-gradient(circle at 50% 56%, #FFFFFF 0%, rgba(255,255,255,0) 70%)' }}>
-      <View style={[styles.middle, { marginTop: -110 }]}>
-        <View style={styles.radar}>
-          <Svg width={220} height={220} viewBox="-110 -110 220 220">
-            <G fill="none" stroke="rgba(111,152,150,0.5)" strokeWidth={1} strokeDasharray="4 3"><Circle r={28} /><Circle r={88} /></G>
-            <Circle r={58} fill={tint(0.07)} stroke={tint(0.5)} strokeWidth={1.5} />
-          </Svg>
-          <Animated.View style={[StyleSheet.absoluteFill, loop(SPIN, 4000, { animationTimingFunction: 'linear' })]}>
-            <Svg width={220} height={220} viewBox="-110 -110 220 220">
-              {WEDGES.map((w, i) => <Path key={i} d={w.d} fill={tint(w.a)} />)}
-            </Svg>
-          </Animated.View>
-          <View style={[styles.me, { backgroundColor: accent }]} />
-        </View>
-      </View>
-      <View style={[styles.blip, { transform: [{ translateX: -44 }, { translateY: -26 }] }]}>
-        <View>
-          <Animated.View style={[styles.ping, { borderColor: tint(0.55) }, loop(PING, 2000, { animationTimingFunction: 'ease-out' })]} />
-          <Image source={photos[1005]} style={styles.blipImg} />
-        </View>
-        <View style={styles.tag}><T size={9.5}>{t('%1 m · in', 40)}</T></View>
-      </View>
-      <View style={[styles.blip, { opacity: 0.6, transform: [{ translateX: 84 }, { translateY: 30 }] }]}>
-        <Image source={photos[1040]} style={[styles.blipImg, { filter: [{ grayscale: 1 }] }]} />
-        <View style={styles.tag}><T size={9.5}>{t('%1 m out', 180)}</T></View>
-      </View>
-      <Chip text={t('%1 album in range', 1)} style={{ left: 10, top: 10 }} />
-    </Art>
-  );
-}
-
-const FILES = [
-  { photo: 1015, name: 'DSC04812.ARW', camera: 'Sony α7 IV', delay: 0, part: 0.8 },
-  { photo: 1025, name: '_MG_0420.CR3', camera: 'Canon R6 II', delay: 600, part: 0.5 },
-  { photo: 1027, name: 'IMG_2291.HEIC', camera: 'iPhone 17 Pro', delay: 1200, part: 0.25 },
-] as const;
-const FILL = { '0%': { transform: [{ scaleX: 0 }] }, '60%': { transform: [{ scaleX: 1 }] }, '100%': { transform: [{ scaleX: 1 }] } };
-
-export function UploadArt({ live }: ArtProps) {
-  const { accent, loop } = useArt(live);
-  return (
-    <Art style={styles.upArt}>
-      {FILES.map((f) => (
-        <View key={f.name} style={styles.row}>
-          <Image source={photos[f.photo]} style={styles.rowImg} />
-          <View style={{ flex: 1 }}>
-            <T size={10.5}>{f.name}</T>
-            <T size={9.5} bold={false} color={shore.ink3}>{f.camera}</T>
-            <View style={styles.track}>
-              <Animated.View style={[styles.fill, { backgroundImage: `linear-gradient(to right, ${shore.paper2}, ${accent})`, transform: [{ scaleX: f.part }] },
-                loop(FILL, 4000, { animationDelay: f.delay, animationTimingFunction: cubicBezier(0.45, 0, 0.2, 1) })]} />
-            </View>
-          </View>
-        </View>
-      ))}
-    </Art>
-  );
-}
-
 const WINDOWS = [
   { pics: [1015, 1005, 1011], camera: 'Sony α7 IV', count: 86, left: '4%', top: 8, rot: '-6deg', delay: 0 },
   { pics: [1012, 1047, 1040], camera: 'Canon R6 II', count: 40, left: '31%', top: 24, rot: '3deg', delay: -1500 },
@@ -225,7 +154,6 @@ const styles = StyleSheet.create({
   chip: { position: 'absolute', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.92)', boxShadow: '0px 4px 10px -6px rgba(20,51,46,0.4)' },
   // centred across, and (with a negative top margin of half its height) 56% down
   middle: { position: 'absolute', left: 0, right: 0, top: '56%', alignItems: 'center' },
-  radar: { width: 220, height: 220, alignItems: 'center', justifyContent: 'center' },
   round: { borderRadius: 999 },
   handle: { position: 'absolute', right: -6, top: '50%', marginTop: -6, width: 12, height: 12, borderRadius: 6, backgroundColor: '#fff' },
   pin: { position: 'absolute', left: '50%', top: '56%', marginLeft: -13, marginTop: -23 },
@@ -236,16 +164,6 @@ const styles = StyleSheet.create({
   letter: { width: 24, height: 28, borderRadius: 8, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', boxShadow: 'inset 0px 0px 0px 1px rgba(20,51,46,0.1), 0px 3px 6px -4px rgba(20,51,46,0.3)' },
   faces: { flexDirection: 'row', alignItems: 'center' },
   face: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: '#fff' },
-  me: { position: 'absolute', width: 12, height: 12, borderRadius: 6, boxShadow: '0px 0px 0px 3px #FFFFFF, 0px 2px 6px 3px rgba(20,51,46,0.2)' },
-  blip: { position: 'absolute', left: '50%', top: '56%', marginLeft: -45, marginTop: -24, width: 90, alignItems: 'center', gap: 3 },
-  blipImg: { width: 34, height: 34, borderRadius: 10, borderWidth: 2, borderColor: '#fff' },
-  ping: { position: 'absolute', left: -4, top: -4, right: -4, bottom: -4, borderRadius: 12, borderWidth: 2 },
-  tag: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: 7, backgroundColor: '#fff', boxShadow: '0px 2px 6px -3px rgba(20,51,46,0.3)' },
-  upArt: { justifyContent: 'center', gap: 7, paddingHorizontal: 12 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 4, paddingLeft: 6, paddingRight: 9, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.9)', boxShadow: 'inset 0px 0px 0px 1px rgba(20,51,46,0.06), 0px 8px 16px -14px rgba(20,51,46,0.45)' },
-  rowImg: { width: 30, height: 30, borderRadius: 8 },
-  track: { height: 3, marginTop: 3, borderRadius: 2, backgroundColor: 'rgba(20,51,46,0.08)', overflow: 'hidden' },
-  fill: { height: 3, borderRadius: 2, transformOrigin: 'left' },
   win: { position: 'absolute', width: '40%', maxWidth: 132, padding: 6, paddingBottom: 7, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.96)', boxShadow: '0px 14px 24px -14px rgba(20,51,46,0.5)' },
   pics: { flexDirection: 'row', gap: 3, height: 54, marginBottom: 5 },
   pic: { width: '100%', borderRadius: 6 },

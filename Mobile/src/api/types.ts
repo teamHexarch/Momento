@@ -16,6 +16,8 @@ export type AlbumSummary = {
   id: string; name: string; date: string; place?: string; saved: boolean;
   venue?: Venue; startsAt?: string; endsAt?: string; uploadLeadMin?: number;
   role: Role; status?: string; live?: boolean; opensAt?: string; closes?: string;
+  /** false once photos can't be added any more; plain albums take photos any time (anytimeUploads) and are always "live" */
+  open?: boolean; anytimeUploads?: boolean;
   joiningOpen?: boolean; locationRequired?: boolean; joinDeadline?: string | null; requests?: JoinRequest[];
   zone?: Zone; visibility?: 'invite' | 'public' | string;
   code?: string;
@@ -47,6 +49,7 @@ export type AlbumChanges = { photos: Photo[]; removed: string[]; total: number; 
 export type AlbumList = {
   albums: AlbumSummary[];
   recent?: { albumId: string; photoId: string; url: string; by: string; at: string }[];
+  /** the newest photos grouped into who-added-what batches ("You" for your own), newest first */
   feed?: { albumId: string; by: string; n: number; pics: string[]; at: string }[];
   invites?: { id: string; code: string; name: string; date: string; place?: string; by: string; at: string }[];
   trashCount: number; hiddenCount: number;

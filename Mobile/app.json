@@ -104,6 +104,7 @@
         }
       ],
       "expo-background-task",
+      "@maplibre/maplibre-react-native",
       "expo-sharing",
       "expo-localization",
       "expo-web-browser",

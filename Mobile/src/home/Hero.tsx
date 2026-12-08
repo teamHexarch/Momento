@@ -56,8 +56,6 @@ function Entrance({ phase, delay, rise = 34, from = 1, duration = 900, style, ch
 }
 
 const BOB = { from: { transform: [{ translateY: -12 }, { rotate: '-1.5deg' }] }, to: { transform: [{ translateY: 12 }, { rotate: '-1.5deg' }] } };
-const PING = { from: { transform: [{ scale: 1 }], opacity: 0.6 }, to: { transform: [{ scale: 2.8 }], opacity: 0 } };
-const COUNT = { from: { transform: [{ translateY: 4 }], opacity: 0.2 }, to: { transform: [{ translateY: 0 }], opacity: 1 } };
 // the four prints peeking out from behind the card, as the phone site lays them: upper pair, then lower pair
 const PRINTS = [
   { photo: 0, right: true, lower: false, rot: -7, time: 3250, delay: 0 },
@@ -66,9 +64,9 @@ const PRINTS = [
   { photo: 64, right: false, lower: true, rot: -4.8, time: 4280, delay: -5100 },
 ] as const;
 
-/** The QR code a guest would scan at the event, as a polaroid print; it stays daylight at night */
+/** The QR code a guest would scan at an event, as a polaroid print: a picture of the idea, not a button; it stays daylight at night */
 function PrintCard({ phase, live }: { phase: Phase; live: boolean }) {
-  const { c, still } = useTheme();
+  const { still } = useTheme();
   const { t } = useI18n();
   const { width, height } = useWindowDimensions();
   const cardW = Math.min(240, Math.max(170, (height - 450) / 1.4));
@@ -109,6 +107,7 @@ function PrintCard({ phase, live }: { phase: Phase; live: boolean }) {
 
       <Entrance phase={phase} delay={520} rise={26} from={0.94} duration={860}>
         <Animated.View
+          importantForAccessibility="no-hide-descendants" accessibilityElementsHidden
           onLayout={(e) => setCardH(e.nativeEvent.layout.height)}
           style={[styles.card, { width: cardW }, !still && {
             animationName: BOB, animationDuration: '3s', animationIterationCount: 'infinite', animationDirection: 'alternate',
@@ -119,15 +118,8 @@ function PrintCard({ phase, live }: { phase: Phase; live: boolean }) {
             <CodeFrame size={frame} phase={phase} live={live} />
           </View>
           <View style={styles.strip}>
-            <Text style={styles.event}>{t('Scan to join')}</Text>
-            {/* a made-up couple: not translated, as on the site */}
-            <Text style={styles.title}>Amira &amp; Joel’s wedding</Text>
-            <Button
-              big kind="tinted" surface={shore.print}
-              title={t('Scan the code')} onPress={scan} style={styles.scan}
-            />
+            <Text style={styles.title}>{t('Scan to join')}</Text>
           </View>
-          <LivePill live={live} />
         </Animated.View>
       </Entrance>
     </View>
@@ -178,32 +170,6 @@ function CodeFrame({ size, phase, live }: { size: number; phase: Phase; live: bo
   );
 }
 
-/** "Live · 248 photos": photos keep arriving at the demo event */
-function LivePill({ live }: { live: boolean }) {
-  const { still } = useTheme();
-  const { t } = useI18n();
-  const [count, setCount] = useState(248);
-  useEffect(() => {
-    if (!live && !still) return;
-    const timer = setTimeout(() => setCount((n) => n + 1 + Math.floor(Math.random() * 3)), 2600 + Math.random() * 2600);
-    return () => clearTimeout(timer);
-  }, [count, live, still]);
-  return (
-    <View style={styles.pillRow} pointerEvents="none">
-      <View style={styles.pill}>
-        <View style={styles.dot}>
-          {!still && <Animated.View style={[StyleSheet.absoluteFill, styles.dot, { animationName: PING, animationDuration: '1.8s', animationIterationCount: 'infinite', animationTimingFunction: 'ease-out' }]} />}
-        </View>
-        <Text style={styles.pillText}>{t('Live ·')}</Text>
-        <Animated.View key={count} style={!still && { animationName: COUNT, animationDuration: '380ms' }}>
-          <Text style={[styles.pillText, styles.number]}>{count}</Text>
-        </Animated.View>
-        <Text style={styles.pillText}>{t('photos')}</Text>
-      </View>
-    </View>
-  );
-}
-
 const CORNERS = [
   { top: 0, left: 0, borderTopWidth: 3, borderLeftWidth: 3 },
   { top: 0, right: 0, borderTopWidth: 3, borderRightWidth: 3 },
@@ -214,8 +180,7 @@ const CORNERS = [
 const styles = StyleSheet.create({
   copy: { marginTop: space[3] },
   cta: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3], marginTop: space[6] },
-  ctaButton: { flexGrow: 1, paddingHorizontal: space[3] },
-  stage: { marginTop: 36, alignItems: 'center' },
+  ctaButton: { flexGrow: 1, paddingHorizontal: space[3] },  stage: { marginTop: 36, alignItems: 'center' },
   floater: { padding: 6, paddingBottom: 22, borderRadius: 3, backgroundColor: '#FCFBF8', boxShadow: '0px 2px 4px rgba(20,51,46,0.1), 0px 14px 28px rgba(20,51,46,0.2)' },
   card: { transform: [{ rotate: '-1.5deg' }], paddingTop: 13, paddingHorizontal: 13, borderRadius: 4, backgroundColor: shore.print, boxShadow: '0px 2px 5px rgba(20,51,46,0.12), 0px 28px 52px -18px rgba(20,51,46,0.42)' },
   photo: {
@@ -228,13 +193,6 @@ const styles = StyleSheet.create({
   code: { flex: 1, borderRadius: 18, backgroundColor: '#FFFFFF', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', boxShadow: '0px 10px 24px -12px rgba(20,51,46,0.35)' },
   bloom: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   beam: { position: 'absolute', height: 2, borderRadius: 2, backgroundColor: '#6F9896', boxShadow: '0px 0px 14px 4px rgba(111,152,150,0.5)' },
-  strip: { alignItems: 'center', paddingTop: 10, paddingBottom: 14 },
-  event: { fontFamily: fonts.bodySemibold, fontSize: 11.5, lineHeight: 16, color: shore.ink3 },
+  strip: { alignItems: 'center', paddingTop: 12, paddingBottom: 16 },
   title: { fontFamily: fonts.hand, fontVariationSettings: "'wght' 600", fontSize: 21.5, lineHeight: 27, textAlign: 'center', color: '#4F5C59' },
-  scan: { alignSelf: 'stretch', marginTop: 10, paddingHorizontal: space[3] },
-  pillRow: { position: 'absolute', top: -18, left: 0, right: 0, alignItems: 'center' },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 36, paddingLeft: 11, paddingRight: 13, borderRadius: 18, backgroundColor: '#FFFFFF', boxShadow: '0px 0px 0px 1px rgba(20,51,46,0.06), 0px 8px 20px -8px rgba(20,51,46,0.35)' },
-  dot: { width: 8, height: 8, borderRadius: 4, marginRight: 2, backgroundColor: '#E0476B' },
-  pillText: { fontFamily: fonts.bodySemibold, fontSize: 12.5, lineHeight: 16, color: shore.ink },
-  number: { fontVariant: ['tabular-nums'] },
 });

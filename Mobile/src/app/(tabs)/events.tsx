@@ -6,20 +6,18 @@ import { useAccount } from '@/auth/AccountProvider';
 import { useI18n } from '@/i18n';
 import { space } from '@/theme/tokens';
 import { currentLocation, LocationError } from '@/join/location';
-import { AlbumCard } from '@/ui/AlbumCard';
 import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
-import { Card, Empty, Row, Screen, Section } from '@/ui/Layout';
+import { Card, Row, Screen, Section } from '@/ui/Layout';
 import { Text } from '@/ui/Text';
-import { Segmented } from '@/ui/Segmented';
 import { useFeedback } from '@/ui/Feedback';
+import { NearbySection } from '@/events/NearbySection';
 
 type Invite = { id: string; group: { id: string; name: string }; by?: string; members?: number };
-const RADII = [1000, 5000, 10000];
 
 /**
  * Social (the site's page of that name, at /events): friend groups and their invites, your requests waiting on a host, and public
- * events near you (a list by distance; the website's 3D globe needs a map key the app doesn't have yet).
+ * events near you (the website's globe scan, as a native map: src/events/).
  */
 export default function EventsTab() {
   const { t } = useI18n();
@@ -28,9 +26,6 @@ export default function EventsTab() {
   const [groups, setGroups] = useState<Group[]>([]);
   const [invites, setInvites] = useState<Invite[]>([]);
   const [requests, setRequests] = useState<{ name: string; status: string }[]>([]);
-  const [events, setEvents] = useState<NearbyEvent[] | null>(null);
-  const [radiusM, setRadiusM] = useState(5000);
-  const [looking, setLooking] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const groupsOn = config?.features?.groups !== false;
   const signedIn = !!user && user.emailVerified !== false;
@@ -43,18 +38,6 @@ export default function EventsTab() {
     ]);
   }, [signedIn, groupsOn]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
-
-  const findNearby = async (r = radiusM) => {
-    setLooking(true);
-    try {
-      const at = await currentLocation();
-      const res = await api.events.nearby(at.lat, at.lng, r);
-      setEvents(res.events);
-    } catch (e) {
-      if (e instanceof LocationError) toast(e.message, undefined, { danger: true });
-      else fail(e);
-    } finally { setLooking(false); }
-  };
 
   const joinEvent = async (ev: NearbyEvent) => {
     if (!user) { router.push('/login'); return; }
@@ -113,32 +96,7 @@ export default function EventsTab() {
         </Section>
       )}
 
-      <View style={{ gap: space[3] }}>
-        <View style={styles.head}>
-          <Text variant="title">{t('Events near you')}</Text>
-        </View>
-        <Segmented
-          label={t('Distance')} value={String(radiusM)}
-          options={RADII.map((r) => ({ value: String(r), label: t('%1 km', r / 1000) }))}
-          onChange={(v) => { setRadiusM(Number(v)); if (events) findNearby(Number(v)); }}
-        />
-        {events === null ? (
-          <Card style={{ gap: space[3], alignItems: 'center' }}>
-            <Text tone="ink2" style={{ textAlign: 'center' }}>{t('See public events happening around you, and join from the venue.')}</Text>
-            <Button icon="location" title={t('Use my location')} busy={looking} onPress={() => findNearby()} />
-          </Card>
-        ) : events.length === 0 ? (
-          <Empty icon="location" title={t('No public events nearby')} detail={t('Try a wider distance, or check back later.')} />
-        ) : events.map((ev) => (
-          <View key={ev.id} style={{ gap: space[1] }}>
-            <AlbumCard album={{ ...ev, role: 'public', saved: false, mine: 0 }} onPress={() => joinEvent(ev)} />
-            <Text variant="caption" tone="ink3" style={{ marginLeft: space[3] }}>
-              {ev.distanceM !== undefined && ev.distanceM < 30 ? t('You’re here') : t('%1 km away', ((ev.distanceM ?? 0) / 1000).toFixed(1))}
-              {ev.joined ? ` · ${t('Joined')}` : ''}
-            </Text>
-          </View>
-        ))}
-      </View>
+      <NearbySection onJoin={joinEvent} />
 
       {groupsOn && signedIn && (
         <View style={{ gap: space[3] }}>

@@ -27,6 +27,7 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - %1 weren’t yours to delete
 - %1 wins · %2 losses
 - (with Google)
+- , %1 happening now
 - 1 entry
 - 1 found it
 - 1 star
@@ -59,6 +60,7 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Allow Momento to save photos to your gallery, in your phone’s settings.
 - Allow access to your photos
 - Allow location to check you’re at the event.
+- Allow location to follow where you are.
 - Allow the camera to scan the album’s QR code.
 - Allowed
 - Answer in. Wait for the reveal.
@@ -67,11 +69,14 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Ask to join
 - Asked the host
 - Back
+- Back to the globe
+- Back to your scan
 - Blocked
 - Bookmark album
 - Bookmarked
 - Bookmarked photos
 - Bullying, hate or violence
+- By creating an account, you confirm you’re 16 or older and agree to Momento’s
 - Camera
 - Camera access is off
 - Camera access is off for Momento. Turn it on in your phone’s settings to scan codes.
@@ -96,10 +101,13 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Copy link
 - Couldn’t find where you are.
 - Couldn’t find where you are. Step outside or near a window, then try again.
+- Couldn’t use your location
 - Cover saved
 - Create
+- Create account
 - Create an account
 - Create an album
+- Create your account
 - Current password
 - Dark
 - Date
@@ -120,9 +128,9 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Delete your review?
 - Deleted and hidden
 - Dismiss
-- Distance
 - Download all
 - Each part (optional)
+- Earth imagery: NASA
 - Email
 - Empty Recently deleted?
 - End this game now?
@@ -135,8 +143,6 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Every entry (only you see these)
 - Every photo in it is deleted for everyone. This can’t be undone.
 - Everything saves by itself as you change it.
-- FAQ
-- Features
 - File name
 - Fill in every box
 - Forgot your password?
@@ -145,6 +151,9 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Full quality, kept in Momento’s private cloud. Yours to download, print or relive.
 - Games are off for this event
 - Games are only for events
+- Good afternoon, $1
+- Good evening, $1
+- Good morning, $1
 - Group invite
 - Guess now for %1 points
 - Guests
@@ -179,6 +188,7 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Joining is closed. You can ask the host to let you in.
 - Judging
 - Just a quick one: name, email and date of birth. Guests scan the QR code or type the seven-character code and start sharing in about a minute.
+- Just added
 - Language
 - Last active $1
 - Leave
@@ -196,11 +206,13 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Location needed
 - Log in
 - Log in to join
+- Log in to see your recent albums and action items
 - Log out
 - Log out?
 - Logged in on
 - Make a group for the people you share with often. Albums you share with it open for everyone in it.
 - Make the game
+- Map of events near you
 - Menu
 - Momento makes a QR code and a code to type. Print it, show it on a screen, or send the link.
 - Momento makes a QR code and a seven-character code. Print it, show it on a screen, or send the link.
@@ -221,7 +233,6 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - New photos, join requests and more
 - New photos, join requests and more, checked about every 15 minutes
 - New photos, join requests and replies show up here.
-- New to Momento?
 - Newest added
 - Next
 - No
@@ -231,9 +242,9 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - No one else
 - No photos from you yet
 - No photos yet
-- No public events nearby
 - No, just people with the code
 - None
+- North up
 - Not allowed yet
 - Not asked yet
 - Not confirmed yet
@@ -273,6 +284,7 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Photos upload at full quality, so use Wi-Fi for big batches if your data is limited.
 - Pick the winners
 - Place (optional)
+- Please verify your email after signing up.
 - Point your camera at the QR code on the host’s card or screen.
 - Points are counted and the winners are shown to everyone.
 - Polls, trivia and photo battles during the event
@@ -281,8 +293,10 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Profile photo
 - Public events near me
 - Questions
+- Quick access
 - React
 - Ready
+- Ready when you are
 - Recently deleted
 - Reduce motion
 - Remind guests to add photos
@@ -310,11 +324,12 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Scan a host’s QR code to join their album, or start your own.
 - Scan and join
 - Scan the QR code on the host’s card or screen.
+- Scanning…
 - Search for the venue
 - Seconds for each photo
 - Seconds to answer (5 to 120)
-- See public events happening around you and how far away each one is. Turn on alerts and Momento tells you when you’re at one.
-- See public events happening around you, and join from the venue.
+- Security check could not load. Check your connection and try again.
+- See all
 - Select photos
 - Send
 - Send a new code
@@ -331,6 +346,7 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Share with a friend group
 - Shortlist
 - Show all
+- Show on map
 - Shown beside your name in groups and albums
 - Sign in to review Momento.
 - Sign out
@@ -341,6 +357,7 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Sign up
 - Signed out of $1
 - Signed out of your other devices
+- Skip
 - Slide to $1
 - Social
 - Some photos are being checked before they appear.
@@ -386,7 +403,6 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - This phone
 - Too big to upload
 - Too many devices
-- Try a wider distance, or check back later.
 - Try again
 - Try another code
 - Turn it on in your phone’s settings to take photos.
@@ -397,6 +413,7 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - Until $1
 - Update review
 - Uploading %1 photos…
+- Use my rough area
 - Use the photos instead
 - Use where I am now
 - Venue check
@@ -419,6 +436,7 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - You
 - You have %1 points
 - You left $1
+- You need to be at least 16 to use Momento.
 - You need to be at the venue to join
 - You reviewed Momento on $1. Change it any time.
 - You started it
@@ -438,7 +456,11 @@ Add each one to `i18n-src/app.mjs` (English: [zh, hi, es, ar, fr, bn, pt, ru, ur
 - You’re logged in
 - You’ve entered %1 of %2 · %3 votes
 - You’ve won %1 games
+- Zoom in to see the events
+- and
 - first
 - one email the day after an event I host
 - second
 - third
+- you
+- your area

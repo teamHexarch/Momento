@@ -56,6 +56,7 @@ export function AppHeader({ home }: { home?: boolean }) {
     look('dark', t('Dark')),
     look('system', t('System')),
     'separator',
+    { icon: 'info', label: t('How it works'), onPress: () => router.push('/how-it-works') },
     { icon: 'help', label: t('Help and support'), onPress: () => router.push('/support') },
     { icon: 'info', label: t('About'), onPress: () => router.push('/about') },
     !!user && { icon: 'logout', label: t('Log out'), danger: true, onPress: logOut },
