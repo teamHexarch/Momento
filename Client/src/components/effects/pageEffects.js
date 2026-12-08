@@ -92,7 +92,8 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
 
     // ---- Living background: the same silk shader as the landing page ----
     const canvas = document.getElementById('bg');
-    const gl = canvas.getContext('webgl', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power' });
+    // the background is a still gradient now (styles/liquid.css): no water is drawn
+    const gl = canvas.dataset.still !== undefined ? null : canvas.getContext('webgl', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power' });
     // The silk is soft, so it is drawn into a modest buffer (about 300k pixels on any screen, at most half
     // the screen size) that the browser scales up smoothly. The drift is slow, so redrawing about 30 times
     // a second looks fluid. The background never moves with the scroll: it is fixed to the screen.
