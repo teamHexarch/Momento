@@ -40,7 +40,7 @@ export default function Support() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.paper }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <TopBar title={t('Report an issue')} onBack={() => router.back()} />
       <Screen>
         <Text tone="ink2">{t('Something not working, or an idea? Tell us and we’ll reply by email.')}</Text>

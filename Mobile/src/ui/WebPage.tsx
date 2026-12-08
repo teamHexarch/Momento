@@ -18,12 +18,12 @@ export function WebPage({ path, title }: { path: string; title: string }) {
   const [loading, setLoading] = useState(true);
   const url = `${SITE}${path}?lang=${lang}&theme=${c.scheme}`;
   return (
-    <View style={{ flex: 1, backgroundColor: c.paper }}>
+    <View style={{ flex: 1 }}>
       <TopBar title={title} onBack={() => router.back()} />
       <WebView
         source={{ uri: url }}
         onLoadEnd={() => setLoading(false)}
-        style={{ flex: 1, backgroundColor: c.paper }}
+        style={{ flex: 1, backgroundColor: c.ground }}
         onShouldStartLoadWithRequest={(req) => {
           if (req.url.split('?')[0] === url.split('?')[0] || req.url.startsWith(`${SITE}${path}`)) return true;
           WebBrowser.openBrowserAsync(req.url).catch(() => {});

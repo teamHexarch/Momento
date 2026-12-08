@@ -116,7 +116,7 @@ function DialogView({ dialog, close }: { dialog: Dialog | null; close: () => voi
         <Pressable style={StyleSheet.absoluteFill} onPress={cancel} accessibilityLabel={t('Cancel')} />
         <View style={styles.dialogWrap} pointerEvents="box-none">
           <View accessibilityViewIsModal style={[styles.dialog, { backgroundColor: c.print, borderColor: c.rule }]}>
-            <Text variant="title">{dialog.title}</Text>
+            <Text variant="title2">{dialog.title}</Text>
             {!!dialog.body && <Text tone="ink2">{dialog.body}</Text>}
             {dialog.kind === 'ask' && (
               <View style={{ gap: 6 }}>

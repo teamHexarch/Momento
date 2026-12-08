@@ -22,7 +22,7 @@ type Perm = 'granted' | 'denied' | 'undetermined';
 /** Settings (the sketch's gear): notifications, permissions, appearance, language, space on this phone, your data */
 export default function SettingsTab() {
   const { t, lang, setLang } = useI18n();
-  const { choice, setChoice, still, setStill } = useTheme();
+  const { choice, setChoice, still, stillByPhone, setStill } = useTheme();
   const { user, setUser, logout } = useAccount();
   const { toast, fail, choose, confirm, ask } = useFeedback();
   const [perms, setPerms] = useState<Record<'camera' | 'location' | 'notifications', Perm>>({ camera: 'undetermined', location: 'undetermined', notifications: 'undetermined' });
@@ -109,7 +109,7 @@ export default function SettingsTab() {
       <Section title={t('Appearance')}>
         <Row icon="sun" title={t('Theme')} detail={themeName} onPress={pickTheme} />
         <Row icon="globe" title={t('Language')} detail={langName} onPress={pickLang} />
-        <SwitchRow title={t('Less motion')} detail={t('Stops the moving scan line and other animations')} value={still} onChange={setStill} />
+        <SwitchRow title={t('Less motion')} detail={t('Stops the moving scan line and other animations')} value={still} onChange={setStill} disabled={stillByPhone} />
       </Section>
 
       <Section title={t('Space on this phone')}>

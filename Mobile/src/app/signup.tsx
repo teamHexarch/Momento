@@ -42,7 +42,7 @@ export default function Signup() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.paper }}>
+    <View style={{ flex: 1 }}>
       <TopBar title={t('Create an account')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       <WebView
         source={{ uri: url }}
@@ -63,7 +63,7 @@ export default function Signup() {
           } catch { return false; }
           return true;
         }}
-        style={{ flex: 1, backgroundColor: c.paper }}
+        style={{ flex: 1 }}
       />
       {loading && (
         <View style={{ position: 'absolute', top: 120, left: 0, right: 0, alignItems: 'center' }}>

@@ -25,7 +25,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, space[2]), backgroundColor: c.paper, borderTopColor: c.ink }]}>
+    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, space[2]), borderTopColor: c.ink }]}>
       {state.routes.map((route, i) => {
         const tab = TABS[route.name];
         if (!tab) return null;

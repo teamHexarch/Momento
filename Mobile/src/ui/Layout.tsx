@@ -1,39 +1,43 @@
 import { type ReactNode } from 'react';
 import {
-  ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, TextInput, View,
+  ActivityIndicator, Pressable, RefreshControl, StyleSheet, Switch, TextInput, useWindowDimensions, View,
   type StyleProp, type TextInputProps, type ViewStyle,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, radius, space } from '@/theme/tokens';
+import { fonts, margin, radius, space } from '@/theme/tokens';
+import { useBackdropScroll } from './Backdrop';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
-/** A page: the paper ground, scrolling, pull to refresh */
+/** A screen's contents on the page's ground (Page, in Backdrop.tsx): scrolling, pull to refresh */
 export function Screen({ children, refreshing, onRefresh, scroll = true, padded = true, style }: {
   children: ReactNode; refreshing?: boolean; onRefresh?: () => void; scroll?: boolean; padded?: boolean; style?: StyleProp<ViewStyle>;
 }) {
   const { c } = useTheme();
-  const pad = padded ? { paddingHorizontal: space[5], paddingTop: space[4], paddingBottom: space[12] } : null;
-  if (!scroll) return <View style={[{ flex: 1, backgroundColor: c.paper }, pad, style]}>{children}</View>;
+  const { width } = useWindowDimensions();
+  const backdrop = useBackdropScroll();
+  const pad = padded ? { paddingHorizontal: margin(width), paddingTop: space[4], paddingBottom: space[12] } : null;
+  if (!scroll) return <View style={[{ flex: 1 }, pad, style]}>{children}</View>;
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: c.paper }}
+    <Animated.ScrollView
+      {...backdrop}
+      style={{ flex: 1 }}
       contentContainerStyle={[pad, { gap: space[4] }, style]}
       keyboardShouldPersistTaps="handled"
-      refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.ink3} colors={[c.tide]} /> : undefined}
+      refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.ink3} colors={[c.tide]} progressBackgroundColor={c.print} /> : undefined}
     >
       {children}
-    </ScrollView>
+    </Animated.ScrollView>
   );
 }
 
 /** A stack screen's own top bar (album, photo, forms): back, title, optional right side */
 export function TopBar({ title, onBack, right }: { title?: string; onBack?: () => void; right?: ReactNode }) {
-  const { c } = useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.topBar, { paddingTop: insets.top + 6, backgroundColor: c.paper, borderBottomColor: c.rule }]}>
+    <View style={[styles.topBar, { paddingTop: insets.top + 6 }]}>
       {onBack ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} hitSlop={10} style={styles.back}>
           <Icon name="back" />
@@ -147,7 +151,7 @@ export function Pill({ text, tone = 'ink2', bg }: { text: string; tone?: 'ink2' 
 }
 
 const styles = StyleSheet.create({
-  topBar: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[2], paddingBottom: space[2], borderBottomWidth: StyleSheet.hairlineWidth },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[2], paddingBottom: space[2] },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   card: {
     borderRadius: radius.card, padding: space[5], borderWidth: StyleSheet.hairlineWidth,

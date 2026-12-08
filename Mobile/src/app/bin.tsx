@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FlatList, Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { router, useLocalSearchParams } from 'expo-router';
 import { api, type HiddenPhoto, type TrashPhoto } from '@/api';
 import { useI18n } from '@/i18n';
+import { useBackdropScroll } from '@/ui/Backdrop';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
@@ -20,6 +22,7 @@ export default function Bin() {
   const { c } = useTheme();
   const { t } = useI18n();
   const { width } = useWindowDimensions();
+  const backdrop = useBackdropScroll();
   const { toast, fail, confirm } = useFeedback();
   const [tab, setTab] = useState<Tab>('deleted');
   const [trash, setTrash] = useState<TrashPhoto[] | null>(null);
@@ -56,7 +59,7 @@ export default function Bin() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.paper }}>
+    <View style={{ flex: 1 }}>
       <TopBar title={t('Deleted and hidden')} onBack={() => router.back()} />
       <View style={styles.tabs}>
         {(['deleted', 'hidden'] as Tab[]).map((k) => (
@@ -69,7 +72,8 @@ export default function Bin() {
         ))}
       </View>
       {list === null ? <Loading /> : (
-        <FlatList
+        <Animated.FlatList
+          {...backdrop}
           data={list as (TrashPhoto | HiddenPhoto)[]} numColumns={3} keyExtractor={(p) => p.id}
           contentContainerStyle={{ gap: space[1], padding: space[1], paddingBottom: 120 }} columnWrapperStyle={{ gap: space[1] }}
           ListHeaderComponent={tab === 'deleted' && list.length ? <Text variant="small" tone="ink3" style={{ padding: space[3] }}>{t('Photos stay here for 30 days, then they’re deleted for good.')}</Text> : undefined}

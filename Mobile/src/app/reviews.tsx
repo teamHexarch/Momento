@@ -71,7 +71,7 @@ export default function Reviews() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.paper }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <TopBar title={t('Review Momento')} onBack={() => router.back()} />
       <RequireLogin detail={t('Sign in to review Momento.')}>
         {mine === undefined ? <Loading /> : (

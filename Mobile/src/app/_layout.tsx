@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Stack } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationTheme } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { store } from '@/store';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 import { I18nProvider } from '@/i18n';
 import { AccountProvider } from '@/auth/AccountProvider';
 import { FeedbackProvider } from '@/ui/Feedback';
+import { Page } from '@/ui/Backdrop';
 import { UnreadProvider } from '@/notify/UnreadProvider';
 import { UploadProvider } from '@/upload/UploadProvider';
 
@@ -19,36 +21,43 @@ export default function RootLayout() {
   useEffect(() => { store.load().finally(() => setReady(true)); }, []);
   if (!ready) return null;
   return (
-    <SafeAreaProvider>
-      <ThemeProvider>
-        <I18nProvider>
-          <FeedbackProvider>
-            <AccountProvider>
-              <UnreadProvider>
-                <UploadProvider>
-                  <Navigator />
-                </UploadProvider>
-              </UnreadProvider>
-            </AccountProvider>
-          </FeedbackProvider>
-        </I18nProvider>
-      </ThemeProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <ThemeProvider>
+          <I18nProvider>
+            <FeedbackProvider>
+              <AccountProvider>
+                <UnreadProvider>
+                  <UploadProvider>
+                    <Navigator />
+                  </UploadProvider>
+                </UnreadProvider>
+              </AccountProvider>
+            </FeedbackProvider>
+          </I18nProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 
 function Navigator() {
   const { c } = useTheme();
   useEffect(() => { SplashScreen.hideAsync().catch(() => {}); }, []);
+  const base = c.scheme === 'dark' ? DarkTheme : DefaultTheme;
   return (
-    <>
+    <NavigationTheme value={{ ...base, colors: { ...base.colors, background: c.ground, card: c.ground, text: c.ink } }}>
       <StatusBar style={c.scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.paper }, animation: 'slide_from_right' }}>
+      {/* every screen stands on its own opaque ground, so two never show through each other as they slide */}
+      <Stack
+        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.ground }, animation: 'slide_from_right' }}
+        screenLayout={({ route, children }) => (route.name === 'photo/[id]' ? children : <Page>{children}</Page>)}
+      >
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="login" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="signup" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="photo/[id]" options={{ animation: 'fade', contentStyle: { backgroundColor: '#000' } }} />
       </Stack>
-    </>
+    </NavigationTheme>
   );
 }

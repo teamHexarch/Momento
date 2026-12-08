@@ -4,7 +4,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { api, enc, type AlbumDetail, type AlbumSummary } from '@/api';
 import { useI18n } from '@/i18n';
-import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { uploadForm } from '@/files/upload';
 import { Button } from '@/ui/Button';
@@ -17,7 +16,6 @@ import { isoDay, pick, pickDateTime } from '@/ui/pickers';
 /** Album settings, for the host (the site's settings sheet): details, cover, who gets in, waiting guests, games */
 export default function AlbumSettings() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { c } = useTheme();
   const { t } = useI18n();
   const { toast, fail, ask, confirm } = useFeedback();
   const [album, setAlbum] = useState<AlbumDetail | null>(null);
@@ -25,7 +23,7 @@ export default function AlbumSettings() {
 
   const load = useCallback(() => api.albums.page(id, { limit: 1 }).then((p) => setAlbum(p.album)).catch(fail), [id, fail]);
   useEffect(() => { load(); }, [load]);
-  if (!album) return <View style={{ flex: 1, backgroundColor: c.paper }}><TopBar onBack={() => router.back()} /><Loading /></View>;
+  if (!album) return <View style={{ flex: 1 }}><TopBar onBack={() => router.back()} /><Loading /></View>;
 
   const event = !!album.startsAt;
   const patch = async (b: Record<string, unknown>) => {
@@ -50,7 +48,7 @@ export default function AlbumSettings() {
   const waiting = (album.requests ?? []).filter((r) => r.status === 'pending');
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.paper }}>
+    <View style={{ flex: 1 }}>
       <TopBar title={t('Album settings')} onBack={() => router.back()} />
       <Screen>
         {waiting.length > 0 && (

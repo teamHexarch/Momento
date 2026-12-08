@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Image, Modal, Pressable, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Image, Modal, Pressable, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { api, API_BASE, type Photo } from '@/api';
 import { useI18n } from '@/i18n';
+import { useBackdropScroll } from '@/ui/Backdrop';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { displayCode } from '@/join/code';
@@ -33,6 +35,7 @@ function AlbumScreen() {
   const { c } = useTheme();
   const { t } = useI18n();
   const { width } = useWindowDimensions();
+  const backdrop = useBackdropScroll();
   const { toast, fail, confirm, choose } = useFeedback();
   const uploads = useUploads();
   const { refresh: refreshUnread } = useUnread();
@@ -136,7 +139,7 @@ function AlbumScreen() {
 
   if (a.error && !album) {
     return (
-      <View style={{ flex: 1, backgroundColor: c.paper }}>
+      <View style={{ flex: 1 }}>
         <TopBar onBack={() => router.back()} />
         <Empty icon="albums" title={t('This album didn’t open')} detail={a.error.message}>
           <Button title={t('Try again')} kind="glass" onPress={a.reload} />
@@ -144,7 +147,7 @@ function AlbumScreen() {
       </View>
     );
   }
-  if (!album) return <View style={{ flex: 1, backgroundColor: c.paper }}><TopBar onBack={() => router.back()} /><Loading /></View>;
+  if (!album) return <View style={{ flex: 1 }}><TopBar onBack={() => router.back()} /><Loading /></View>;
 
   const header = (
     <View style={{ padding: space[4], gap: space[3] }}>
@@ -185,13 +188,14 @@ function AlbumScreen() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.paper }}>
+    <View style={{ flex: 1 }}>
       <TopBar
         title={selecting ? t('%1 selected', selected.size) : album.name}
         onBack={selecting ? endSelect : () => router.back()}
         right={selecting ? null : <IconButton name="more" label={t('More')} onPress={more} />}
       />
-      <FlatList
+      <Animated.FlatList
+        {...backdrop}
         data={a.photos}
         key={cols}
         numColumns={cols}

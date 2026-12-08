@@ -106,7 +106,7 @@ function Create() {
 
   if (made) {
     return (
-      <View style={{ flex: 1, backgroundColor: c.paper }}>
+      <View style={{ flex: 1 }}>
         <TopBar title={t('Ready')} onBack={() => router.back()} />
         <Screen>
           <Text variant="display">{made.name}</Text>
@@ -118,7 +118,7 @@ function Create() {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.paper }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <TopBar title={t('Create an album')} onBack={() => router.back()} />
       <Screen>
         <View style={styles.seg}>

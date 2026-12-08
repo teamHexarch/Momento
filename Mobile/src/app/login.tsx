@@ -5,7 +5,6 @@ import { api, ApiError, type Device } from '@/api';
 import { useAccount } from '@/auth/AccountProvider';
 import { afterLogin } from '@/auth/afterLogin';
 import { useI18n } from '@/i18n';
-import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Card, Field, Row, Screen, TopBar } from '@/ui/Layout';
@@ -20,7 +19,6 @@ import { timeAgo } from '@/ui/format';
  * "Continue with Google" isn't here: the server only accepts Google's website sign-in for now.
  */
 export default function Login() {
-  const { c } = useTheme();
   const { t } = useI18n();
   const { setUser } = useAccount();
   const { toast, fail, ask } = useFeedback();
@@ -71,7 +69,7 @@ export default function Login() {
 
   if (limit) {
     return (
-      <View style={{ flex: 1, backgroundColor: c.paper }}>
+      <View style={{ flex: 1 }}>
         <TopBar title={t('Too many devices')} onBack={() => setLimit(null)} />
         <Screen>
           <Text tone="ink2">{t('%1 devices are logged in. Sign one out to continue here.', limit.max)}</Text>
@@ -88,7 +86,7 @@ export default function Login() {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.paper }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <TopBar title={t('Log in')} onBack={close} />
       <Screen>
         <View style={{ gap: space[1] }}>

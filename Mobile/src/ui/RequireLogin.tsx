@@ -4,10 +4,9 @@ import { router } from 'expo-router';
 import { useAccount } from '@/auth/AccountProvider';
 import { api } from '@/api';
 import { useI18n } from '@/i18n';
-import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
 import { Button } from './Button';
-import { Empty, Loading } from './Layout';
+import { Empty, Loading, Screen } from './Layout';
 import { useFeedback } from './Feedback';
 
 /**
@@ -17,24 +16,23 @@ import { useFeedback } from './Feedback';
 export function RequireLogin({ children, title, detail }: { children: ReactNode; title?: string; detail?: string }) {
   const { user, refresh } = useAccount();
   const { t } = useI18n();
-  const { c } = useTheme();
   const { toast, fail } = useFeedback();
   if (user === undefined) return <Loading />;
   if (!user) {
     return (
-      <View style={{ flex: 1, backgroundColor: c.paper }}>
+      <Screen scroll={false} padded={false}>
         <Empty icon="lock" title={title ?? t('Log in to see your albums.')} detail={detail}>
           <View style={{ gap: space[3], alignSelf: 'stretch', paddingHorizontal: space[6] }}>
             <Button big title={t('Log in')} onPress={() => router.push('/login')} />
             <Button kind="glass" title={t('Create an account')} onPress={() => router.push('/signup')} />
           </View>
         </Empty>
-      </View>
+      </Screen>
     );
   }
   if (user.emailVerified === false) {
     return (
-      <View style={{ flex: 1, backgroundColor: c.paper }}>
+      <Screen scroll={false} padded={false}>
         <Empty icon="mail" title={t('Confirm your email')} detail={t('We sent a link to $1. Open it on this phone, then come back.', user.email)}>
           <View style={{ gap: space[3], alignSelf: 'stretch', paddingHorizontal: space[6] }}>
             <Button big title={t('I’ve confirmed it')} onPress={async () => { const u = await refresh(); if (u?.emailVerified === false) toast(t('Not confirmed yet'), t('Open the link in the email first.')); }} />
@@ -43,7 +41,7 @@ export function RequireLogin({ children, title, detail }: { children: ReactNode;
             }} />
           </View>
         </Empty>
-      </View>
+      </Screen>
     );
   }
   return <>{children}</>;

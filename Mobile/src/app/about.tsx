@@ -7,12 +7,10 @@ import { useI18n } from '@/i18n';
 import { space } from '@/theme/tokens';
 import { Card, Row, Screen, Section, TopBar } from '@/ui/Layout';
 import { Text } from '@/ui/Text';
-import { useTheme } from '@/theme/ThemeProvider';
 
 /** About us (the ☰ menu): what Momento is, in the website's words, and where to read more */
 export default function About() {
   const { t } = useI18n();
-  const { c } = useTheme();
   const steps: [string, string][] = [
     [t('Create the event'), t('Name it, pick the date, and choose where the photos are saved. Add a venue check if only the people there should join.')],
     [t('Put the code out'), t('Momento makes a QR code and a code to type. Print it, show it on a screen, or send the link.')],
@@ -21,7 +19,7 @@ export default function About() {
     [t('It all lands in one album'), t('Full quality, kept in Momento’s private cloud. Yours to download, print or relive.')],
   ];
   return (
-    <View style={{ flex: 1, backgroundColor: c.paper }}>
+    <View style={{ flex: 1 }}>
       <TopBar title={t('About us')} onBack={() => router.back()} />
       <Screen>
         <Text variant="display">{t('Moments, kept.')}</Text>

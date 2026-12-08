@@ -97,7 +97,7 @@ export default function JoinScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   if (error) {
     return (
-      <View style={{ flex: 1, backgroundColor: c.paper }}>
+      <View style={{ flex: 1 }}>
         <TopBar title={displayCode(code)} onBack={back} />
         <Empty icon="qr" title={t('That code didn’t work')} detail={error}>
           <Button title={t('Try another code')} kind="glass" onPress={back} />
@@ -105,11 +105,11 @@ export default function JoinScreen() {
       </View>
     );
   }
-  if (!album && !group) return <View style={{ flex: 1, backgroundColor: c.paper }}><TopBar onBack={back} /><Loading /></View>;
+  if (!album && !group) return <View style={{ flex: 1 }}><TopBar onBack={back} /><Loading /></View>;
 
   if (group) {
     return (
-      <View style={{ flex: 1, backgroundColor: c.paper }}>
+      <View style={{ flex: 1 }}>
         <TopBar title={t('Group invite')} onBack={back} />
         <Screen>
           <Card style={{ gap: space[3] }}>
@@ -127,7 +127,7 @@ export default function JoinScreen() {
   const a = album!.album;
   const j = a.joining;
   return (
-    <View style={{ flex: 1, backgroundColor: c.paper }}>
+    <View style={{ flex: 1 }}>
       <TopBar title={displayCode(a.code || code)} onBack={back} />
       <Screen>
         <Card style={{ padding: 0, overflow: 'hidden' }}>

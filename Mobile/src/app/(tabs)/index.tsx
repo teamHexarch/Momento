@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
+import Reanimated from 'react-native-reanimated';
+import { useBackdropScroll } from '@/ui/Backdrop';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radius, space } from '@/theme/tokens';
 import { useI18n } from '@/i18n';
@@ -19,6 +21,7 @@ export default function ScanAndJoin() {
   const { c } = useTheme();
   const { t } = useI18n();
   const { toast } = useFeedback();
+  const backdrop = useBackdropScroll();
   const [permission, requestPermission] = useCameraPermissions();
   const [active, setActive] = useState(false);
   const [code, setCode] = useState('');
@@ -58,8 +61,8 @@ export default function ScanAndJoin() {
 
   const granted = permission?.granted;
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.paper }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Reanimated.ScrollView {...backdrop} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
         <View style={styles.frameWrap}>
           <View style={[styles.frame, { backgroundColor: c.scheme === 'dark' ? '#000' : c.ink }]}>
             {granted && active ? (
@@ -96,7 +99,7 @@ export default function ScanAndJoin() {
           <CodeBoxes value={code} onChange={setCode} onDone={submit} />
           <Button title={t('Join')} big disabled={code.length !== CODE_LENGTH} onPress={() => submit()} style={{ alignSelf: 'stretch' }} />
         </View>
-      </ScrollView>
+      </Reanimated.ScrollView>
     </KeyboardAvoidingView>
   );
 }

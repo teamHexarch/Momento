@@ -40,7 +40,7 @@ export function AppHeader() {
   ];
 
   return (
-    <View style={[styles.bar, { paddingTop: insets.top + space[2], backgroundColor: c.paper }]}>
+    <View style={[styles.bar, { paddingTop: insets.top + space[2] }]}>
       <Pressable accessibilityRole="header" accessibilityLabel="Momento" style={styles.brand} onPress={() => router.navigate('/')}>
         <LogoMark size={28} />
         <Text style={[styles.word, { color: c.ink }]}>MOMENTO</Text>

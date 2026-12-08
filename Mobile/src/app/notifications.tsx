@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FlatList, Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { router } from 'expo-router';
 import { api, type AppNotification } from '@/api';
 import { useI18n } from '@/i18n';
+import { useBackdropScroll } from '@/ui/Backdrop';
 import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
 import { useUnread } from '@/notify/UnreadProvider';
@@ -18,6 +20,7 @@ export default function NotificationsScreen() {
   const { c } = useTheme();
   const { t } = useI18n();
   const { fail, confirm } = useFeedback();
+  const backdrop = useBackdropScroll();
   const { setUnread } = useUnread();
   const [list, setList] = useState<AppNotification[] | null>(null);
   const [more, setMore] = useState(false);
@@ -50,7 +53,7 @@ export default function NotificationsScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.paper }}>
+    <View style={{ flex: 1 }}>
       <TopBar title={t('Notifications')} onBack={() => router.back()} right={list?.length ? (
         <Button small kind="plain" title={t('Clear all')} onPress={async () => {
           if (!(await confirm({ title: t('Clear all notifications?'), ok: t('Clear all') }))) return;
@@ -58,7 +61,8 @@ export default function NotificationsScreen() {
         }} />
       ) : null} />
       {list === null ? <Loading /> : (
-        <FlatList
+        <Animated.FlatList
+          {...backdrop}
           data={list}
           keyExtractor={(n) => n.id}
           onRefresh={load}

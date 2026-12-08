@@ -336,7 +336,7 @@ function MinePicker({ photos, request, onClose }: { photos: Photo[]; request: { 
   const tile = (width - space[1] * 4) / 3;
   return (
     <Modal visible={!!request} animationType="slide" onRequestClose={() => onClose(null)}>
-      <View style={{ flex: 1, backgroundColor: c.paper, paddingBottom: insets.bottom }}>
+      <View style={{ flex: 1, backgroundColor: c.ground, paddingBottom: insets.bottom }}>
         <TopBar title={request?.title ?? ''} onBack={() => onClose(null)} />
         <Text variant="small" tone="ink2" style={{ paddingHorizontal: space[4], paddingVertical: space[2] }}>{t('Choose one of your photos from this event.')}</Text>
         <FlatList
