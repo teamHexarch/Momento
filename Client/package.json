@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/glass-shaders.mjs",
     "dev": "next dev -p 3001",
+    "prebuild": "node scripts/glass-shaders.mjs",
     "build": "next build && node scripts/finish-export.mjs",
     "preview": "node scripts/serve-out.mjs",
     "test:e2e": "playwright test"

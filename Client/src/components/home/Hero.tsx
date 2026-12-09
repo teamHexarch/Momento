@@ -6,16 +6,23 @@ import type { CSSProperties } from 'react';
 // sets the same values. (Keep the two in step.)
 const FIT_HERO = `
 (() => {
-  if (innerWidth > 600) return;
+  if (innerWidth > 900) return;
   const stage = document.getElementById('stage'), card = document.getElementById('qrCard');
   const left = document.getElementById('heroLeft'), header = document.getElementById('header');
   if (!stage || !card || !left || !header) return;
-  const head = header.offsetTop + header.offsetHeight + 8;   // (its layout box: not moved by its entrance animation)
-  const h1 = left.offsetHeight, h2 = card.offsetHeight, gap = 28;
-  const avail = stage.clientHeight - head - 16;
-  const start = head + Math.max(0, (avail - (h1 + gap + h2)) / 2);
-  stage.style.setProperty('--hero-top', start + 'px');
-  if (h1 + gap + h2 <= avail) { stage.style.setProperty('--qr-top', (start + h1 + gap) + 'px'); stage.style.setProperty('--qr-ty', '0%'); }
+  const live = card.querySelector('.qr-live'), lip = live ? live.offsetHeight / 2 + 6 : 0;
+  const h1 = left.offsetHeight, h2 = card.offsetHeight, gap = 24 + lip, tall = stage.clientHeight;
+  let start = left.offsetTop;
+  if (innerWidth <= 600) {
+    const head = header.offsetTop + header.offsetHeight + 8;   // (its layout box: not moved by its entrance animation)
+    start = head + Math.max(0, (tall - head - 16 - (h1 + gap + h2)) / 2);
+    stage.style.setProperty('--hero-top', start + 'px');
+  }
+  const under = start + h1 + gap;
+  const top = innerWidth <= 600 ? under : Math.max(under, Math.min(tall * .62 + 35 - h2 / 2, tall - 12 - h2));
+  stage.style.setProperty('--qr-top', top + 'px');
+  stage.style.setProperty('--qr-ty', '0%');
+  stage.style.setProperty('--qr-fit', String(Math.min(1, (tall - 12 - top) / h2)));
 })();
 `;
 
@@ -23,7 +30,7 @@ export default function Hero() {
   return (
     <>
       <div className="story" id="home">
-        {/* (its --hero-top / --qr-top are set by FIT_HERO below before React hydrates) */}
+        {/* (its --hero-top / --qr-top / --qr-fit are set by FIT_HERO below before React hydrates) */}
         <div className="stage" id="stage" suppressHydrationWarning>
           <div className="floaters floaters-back" aria-hidden="true"></div>
 

@@ -55,7 +55,7 @@ export default function AlbumsPage() {
             {/* Stand-in cards while the albums load (shown only while #years is loading and empty: albums.css) */}
             <div className="years-ghost" aria-hidden="true">
               <span className="ghost-head"></span>
-              <div className="grid">{[0, 1, 2, 3, 4, 5].map((i) => <span className="ghost-card" key={i}><i></i><b></b><b></b></span>)}</div>
+              <div className="album-grid">{[0, 1, 2, 3, 4, 5].map((i) => <span className="ghost-card" key={i}><i></i><b></b><b></b></span>)}</div>
             </div>
             {/* Bookmarked: albums you saved, and photos you bookmarked, from all your albums (the filter is still called "liked" in the code) */}
             <div id="likedView" hidden>
@@ -64,7 +64,7 @@ export default function AlbumsPage() {
                   <h2 className="lk-title" id="lkAlbumsTitle">Saved albums</h2>
                   <p className="lk-meta" id="lkAlbumsMeta"></p>
                 </div>
-                <div className="grid" id="lkAlbums"></div>
+                <div className="album-grid" id="lkAlbums"></div>
               </section>
               <section className="lk-block" id="lkPhotosBlock" aria-labelledby="lkPhotosTitle" hidden>
                 <div className="lk-head">

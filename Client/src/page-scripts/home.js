@@ -58,7 +58,7 @@ export default function start() {
     startLens();
 
     const canvas = document.getElementById('bg');
-    const gl = canvas.getContext('webgl', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power' });
+    const gl = canvas.getContext('webgl', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power', preserveDrawingBuffer: true });
     // The silk is soft, so it is drawn into a modest buffer (about 300k pixels on any screen, at most half
     // the screen size) that the browser scales up smoothly. The drift is slow, so redrawing about 30 times
     // a second looks fluid. The background never moves with the scroll: it is fixed to the screen.
@@ -415,7 +415,7 @@ export default function start() {
     const board = el('board');
     const edge = el('edge');
     const thick = el('thick');
-    const rings = el('rings', '<span class="ring"></span>'.repeat(12));
+    const rings = el('rings', '<span class="bind-ring"></span>'.repeat(12));
     album.style.setProperty('--leaves', n);
     cover.append(thick);
     board.style.transform = `translateZ(${-(n + 1) * STEP}px)`;
@@ -604,26 +604,43 @@ export default function start() {
       setTimeout(tick, 2400);
     })();
 
-    let W = 0;
+    let W = 0, bookDrop = 0, bookFit = 1;
     function measure() {
       W = album.offsetWidth;
+      // Stacked screens: the closed book (a little smaller, tilted, bobbing) keeps clear air under the buttons, and is
+      // smaller still when the screen is short. Opening it eases it back to the middle.
+      bookDrop = 0; bookFit = 1;
+      if (innerWidth <= 900) {
+        const H = album.offsetHeight, half = .86 * ((H + 20) * .993 + (W + 12) * .122) / 2;
+        const under = heroLeft.offsetTop + heroLeft.offsetHeight + 40;   // (28px of air and the bob)
+        bookFit = Math.min(1, (stage.clientHeight - 8 - under) / (2 * half));
+        bookDrop = Math.max(0, under + half * bookFit - (album.offsetTop + H / 2));
+      }
       layoutFloaters();
       for (const f of floaters) { f.cx = f.el.offsetLeft + f.el.offsetWidth / 2; f.cy = f.el.offsetTop + f.el.offsetHeight / 2; }
     }
-    // Phones: the headline and the QR card are stacked, so the pair is centred in the space under the header
+    // Stacked screens (to 900px): the QR card starts below the buttons and is scaled down if the screen is too short for
+    // it. On phones the headline and the card are also centred together in the space under the header.
     // (Also run before the first paint by FIT_HERO in src/components/home/Hero.tsx: keep the two in step)
     function fitHero() {
-      if (innerWidth > 600) { ['--hero-top', '--qr-top', '--qr-ty'].forEach((p) => stage.style.removeProperty(p)); return; }
+      if (innerWidth > 900) { ['--hero-top', '--qr-top', '--qr-ty', '--qr-fit'].forEach((p) => stage.style.removeProperty(p)); return; }
       const card = document.getElementById('qrCard');
-      // The header's layout box, not where it is drawn: measured while the header was still easing in on its entrance, the
-      // hero was placed by wherever the header happened to be at that moment (up to ~20px lower, then never put back)
-      const header = document.getElementById('header'), head = header.offsetTop + header.offsetHeight + 8;
-      const h1 = heroLeft.offsetHeight, h2 = card.offsetHeight, gap = 28;
-      const avail = stage.clientHeight - head - 16;
-      const start = head + Math.max(0, (avail - (h1 + gap + h2)) / 2);
-      stage.style.setProperty('--hero-top', `${start}px`);
-      if (h1 + gap + h2 <= avail) { stage.style.setProperty('--qr-top', `${start + h1 + gap}px`); stage.style.setProperty('--qr-ty', '0%'); }
-      else { stage.style.removeProperty('--qr-top'); stage.style.removeProperty('--qr-ty'); }
+      const live = card.querySelector('.qr-live'), lip = live ? live.offsetHeight / 2 + 6 : 0;   // the "Live" tag stands half above the card
+      const h1 = heroLeft.offsetHeight, h2 = card.offsetHeight, gap = 24 + lip, tall = stage.clientHeight;
+      let start = heroLeft.offsetTop;
+      if (innerWidth <= 600) {
+        // The header's layout box, not where it is drawn: measured while the header was still easing in on its entrance, the
+        // hero was placed by wherever the header happened to be at that moment (up to ~20px lower, then never put back)
+        const header = document.getElementById('header'), head = header.offsetTop + header.offsetHeight + 8;
+        start = head + Math.max(0, (tall - head - 16 - (h1 + gap + h2)) / 2);
+        stage.style.setProperty('--hero-top', `${start}px`);
+      } else stage.style.removeProperty('--hero-top');
+      const under = start + h1 + gap;
+      // Tablets keep the card's lower resting place when there is room for it
+      const top = innerWidth <= 600 ? under : Math.max(under, Math.min(tall * .62 + 35 - h2 / 2, tall - 12 - h2));
+      stage.style.setProperty('--qr-top', `${top}px`);
+      stage.style.setProperty('--qr-ty', '0%');
+      stage.style.setProperty('--qr-fit', String(Math.min(1, (tall - 12 - top) / h2)));
     }
     const relayout = () => { fitHero(); measure(); };
     relayout();
@@ -1143,13 +1160,13 @@ export default function start() {
       // Pops out of the scanned code with a little overshoot
       const pp = popAt ? (still ? 1 : clamp01((now - popAt) / 900)) : 0;
       const pop = 1 + 2.4 * Math.pow(pp - 1, 3) + 1.4 * Math.pow(pp - 1, 2);
-      const sc = lerp(.86, 1, intro) * lerp(.3, 1, pop);
+      const sc = lerp(.86 * bookFit, 1, intro) * lerp(.3, 1, pop);
       const cx = (W / 2) * (1 - open);
       // (capped, so the card stays next to the headline on very wide screens)
       const shift = vw > 900 ? Math.min(vw * .18, 360) * hero : 0;
       if (opened) {
         album.style.transformOrigin = `${cx}px 50%`;
-        album.style.transform = `translate3d(${shift - cx}px, ${bob + (1 - pop) * 40}px, 0) rotateX(${rxA}deg) rotateY(${ryA}deg) rotateZ(${rzA}deg) scale(${sc})`;
+        album.style.transform = `translate3d(${shift - cx}px, ${bob + (1 - pop) * 40 + bookDrop * hero}px, 0) rotateX(${rxA}deg) rotateY(${ryA}deg) rotateZ(${rzA}deg) scale(${sc})`;
       }
 
       // The QR card sits where the album will appear, leaning gently toward the pointer
@@ -1495,7 +1512,7 @@ export default function start() {
 
     // ---- Growing lines: the rules under titles draw themselves as they scroll into view ----
     (() => {
-      const grows = [...document.querySelectorAll('.grow, .divider-line')];
+      const grows = [...document.querySelectorAll('.grow-line, .divider-line')];
       // Read phase, then write phase: the loop measures every element before changing any
       const tops = [];
       window.measureLines = () => { grows.forEach((g, i) => { tops[i] = g.getBoundingClientRect().top; }); };
@@ -1648,7 +1665,7 @@ export default function start() {
       // The QR card comes in on its own: it settles onto the page like a print being set down, the headline's soft spring
       // (transform keeps the card's tilt vars so it lands exactly where the live tilt expects it)
       const tilt = 'perspective(900px) rotateX(var(--trx)) rotateY(var(--try))';
-      flights.push(I.play(qr, [{ opacity: 0, scale: .94, transform: `${tilt} translateY(26px)` }, { opacity: 1, scale: 1, transform: `${tilt} translateY(0)` }], { duration: 860, delay: 520, easing: 'cubic-bezier(.16, 1, .3, 1)' }));
+      flights.push(I.play(qr, [{ opacity: 0, transform: `${tilt} translateY(26px) scale(.94)` }, { opacity: 1, transform: `${tilt} translateY(0) scale(1)` }], { duration: 860, delay: 520, easing: 'cubic-bezier(.16, 1, .3, 1)' }));
       const qrSvg = $('#qrHero'), qrArt = qrSvg.querySelector('g');
       qrSvg.insertAdjacentHTML('afterbegin', '<defs><mask id="qrBloom" maskUnits="userSpaceOnUse" x="0" y="0" width="25" height="25"><circle id="qrBloomDot" cx="12.5" cy="12.5" r="18" fill="#fff"/></mask></defs>');
       qrArt.setAttribute('mask', 'url(#qrBloom)');

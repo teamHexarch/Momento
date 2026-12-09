@@ -7,7 +7,7 @@ export default function HowItWorks() {
         <div className="hiw-head">
           <h2 className="section-title ink" data-text="How it works">How it works</h2>
           <p className="section-lede">From the first photo to the album you keep, in five steps.</p>
-          <span className="grow"></span>
+          <span className="grow-line"></span>
         </div>
         <ol className="hiw-steps">
           <li className="hiw-card rise-in is-on" style={{ '--i': '0' } as CSSProperties}>

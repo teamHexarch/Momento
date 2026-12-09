@@ -142,12 +142,12 @@
     .page { position: relative; z-index: 1; width: min(1200px, 92%); margin: 0 auto; }
 
     /* Opening: the headline rises out of a mask, then the rest follows in order */
-    .intro { opacity: 0; translate: 0 18px; transition: opacity .8s ease var(--d, 0s), translate 1s var(--out) var(--d, 0s); }
+    .intro { opacity: 0; translate: 0 18px; transition: opacity .45s ease calc(var(--d, 0s) * .4), translate .55s var(--out) calc(var(--d, 0s) * .4); }
     .is-ready .intro { opacity: 1; translate: 0 0; }
     /* Sized like the title (so em = the title's size). Clips only above and below, for the rise;
        never the sides, so the glow behind the letters fades out softly */
     .mask { display: block; overflow: visible; clip-path: inset(0 -100vw); padding: .45em 0 .5em; margin: -.45em 0 -.5em; }
-    .rise { display: block; translate: 0 calc(100% + 1.1em); transition: translate 1.2s var(--out) var(--d, .05s); }
+    .rise { display: block; translate: 0 calc(100% + 1.1em); transition: translate .65s var(--out) calc(var(--d, .05s) * .4); }
     .is-ready .rise, .is-in .rise { translate: 0 0; }
 
     /* Ink: lavender light rising from the bottom of every line, inside the letters.
@@ -406,9 +406,9 @@
     .year { display: block; margin-bottom: var(--s5); }
     .year-side { display: flex; align-items: baseline; flex-wrap: wrap; gap: .3rem .9rem; margin-bottom: var(--s2); }
     .year-num { margin: 0; font-size: clamp(1.9rem, 3vw, 2.5rem); line-height: 1.05; font-weight: 700; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
-    .year-meta { margin: 0; color: var(--slate); font-size: .95rem; line-height: 1.5; opacity: 0; transition: opacity .6s ease; }
+    .year-meta { margin: 0; color: var(--slate); font-size: .95rem; line-height: 1.5; opacity: 0; transition: opacity .35s ease; }
     .year.is-in .year-meta { opacity: 1; }
-    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); align-content: start; }
+    .album-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); align-content: start; }
 
     /* An album: a cover in a glass frame, then its name, date and who's in it */
     .album {
@@ -420,7 +420,7 @@
     .album:has(.album-hit:focus-visible) { outline: 2px solid var(--focus-ring, var(--dusk)); outline-offset: 5px; }
     .frame {
       display: block; box-sizing: border-box; height: 100%; --radius: 28px; padding: 8px 8px 0; opacity: 0; translate: 0 14px;
-      transition: opacity .6s ease, translate .8s var(--out), transform .4s var(--spring);
+      transition: opacity .35s ease, translate .5s var(--out), transform .4s var(--spring);
     }
     .album.is-in .frame { opacity: 1; translate: 0 0; }
     @media (hover: hover) { .album:hover .frame { transform: translateY(-4px); } }
@@ -1226,7 +1226,7 @@
 
     /* Three albums across down to tablet portrait; two only on phones */
     @media (max-width: 700px) {
-      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .album-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 900px) {
       .brand-word { display: none; }
@@ -1267,14 +1267,14 @@
       .tools .tab { gap: .2rem; padding-inline: .25rem; font-size: .84rem; }
     }
     @media (max-width: 600px) {
-      .grid { gap: var(--s2) .65rem; }
+      .album-grid { gap: var(--s2) .65rem; }
       .actions .btn { flex: 1; }
       .actions #scanOpen { order: 3; flex-basis: 100%; }
       /* All five filters fit on one row: no sideways scrolling (and dragging) inside the bar, and no clipped pill.
          They share the width evenly; the spare room grows each tab instead of padding them apart */
       .tabs { overflow: visible; }
       .tab { flex: 1 1 auto; gap: .3rem; padding: .6rem .4rem; }
-      .tools { position: static; }
+      .tools { position: static; top: auto; }   /* (the glass makes it positioned: no sticky offset left behind) */
       /* Two albums across: a slimmer frame and smaller type */
       .frame { --radius: 22px; padding: 6px 6px 0; }
       .cover { border-radius: 16px; }

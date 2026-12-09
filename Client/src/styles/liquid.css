@@ -4,7 +4,7 @@
 @source "../components/liquid-glass";
 /* without Tailwind's reset, the browser's own button and field styles show through the library's controls */
 @layer base {
-  :where(glass-tabs, glass-search, glass-menu, glass-select, glass-switch, [data-glass-popup]) :where(button, input) {
+  :where(glass-tabs, glass-search, glass-menu, glass-select, glass-switch, glass-input, glass-places, glass-pick, glass-more, glass-action, .kit-themes, [data-glass-popup]) :where(button, input) {
     appearance: none; margin: 0; padding: 0; border: 0 solid; background-color: transparent; font: inherit; color: inherit;
   }
 }
@@ -13,12 +13,13 @@
 /* ---------- Where the library's glass meets the site's own styles ---------- */
 /* the glass reaches past the button as it swells: nothing may clip it, and its springs move the button, not CSS */
 html:root:root:root:root:root:root:root:root [data-kit="clear"][data-glass-ready],
+html:root:root:root:root:root:root:root:root [data-kit="plain"][data-glass-ready],
 html:root:root:root:root:root:root:root:root [data-kit="tinted"][data-glass-ready] {
   overflow: visible !important; filter: none !important; background: transparent !important; box-shadow: none !important;
   border-color: transparent !important; transition: color .2s ease, opacity .2s ease !important;
 }
-html:root:root:root:root:root:root:root:root [data-kit][data-glass-ready]:is([data-kit="clear"], [data-kit="tinted"])::before,
-html:root:root:root:root:root:root:root:root [data-kit][data-glass-ready]:is([data-kit="clear"], [data-kit="tinted"])::after { display: none !important; }
+html:root:root:root:root:root:root:root:root [data-kit][data-glass-ready]:is([data-kit="clear"], [data-kit="plain"], [data-kit="tinted"])::before,
+html:root:root:root:root:root:root:root:root [data-kit][data-glass-ready]:is([data-kit="clear"], [data-kit="plain"], [data-kit="tinted"])::after { display: none !important; }
 html:root [data-kit] { --glass-tint: #ffffff; }
 html:root[data-theme="dark"] [data-kit="menu"] { --glass-tint: #12282e; }
 /* the main buttons' colour, which tinted glass takes */
@@ -32,7 +33,7 @@ glass-under { position: absolute; display: block; pointer-events: none; isolatio
 glass-under[data-glass-ready] { background: transparent; }
 html:root:root:root:root:root:root [data-kit="field"] { position: relative; z-index: 1; background: transparent !important; }
 /* the library's piece shows, the original stays for the page's code and for forms */
-html:root:root:root:root:root:root:root:root:root:root :is([data-kit="switch"], [data-kit="select"], [data-kit="tabs"], [data-kit="dropdown"], [data-kit="search"]) {
+html:root:root:root:root:root:root:root:root:root:root :is([data-kit="switch"], [data-kit="select"], [data-kit="tabs"], [data-kit="dropdown"], [data-kit="search"], [data-kit="input"], [data-kit="pick"], [data-kit="more"], [data-kit="action"]) {
   position: absolute !important; width: 1px !important; height: 1px !important; margin: -1px !important; padding: 0 !important; overflow: hidden !important; clip-path: inset(50%) !important; border: 0 !important; min-height: 0 !important;
 }
 glass-switch, glass-select { display: inline-flex; flex: none; }
@@ -53,13 +54,11 @@ html[data-glass]:root .ab-filters { padding: 10px; margin: -10px; }
 /* tab bars: the library's GlassTabs, in the place of ours */
 glass-tabs { display: flex; flex: none; max-width: 100%; min-width: 0; }
 html[data-glass] .auth-tabs[data-kit] + * { margin-top: 0; }
-html:root:root:root:root:root:root glass-tabs [role="radio"] { gap: .35rem; font-family: var(--font-main); font-size: .9rem; }
+html:root:root:root:root:root:root glass-tabs [role="radio"] { gap: .35rem; font-family: var(--font-main); }
 glass-tabs .kit-tab { display: inline-flex; align-items: center; gap: .35rem; }
 glass-tabs .kit-tab small { font-size: .78rem; opacity: .65; font-variant-numeric: tabular-nums; }
 glass-tabs .kit-tab small:empty { display: none; }
 .auth-card glass-tabs, .bin-card glass-tabs { justify-content: center; margin-block: .4rem; }
-/* the chosen tab's pill (its colour is the travelling lens's too): clear to see on the deep water */
-html:root:root:root[data-theme="dark"] glass-tabs [data-glass-highlight] { background-color: #3f636c; }
 /* dropdowns: the library's menu button takes the original's place and size */
 glass-menu { display: inline-flex; flex: none; }
 html:root:root:root:root:root:root glass-menu .kit-trigger { height: var(--kit-h, 40px); padding-inline: 1rem; font-family: var(--font-main); font-size: .84rem; }
@@ -73,8 +72,6 @@ html:root:root:root:root:root:root glass-menu .kit-face > * { color: inherit; }
 .kit-menu .kit-row svg { flex: none; }
 html:root[data-glass] .nav-wrap:has(glass-menu) .nav-menu { display: none !important; }
 /* menus and search: the page's own colour, never black. A menu takes its button's fill (data-glass-fill) */
-html:root:root:root:root:root:root[data-glass] :is(glass-menu, glass-select) [data-glass-fill]:not([data-glass-ready]) { background-color: #ffffff; }
-html:root:root:root:root:root:root[data-glass][data-theme="dark"] :is(glass-menu, glass-select) [data-glass-fill]:not([data-glass-ready]) { background-color: #24464f; }
 html:root[data-glass] [data-glass-popup] { color: var(--ink); }
 /* the album search: the library's field, which opens into its results */
 glass-search { display: block; position: relative; z-index: 30; flex: 0 0 min(320px, 34vw); height: 48px; }
@@ -91,10 +88,10 @@ html:root[data-glass][data-theme="dark"] glass-search [data-glass-host] { --glas
 
 /* ---------- Cards: the library's card glass ---------- */
 /* the faint fill is invisible; it tells the glass of buttons on the card what colour they sit on */
-html:root:root:root:root:root:root:root[data-glass] [data-kit="card"] { --glass-tint: #fbfcf8; }
-html:root:root:root:root:root:root:root[data-glass][data-theme="dark"] [data-kit="card"] { --glass-tint: #14282e; }
-html:root:root:root:root:root:root:root:root[data-glass] [data-kit="card"][data-glass-ready] { background: rgba(251, 252, 248, .02) !important; border-color: transparent !important; box-shadow: 0 22px 44px -26px rgba(10, 40, 38, .35) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-html:root:root:root:root:root:root:root:root[data-glass][data-theme="dark"] [data-kit="card"][data-glass-ready] { background: rgba(20, 40, 46, .02) !important; box-shadow: 0 24px 48px -26px rgba(0, 0, 0, .7) !important; }
+html:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) [data-kit="card"] { --glass-tint: #fbfcf8; }
+html:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards])[data-theme="dark"] [data-kit="card"] { --glass-tint: #14282e; }
+html:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) [data-kit="card"][data-glass-ready] { background: rgba(251, 252, 248, .02) !important; border-color: transparent !important; box-shadow: 0 22px 44px -26px rgba(10, 40, 38, .35) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards])[data-theme="dark"] [data-kit="card"][data-glass-ready] { background: rgba(20, 40, 46, .02) !important; box-shadow: 0 24px 48px -26px rgba(0, 0, 0, .7) !important; }
 /* the FAQ's plus keeps its two lines: only its disc becomes glass */
 html:root:root:root:root:root:root:root:root[data-glass] [data-kit="plus"][data-glass-ready] { background: transparent !important; box-shadow: none !important; border-color: transparent !important; }
 
@@ -110,8 +107,6 @@ html:root[data-glass] glass-switch:has(:focus-visible) { outline: 2px solid var(
 /* ---------- Header menus: the header keeps its own look; the library's menu grows from a clear layer over it ---------- */
 glass-menu[data-over] { position: absolute; z-index: 5; }
 html:root:root:root:root:root:root[data-glass] glass-menu[data-over] .kit-trigger { width: 100%; height: 100%; min-width: 0; padding: 0; opacity: 0; }
-html:root:root:root:root:root:root:root[data-glass] glass-menu[data-over] [data-glass-fill]:not([data-glass-ready]) { background-color: #ffffff; }
-html:root:root:root:root:root:root:root[data-glass][data-theme="dark"] glass-menu[data-over] [data-glass-fill]:not([data-glass-ready]) { background-color: #1c353d; }
 html:root[data-glass] .acct:has(glass-menu) .acct-menu { display: none !important; }
 .kit-menu .kit-head { padding: .45rem .875rem; cursor: default; }
 .kit-menu .kit-head .kit-row { gap: .65rem; }
@@ -121,6 +116,12 @@ html:root[data-glass] .acct:has(glass-menu) .acct-menu { display: none !importan
 
 /* ---------- Tab row: air above and below the search ---------- */
 html:root:root:root:root[data-glass] .tools { padding-block: .7rem; }
+
+/* (all five filters inside the bar in a narrow window) */
+@media (max-width: 600px) {
+  .tools glass-tabs { overflow-x: auto; scrollbar-width: none; }
+  html:root:root:root:root:root:root:root .tools glass-tabs [role="radio"] { padding-inline: .6rem; font-size: .84rem; }
+}
 
 /* ---------- Search results: each album's cover, even spacing, whole rows ---------- */
 html:root:root:root:root:root:root[data-glass] glass-search [role="option"] { padding: 6px 12px; gap: 12px; min-height: 52px; }
@@ -134,3 +135,227 @@ html:root:root[data-glass] glass-search [role="option"] > .shrink-0.pr-1,
 html:root:root[data-glass] glass-search [class*="max-h-"] > div > .shrink-0.pr-1 { display: none; }
 /* four whole rows of 64 px (the list's padding is added to this): no half row at the bottom */
 html:root:root:root:root[data-glass] glass-search [class*="max-h-"] { max-height: 256px; scrollbar-width: none; }
+
+/* ---------- New group lifts like the group cards beside it ---------- */
+html:root:root[data-glass] .gt-add { transition: transform .25s var(--spring); border-radius: 30px; }
+@media (hover: hover) { html:root:root:root[data-glass] .gt-add:hover { transform: translateY(-3px); } }
+html:root:root:root[data-glass] .gt-add:active { transform: scale(.985); }
+
+/* ---------- How far to look: the library's tabs in the search bar ---------- */
+.ev-scanbar glass-tabs { flex: none; }
+.ev-scanbar glass-tabs [role="radio"] { padding-inline: .85rem; }
+
+/* ===================== Ultra-clear Liquid Glass everywhere ===================== */
+html:root:root [data-kit] { --glass-tint: #ffffff; }
+/* nothing under a piece of glass keeps a fill of its own */
+html:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) [data-kit]:is([data-kit="clear"], [data-kit="panel"], [data-kit="card"], [data-kit="sheet"], [data-kit="menu"])[data-glass-ready] {
+  background: transparent !important; border-color: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html:root:root:root:root:root:root:root:root:root:root[data-glass] [data-kit="sheet"][data-glass-ready] { box-shadow: 0 30px 70px -30px rgba(0, 0, 0, .55) !important; }
+html:root:root:root:root:root:root:root:root:root:root[data-glass] [data-kit="sheet"][data-glass-ready]::before,
+html:root:root:root:root:root:root:root:root:root:root[data-glass] [data-kit="panel"][data-glass-ready]::before { display: none !important; }
+/* the words on clear glass: the page's ink, red for what removes */
+html:root:root:root:root:root:root:root[data-glass] [data-kit="clear"]:not(.vw-btn, .vw-nav, .bookmark, .is-danger, .s-delete-btn, .vw-danger),
+html:root:root:root:root:root:root:root[data-glass] [data-kit="clear"]:not(.vw-btn, .vw-nav, .bookmark, .is-danger, .s-delete-btn, .vw-danger) > * { color: var(--ink) !important; }
+html:root:root:root:root:root:root:root[data-glass] [data-kit="clear"]:is(.is-danger, .s-delete-btn) { color: #d9473a !important; }
+/* a chosen filter shows with a brighter rim, not a fill */
+html:root:root:root:root:root:root:root:root:root:root:root[data-glass] [data-kit="clear"][aria-pressed="true"] { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 55%, transparent) !important; }
+/* the pieces that stand in for the originals */
+/* room at the end for the clear droplet, which buds off past the field */
+glass-input { display: block; width: 100%; box-sizing: border-box; padding-inline-end: 1.5rem; }
+glass-places { display: block; position: relative; z-index: 25; flex: 1 1 14rem; min-width: 12rem; height: 48px; }
+glass-pick, glass-more, glass-action { display: inline-flex; flex: none; }
+glass-pick .kit-select { width: auto; min-width: 11rem; gap: 0; }
+glass-pick .kit-select > label:empty { display: none; }
+html:root:root:root:root:root:root[data-glass] :is(glass-input, glass-places) input { border: 0 !important; outline: none !important; background: transparent !important; box-shadow: none !important; font-family: var(--font-main); color: var(--ink); }
+html:root:root:root:root:root:root[data-glass] glass-action button { font-family: var(--font-main); font-weight: 650; color: var(--ink); min-width: 10rem; }
+html:root:root:root:root:root:root[data-glass] glass-more button { color: var(--ink); }
+/* Light / Dark / System side by side */
+.kit-themes { display: flex; justify-content: center; padding: .15rem .35rem .4rem; }
+.kit-themes .kit-theme { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; font-size: .82rem; }
+.kit-themes .kit-theme svg { width: 1rem; height: 1rem; }
+html:root:root:root:root:root:root[data-glass] .kit-themes [aria-pressed="true"] { background-color: color-mix(in srgb, currentColor 18%, transparent); }
+
+/* words in the library's search fields: the page's ink */
+html:root:root:root:root:root:root[data-glass] :is(glass-places, glass-search, glass-input) [data-glass-host], html:root:root:root:root:root:root[data-glass] :is(glass-places, glass-search) input::placeholder { color: var(--ink) !important; }
+/* "Scan the code" sits on the white print: dark words */
+html:root:root:root:root:root:root:root:root:root:root[data-glass] .qr-card [data-kit="clear"], html:root:root:root:root:root:root:root:root:root:root[data-glass] .qr-card [data-kit="clear"] * { color: #12302a !important; }
+
+/* ---------- Buttons move as the library moves them (a liquid swell); the older pull and hover growth stay out of it ---------- */
+html:root:root:root:root:root:root:root:root[data-glass] [data-kit="clear"] { --bx: 0px !important; --by: 0px !important; transition: color .2s ease, opacity .2s ease !important; }
+
+/* ---------- Nothing black: the button under a list is the same clear glass; the list itself is clear frost ---------- */
+glass-pick[data-over], glass-more[data-over] { position: absolute; z-index: 5; display: block; }
+html:root:root:root:root:root:root[data-glass] :is(glass-pick, glass-more)[data-over] :is(button, [data-glass-host]) { width: 100%; height: 100%; min-width: 0; margin: 0; padding: 0; opacity: 0; }
+glass-pick[data-over] .kit-select { width: 100%; height: 100%; min-width: 0; }
+/* a menu is the library's liquid and nothing else: any fill or edge of ours showed as a box before the liquid arrived */
+html:root:root:root:root:root:root:root:root:root[data-glass] [data-glass-popup] { border: 0 !important; color: var(--ink) !important; }
+/* ---------- The pointer shows in menus: they open above the page's own pointer, which was left underneath ---------- */
+html:root:root:root:root:root:root:root:root [data-glass-popup], html:root:root:root:root:root:root:root:root [data-glass-popup] * { cursor: pointer !important; }
+
+/* ---------- Segmented bars: the library's Tabs as they come ---------- */
+.ab-tools glass-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+@media (max-width: 780px) { .ab-tools glass-tabs { order: 3; flex: 1 1 100%; } }
+/* in the profile menu's frost the unchosen words of the theme bar were too faint to read */
+html:root:root:root:root:root:root:root[data-glass] .kit-themes [role="radio"][aria-checked="false"] { color: color-mix(in srgb, var(--ink) 82%, transparent); }
+
+/* the print on Home and the tags: clear glass, no white paper (the code itself stays on white so it can be scanned) */
+html:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) :is(.qr-card, .qr-live, .tag, .live-pill)[data-glass-ready] { background: transparent !important; border-color: transparent !important; }
+html:root:root:root:root:root:is([data-glass], [data-glass-cards]) :is(.qr-photo, .qr-strip, .qr-frame) { background: transparent !important; box-shadow: none !important; }
+html:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) :is(.qr-card, .qr-live, .qr-event, .qr-title, .qr-live *) { color: var(--ink) !important; }
+html:root:root:root:root:root:root:root:root:root:root:root[data-glass] .qr-card [data-kit="clear"], html:root:root:root:root:root:root:root:root:root:root:root[data-glass] .qr-card [data-kit="clear"] * { color: var(--ink) !important; }
+
+/* windows are clear too: the page behind them is blurred by the window's own backdrop, so the words stay readable */
+html:root:root:root[data-glass] dialog::backdrop { -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%); }
+/* the print's words, now that there is no white paper under them (its own colours were made for paper) */
+html:root:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) :is(.qr-card, .qr-live) :is(.qr-event, .qr-title, b, span, .btn, .btn *), html:root:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) .qr-live { color: #12302a !important; }
+html:root:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards])[data-theme="dark"] :is(.qr-card, .qr-live) :is(.qr-event, .qr-title, b, span, .btn, .btn *), html:root:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards])[data-theme="dark"] .qr-live { color: #eef6f5 !important; }
+/* tags lying on a photo: they bend the photo, and their words stay white with a little shade to read on any picture */
+html:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) :is(.cover .tag, .live-media .tag, .live-media .live-pill),
+html:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) :is(.cover .tag, .live-media .tag, .live-media .live-pill) * { color: #fff !important; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); }
+
+/* ---------- Search words stay still (the library scrolls a long hint round and round) ---------- */
+html:root:root:root [data-glass-marquee] { animation: none !important; transform: none !important; }
+
+/* ---------- Segmented bars: easy to read. A clear track with a rim, full-strength words, the chosen one on a bead of aqua glass
+   ---------- */
+html:root:root:root:root:root:root:root:root[data-glass] glass-tabs .kit-track, html:root:root:root:root:root:root:root:root[data-glass] .kit-themes .kit-track {
+  background: var(--lg-sheen), rgba(255, 255, 255, .3) !important; box-shadow: var(--lg-edge) !important;
+}
+html:root:root:root:root:root:root:root:root[data-glass][data-theme="dark"] glass-tabs .kit-track, html:root:root:root:root:root:root:root:root[data-glass][data-theme="dark"] .kit-themes .kit-track {
+  background: var(--lg-sheen), rgba(6, 24, 30, .18) !important; box-shadow: var(--lg-edge) !important;
+}
+html:root:root:root:root:root:root:root:root:root[data-glass] .kit-track [role="radio"] { color: var(--ink) !important; opacity: 1; font-weight: 650; }
+/* while the lens is travelling the words keep their own colour, so they read through it */
+html:root:root:root:root:root:root:root:root:root:root:root:root[data-glass] .kit-track[data-glass-traveling] [role="radio"] { color: var(--ink) !important; }
+
+/* a menu stays unseen for its first moment: the words showed for a frame before the liquid had started to pour */
+
+/* ---------- Liquid glass you can see: a light sheen, a bright top edge and a soft aqua glow inside the bottom edge. The
+   page's windows are one flat colour, where clear glass alone showed only as a thin outline ---------- */
+html:root[data-glass] {
+  --lg-sheen: linear-gradient(180deg, rgba(255, 255, 255, .62), rgba(255, 255, 255, .22) 46%, rgba(150, 220, 205, .26));
+  --lg-edge: inset 0 1px 1px rgba(255, 255, 255, .95), inset 0 -10px 16px -10px rgba(40, 150, 135, .35), inset 0 0 0 1px rgba(14, 60, 54, .14), 0 10px 22px -14px rgba(10, 50, 44, .45);
+}
+html:root[data-glass][data-theme="dark"] {
+  --lg-sheen: linear-gradient(180deg, rgba(255, 255, 255, .19), rgba(255, 255, 255, .055) 46%, rgba(120, 225, 205, .17));
+  --lg-edge: inset 0 1px 1px rgba(255, 255, 255, .5), inset 0 -10px 16px -10px rgba(140, 235, 215, .45), inset 0 0 0 1px rgba(255, 255, 255, .13), 0 10px 22px -14px rgba(0, 0, 0, .75);
+}
+/* buttons are the library's glass and nothing else: a layer of ours stayed put while the glass swelled under the pointer,
+   which showed as two edges. Their colour is given to the glass (--glass-tint, and the tint in GlassKit.tsx) */
+html:root:root:root:root[data-glass] [data-kit="clear"] { --glass-tint: #f3fcf9; }
+html:root:root:root:root[data-glass][data-theme="dark"] [data-kit="clear"] { --glass-tint: #8fdccb; }
+
+/* menus: the library's own see-through frosted glass and nothing else (any edge or blur of ours stayed behind as a box
+   while the liquid closed). A filter on what the liquid draws lets more of the page through, lights it and rims it (black
+   at night became the water's blue-green); it pours and closes with the liquid */
+html:root:root:root:root:root:root:root:root:root:root[data-glass] [data-glass-popup] > canvas { filter: opacity(.84) saturate(1.6) drop-shadow(0 0 1px rgba(255, 255, 255, .9)) drop-shadow(0 10px 18px rgba(10, 50, 44, .16)); }
+html:root:root:root:root:root:root:root:root:root:root[data-glass][data-theme="dark"] [data-glass-popup] > canvas { filter: opacity(.89) brightness(1.55) saturate(1.8) drop-shadow(0 0 1px rgba(205, 255, 244, .75)); }
+/* (words stay readable where a bright photo shows through) */
+html:root:root:root[data-glass][data-theme="dark"] [data-glass-popup] { text-shadow: 0 1px 3px rgba(0, 12, 16, .75); }
+html:root:root:root:root:root:root:root:root:root:root[data-glass] [data-glass-popup] { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+@keyframes kit-menu-in { from { opacity: 0; } to { opacity: 1; } }
+html:root:root:root[data-glass] [data-glass-popup] { animation: kit-menu-in 50ms linear 30ms backwards; }
+
+/* the chosen tab: a bead of aqua glass */
+html:root:root:root:root:root:root:root:root:root:root:root:root[data-glass] .kit-track .kit-pill {
+  background-color: rgba(95, 196, 178, .52) !important;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .08) 48%, rgba(40, 160, 142, .22)) !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .85), inset 0 0 0 1px rgba(18, 112, 98, .35), 0 4px 12px -5px rgba(10, 80, 70, .5) !important;
+}
+html:root:root:root:root:root:root:root:root:root:root:root:root[data-glass][data-theme="dark"] .kit-track .kit-pill {
+  background-color: rgba(86, 205, 184, .34) !important;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, .03) 48%, rgba(120, 235, 212, .18)) !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .55), inset 0 0 0 1px rgba(160, 245, 226, .5), 0 4px 16px -4px rgba(70, 220, 190, .45) !important;
+}
+html:root:root:root:root:root:root:root:root:root:root:root:root[data-glass] .kit-track [role="radio"][aria-checked="true"] { color: #06302a !important; }
+html:root:root:root:root:root:root:root:root:root:root:root:root:root[data-glass][data-theme="dark"] .kit-track [role="radio"][aria-checked="true"] { color: #ffffff !important; }
+
+/* words on a photo: dark frosted glass, readable on any picture */
+html:root:root:root:root:root:root:root:root:root:root:root :is(.cover .tag, .live-media .tag, .live-media .live-pill) {
+  background: linear-gradient(180deg, rgba(40, 66, 72, .66), rgba(8, 24, 30, .7)) !important; border: 1px solid rgba(255, 255, 255, .34) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), 0 6px 14px -8px rgba(0, 0, 0, .7) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(1.5) !important; backdrop-filter: blur(12px) saturate(1.5) !important;
+}
+html:root:root:root:root:root:root:root:root:root:root:root :is(.cover .tag, .live-media .tag, .live-media .live-pill),
+html:root:root:root:root:root:root:root:root:root:root:root :is(.cover .tag, .live-media .tag, .live-media .live-pill) * { color: #fff !important; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+
+/* the language list: the name, its English name beside it, one tick for the chosen one */
+.kit-menu .kit-row > b[dir] ~ svg { display: none; }
+.kit-menu .kit-row > b[dir] ~ small { margin-inline-start: auto; padding-inline-start: 1rem; opacity: .65; font-size: .78rem; font-weight: 500; }
+.kit-menu .kit-row[data-on] > b[dir] ~ small { margin-inline-start: auto; }
+.kit-menu .kit-scroll { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+/* lists have rounder corners (the liquid takes its shape from this) */
+html:root:root:root:root:root:root:root:root:root:root[data-glass] [data-glass-popup] { border-radius: 30px !important; box-sizing: border-box; }
+
+/* narrow windows: the Bookmarked tab is its icon alone (the lens painted the hidden word, cut off) */
+@media (max-width: 480px) { glass-tabs .tab-label { display: none; } }
+
+/* Settings' theme bar sits in the middle of its card */
+.s-seg glass-tabs { justify-content: center; }
+
+/* the album code's row: a solid colour of its own. A see-through white was read by the glass as solid white, and the three
+   share buttons came out as blank white discs */
+html:root:root:root:root[data-glass] .album-code { background: #edf2ef; }
+html:root:root:root:root[data-glass][data-theme="dark"] .album-code { background: #22343a; }
+/* a window that scrolls keeps its own surface, with the same lit edge as the glass */
+html:root:root:root:root:root:root:root:root:root:root:root[data-glass] .acct-card.as-card { box-shadow: var(--lg-edge) !important; }
+
+/* the same aqua bead where the page draws its own tab highlight (phones and tablets) */
+html:root:root:root:root:root:root:not([data-glass]) :is(.acct-seg-pill, .tab-pill, .auth-tab-pill, .ev-reach-pill) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .08) 48%, rgba(40, 160, 142, .22)), rgba(95, 196, 178, .45) !important;
+  border-color: transparent !important; box-shadow: inset 0 1px 1px rgba(255, 255, 255, .85), inset 0 0 0 1px rgba(18, 112, 98, .35) !important;
+}
+html:root:root:root:root:root:root:not([data-glass])[data-theme="dark"] :is(.acct-seg-pill, .tab-pill, .auth-tab-pill, .ev-reach-pill) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, .03) 48%, rgba(120, 235, 212, .18)), rgba(86, 205, 184, .3) !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .55), inset 0 0 0 1px rgba(160, 245, 226, .5) !important;
+}
+
+/* held down, the glass lights up: the icon takes a deep colour so it still shows */
+html:root:root:root:root:root:root:root:root:root:root:root[data-glass] :is(.vw-btn, .vw-nav)[data-kit="clear"]:active,
+html:root:root:root:root:root:root:root:root:root:root:root[data-glass] :is(.vw-btn, .vw-nav)[data-kit="clear"]:active * { color: #0d2a30 !important; }
+html:root:root:root:root:root:root:root:root:root:root:root:root[data-glass] .vw-danger[data-kit="clear"]:active,
+html:root:root:root:root:root:root:root:root:root:root:root:root[data-glass] .vw-danger[data-kit="clear"]:active * { color: #a81f16 !important; }
+
+/* ---------- The profile button ---------- */
+html:root:root:root:root:root:root:root:root:root:root:root .header .acct-btn .acct-av,
+html:root:root:root:root:root:root:root:root:root:root:root .header .acct-btn .acct-av * { color: #14332e !important; }
+
+/* a menu takes its tone (light or dark glass) from what lies under its button. An invisible fill on the button's holder
+   says the theme's own: the white highlight under the Home arrow turned that menu white at night */
+html:root:root:root[data-glass] :is(glass-menu, glass-pick, glass-more, glass-select) { background-color: rgba(251, 252, 248, .02); }
+html:root:root:root[data-glass][data-theme="dark"] :is(glass-menu, glass-pick, glass-more, glass-select) { background-color: rgba(18, 40, 46, .02); }
+
+/* ---------- A button at rest ----------
+   Buttons are the library's live glass only while pointed at, pressed or focused (GlassKit.tsx): every live piece of glass
+   is redrawn on every frame of a scroll. This is how they look the rest of the time, close to the glass that replaces it */
+html:root:root:root:root:root:root:root:root:root:root[data-glass] [data-kit="clear"]:not([data-glass-ready]) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .2) 50%, rgba(150, 220, 205, .1)), rgba(255, 255, 255, .3) !important;
+  border-color: rgba(255, 255, 255, .85) !important; box-shadow: inset 0 1px 1px rgba(255, 255, 255, .9), 0 10px 22px -14px rgba(10, 50, 44, .35) !important;
+}
+html:root:root:root:root:root:root:root:root:root:root[data-glass][data-theme="dark"] [data-kit="clear"]:not([data-glass-ready]) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .015) 50%, rgba(120, 225, 205, .05)), rgba(143, 220, 203, .13) !important;
+  border-color: rgba(255, 255, 255, .32) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 10px 22px -14px rgba(0, 0, 0, .6) !important;
+}
+
+/* buttons on photographs rest as dark frosted glass (the live glass, which copies the photograph, wakes on hover) */
+html:root:root:root:root:root:root:root:root:root:root:root[data-glass] :is(.vw-btn, .vw-nav, .bookmark, .rx-undo, .ab-more, .qr-card .btn)[data-kit="clear"]:not([data-glass-ready]) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .04) 55%, rgba(120, 225, 205, .1)), rgba(10, 30, 36, .38) !important;
+  border-color: rgba(255, 255, 255, .42) !important; -webkit-backdrop-filter: blur(10px) saturate(1.5); backdrop-filter: blur(10px) saturate(1.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 8px 18px -10px rgba(0, 0, 0, .6) !important;
+}
+
+/* ---------- The main navigation bar: the same aqua bead as the tab bars for where you are, a soft glass wash for what you
+   point at (it was a white outline and a grey disc) ---------- */
+html:root:root:root:root:root:root:root:root:root:root:root:root .header .nav :is(.nav-item[aria-current="page"], .nav-item.active, .nav-split.active, .nav-glide) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .08) 48%, rgba(40, 160, 142, .22)), rgba(95, 196, 178, .52) !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .85), inset 0 0 0 1px rgba(18, 112, 98, .35), 0 4px 12px -5px rgba(10, 80, 70, .5) !important; border-color: transparent !important;
+}
+html:root:root:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] .header .nav :is(.nav-item[aria-current="page"], .nav-item.active, .nav-split.active, .nav-glide) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, .03) 48%, rgba(120, 235, 212, .18)), rgba(86, 205, 184, .34) !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .55), inset 0 0 0 1px rgba(160, 245, 226, .5), 0 4px 16px -4px rgba(70, 220, 190, .45) !important;
+}
+html:root:root:root:root:root:root:root:root:root:root:root:root .header .nav :is(.nav-item[aria-current="page"], .nav-item.active, .nav-split.active) { color: #06302a !important; text-shadow: none !important; }
+html:root:root:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] .header .nav :is(.nav-item[aria-current="page"], .nav-item.active, .nav-split.active, .nav-item[aria-current="page"] *) { color: #ffffff !important; text-shadow: none !important; }
+html:root:root:root:root:root:root:root:root:root:root:root:root .header .nav .nav-item:not([aria-current="page"], .active):hover { background: rgba(255, 255, 255, .5) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .7) !important; }
+html:root:root:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] .header .nav .nav-item:not([aria-current="page"], .active):hover { background: rgba(143, 220, 203, .16) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2) !important; }

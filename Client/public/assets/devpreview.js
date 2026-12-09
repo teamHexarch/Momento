@@ -874,7 +874,7 @@
     try { body = opts.body ? JSON.parse(opts.body) : {}; } catch (e) {}
     // A little delay, so loading states show. Not for keepalive requests (like marking a notification read
     // as you tap it to go to another page): the browser sends those even as the page goes away, so here too
-    if (!opts.keepalive) await sleep(120 + Math.random() * 160);
+    if (!opts.keepalive) await sleep(20 + Math.random() * 30);
     const { status = 200, body: out } = route((opts.method || 'GET').toUpperCase(), url.pathname, body, url.searchParams);
     return new Response(JSON.stringify(out), { status, headers: { 'Content-Type': 'application/json' } });
   };

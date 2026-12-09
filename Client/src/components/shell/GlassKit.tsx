@@ -12,10 +12,13 @@
 //   dropdown menus                         GlassDropdownMenu, clicking the original item
 //   the album search                       GlassSearch, typing into the original field
 
-import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
-import { COHESION, SPRINGS } from '@/components/liquid-glass/engine';
+import { COHESION, SPRINGS, setGlassTempo } from '@/components/liquid-glass/engine';
+import { GlassActionButton } from '@/components/liquid-glass/glass-action-button';
+import { GlassInput } from '@/components/liquid-glass/glass-input';
+import { GlassMenu, GlassMenuContent, GlassMenuItem, GlassMenuSeparator, GlassMenuTrigger } from '@/components/liquid-glass/glass-menu';
 import { GlassDropdownMenu, GlassDropdownMenuContent, GlassDropdownMenuItem, GlassDropdownMenuSeparator, GlassDropdownMenuTrigger } from '@/components/liquid-glass/glass-dropdown-menu';
 import { GlassLayer } from '@/components/liquid-glass/glass-layer';
 import { GlassSearch } from '@/components/liquid-glass/glass-search';
@@ -23,46 +26,73 @@ import { GlassSelect } from '@/components/liquid-glass/glass-select';
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
 import { Switch } from '@/components/liquid-glass/controls/Switch';
 
-// The main action on a screen keeps its colour (tinted glass); everything else is clear glass
-const TINTED = '.btn-dark:not(.live-actions .btn-dark), .live-actions .btn-light, .auth-submit, .acct-primary, .as-save, .mp-done, .s-delete-btn';
+// Every button is the same clear glass with a little light in it, so it still reads as glass on a window of one flat colour
 const BUTTONS = [
   '.btn', '.todo-act', '.s-change', '.s-cancel', '.s-delete-btn', '.ab-btn', '.ab-icon', '.ab-act', '.ab-tool', '.ea-chip', '.ev-link',
   '.ev-follow', '.ev-x', '.ev-cover-btn', '.as-save', '.as-ghost', '.as-mini', '.mp-done', '.m-copy', '.m-toast-act', '.auth-submit', '.auth-alt',
   '.auth-close', '.auth-login', '.acct-x', '.acct-primary', '.acct-ghost', '.acct-photo-btn', '.acct-actions button', '.vgate-actions button',
   '.album-code button', '.join-scan', '.gd-x', '.mq-btn', '.mq-x', '.vw-btn', '.vw-nav', '.sf-top', '.tool-icon', '.rx-undo', '.pa', '.nl-login',
-  '.inbox-btn', '.acct-btn', '.modal-card:not(.album-card) .close', '.bookmark', '.ev-reach button', '.ev-zoom button', '.rv-chip', '.ab-more', '.gt-add', '.qa i',
+  '.inbox-btn', '.acct-btn', '.modal-card:not(.album-card) .close', '.bookmark', '.ev-zoom button', '.rv-chip', '.ab-more', '.qa i',
 ].join(', ');
 // Surfaces that hold other things: they get the glass but don't swell or follow the pointer
-const PANELS = '.header .nav, .ev-scanbar, .rx-search, .ev-search';
-const CARDS = '.panel, article.album .frame, li.todo-row';
+const PANELS = '.header .nav, .ev-scanbar, .rx-search, .tools, .ab-bar';
+// Windows over the page: the same clear glass, frosted enough to read on
+const SHEETS = '.modal-card, .acct-card, .auth-card';
+// ('New group' is one of the group cards: it hovers as they do)
+const CARDS = '.panel, article.album .frame, li.todo-row, .gt-add, .site-foot, .qr-card, .qr-live, .tag, .live-pill';
 // Buttons that lie on photographs: only these bend what is behind them. The rest take the colour they sit on, which
 // looks the same and costs nothing while the page scrolls
-const OVER_PHOTOS = '.vw-btn, .vw-nav, .bookmark, .rx-undo, .ab-more';
+const OVER_PHOTOS = '.vw-btn, .vw-nav, .bookmark, .rx-undo, .ab-more, .qr-card .btn';
 // Lists that open over the page: thicker glass, so what is behind never reads through the words
-const MENUS = '.m-toast, [role="menu"]:not(.ab-menu, .nav-menu, .acct-menu)';
+const MENUS = '.m-toast, .inbox-pop, [role="menu"]:not(.ab-menu, .nav-menu, .acct-menu)';
 // The buttons that open a list of choices; aria-controls names the list
-const DROPDOWNS = '.nav-caret, .acct-btn, #abSortBtn, #abWhoBtn, #abMore';
-// These two keep their own look (they are part of the header): the library's menu grows from a clear layer over them
-const OVERLAID = '.nav-caret, .acct-btn';
-const TABS = '[role="tablist"]';
+const DROPDOWNS = '.nav-caret, .acct-btn, #langBtn';
+// Sort and Added by pick one value (Select); the album's "..." is a menu of actions (Menu)
+const PICKS = '#abSortBtn, #abWhoBtn';
+const MORE = '#abMore';
+// the one button on a window whose result stays on it (Action Button)
+const ACTION = '#mCreate button[type="submit"]';
+const PLACES = '#evSearch';
+// These keep their own look (header controls, and the language button): the library's menu grows from a clear layer over them
+// The FAQ's plus stays live (it answers the pointer anywhere on its question)
+const ALWAYS = '.qa i';
+const OVERLAID = '.nav-caret, .acct-btn, #langBtn';
+// tab bars, and the rows of choices that work like one (how far to look; the help page's switcher)
+const TABS = '[role="tablist"], #evRange, .ab-filters, .acct-seg:not(.acct-menu .acct-seg)';
 const SWITCHES = 'button[role="switch"]';
 const SEARCH = '#search';
 const FIELDS = 'textarea, select, input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="range"], [type="submit"], [type="button"], [type="color"])';
-const EVERY = [BUTTONS, PANELS, CARDS, MENUS, DROPDOWNS, TABS, SWITCHES, FIELDS].join(', ');
+const EVERY = [BUTTONS, PANELS, CARDS, SHEETS, MENUS, DROPDOWNS, PICKS, MORE, ACTION, TABS, SWITCHES, FIELDS].join(', ');
 
-type Kind = 'button' | 'panel' | 'card' | 'menu' | 'dropdown' | 'tabs' | 'switch' | 'select' | 'search' | 'field';
-type Mount = { id: number; kind: Kind; el: HTMLElement; host: HTMLElement; material: 'clear' | 'tinted'; behind: string; trigger?: string };
+type Kind = 'button' | 'panel' | 'card' | 'sheet' | 'menu' | 'pick' | 'more' | 'action' | 'places' | 'input' | 'dropdown' | 'tabs' | 'switch' | 'select' | 'search' | 'field';
+type Mount = { id: number; kind: Kind; el: HTMLElement; host: HTMLElement; behind: string; except?: string; trigger?: string };
 
 const kindOf = (el: Element): Kind | null => {
   // the library's own pieces, and what this file adds
   if (el.closest('[data-glass-popup], [data-kit-own]')) return null;
+  // the join code's seven boxes (the library's field put a clear button over each character) and the words on photos
+  // (clear glass copied the bright picture under white words) are styled in liquid.css instead
+  if (el.matches('.otp input, .cover .tag, .live-media .tag, .live-media .live-pill')) return null;
+  // the choices inside a segmented bar are drawn by its Tabs, not one by one
+  if (!el.matches(TABS) && el.closest(TABS)) return null;
   if (el.matches(SWITCHES)) return 'switch';
   if (el.matches(TABS)) return 'tabs';
+  if (el.matches(PICKS)) return 'pick';
+  if (el.matches(MORE)) return 'more';
+  if (el.matches(ACTION)) return 'action';
+  if (el.matches(PLACES)) return 'places';
   if (el.matches(DROPDOWNS)) return document.getElementById(el.getAttribute('aria-controls') ?? '') ? 'dropdown' : null;
   if (el.matches(SEARCH)) return 'search';
   if (el.matches('select')) return 'select';
-  if (el.matches(FIELDS)) return el.closest('.search, .rx-search, .ev-search') ? null : 'field';
+  if (el.matches(FIELDS)) {
+    if (el.closest('.search, .rx-search, .ev-search, .ab-filters')) return null;
+    // the library's field for ordinary typing; boxes with their own pickers or lists keep theirs, on glass
+    return el.matches('input:not([role="combobox"], .mp-on, [type="date"], [type="time"], [type="datetime-local"], [readonly])') ? 'input' : 'field';
+  }
   if (el.matches(MENUS)) return 'menu';
+  // a window that scrolls keeps its own surface: the library's pane scrolls away with the words, leaving its edge
+  // across the middle of the window
+  if (el.matches(SHEETS)) return el.matches('.as-card') || el.scrollHeight > el.clientHeight + 2 ? null : 'sheet';
   if (el.matches(PANELS)) return 'panel';
   if (el.matches(CARDS)) return 'card';
   return el.matches(BUTTONS) && !el.matches('input, img') ? 'button' : null;
@@ -83,13 +113,15 @@ function standIn(original: HTMLElement, tag: string, place: 'before' | 'after') 
 /** Sets an element up for its piece of glass and says where React should draw it */
 function prepare(el: HTMLElement, kind: Kind, id: number): Mount {
   // [data-kit] names the element itself, so the glass copies nothing behind it
-  const mount: Mount = { id, kind, el, host: el, material: 'clear', behind: el.matches(OVER_PHOTOS) ? 'dialog, body' : '[data-kit]' };
-  if (kind === 'button' || kind === 'panel' || kind === 'card' || kind === 'menu') {
-    if (kind === 'button' && el.matches(TINTED)) mount.material = 'tinted';
+  // glass copies the page's water and none of its contents, which keeps it quick; only glass over photographs copies
+  // what is really behind it
+  const photos = el.matches(OVER_PHOTOS);
+  const mount: Mount = { id, kind, el, host: el, behind: photos ? 'dialog, body' : 'body', except: photos ? undefined : 'body > :not(#bg)' };
+  if (kind === 'button' || kind === 'panel' || kind === 'card' || kind === 'sheet' || kind === 'menu') {
     // the FAQ's plus answers the pointer anywhere on its question
     if (el.matches('.qa i')) mount.trigger = '.qa button';
     if (el.matches('.acct-btn')) mount.trigger = '.acct';
-    el.dataset.kit = el.matches('.qa i') ? 'plus' : kind === 'button' ? mount.material : kind;
+    el.dataset.kit = el.matches('.qa i') ? 'plus' : kind === 'button' ? 'clear' : kind;
     el.setAttribute('data-glass-host', '');
     positioned(el);
   } else if (kind === 'field') {
@@ -101,6 +133,26 @@ function prepare(el: HTMLElement, kind: Kind, id: number): Mount {
     el.before(under);
     el.dataset.kit = 'field';
     mount.host = under;
+  } else if (kind === 'input') {
+    mount.host = standIn(el, 'glass-input', 'before');
+    el.setAttribute('autocomplete-was', el.getAttribute('autocomplete') ?? '');
+    el.dataset.kit = 'input';
+  } else if (kind === 'places') {
+    const pill = el.closest<HTMLElement>('.ev-search') ?? el;
+    mount.host = standIn(pill, 'glass-places', 'before');
+    pill.dataset.kit = 'search';
+    el.tabIndex = -1;
+  } else if (kind === 'pick' || kind === 'more') {
+    mount.host = document.createElement(`glass-${kind}`);
+    mount.host.setAttribute('data-kit-own', '');
+    mount.host.setAttribute('data-over', '');
+    el.after(mount.host);
+    positioned(el.parentElement as HTMLElement);
+  } else if (kind === 'action') {
+    const height = el.offsetHeight;
+    mount.host = standIn(el, `glass-${kind}`, 'before');
+    mount.host.style.setProperty('--kit-h', `${height}px`);
+    el.dataset.kit = kind;
   } else if (kind === 'search') {
     const pill = el.closest<HTMLElement>('.search') ?? el;
     mount.host = standIn(pill, 'glass-search', 'before');
@@ -187,25 +239,42 @@ function Copy({ from, seen, ...rest }: { from: Element | undefined; seen: string
 }
 
 function Tabs({ list }: { list: HTMLElement }) {
-  const items = () => [...list.querySelectorAll<HTMLElement>('[role="tab"]')];
+  const items = () => [...list.querySelectorAll<HTMLElement>('[role="tab"], [role="radio"], button[aria-pressed]')];
   const tabs = useRead(() => items().map((t, i) => ({
-    value: String(i), html: t.innerHTML, hidden: t.hidden, on: t.getAttribute('aria-selected') === 'true',
+    value: String(i), html: t.innerHTML, hidden: t.hidden, on: ['aria-selected', 'aria-checked', 'aria-pressed'].some((a) => t.getAttribute(a) === 'true'),
     name: t.getAttribute('aria-label') || t.title || (t.textContent ?? '').trim(),
   })), [list]);
+  const chosen = tabs.find((t) => t.on)?.value ?? null;
+  const [gliding, setGliding] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => { if (gliding !== null && gliding === chosen) setGliding(null); }, [chosen, gliding]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const slow = list.getAttribute('role') !== 'tablist';   // choosing a distance or a filter redraws a map or a grid
   return (
-    <GlassTabs aria-label={list.getAttribute('aria-label') ?? ''} size="lg" value={tabs.find((t) => t.on)?.value ?? null}
-      onValueChange={(v) => items()[Number(v)]?.click()}
+    <GlassTabs aria-label={list.getAttribute('aria-label') ?? ''} size="lg" className="kit-track" highlightClassName="kit-pill" value={gliding ?? chosen}
+      onValueChange={(v) => {
+        const pick = () => items()[Number(v)]?.click();
+        if (!slow) { pick(); return; }
+        setGliding(v);
+        clearTimeout(timer.current);
+        timer.current = setTimeout(pick, 130);
+      }}
       options={tabs.filter((t) => !t.hidden).map((t) => ({ value: t.value, 'aria-label': t.name, label: <Copy className="kit-tab" from={items()[Number(t.value)]} seen={t.html} /> }))} />
   );
 }
 
+const Scroll = ({ on, height, children }: { on: boolean; height: number; children: ReactNode }) => on && children ? <div className="kit-scroll" style={{ maxHeight: height }}>{children}</div> : <>{children}</>;
+
 function Dropdown({ trigger, host }: { trigger: HTMLElement; host: HTMLElement }) {
   const menu = document.getElementById(trigger.getAttribute('aria-controls') ?? '') as HTMLElement;
-  const rows = () => [...menu.querySelectorAll<HTMLElement>('.ab-item, .menu-item, .menu-link, .menu-sep, hr, .acct-head, .acct-label, .acct-item, .acct-seg [role="radio"]')];
+  const rows = () => [...menu.querySelectorAll<HTMLElement>('.ab-item, .menu-item, .menu-link, .menu-sep, hr, .acct-head, .acct-label, .acct-item, .acct-seg, .s-lang-opt')];
   const face = useRead(() => ({ html: trigger.innerHTML, name: trigger.getAttribute('aria-label') ?? undefined }), [trigger]);
+  // the theme choice stays one row, side by side
+  const themes = useRead(() => [...menu.querySelectorAll<HTMLElement>('.acct-seg [role="radio"]')].map((el) => ({ html: el.innerHTML, on: el.getAttribute('aria-checked') === 'true' })), [menu]);
+  const theme = (i: number) => [...menu.querySelectorAll<HTMLElement>('.acct-seg [role="radio"]')][i];
   const list = useRead(() => rows().map((el) => ({
-    line: el.matches('hr, .menu-sep'), head: el.matches('.acct-head, .acct-label'), keeps: el.matches('[role="radio"]'), html: el.innerHTML, hidden: el.hidden, red: el.matches('.album-remove'),
-    on: el.getAttribute('aria-checked') === 'true' || el.getAttribute('aria-current') === 'page',
+    line: el.matches('hr, .menu-sep'), head: el.matches('.acct-head, .acct-label'), seg: el.matches('.acct-seg'), html: el.innerHTML, hidden: el.hidden, red: el.matches('.album-remove'),
+    on: el.getAttribute('aria-checked') === 'true' || el.getAttribute('aria-current') === 'page' || el.getAttribute('aria-selected') === 'true',
   })), [menu]);
   const [open, setOpen] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -238,6 +307,11 @@ function Dropdown({ trigger, host }: { trigger: HTMLElement; host: HTMLElement }
     return () => { clearInterval(again); removeEventListener('scroll', shut); };
   }, [over, trigger, host]);
   useEffect(() => { if (over) trigger.setAttribute('aria-expanded', String(open)); }, [over, trigger, open]);
+  // A button with words on it (the language) gets a list as wide as itself; the round ones keep a list wide enough to
+  // read. A long list is only as tall as the room above or below its button, so it never runs off the screen
+  const wide = !trigger.matches('.nav-caret, .acct-btn');
+  const at = trigger.getBoundingClientRect();
+  const room = Math.max(160, Math.min(336, Math.max(at.top, innerHeight - at.bottom) - 32));
   return (
     <GlassDropdownMenu modal={false} open={open}
       onOpenChange={(next) => {
@@ -245,19 +319,25 @@ function Dropdown({ trigger, host }: { trigger: HTMLElement; host: HTMLElement }
         if (!next && split && performance.now() - hoveredAt.current < 500) return;
         setOpen(next);
       }}>
-      <GlassDropdownMenuTrigger aria-label={face.name} className="kit-trigger" data-glass-fill="">
+      <GlassDropdownMenuTrigger aria-label={face.name} className="kit-trigger">
         <Copy className="kit-face" from={trigger} seen={face.html} />
       </GlassDropdownMenuTrigger>
-      <GlassDropdownMenuContent className="kit-menu" align={trigger.id === 'abSortBtn' ? 'start' : trigger.matches('.nav-caret') ? 'center' : 'end'}
+      <GlassDropdownMenuContent className="kit-menu" style={wide ? { width: trigger.offsetWidth, minWidth: 0 } : undefined} align={trigger.id === 'abSortBtn' ? 'start' : trigger.matches('.nav-caret') ? 'center' : 'end'}
         {...(split ? { onPointerEnter: enter, onPointerLeave: leave } : null)}>
-        {list.map((row, i) => row.hidden ? null : row.line ? <GlassDropdownMenuSeparator key={i} /> : row.head ? (
+        <Scroll on={list.length > 8} height={room}>
+        {list.map((row, i) => row.hidden ? null : row.line ? <GlassDropdownMenuSeparator key={i} /> : row.seg ? (
+          <div key={i} className="kit-themes" data-glass-item="">
+            <GlassTabs aria-label="Appearance" size="md" className="kit-track" highlightClassName="kit-pill" value={String(themes.findIndex((t) => t.on))} onValueChange={(n) => theme(Number(n))?.click()}
+              options={themes.map((t, n) => ({ value: String(n), label: <Copy className="kit-theme" from={theme(n)} seen={t.html} /> }))} />
+          </div>
+        ) : row.head ? (
           <div key={i} className="kit-head" data-glass-item=""><Copy className="kit-row" from={rows()[i]} seen={row.html} /></div>
         ) : (
-          // choosing a theme leaves the menu open, so the change can be seen
-          <GlassDropdownMenuItem key={i} destructive={row.red} closeOnSelect={!row.keeps} onSelect={() => { if (!row.keeps) setOpen(false); rows()[i]?.click(); }}>
+          <GlassDropdownMenuItem key={i} destructive={row.red} onSelect={() => { setOpen(false); rows()[i]?.click(); }}>
             <Copy className="kit-row" data-on={row.on ? '' : undefined} from={rows()[i]} seen={row.html} />
           </GlassDropdownMenuItem>
         ))}
+        </Scroll>
       </GlassDropdownMenuContent>
     </GlassDropdownMenu>
   );
@@ -292,10 +372,147 @@ function Finder({ input, host }: { input: HTMLInputElement; host: HTMLElement })
     input.dispatchEvent(new Event('input', { bubbles: true }));
   };
   return (
-    <GlassSearch key={round} label={input.getAttribute('aria-label') ?? 'Search'} placeholder={input.placeholder}
-      layers={[{ value: 'albums', label: 'Albums', icon: ALBUM_ICON, items }]} layersAfter={2147483647} empty="No albums match" tint={0.8}
+    <GlassSearch key={round} label={input.getAttribute('aria-label') ?? 'Search'} placeholder="Search albums"
+      layers={[{ value: 'albums', label: 'Albums', icon: ALBUM_ICON, items }]} layersAfter={2147483647} empty="No albums match" tint={0.05} blur={1}
       onQueryChange={type}
       onAction={(item) => { document.querySelector<HTMLElement>(`article.album[data-id="${CSS.escape(item.value)}"] .album-hit`)?.click(); }} />
+  );
+}
+
+/** A value the page's scripts also set: looked at again now and then */
+function useValue<T>(input: HTMLInputElement, read: () => T) {
+  const [state, setState] = useState(read);
+  useEffect(() => {
+    const last = { key: '' };
+    const sync = () => { const now = read(), key = JSON.stringify(now); if (key !== last.key) { last.key = key; setState(now); } };
+    input.addEventListener('change', sync);
+    input.addEventListener('input', sync);
+    const again = setInterval(sync, 300);
+    sync();
+    return () => { input.removeEventListener('change', sync); input.removeEventListener('input', sync); clearInterval(again); };
+  }, [input]);
+  return state;
+}
+
+/** A button's live glass: drawn only while the button is awake */
+function Live({ id, store, children }: { id: number; store: { has: (id: number) => boolean; watch: (id: number) => (f: () => void) => () => void }; children: ReactNode }) {
+  const subscribe = useMemo(() => store.watch(id), [id, store]);
+  const on = useSyncExternalStore(subscribe, () => store.has(id), () => false);
+  return on ? <>{children}</> : null;
+}
+
+/** Keeps a piece exactly over the button it works for */
+function useOver(host: HTMLElement, button: HTMLElement) {
+  useLayoutEffect(() => {
+    const place = () => {
+      const s = host.style;
+      s.left = `${button.offsetLeft}px`; s.top = `${button.offsetTop}px`;
+      s.width = `${button.offsetWidth}px`; s.height = `${button.offsetHeight}px`;
+      s.display = button.offsetWidth ? '' : 'none';
+    };
+    place();
+    const again = setInterval(place, 300);
+    const pass = (e: PointerEvent) => button.dispatchEvent(new PointerEvent(e.type, { pointerType: e.pointerType }));
+    host.addEventListener('pointerenter', pass);
+    host.addEventListener('pointerleave', pass);
+    return () => { clearInterval(again); host.removeEventListener('pointerenter', pass); host.removeEventListener('pointerleave', pass); };
+  }, [host, button]);
+}
+
+/** Sort and Added by: the library's Select, choosing through the original list */
+function Pick({ trigger, host }: { trigger: HTMLElement; host: HTMLElement }) {
+  useOver(host, trigger);
+  const menu = document.getElementById(trigger.getAttribute('aria-controls') ?? '') as HTMLElement;
+  const items = () => [...menu.querySelectorAll<HTMLElement>('.ab-item')];
+  const state = useRead(() => items().map((el, i) => ({ value: String(i), label: (el.textContent ?? '').trim(), on: el.getAttribute('aria-checked') === 'true' })), [menu]);
+  return (
+    <GlassSelect label="" className="kit-select" options={state.map(({ value, label }) => ({ value, label }))} value={state.find((o) => o.on)?.value ?? null}
+      onValueChange={(v) => { if (v !== null) items()[Number(v)]?.click(); }} />
+  );
+}
+
+/** The album's "..." menu */
+function More({ trigger, host }: { trigger: HTMLElement; host: HTMLElement }) {
+  useOver(host, trigger);
+  const menu = document.getElementById(trigger.getAttribute('aria-controls') ?? '') as HTMLElement;
+  const rows = () => [...menu.querySelectorAll<HTMLElement>('.ab-item, hr')];
+  const list = useRead(() => rows().map((el) => ({ line: el.matches('hr'), html: el.innerHTML, hidden: el.hidden, red: el.matches('.album-remove') })), [menu]);
+  return (
+    <GlassMenu modal={false}>
+      <GlassMenuTrigger className="w-12 px-0" aria-label={trigger.getAttribute('aria-label') ?? 'More options'}><Copy className="kit-face" from={trigger} seen={trigger.innerHTML} /></GlassMenuTrigger>
+      <GlassMenuContent align="end" side="bottom" className="kit-menu">
+        {list.map((row, i) => row.hidden ? null : row.line ? <GlassMenuSeparator key={i} /> : (
+          <GlassMenuItem key={i} destructive={row.red} onSelect={() => rows()[i]?.click()}><Copy className="kit-row" from={rows()[i]} seen={row.html} /></GlassMenuItem>
+        ))}
+      </GlassMenuContent>
+    </GlassMenu>
+  );
+}
+
+/** Create: the library's Action Button, which shows whether the window really accepted it */
+function Act({ original }: { original: HTMLButtonElement }) {
+  const state = useRead(() => ({ label: (original.textContent ?? '').trim(), off: original.disabled, hidden: original.hidden }), [original]);
+  const run = () => new Promise<void>((resolve, reject) => {
+    const dialog = original.closest('dialog'), label = original.textContent;
+    original.click();
+    const started = performance.now();
+    const look = () => {
+      if (dialog && (dialog.querySelector('.m-field-error') || dialog.querySelector('.acct-status.is-error'))) return reject(new Error('not accepted'));
+      // accepted: the window closed, moved to its next step, or swapped the button away
+      if (!dialog?.open || original.textContent !== label || !original.offsetParent && !original.isConnected) return resolve();
+      if (performance.now() - started > 20000) return reject(new Error('no answer'));
+      if (performance.now() - started > 1500 && !original.disabled && !original.form?.dataset.busy) return resolve();
+      setTimeout(look, 120);
+    };
+    setTimeout(look, 150);
+  });
+  if (state.hidden) return null;
+  return <GlassActionButton key={state.label} material="clear" size="lg" tint={0} disabled={state.off} onAction={run} pendingLabel="Working…" successLabel="Done" errorLabel="Check the form">{state.label}</GlassActionButton>;
+}
+
+/** Ordinary typing: the library's Input, writing into the original field */
+function Field({ original }: { original: HTMLInputElement }) {
+  const read = () => ({ value: original.value, type: original.type, placeholder: original.placeholder, off: original.disabled, invalid: original.getAttribute('aria-invalid') === 'true', hidden: !!original.hidden });
+  const state = useValue(original, read);
+  const [typed, setTyped] = useState(state.value);
+  useEffect(() => setTyped(original.value), [state.value]);
+  const ref = useRef<HTMLDivElement>(null);
+  // a script that focuses the original means the field you can see
+  useEffect(() => {
+    const over = () => ref.current?.querySelector('input')?.focus();
+    original.addEventListener('focus', over);
+    return () => original.removeEventListener('focus', over);
+  }, [original]);
+  const name = original.getAttribute('aria-label') || original.closest('label')?.querySelector('span')?.textContent?.trim() || original.placeholder || original.name;
+  return (
+    <div ref={ref} hidden={state.hidden}>
+      <GlassInput size="lg" material="clear" tint={0.08} blur={24} className="w-full" aria-label={name} aria-invalid={state.invalid || undefined}
+        type={state.type} placeholder={state.placeholder} disabled={state.off} autoComplete={original.getAttribute('autocomplete-was') || 'off'}
+        inputMode={(original.inputMode || undefined) as never} maxLength={original.maxLength > 0 ? original.maxLength : undefined} value={typed}
+        onValueChange={(v: unknown) => { const text = String(v ?? ''); setTyped(text); original.value = text; original.dispatchEvent(new Event('input', { bubbles: true })); }}
+        onBlur={() => original.dispatchEvent(new Event('change', { bubbles: true }))}
+        onKeyDown={(e) => {
+          const copy = new KeyboardEvent('keydown', { key: e.key, code: e.code, shiftKey: e.shiftKey, bubbles: true, cancelable: true });
+          if (!original.dispatchEvent(copy)) e.preventDefault();
+        }} />
+    </div>
+  );
+}
+
+/** Looking somewhere else on Social: the library's Search, fed by the page's own place suggestions */
+function Places({ input }: { input: HTMLInputElement }) {
+  const list = () => [...(document.getElementById('evSuggest')?.querySelectorAll<HTMLElement>('li[data-i]') ?? [])];
+  const pin = <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z" /><circle cx="12" cy="10" r="2.5" /></svg>;
+  const search = (query: string, signal: AbortSignal) => new Promise<{ value: string; label: string; description: string; keywords: string[] }[]>((resolve) => {
+    input.value = query;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    setTimeout(() => resolve(signal.aborted ? [] : list().map((li) => ({
+      value: li.dataset.i ?? '', label: li.querySelector('b')?.textContent ?? li.textContent ?? '', description: (li.textContent ?? '').replace(li.querySelector('b')?.textContent ?? '', '').trim(), keywords: [query],
+    }))), 1100);
+  });
+  return (
+    <GlassSearch label={input.getAttribute('aria-label') ?? 'Search a town or place'} placeholder={input.placeholder} layers={[{ value: 'places', label: 'Places', icon: pin, search }]} layersAfter={2147483647} tint={0.08} className="w-full"
+      onAction={(item) => { list().find((li) => li.dataset.i === item.value)?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); }} />
   );
 }
 
@@ -321,8 +538,6 @@ function Toggle({ original, host, dark }: { original: HTMLButtonElement; host: H
 }
 
 function Picker({ original, host }: { original: HTMLSelectElement; host: HTMLElement }) {
-  // the list takes the colour of its button (styles/liquid.css), not the library's near-black on a dark page
-  useLayoutEffect(() => { host.querySelector('[data-glass-host]')?.setAttribute('data-glass-fill', ''); }, [host]);
   const read = () => ({
     value: original.value,
     off: original.disabled,
@@ -354,14 +569,29 @@ function Picker({ original, host }: { original: HTMLSelectElement; host: HTMLEle
 
 // Neighbouring buttons stay separate: melted together they showed as bumps on their edges
 COHESION.on = false;
-// Every button answers the pointer the same way: it swells smoothly and settles, without the library's jelly wobble
-Object.assign(SPRINGS.hoverX, { omega: 15, zeta: 0.95 });
-Object.assign(SPRINGS.hoverY, { omega: 15, zeta: 0.95 });
+// Lists open in a quarter of a second and shut in a fifth (the library's own quick timings)
+setGlassTempo('quick');
+// Every button answers the pointer the same way: a liquid swell with one soft bounce (the library's own bounces more)
+Object.assign(SPRINGS.hoverX, { omega: 16, zeta: 0.55 });
+Object.assign(SPRINGS.hoverY, { omega: 13, zeta: 0.5 });
 
-export default function GlassKit() {
+/** `cardsOnly`: phones and tablets, where only the cards and the footer get the library's glass */
+export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean }) {
   const mounts = useRef<Mount[]>([]);
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   const [dark, setDark] = useState(false);
+  // Buttons rest as light glass-styled elements (liquid.css) and become the library's liquid glass while they are pointed
+  // at, pressed or focused, and for a moment after. Each piece of live glass is redrawn on every frame of a scroll, and
+  // twenty or thirty of them made scrolling stutter
+  const awakeStore = useMemo(() => {
+    const on = new Set<number>(), watchers = new Map<number, Set<() => void>>();
+    return {
+      has: (id: number) => on.has(id),
+      // only the one button that woke or fell asleep is drawn again, not every piece on the page
+      set: (id: number, wake: boolean) => { if (wake) on.add(id); else on.delete(id); watchers.get(id)?.forEach((f) => f()); },
+      watch: (id: number) => (f: () => void) => { const set = watchers.get(id) ?? new Set(); set.add(f); watchers.set(id, set); return () => { set.delete(f); }; },
+    };
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -371,21 +601,58 @@ export default function GlassKit() {
     themed.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
     let next = 0, queued = 0, waiting = 0, scrolled = 0, started = false;
     const known = new WeakSet<Element>();
+    const sleepers = new Map<number, number>();
+    const byEl = () => new Map(mounts.current.filter((m) => m.kind === 'button').map((m) => [m.el, m]));
+    const wake = (el: Element | null) => {
+      const m = el && byEl().get(el as HTMLElement);
+      if (!m || m.trigger && !m.el.matches('.acct-btn')) return;
+      window.clearTimeout(sleepers.get(m.id));
+      sleepers.delete(m.id);
+      if (awakeStore.has(m.id)) return;
+      awakeStore.set(m.id, true);
+      // already under the pointer when the glass arrived: it swells as if it had just been entered
+      let frames = 0;
+      const enter = () => {
+        if (!m.el.hasAttribute('data-glass-ready') && frames++ < 30) { requestAnimationFrame(enter); return; }
+        if (m.el.matches(':hover')) m.el.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+      };
+      requestAnimationFrame(enter);
+    };
+    const sleepSoon = (el: Element | null) => {
+      const m = el && byEl().get(el as HTMLElement);
+      if (!m || !awakeStore.has(m.id)) return;
+      window.clearTimeout(sleepers.get(m.id));
+      sleepers.set(m.id, window.setTimeout(() => {
+        if (m.el.matches(':hover, :focus-visible, :active') || (m.el.matches('.acct-btn') && m.el.closest('.acct')?.matches(':hover'))) { sleepSoon(m.el); return; }
+        awakeStore.set(m.id, false); sleepers.delete(m.id);
+      }, 900));
+    };
+    const nearest = (t: EventTarget | null) => { const e = t instanceof Element ? t : null; return e?.closest('[data-kit="clear"]') ?? e?.closest('.acct')?.querySelector('.acct-btn') ?? null; };
+    const over = (e: Event) => wake(nearest(e.target));
+    const out = (e: Event) => sleepSoon(nearest(e.target));
+    document.addEventListener('pointerover', over, { capture: true, passive: true });
+    document.addEventListener('pointerdown', over, { capture: true, passive: true });
+    document.addEventListener('focusin', over, { capture: true, passive: true });
+    document.addEventListener('pointerout', out, { capture: true, passive: true });
+    document.addEventListener('focusout', out, { capture: true, passive: true });
     const due = new Set<HTMLElement>();
     const scrolling = () => { scrolled = performance.now(); };
     document.addEventListener('scroll', scrolling, { capture: true, passive: true });
     // New glass is made between scrolls, not during one: setting a piece up mid-scroll showed as a stutter
     const make = () => {
       waiting = 0;
-      if (performance.now() - scrolled < 160) { waiting = window.setTimeout(make, 160); return; }
+      if (performance.now() - scrolled < 90) { waiting = window.setTimeout(make, 90); return; }
       let added = false;
+      const started = performance.now();
       for (const el of due) {
+        // a window opening brings a dozen pieces at once: a few frames' worth at a time, so none of them is long
+        if (added && performance.now() - started > 5) { waiting = window.setTimeout(make, 16); break; }
         due.delete(el);
         const kind = el.isConnected && el.offsetWidth >= 8 && el.offsetHeight >= 8 ? kindOf(el) : null;
         if (!kind) { if (el.isConnected) near.observe(el); continue; }
         near.unobserve(el);
         mounts.current = [...mounts.current, prepare(el, kind, next++)];
-        if (el.matches('.acct-btn')) mounts.current = [...mounts.current, prepare(el, 'button', next++)];
+        if (el.matches('.acct-btn, #langBtn, #abSortBtn, #abWhoBtn, #abMore')) mounts.current = [...mounts.current, prepare(el, 'button', next++)];
         added = true;
       }
       if (added) redraw();
@@ -399,10 +666,10 @@ export default function GlassKit() {
         due.add(el);
       }
       if (due.size && !waiting) make();
-    }, { rootMargin: '160px' });
+    }, { rootMargin: '500px' });
     const scan = () => {
       queued = 0;
-      for (const el of document.querySelectorAll(EVERY)) if (!known.has(el) && kindOf(el)) { known.add(el); near.observe(el); }
+      for (const el of document.querySelectorAll(cardsOnly ? CARDS : EVERY)) if (!known.has(el) && kindOf(el)) { known.add(el); near.observe(el); }
       const alive = mounts.current.filter((m) => m.el.isConnected);
       if (alive.length !== mounts.current.length) {
         for (const m of mounts.current) if (!m.el.isConnected && m.host !== m.el) m.host.remove();
@@ -410,38 +677,50 @@ export default function GlassKit() {
         redraw();
       }
     };
+    // While a window is open, glass inside it copies the backdrop and the window only: the page behind would otherwise
+    // smear through what is typed
+    const behind = () => {
+      const open = !!document.querySelector('dialog[open]');
+      for (const el of document.body.children) if (el.tagName !== 'DIALOG' && !el.querySelector('dialog[open]')) el.toggleAttribute('data-glass-skip', open);
+    };
+    const windows = new MutationObserver(behind);
+    windows.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
     const grown = new MutationObserver(() => { if (started && !queued) queued = requestAnimationFrame(scan); });
     grown.observe(document.body, { childList: true, subtree: true });
     // after the page scripts have built their controls and dressed the buttons
     const begin = () => {
       started = true;
-      root.dataset.glass = '';
-      // the moving water is left out of what the glass copies: copying it made scrolling stutter
-      document.getElementById('bg')?.setAttribute('data-glass-skip', '');
+      if (cardsOnly) root.dataset.glassCards = ''; else root.dataset.glass = '';
       scan();
     };
-    const wait = setTimeout(begin, 450);
-    return () => { clearTimeout(wait); clearTimeout(waiting); cancelAnimationFrame(queued); near.disconnect(); grown.disconnect(); themed.disconnect(); document.removeEventListener('scroll', scrolling, { capture: true }); };
+    const wait = setTimeout(begin, 0);
+    return () => { for (const t of sleepers.values()) clearTimeout(t); for (const [n, f] of [['pointerover', over], ['pointerdown', over], ['focusin', over], ['pointerout', out], ['focusout', out]] as const) document.removeEventListener(n, f, { capture: true }); clearTimeout(wait); clearTimeout(waiting); cancelAnimationFrame(queued); near.disconnect(); grown.disconnect(); windows.disconnect(); themed.disconnect(); document.removeEventListener('scroll', scrolling, { capture: true }); };
   }, []);
 
-  // Light glass in both themes: the library's own default on a dark page is a 60% black tint
-  const tint = dark ? 0.1 : 0.34;
-  const optics = useMemo(() => ({ borderColor: '#ffffff', borderAlpha: dark ? 0.34 : 0.85, outlineColor: '#0b2a2e', outlineAlpha: dark ? 0 : 0.1 }), [dark]);
-  const cardOptics = useMemo(() => ({ borderColor: '#ffffff', borderAlpha: dark ? 0.2 : 0.95, outlineColor: '#0b2a2e', outlineAlpha: dark ? 0.12 : 0.07, cursorLight: false }), [dark]);
+  // Clear everywhere: enough tint to read as glass on a flat window. Frost (blur) only where words must stay readable
+  const tint = dark ? 0.15 : 0.68;
+  const optics = useMemo(() => ({ borderColor: '#ffffff', borderAlpha: dark ? 0.34 : 0.9, outlineColor: '#0b2a2e', outlineAlpha: dark ? 0 : 0.14, saturation: 1.35, bendDepth: 0.85, reflection: dark ? 2.2 : 1, fresnel: dark ? 2.2 : 1, rim: dark ? 1.5 : 1, rimWidth: 1.4, inner: 0.3, caustic: dark ? 2.6 : 1.4, bevel: dark ? 1.25 : 1, light: 0.8 }), [dark]);
+  const cardOptics = useMemo(() => ({ borderColor: '#ffffff', borderAlpha: dark ? 0.24 : 0.95, outlineColor: '#0b2a2e', outlineAlpha: dark ? 0.12 : 0.08, cursorLight: true, reflection: 1, saturation: 1.35, bendDepth: 0.85 }), [dark]);
 
   return (
     <>
       {mounts.current.map((m) => {
-        const glass = (extra: { swell?: boolean; pull?: boolean; tint?: number; blur?: number; optics?: typeof optics } = {}) => (
+        const glass = (extra: { swell?: boolean; pull?: boolean; tint?: number; blur?: number; optics?: typeof optics | typeof cardOptics } = {}) => (
           <Keep host={m.host}>
-            <GlassLayer material={m.material} tint={tint} optics={optics} backdrop={m.behind} trigger={m.trigger} {...extra} />
+            <GlassLayer material="clear" tint={tint} optics={optics} backdrop={m.behind} except={m.except} trigger={m.trigger} {...extra} />
           </Keep>
         );
         const piece =
-          m.kind === 'button' ? glass() :
-          m.kind === 'card' ? glass({ swell: false, pull: false, tint: 0.85, blur: 3, optics: cardOptics }) :
-          m.kind === 'panel' ? glass({ swell: false, pull: false }) :
-          m.kind === 'menu' ? glass({ swell: false, pull: false, tint: dark ? 0.86 : 0.82, blur: 16 }) :
+          m.kind === 'button' ? (m.el.matches(ALWAYS) ? glass(m.el.matches('.acct-btn') ? { pull: false } : {}) : <Live id={m.id} store={awakeStore}>{glass(m.el.matches('.acct-btn') ? { pull: false } : {})}</Live>) :
+          m.kind === 'card' ? glass({ swell: false, pull: false, tint: 0.05, blur: 1, optics: cardOptics }) :
+          m.kind === 'sheet' ? glass({ swell: false, pull: false, tint: 0.05, blur: 1, optics: cardOptics }) :
+          m.kind === 'pick' ? <Pick trigger={m.el} host={m.host} /> :
+          m.kind === 'more' ? <More trigger={m.el} host={m.host} /> :
+          m.kind === 'action' ? <Act original={m.el as HTMLButtonElement} /> :
+          m.kind === 'input' ? <Field original={m.el as HTMLInputElement} /> :
+          m.kind === 'places' ? <Places input={m.el as HTMLInputElement} /> :
+          m.kind === 'panel' ? glass({ swell: false, pull: false, tint: 0.05, blur: 1 }) :
+          m.kind === 'menu' ? glass({ swell: false, pull: false, tint: 0.05, blur: 8 }) :
           m.kind === 'field' ? <Under field={m.el} host={m.host}>{glass({ swell: false, pull: false })}</Under> :
           m.kind === 'tabs' ? <Tabs list={m.el} /> :
           m.kind === 'dropdown' ? <Dropdown trigger={m.el} host={m.host} /> :

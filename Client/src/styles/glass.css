@@ -571,6 +571,7 @@ html.intro-on #intro { display: block; }
 .sf-legal span:first-child { color: var(--dusk); }
 .sf-legal span:last-child { font-size: .8rem; text-wrap: balance; }
 .site-foot .acct-seg { grid-area: seg; justify-self: center; width: 15.5rem; margin: 0; }
+.site-foot glass-tabs { grid-area: seg; justify-self: center; }
 /* Back to top is clear glass (it joins the Button lists below) */
 .sf-top { grid-area: top; justify-self: end; display: inline-flex; align-items: center; gap: .45rem; padding: .5rem 1rem; border-radius: var(--r-pill); font: inherit; font-weight: 550; cursor: pointer; }
 .sf-top svg { transition: translate .35s var(--spring); }
@@ -584,9 +585,8 @@ html.intro-on #intro { display: block; }
   .sf-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2.2rem 1.5rem; }
   .sf-brand { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: .8rem 2rem; padding-bottom: 1.8rem; border-bottom: 1px solid var(--line); }
   .sf-brand p { max-width: 24rem; margin: 0; }
-  .sf-base { grid-template-columns: 1fr auto; grid-template-areas: "seg top" "legal legal"; margin-top: 2.2rem; }
-  .site-foot .acct-seg { justify-self: start; }
-  .sf-legal { display: flex; flex-wrap: wrap; gap: .2rem 1.2rem; }
+  .sf-base { grid-template-columns: 1fr auto 1fr; grid-template-areas: ". seg top" "legal legal legal"; margin-top: 2.2rem; }
+  .sf-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: .2rem 1.2rem; text-align: center; }
 }
 
 /* Phone and small tablets (to 760px): one full-width row per group, folded until tapped. Four open columns need about 760px
@@ -626,7 +626,7 @@ html.intro-on #intro { display: block; }
   .sf-col li:nth-child(5) { --i: 4; } .sf-col li:nth-child(6) { --i: 5; }
   /* The last group's line does the dividing, so the base row has none of its own (every line is one row apart) */
   .sf-base { grid-template-columns: 1fr; grid-template-areas: "seg" "legal" "top"; justify-items: stretch; gap: 1.1rem; margin-top: 0; padding-top: 1.4rem; border-top: none; }
-  .site-foot .acct-seg { width: 100%; justify-self: stretch; }
+  .site-foot .acct-seg { box-sizing: border-box; width: 100%; justify-self: stretch; }
   .sf-legal { display: grid; justify-items: center; text-align: center; }
   .sf-top { justify-self: center; }
 }

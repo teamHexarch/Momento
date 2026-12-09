@@ -1,17 +1,25 @@
 'use client';
 
-// Loads the Liquid Glass library (GlassKit) only where it is used, so phones don't download it
+// Loads the Liquid Glass library where WebGL2 is: everything on computers; on phones and tablets the cards and the
+// footer only, so their pages stay light
 
 import { useEffect, useState, type ComponentType } from 'react';
 import { fullGlass } from './fullGlass';
+import { warmGlass } from './glassWarm';
 
 export default function GlassEverywhere() {
-  const [Kit, setKit] = useState<ComponentType | null>(null);
+  const [Kit, setKit] = useState<ComponentType<{ cardsOnly?: boolean }> | null>(null);
+  const [cardsOnly, setCardsOnly] = useState(false);
   useEffect(() => {
-    if (!fullGlass()) return;
     let gone = false;
-    import('./GlassKit').then((m) => { if (!gone) setKit(() => m.default); });
+    const full = fullGlass();
+    const gl = full ? null : document.createElement('canvas').getContext('webgl2');
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    if (!full && !gl) return;
+    setCardsOnly(!full);
+    // the library's code and the graphics program it draws with are fetched side by side; neither holds up the page
+    Promise.all([import('./GlassKit'), warmGlass()]).then(([m]) => { if (!gone) setKit(() => m.default); });
     return () => { gone = true; };
   }, []);
-  return Kit ? <Kit /> : null;
+  return Kit ? <Kit cardsOnly={cardsOnly} /> : null;
 }

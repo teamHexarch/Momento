@@ -133,6 +133,8 @@
 :root:root .acct-btn { height: var(--tap); box-sizing: border-box; padding: 4px 12px 4px 4px; gap: var(--space-2); font-size: .9375rem; }
 :root:root .acct-btn .acct-av { width: 36px; height: 36px; }
 :root:root .header :is(.me-slot, .acct-wrap, .header-actions) { gap: var(--space-3); }
+/* with the name hidden the button is a circle round the picture (the padding above left a pill with it off to one side) */
+@media (max-width: 900px) { :root:root:root .acct-btn { padding: 4px; width: var(--tap); justify-content: center; } }
 
 /* Phones: margin 16 (20 from 428), bar zone 68, and the tabs grow from 31 to 44. The page sheets tighten the header
    with !important below 400px; these win over them */

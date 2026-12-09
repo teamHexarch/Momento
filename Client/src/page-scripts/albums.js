@@ -212,8 +212,8 @@ export default function start() {
             <h2 class="year-num">${y}</h2>
             <p class="year-meta"></p>
           </div>
-          <div class="grid"></div>`;
-        years.set(y, { el, grid: el.querySelector('.grid'), meta: el.querySelector('.year-meta') });
+          <div class="album-grid"></div>`;
+        years.set(y, { el, grid: el.querySelector('.album-grid'), meta: el.querySelector('.year-meta') });
         reveal.observe(el);
       }
       return years.get(y);
@@ -259,7 +259,7 @@ export default function start() {
           const dx = f.left - l.left, dy = f.top - l.top;
           if (dx || dy) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 750, easing: OUT });
         } else {
-          el.animate([{ opacity: 0, transform: 'translateY(24px) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: k++ * 60, easing: OUT, fill: 'backwards' });
+          el.animate([{ opacity: 0, transform: 'translateY(24px) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: k++ * 30, easing: OUT, fill: 'backwards' });
         }
       }
       const empty = !shown.length;
@@ -3266,14 +3266,14 @@ export default function start() {
       requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('is-ready')));
       setTimeout(() => {
         const els = document.querySelectorAll('[data-count]');
-        const t0 = performance.now(), dur = still ? 0 : 1600;
+        const t0 = performance.now(), dur = still ? 0 : 900;
         const tick = (now) => {
           const p = dur ? Math.min((now - t0) / dur, 1) : 1;
           els.forEach((el) => { el.textContent = num(Math.round(+el.dataset.count * easeOut(p))); });
           if (p < 1) requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);
-      }, still ? 0 : 600);
+      }, still ? 0 : 150);
     };
     if (root.classList.contains('intro-on')) document.addEventListener('momento:intro-reveal', open, { once: true });
     else open();
@@ -3483,12 +3483,17 @@ export default function start() {
       setPhotos(a, [...added, ...server]);
       return true;
     }
+    // A tab that has been signed in asks for the list at once, while the session check is still on its way (two trips to the
+    // server one after the other became one). If the server refuses it, the list is asked for again after the check, as before
+    let early = document.documentElement.classList.contains('has-account') ? momentoApi('/api/albums').catch(() => null) : null;
     async function loadAlbums() {
       // Until the email is confirmed the server refuses the list (403), and the confirm-your-email popup
       // covers the page anyway: wait for the session check and don't ask
       const me = await Momento.sessionReady?.catch?.(() => null);
       if (me && !me.emailVerified) return;
-      const result = await momentoApi('/api/albums');
+      let result = null;
+      if (early) { result = await early; early = null; }
+      result ||= await momentoApi('/api/albums');
       cards.clear();
       const updated = result.albums.map((item) => adoptDetails(byId(item.id) || {}, item));
       ALBUMS.splice(0, ALBUMS.length, ...updated);

@@ -45,6 +45,8 @@ export default function SharedHead({
       )}
       <style dangerouslySetInnerHTML={{ __html: 'html.i18n-pending body { visibility: hidden; }' }} />
       <script dangerouslySetInnerHTML={{ __html: 'window.Momento ||= {};' }} suppressHydrationWarning />
+      {/* the graphics card starts preparing the glass now, while the page is still being read (public/assets/glasswarm.js) */}
+      <script src="/assets/glasswarm.js" async suppressHydrationWarning />
       <script dangerouslySetInnerHTML={{ __html: bootScript(variant) }} suppressHydrationWarning />
       {momentoStore && <script src="/legacy/momento-store.js" suppressHydrationWarning />}
       {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON_LD }} suppressHydrationWarning />}
