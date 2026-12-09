@@ -27,6 +27,13 @@ async function watchBlocks(page) {
 }
 const settle = (page, ms = 2500) => page.waitForTimeout(ms);
 
+// On a computer the create window's main button is replaced by the library's Action Button a moment after the window opens
+// (the page's own button stays behind, hidden, for the page's code). Wait for that, then press the one a person sees.
+const pressNext = async (page, scope) => {
+  await page.waitForFunction(() => !window.__fullGlass || !!document.querySelector('#mCreate glass-action'));
+  await scope.locator('glass-action button').or(scope.locator('[type="submit"]:not([aria-hidden="true"])')).click();
+};
+
 test('signed out: every page loads with nothing blocked, sign-up loads reCAPTCHA', async ({ page }) => {
   const { blocks, reached } = await watchBlocks(page);
   for (const p of PAGES) {
@@ -77,7 +84,7 @@ test('signed in: every page, an album with its Games, the globe and the event fo
   await page.waitForFunction(() => typeof window.Momento?.createAlbum === 'function');
   await page.evaluate(() => window.Momento.createAlbum(document.body, { kind: 'event' }));
   await page.locator('#mCreate input[name="name"]').fill('Policy check');
-  await page.locator('#mCreate [type="submit"]').click();
+  await pressNext(page, page.locator('#mCreate'));
   await expect(page.locator('#mCreate .ev-venue')).toBeVisible();
   await settle(page, 5000);
   expect(blocks, 'nothing blocked by the Content-Security-Policy').toEqual([]);
