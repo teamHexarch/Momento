@@ -11,11 +11,9 @@ const seed = () => JSON.parse(fs.readFileSync(seedFile, 'utf8'));
 // datetime-local text for a time this many minutes from now
 const local = (min) => { const d = new Date(Date.now() + min * 60000); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
 
-// On a computer the create window's main button is replaced by the library's Action Button a moment after the window opens
-// (the page's own button stays behind, hidden, for the page's code). Wait for that, then press the one a person sees.
+// The create window's main button: the same button on a computer and on a phone
 const pressNext = async (page, scope) => {
-  await page.waitForFunction(() => !window.__fullGlass || !!document.querySelector('#mCreate glass-action'));
-  await scope.locator('glass-action button').or(scope.locator('[type="submit"]:not([aria-hidden="true"])')).click();
+  await scope.locator('[type="submit"]').click();
 };
 
 test('a new event lets guests in without asking where they are', async ({ browser }, info) => {

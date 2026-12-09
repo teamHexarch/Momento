@@ -79,6 +79,28 @@
       .mp-body.is-both .mp-col { max-height: 9.5rem; width: 4.2rem; }
       .mp-cal { width: min(17.5rem, calc(100vw - 2.4rem)); }
     }
+    /* Time: every hour and every five minutes in view at once (no scrolling), AM and PM as two big buttons */
+    .mp-time.is-grids { flex-direction: column; gap: .55rem; width: 13.6rem; }
+    .mp-time.is-grids .mp-lab { display: block; padding: 0 .15rem .2rem; color: var(--slate, #2F4F48); font-size: .76rem; font-weight: 700; }
+    .mp-col.mp-grid { grid-template-columns: repeat(4, 1fr); gap: .2rem; width: auto; max-height: none; overflow: visible; padding: 0; }
+    .mp-col.mp-grid .mp-btn { height: 2.3rem; font-size: .92rem; }
+    .mp-col.mp-ampm { grid-template-columns: 1fr 1fr; gap: .3rem; }
+    .mp-col.mp-ampm .mp-btn { height: 2.6rem; font-size: 1rem; }
+    /* One tap sets the whole date and time */
+    .mp-quick { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0 0 .7rem; padding: 0 .1rem .65rem; border-bottom: 1px solid rgba(20, 51, 46, .1); }
+    .mp-quick .mp-btn { height: 2.3rem; min-width: 0; padding: 0 .85rem; border-radius: 100px; font-size: .86rem; font-weight: 650; box-shadow: inset 0 0 0 1px rgba(47, 127, 119, .5); background: rgba(47, 127, 119, .1); }
+    :root[data-theme="dark"] .mp-quick { border-bottom-color: rgba(255, 255, 255, .1); }
+    :root[data-theme="dark"] .mp-quick .mp-btn { box-shadow: inset 0 0 0 1px rgba(160, 235, 220, .45); background: rgba(120, 225, 205, .12); }
+    .mp-foot .mp-done { height: 2.6rem; padding: 0 1.4rem; font-size: .95rem; }
+    /* The chosen day, hour, minutes and AM/PM: the same aqua glass bead as the tab bars */
+    :root:root .mp-btn[aria-pressed="true"], :root:root .mp-btn[aria-selected="true"] {
+      background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .08) 48%, rgba(40, 160, 142, .22)), rgba(95, 196, 178, .5) !important;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, .85), inset 0 0 0 1px rgba(18, 112, 98, .35) !important; color: #06302a;
+    }
+    :root[data-theme="dark"]:root .mp-btn[aria-pressed="true"], :root[data-theme="dark"]:root .mp-btn[aria-selected="true"] {
+      background: linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, .03) 48%, rgba(120, 235, 212, .18)), rgba(86, 205, 184, .34) !important;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, .55), inset 0 0 0 1px rgba(160, 245, 226, .5) !important; color: #fff;
+    }
     @media (prefers-reduced-motion: reduce) { .mp-btn { transition: none; } }
   `;
   const style = document.createElement('style');
@@ -115,6 +137,7 @@
     body.className = 'mp-body' + (kind === 'datetime-local' ? ' is-both' : '');
     if (kind !== 'time') body.append(calendar());
     if (kind !== 'date') body.append(timeCols());
+    const quick = quickPicks();
     const foot = document.createElement('div');
     foot.className = 'mp-foot';
     const btn = (label, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'mp-btn ' + cls; b.textContent = label; b.addEventListener('click', fn); return b; };
@@ -122,7 +145,7 @@
     if (kind !== 'time') foot.append(btn('Today', 'mp-today', () => { const t = new Date(); cur.view = new Date(t.getFullYear(), t.getMonth(), 1); pickDay(t, true); }));
     foot.append(document.createElement('span'));
     foot.append(btn('Done', 'mp-done', () => close(true)));
-    el.replaceChildren(body, foot);
+    el.replaceChildren(...(quick ? [quick] : []), body, foot);
   }
 
   function calendar() {
@@ -176,9 +199,38 @@
     return box;
   }
 
+  // ---- Quick picks: the usual answers for an event's start and end, one tap each ----
+  const round5 = (d) => { const r = new Date(d); r.setSeconds(0, 0); r.setMinutes(Math.ceil(r.getMinutes() / 5) * 5); return r; };
+  const atTime = (days, h, m) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(h, m || 0, 0, 0); return d; };
+  const startOf = (input) => { const v = input.form?.querySelector('[name="evStart"]')?.value; return v && parseDate(v.split('T')[0]) ? new Date(v) : null; };
+  function quickPicks() {
+    const { input, kind } = cur;
+    if (kind !== 'datetime-local' || !/^ev(Start|End)$/.test(input.name || '')) return null;
+    const now = new Date(), list = [];
+    if (input.name === 'evStart') {
+      list.push(['In 1 hour', round5(new Date(+now + 3600e3))]);
+      if (now.getHours() < 18) list.push(['This evening, 7 pm', atTime(0, 19)]);
+      list.push(['Tomorrow, 7 pm', atTime(1, 19)]);
+      const toSat = (6 - now.getDay() + 7) % 7 || 7;
+      list.push(['Saturday, 2 pm', atTime(toSat, 14)]);
+    } else {
+      const s = startOf(input) || round5(new Date(+now + 3600e3));
+      for (const h of [1, 2, 3, 4, 6]) list.push(['+' + h + (h === 1 ? ' hour' : ' hours'), new Date(+s + h * 3600e3)]);
+    }
+    const box = document.createElement('div');
+    box.className = 'mp-quick'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Quick choices');
+    for (const [label, when] of list) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'mp-btn'; b.textContent = label;
+      b.addEventListener('click', () => { cur.date = new Date(when.getFullYear(), when.getMonth(), when.getDate()); cur.time = { h: when.getHours(), m: when.getMinutes() }; write(); close(true); });
+      box.append(b);
+    }
+    return box;
+  }
+
   function timeCols() {
     const box = document.createElement('div');
-    box.className = 'mp-time';
+    box.className = 'mp-time' + (cur.input.step && +cur.input.step < 300 ? '' : ' is-grids');
     box.setAttribute('role', 'group');
     box.setAttribute('aria-label', 'Time');
     const t = cur.time;
@@ -187,9 +239,10 @@
     const mins = [];
     for (let m = 0; m < 60; m += step >= 60 ? 60 : step) mins.push(m);
     if (t && !mins.includes(t.m)) { mins.push(t.m); mins.sort((a, b) => a - b); }
-    const col = (label, items, isOn, pick) => {
+    const grids = box.classList.contains('is-grids');
+    const col = (label, items, isOn, pick, shape) => {
       const c = document.createElement('div');
-      c.className = 'mp-col'; c.setAttribute('role', 'listbox'); c.setAttribute('aria-label', label);
+      c.className = 'mp-col' + (grids ? ' mp-grid' + (shape ? ' ' + shape : '') : ''); c.setAttribute('role', 'listbox'); c.setAttribute('aria-label', label);
       for (const [text, val] of items) {
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'mp-btn'; b.textContent = text; b.setAttribute('role', 'option');
@@ -200,19 +253,21 @@
       }
       if (!c.querySelector('[tabindex="0"]')) c.firstChild.tabIndex = 0;
       c.addEventListener('keydown', (e) => {
-        if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+        const move = { ArrowDown: grids ? 4 : 1, ArrowUp: grids ? -4 : -1, ArrowRight: grids ? 1 : 0, ArrowLeft: grids ? -1 : 0 }[e.key];
+        if (!move) return;
         e.preventDefault();
         const all = [...c.children], i = all.indexOf(document.activeElement);
-        all[Math.min(all.length - 1, Math.max(0, i + (e.key === 'ArrowDown' ? 1 : -1)))].focus();
+        all[Math.min(all.length - 1, Math.max(0, i + move))].focus();
       });
       return c;
     };
     const base = () => cur.time || defaultTime();
     const setT = (h, m) => pickTime({ h, m });
+    const lab = (text, el) => { if (!grids) return [el]; const l = document.createElement('span'); l.className = 'mp-lab'; l.textContent = text; return [l, el]; };
     box.append(
-      col('Hour', Array.from({ length: 12 }, (_, i) => [pad(i + 1), i + 1]), (v) => v === h12, (v) => { const b = base(); setT((v % 12) + (b.h >= 12 ? 12 : 0), b.m); }),
-      col('Minutes', mins.map((m) => [pad(m), m]), (v) => t && v === t.m, (v) => { const b = base(); setT(b.h, v); }),
-      col('AM or PM', [['AM', false], ['PM', true]], (v) => pm === v, (v) => { const b = base(); setT((b.h % 12) + (v ? 12 : 0), b.m); }),
+      ...lab('Hour', col('Hour', Array.from({ length: 12 }, (_, i) => [pad(i + 1), i + 1]), (v) => v === h12, (v) => { const b = base(); setT((v % 12) + (b.h >= 12 ? 12 : 0), b.m); })),
+      ...lab('Minutes', col('Minutes', mins.map((m) => [pad(m), m]), (v) => t && v === t.m, (v) => { const b = base(); setT(b.h, v); })),
+      ...lab('AM or PM', col('AM or PM', [['AM', false], ['PM', true]], (v) => pm === v, (v) => { const b = base(); setT((b.h % 12) + (v ? 12 : 0), b.m); }, 'mp-ampm')),
     );
     return box;
   }
@@ -227,6 +282,15 @@
       const d = date || new Date(), t = time || { h: 12, m: 0 };
       cur.date = d; cur.time = t;
       emit(input, `${iso(d)}T${pad(t.h)}:${pad(t.m)}`);
+      // Setting the start fills in the end three hours later (when it is empty or would come before the start)
+      if (input.name === 'evStart') {
+        const end = input.form?.querySelector('[name="evEnd"]');
+        const begin = new Date(d.getFullYear(), d.getMonth(), d.getDate(), t.h, t.m);
+        if (end && (!end.value || new Date(end.value) <= begin)) {
+          const e = new Date(+begin + 3 * 3600e3);
+          emit(end, `${iso(e)}T${pad(e.getHours())}:${pad(e.getMinutes())}`);
+        }
+      }
     }
   }
   function pickDay(d, fromToday) {

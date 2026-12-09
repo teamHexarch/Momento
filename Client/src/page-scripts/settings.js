@@ -355,7 +355,13 @@ export default function start() {
 
       // Appearance: shares the choice with the account menu and every other page
       const seg = document.getElementById('appSeg'), segBtns = [...seg.querySelectorAll('button')];
-      const syncSeg = () => segBtns.forEach((b, i) => { const on = b.dataset.theme === M.theme.pref; b.setAttribute('aria-checked', on); if (on) seg.style.setProperty('--i', i); });
+      // (what the choice means, said for the one that is chosen)
+      const SAY = { light: 'Light: always light, whatever your device is set to.', dark: 'Dark: always dark, whatever your device is set to.' };
+      const syncSeg = () => {
+        segBtns.forEach((b, i) => { const on = b.dataset.theme === M.theme.pref; b.setAttribute('aria-checked', on); if (on) seg.style.setProperty('--i', i); });
+        const say = document.querySelector('.s-seg-help');
+        if (say) say.textContent = SAY[M.theme.pref] || 'System: follows your device’s own setting (now ' + (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') + ').';
+      };
       segBtns.forEach((b) => b.addEventListener('click', () => { M.theme.set(b.dataset.theme); toast('Appearance', b.textContent.trim()); }));
       M.theme.onChange(syncSeg); syncSeg();
 

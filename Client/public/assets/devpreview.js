@@ -126,7 +126,10 @@
   }
 
   // ---- Photos and album shapes ----
-  const picsum = (n, w, h) => `https://picsum.photos/id/${10 + (n * 7) % 50}/${w}/${h}`;
+  // The sample photos are the site's own pictures (assets/photos): an outside photo service is blocked by the page's policy, and
+  // every blocked picture was an error in the browser's console
+  const SAMPLE = [0, 64, 91, 177, 1005, 1011, 1012, 1015, 1025, 1027, 1035, 1040, 1043, 1047, 1050, 1054, 1058, 1060, 1062, 1068, 1074];
+  const picsum = (n, w) => `/assets/photos/${SAMPLE[(n * 5) % SAMPLE.length]}-${w >= 400 ? 480 : w >= 200 ? 240 : 96}.webp`;
   const salt = (a) => [...a.id].reduce((t, c) => t + c.charCodeAt(0), 0);
   // Photos keep stable ids (album-p<index>); deleted ones are remembered per album and skipped
   const goneOf = (a) => new Set((state.removed || {})[a.id] || []);
@@ -254,7 +257,7 @@
     return 2 * R * Math.asin(Math.sqrt(h));
   }
   // An upcoming public event shows its host's cover on the Events map (browsers already using the preview get it once)
-  const EVENT_COVER = 'https://picsum.photos/id/1011/1200/750';
+  const EVENT_COVER = '/assets/photos/1011-480.webp';
   if (!state.seededCovers) { state.seededCovers = 1; const e5 = (state.events || []).find((e) => e.id === 'e5'); if (e5) e5.coverData = EVENT_COVER; save(); }
   // Five public events around a spot: two you're inside (so you can try joining), the rest a bit further
   function seedEvents(at) {

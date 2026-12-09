@@ -92,7 +92,12 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
 
     // ---- Living background: the same silk shader as the landing page ----
     const canvas = document.getElementById('bg');
-    const gl = canvas.getContext('webgl', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power', preserveDrawingBuffer: true });
+    const glAll = canvas.getContext('webgl', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power', preserveDrawingBuffer: true });
+    // A computer with no graphics card (a virtual machine, remote desktop, a test machine) draws the silk on the processor, which
+    // takes seconds to start and slows everything after it: those keep the still background, as when there is no WebGL at all
+    const debugInfo = glAll && glAll.getExtension('WEBGL_debug_renderer_info');
+    const softwareDraw = !!debugInfo && /swiftshader|llvmpipe|software|basic render/i.test(String(glAll.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)));
+    const gl = softwareDraw ? null : glAll;
     // The silk is soft, so it is drawn into a modest buffer (about 300k pixels on any screen, at most half
     // the screen size) that the browser scales up smoothly. The drift is slow, so redrawing about 30 times
     // a second looks fluid. The background never moves with the scroll: it is fixed to the screen.
@@ -134,18 +139,12 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
             sizeCanvas();
           }, 150);
         });
-        // While the page scrolls, the silk holds still (it's behind everything, so nobody sees it pause): the frame goes
-        // to the scrolling instead, and it carries on from the same place ~150 ms after scrolling stops
-        let scrolling = false, scrollTimer = 0, drawn = false;
-        addEventListener('scroll', () => {
-          scrolling = true; clearTimeout(scrollTimer);
-          scrollTimer = setTimeout(() => { scrolling = false; }, 150);
-        }, { passive: true });
+        // The silk keeps drifting while the page scrolls
+        let drawn = false;
         renderFluid = (dt) => {
           const k = (rate) => 1 - Math.exp(-dt * rate);
           // The buttons move with the page: when they have, the water is drawn again so the glass stays on them
           if (glass && glass.update()) flow.dirty = true;
-          if (scrolling && drawn && !flow.dirty && Math.abs(THEME.target - THEME.a) <= .002 && Math.abs(THEME.target - THEME.b) <= .002) return;
           if (!still) flow.t += dt * 0.6;
           // Ease toward the chosen theme (instantly with reduced motion)
           const fade = still ? 1 : k(3.2), glow = still ? 1 : k(1.5);

@@ -16,7 +16,6 @@ import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useS
 import { createPortal } from 'react-dom';
 
 import { COHESION, SPRINGS, setGlassTempo } from '@/components/liquid-glass/engine';
-import { GlassActionButton } from '@/components/liquid-glass/glass-action-button';
 import { GlassInput } from '@/components/liquid-glass/glass-input';
 import { GlassMenu, GlassMenuContent, GlassMenuItem, GlassMenuSeparator, GlassMenuTrigger } from '@/components/liquid-glass/glass-menu';
 import { GlassDropdownMenu, GlassDropdownMenuContent, GlassDropdownMenuItem, GlassDropdownMenuSeparator, GlassDropdownMenuTrigger } from '@/components/liquid-glass/glass-dropdown-menu';
@@ -50,22 +49,23 @@ const DROPDOWNS = '.nav-caret, .acct-btn, #langBtn';
 // Sort and Added by pick one value (Select); the album's "..." is a menu of actions (Menu)
 const PICKS = '#abSortBtn, #abWhoBtn';
 const MORE = '#abMore';
-// the one button on a window whose result stays on it (Action Button)
-const ACTION = '#mCreate button[type="submit"]';
+// the create window's main button (Next, Create event): an ordinary glass button with its arrow inside it. The library's
+// Action Button floats its arrow apart as a droplet, which read as two buttons
+const ARROW = '#mCreate button[type="submit"]';
 const PLACES = '#evSearch';
 // These keep their own look (header controls, and the language button): the library's menu grows from a clear layer over them
-// The FAQ's plus stays live (it answers the pointer anywhere on its question)
-const ALWAYS = '.qa i';
+// The FAQ's plus stays live (it answers the pointer anywhere on its question), and so do the header's buttons
+const ALWAYS = '.qa i, .header .inbox-btn, .header .acct-btn, .header .nl-login, .header .auth-out .btn';
 const OVERLAID = '.nav-caret, .acct-btn, #langBtn';
 // tab bars, and the rows of choices that work like one (how far to look; the help page's switcher)
 const TABS = '[role="tablist"], #evRange, .ab-filters, .acct-seg:not(.acct-menu .acct-seg)';
 const SWITCHES = 'button[role="switch"]';
 const SEARCH = '#search';
 const FIELDS = 'textarea, select, input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="range"], [type="submit"], [type="button"], [type="color"])';
-const EVERY = [BUTTONS, PANELS, CARDS, SHEETS, MENUS, DROPDOWNS, PICKS, MORE, ACTION, TABS, SWITCHES, FIELDS].join(', ');
+const EVERY = [BUTTONS, PANELS, CARDS, SHEETS, MENUS, DROPDOWNS, PICKS, MORE, TABS, SWITCHES, FIELDS].join(', ');
 
-type Kind = 'button' | 'panel' | 'card' | 'sheet' | 'menu' | 'pick' | 'more' | 'action' | 'places' | 'input' | 'dropdown' | 'tabs' | 'switch' | 'select' | 'search' | 'field';
-type Mount = { id: number; kind: Kind; el: HTMLElement; host: HTMLElement; behind: string; except?: string; trigger?: string };
+type Kind = 'nav' | 'button' | 'panel' | 'card' | 'sheet' | 'menu' | 'pick' | 'more' | 'places' | 'input' | 'dropdown' | 'tabs' | 'switch' | 'select' | 'search' | 'field';
+type Mount = { id: number; kind: Kind; el: HTMLElement; host: HTMLElement; extra?: HTMLElement; behind: string; except?: string; trigger?: string };
 
 const kindOf = (el: Element): Kind | null => {
   // the library's own pieces, and what this file adds
@@ -73,13 +73,14 @@ const kindOf = (el: Element): Kind | null => {
   // the join code's seven boxes (the library's field put a clear button over each character) and the words on photos
   // (clear glass copied the bright picture under white words) are styled in liquid.css instead
   if (el.matches('.otp input, .cover .tag, .live-media .tag, .live-media .live-pill')) return null;
+  // the main navigation bar is drawn as library tabs: nothing inside the original bar gets glass of its own
+  if (el.closest('.header .nav')) return el.matches('.header .nav') ? 'nav' : null;
   // the choices inside a segmented bar are drawn by its Tabs, not one by one
   if (!el.matches(TABS) && el.closest(TABS)) return null;
   if (el.matches(SWITCHES)) return 'switch';
   if (el.matches(TABS)) return 'tabs';
   if (el.matches(PICKS)) return 'pick';
   if (el.matches(MORE)) return 'more';
-  if (el.matches(ACTION)) return 'action';
   if (el.matches(PLACES)) return 'places';
   if (el.matches(DROPDOWNS)) return document.getElementById(el.getAttribute('aria-controls') ?? '') ? 'dropdown' : null;
   if (el.matches(SEARCH)) return 'search';
@@ -92,7 +93,7 @@ const kindOf = (el: Element): Kind | null => {
   if (el.matches(MENUS)) return 'menu';
   // a window that scrolls keeps its own surface: the library's pane scrolls away with the words, leaving its edge
   // across the middle of the window
-  if (el.matches(SHEETS)) return el.matches('.as-card') || el.scrollHeight > el.clientHeight + 2 ? null : 'sheet';
+  if (el.matches(SHEETS)) return el.matches('.as-card') || getComputedStyle(el).overflowY !== 'visible' || el.scrollHeight > el.clientHeight + 2 ? null : 'sheet';
   if (el.matches(PANELS)) return 'panel';
   if (el.matches(CARDS)) return 'card';
   return el.matches(BUTTONS) && !el.matches('input, img') ? 'button' : null;
@@ -107,6 +108,8 @@ function standIn(original: HTMLElement, tag: string, place: 'before' | 'after') 
   if (place === 'before') original.before(own); else original.after(own);
   original.tabIndex = -1;
   original.setAttribute('aria-hidden', 'true');
+  // (a hidden, focusable thing is an accessibility error; fields stay as they are: the page's code and forms still read them)
+  if (!original.matches('input, textarea, select')) original.inert = true;
   return own;
 }
 
@@ -122,6 +125,7 @@ function prepare(el: HTMLElement, kind: Kind, id: number): Mount {
     if (el.matches('.qa i')) mount.trigger = '.qa button';
     if (el.matches('.acct-btn')) mount.trigger = '.acct';
     el.dataset.kit = el.matches('.qa i') ? 'plus' : kind === 'button' ? 'clear' : kind;
+    if (kind === 'button' && el.matches(ARROW)) el.setAttribute('data-kit-arrow', '');
     el.setAttribute('data-glass-host', '');
     positioned(el);
   } else if (kind === 'field') {
@@ -142,17 +146,20 @@ function prepare(el: HTMLElement, kind: Kind, id: number): Mount {
     mount.host = standIn(pill, 'glass-places', 'before');
     pill.dataset.kit = 'search';
     el.tabIndex = -1;
+  } else if (kind === 'nav') {
+    // the bar stays for the page's code (hidden); the library's tabs stand in its place, with the Home menu's place beside them
+    mount.host = standIn(el, 'glass-nav', 'before');
+    el.dataset.kit = 'navtabs';
+    const menuHost = document.createElement('glass-menu');
+    menuHost.setAttribute('data-kit-own', ''); menuHost.setAttribute('data-over', ''); menuHost.dataset.for = 'nav-caret';
+    mount.host.append(menuHost);
+    mount.extra = menuHost;
   } else if (kind === 'pick' || kind === 'more') {
     mount.host = document.createElement(`glass-${kind}`);
     mount.host.setAttribute('data-kit-own', '');
     mount.host.setAttribute('data-over', '');
     el.after(mount.host);
     positioned(el.parentElement as HTMLElement);
-  } else if (kind === 'action') {
-    const height = el.offsetHeight;
-    mount.host = standIn(el, `glass-${kind}`, 'before');
-    mount.host.style.setProperty('--kit-h', `${height}px`);
-    el.dataset.kit = kind;
   } else if (kind === 'search') {
     const pill = el.closest<HTMLElement>('.search') ?? el;
     mount.host = standIn(pill, 'glass-search', 'before');
@@ -265,7 +272,38 @@ function Tabs({ list }: { list: HTMLElement }) {
 
 const Scroll = ({ on, height, children }: { on: boolean; height: number; children: ReactNode }) => on && children ? <div className="kit-scroll" style={{ maxHeight: height }}>{children}</div> : <>{children}</>;
 
-function Dropdown({ trigger, host }: { trigger: HTMLElement; host: HTMLElement }) {
+const CARET = <svg className="kit-caret" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>;
+
+/** The main navigation bar: the library's tabs, the chosen one being the page you are on. Choosing one lets the lens glide, then
+ *  follows the page's own link. Home also opens its menu while it is pointed at. */
+function NavTabs({ nav, host, menuHost }: { nav: HTMLElement; host: HTMLElement; menuHost: HTMLElement }) {
+  const links = () => [...nav.querySelectorAll<HTMLElement>(':scope > .nav-item, :scope > .nav-split > .nav-home')];
+  const state = useRead(() => links().map((a, i) => ({
+    value: String(i), html: a.innerHTML, name: a.getAttribute('aria-label') || (a.textContent ?? '').trim(),
+    on: a.getAttribute('aria-current') === 'page' || !!a.closest('.nav-split')?.classList.contains('active'),
+  })), [nav]);
+  const chosen = state.find((t) => t.on)?.value ?? null;
+  const [gliding, setGliding] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => { if (gliding !== null && gliding === chosen) setGliding(null); }, [chosen, gliding]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const caret = nav.querySelector<HTMLElement>('.nav-caret');
+  const home = () => host.querySelector<HTMLElement>('[role="radio"]');
+  return (
+    <>
+      <GlassTabs aria-label="Main" size="lg" className="kit-track kit-nav" highlightClassName="kit-pill" value={gliding ?? chosen}
+        onValueChange={(v) => {
+          setGliding(v);
+          clearTimeout(timer.current);
+          timer.current = setTimeout(() => links()[Number(v)]?.click(), 140);
+        }}
+        options={state.map((t, i) => ({ value: t.value, 'aria-label': t.name, label: <><Copy className="kit-tab" from={links()[i]} seen={t.html} />{i === 0 && caret ? CARET : null}</> }))} />
+      {caret && createPortal(<Dropdown trigger={caret} host={menuHost} anchor={home} hoverRoot={host} hoverOn={(t) => !!t.closest('[role="radio"]') && t.closest('[role="radio"]') === home()} />, menuHost, 'navmenu')}
+    </>
+  );
+}
+
+function Dropdown({ trigger, host, anchor, hoverRoot, hoverOn }: { trigger: HTMLElement; host: HTMLElement; anchor?: () => HTMLElement | null; hoverRoot?: HTMLElement; hoverOn?: (target: Element) => boolean }) {
   const menu = document.getElementById(trigger.getAttribute('aria-controls') ?? '') as HTMLElement;
   const rows = () => [...menu.querySelectorAll<HTMLElement>('.ab-item, .menu-item, .menu-link, .menu-sep, hr, .acct-head, .acct-label, .acct-item, .acct-seg, .s-lang-opt')];
   const face = useRead(() => ({ html: trigger.innerHTML, name: trigger.getAttribute('aria-label') ?? undefined }), [trigger]);
@@ -280,23 +318,30 @@ function Dropdown({ trigger, host }: { trigger: HTMLElement; host: HTMLElement }
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const hoveredAt = useRef(0);
   // the Home dropdown also opens on hover, as it always has
-  const split = trigger.closest<HTMLElement>('.nav-split');
+  const split = hoverRoot ?? trigger.closest<HTMLElement>('.nav-split');
   const over = trigger.matches(OVERLAID);
   const enter = () => { clearTimeout(timer.current); setOpen((o) => { if (!o) hoveredAt.current = performance.now(); return true; }); };
   const leave = () => { clearTimeout(timer.current); timer.current = setTimeout(() => setOpen(false), 260); };
   useEffect(() => {
     if (!split) return;
-    const over = (e: PointerEvent) => { if (e.pointerType === 'mouse') enter(); };
+    // (the open list sits inside the tab bar's own element, so moving over its entries must keep it open, not count as leaving Home)
+    const over = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; const t = e.target as Element; if (!hoverOn || t.closest('[data-glass-popup]') || hoverOn(t)) enter(); else leave(); };
     const out = (e: PointerEvent) => { if (e.pointerType === 'mouse') leave(); };
-    split.addEventListener('pointerenter', over);
+    split.addEventListener(hoverOn ? 'pointerover' : 'pointerenter', over as EventListener);
     split.addEventListener('pointerleave', out);
-    return () => { split.removeEventListener('pointerenter', over); split.removeEventListener('pointerleave', out); clearTimeout(timer.current); };
+    return () => { split.removeEventListener(hoverOn ? 'pointerover' : 'pointerenter', over as EventListener); split.removeEventListener('pointerleave', out); clearTimeout(timer.current); };
   }, [split]);
   // a header menu: the original's arrow turns as before, and the menu shuts when the page moves the header away
   useEffect(() => {
     if (!over) return;
     const place = () => {
-      const s = host.style;
+      const s = host.style, seen = anchor?.();
+      if (seen && host.offsetParent) {
+        // following something drawn elsewhere (a tab): its box, measured from the holder's corner
+        const a = seen.getBoundingClientRect(), o = host.offsetParent.getBoundingClientRect();
+        s.left = `${a.left - o.left}px`; s.top = `${a.top - o.top}px`; s.width = `${a.width}px`; s.height = `${a.height}px`;
+        return;
+      }
       s.left = `${trigger.offsetLeft}px`; s.top = `${trigger.offsetTop}px`;
       s.width = `${trigger.offsetWidth}px`; s.height = `${trigger.offsetHeight}px`;
     };
@@ -310,7 +355,7 @@ function Dropdown({ trigger, host }: { trigger: HTMLElement; host: HTMLElement }
   // A button with words on it (the language) gets a list as wide as itself; the round ones keep a list wide enough to
   // read. A long list is only as tall as the room above or below its button, so it never runs off the screen
   const wide = !trigger.matches('.nav-caret, .acct-btn');
-  const at = trigger.getBoundingClientRect();
+  const at = (anchor?.() ?? trigger).getBoundingClientRect();
   const room = Math.max(160, Math.min(336, Math.max(at.top, innerHeight - at.bottom) - 32));
   return (
     <GlassDropdownMenu modal={false} open={open}
@@ -322,7 +367,7 @@ function Dropdown({ trigger, host }: { trigger: HTMLElement; host: HTMLElement }
       <GlassDropdownMenuTrigger aria-label={face.name} className="kit-trigger">
         <Copy className="kit-face" from={trigger} seen={face.html} />
       </GlassDropdownMenuTrigger>
-      <GlassDropdownMenuContent className="kit-menu" style={wide ? { width: trigger.offsetWidth, minWidth: 0 } : undefined} align={trigger.id === 'abSortBtn' ? 'start' : trigger.matches('.nav-caret') ? 'center' : 'end'}
+      <GlassDropdownMenuContent className="kit-menu" style={wide ? { width: Math.max(trigger.offsetWidth, list.length > 8 ? 304 : 0), minWidth: 0 } : undefined} align={trigger.id === 'abSortBtn' ? 'start' : trigger.matches('.nav-caret') ? 'center' : 'end'}
         {...(split ? { onPointerEnter: enter, onPointerLeave: leave } : null)}>
         <Scroll on={list.length > 8} height={room}>
         {list.map((row, i) => row.hidden ? null : row.line ? <GlassDropdownMenuSeparator key={i} /> : row.seg ? (
@@ -373,7 +418,7 @@ function Finder({ input, host }: { input: HTMLInputElement; host: HTMLElement })
   };
   return (
     <GlassSearch key={round} label={input.getAttribute('aria-label') ?? 'Search'} placeholder="Search albums"
-      layers={[{ value: 'albums', label: 'Albums', icon: ALBUM_ICON, items }]} layersAfter={2147483647} empty="No albums match" tint={0.05} blur={1}
+      layers={[{ value: 'albums', label: 'Albums', icon: ALBUM_ICON, items }]} layersAfter={2147483647} empty="No albums match" tint={0.3} blur={8}
       onQueryChange={type}
       onAction={(item) => { document.querySelector<HTMLElement>(`article.album[data-id="${CSS.escape(item.value)}"] .album-hit`)?.click(); }} />
   );
@@ -449,29 +494,8 @@ function More({ trigger, host }: { trigger: HTMLElement; host: HTMLElement }) {
   );
 }
 
-/** Create: the library's Action Button, which shows whether the window really accepted it */
-function Act({ original }: { original: HTMLButtonElement }) {
-  const state = useRead(() => ({ label: (original.textContent ?? '').trim(), off: original.disabled, hidden: original.hidden }), [original]);
-  const run = () => new Promise<void>((resolve, reject) => {
-    const dialog = original.closest('dialog'), label = original.textContent;
-    original.click();
-    const started = performance.now();
-    const look = () => {
-      if (dialog && (dialog.querySelector('.m-field-error') || dialog.querySelector('.acct-status.is-error'))) return reject(new Error('not accepted'));
-      // accepted: the window closed, moved to its next step, or swapped the button away
-      if (!dialog?.open || original.textContent !== label || !original.offsetParent && !original.isConnected) return resolve();
-      if (performance.now() - started > 20000) return reject(new Error('no answer'));
-      if (performance.now() - started > 1500 && !original.disabled && !original.form?.dataset.busy) return resolve();
-      setTimeout(look, 120);
-    };
-    setTimeout(look, 150);
-  });
-  if (state.hidden) return null;
-  return <GlassActionButton key={state.label} material="clear" size="lg" tint={0} disabled={state.off} onAction={run} pendingLabel="Working…" successLabel="Done" errorLabel="Check the form">{state.label}</GlassActionButton>;
-}
-
 /** Ordinary typing: the library's Input, writing into the original field */
-function Field({ original }: { original: HTMLInputElement }) {
+function Field({ original, dark }: { original: HTMLInputElement; dark: boolean }) {
   const read = () => ({ value: original.value, type: original.type, placeholder: original.placeholder, off: original.disabled, invalid: original.getAttribute('aria-invalid') === 'true', hidden: !!original.hidden });
   const state = useValue(original, read);
   const [typed, setTyped] = useState(state.value);
@@ -486,7 +510,7 @@ function Field({ original }: { original: HTMLInputElement }) {
   const name = original.getAttribute('aria-label') || original.closest('label')?.querySelector('span')?.textContent?.trim() || original.placeholder || original.name;
   return (
     <div ref={ref} hidden={state.hidden}>
-      <GlassInput size="lg" material="clear" tint={0.08} blur={24} className="w-full" aria-label={name} aria-invalid={state.invalid || undefined}
+      <GlassInput size="lg" material="clear" tint={dark ? 0.6 : 0.26} blur={24} className="w-full" aria-label={name} aria-invalid={state.invalid || undefined}
         type={state.type} placeholder={state.placeholder} disabled={state.off} autoComplete={original.getAttribute('autocomplete-was') || 'off'}
         inputMode={(original.inputMode || undefined) as never} maxLength={original.maxLength > 0 ? original.maxLength : undefined} value={typed}
         onValueChange={(v: unknown) => { const text = String(v ?? ''); setTyped(text); original.value = text; original.dispatchEvent(new Event('input', { bubbles: true })); }}
@@ -511,7 +535,7 @@ function Places({ input }: { input: HTMLInputElement }) {
     }))), 1100);
   });
   return (
-    <GlassSearch label={input.getAttribute('aria-label') ?? 'Search a town or place'} placeholder={input.placeholder} layers={[{ value: 'places', label: 'Places', icon: pin, search }]} layersAfter={2147483647} tint={0.08} className="w-full"
+    <GlassSearch label={input.getAttribute('aria-label') ?? 'Search a town or place'} placeholder={input.placeholder} layers={[{ value: 'places', label: 'Places', icon: pin, search }]} layersAfter={2147483647} tint={0.3} className="w-full"
       onAction={(item) => { list().find((li) => li.dataset.i === item.value)?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); }} />
   );
 }
@@ -565,6 +589,42 @@ function Picker({ original, host }: { original: HTMLSelectElement; host: HTMLEle
         setState(read());
       }} />
   );
+}
+
+// The page's own code rewrites the contents of some buttons (Next / Create event, counters) and moves nodes React put there.
+// When React later takes its glass out, the node is no longer where it left it, and "removeChild: not a child" took the whole
+// page down. Taking a node out of a place it is no longer in, or placing before one that has moved, is now simply skipped.
+// While the page scrolls, every piece of clear glass on screen is repainted on every scroll step (a GL draw and a copy of the
+// page behind it, for each). Glass that goes by with the page needs none of that between steps, so the library's own scroll
+// listeners (the only ones added with both `capture` and `passive`) run about 3 times a second, and once more when it stops
+if (typeof window !== 'undefined' && !(window as unknown as { __scrollEase?: boolean }).__scrollEase) {
+  (window as unknown as { __scrollEase?: boolean }).__scrollEase = true;
+  const add = window.addEventListener, remove = window.removeEventListener, eased = new WeakMap<object, EventListener>();
+  window.addEventListener = function (this: Window, type: string, fn: unknown, opts?: unknown) {
+    const o = opts as { capture?: boolean; passive?: boolean } | undefined;
+    if (type === 'scroll' && typeof fn === 'function' && o && typeof o === 'object' && o.capture && o.passive) {
+      let last = 0, timer: ReturnType<typeof setTimeout> | undefined, seen: Event;
+      const slow: EventListener = (e) => {
+        seen = e;
+        const wait = 350 - (performance.now() - last);
+        if (wait <= 0) { clearTimeout(timer); timer = undefined; last = performance.now(); (fn as EventListener).call(this, e); }
+        else if (timer === undefined) timer = setTimeout(() => { timer = undefined; last = performance.now(); (fn as EventListener).call(this, seen); }, wait + 4);
+      };
+      eased.set(fn as object, slow);
+      return add.call(this, type, slow, o);
+    }
+    return add.call(this, type, fn as EventListener, opts as boolean);
+  } as typeof window.addEventListener;
+  window.removeEventListener = function (this: Window, type: string, fn: unknown, opts?: unknown) {
+    return remove.call(this, type, ((typeof fn === 'function' && eased.get(fn as object)) || fn) as EventListener, opts as boolean);
+  } as typeof window.removeEventListener;
+}
+if (typeof window !== 'undefined' && !(window as unknown as { __domGuard?: boolean }).__domGuard) {
+  (window as unknown as { __domGuard?: boolean }).__domGuard = true;
+  const remove = Node.prototype.removeChild;
+  Node.prototype.removeChild = function <T extends Node>(this: Node, child: T): T { return child.parentNode === this ? remove.call(this, child) as T : child; };
+  const insert = Node.prototype.insertBefore;
+  Node.prototype.insertBefore = function <T extends Node>(this: Node, node: T, before: Node | null): T { return before && before.parentNode !== this ? node : insert.call(this, node, before) as T; };
 }
 
 // Neighbouring buttons stay separate: melted together they showed as bumps on their edges
@@ -646,7 +706,7 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
       const started = performance.now();
       for (const el of due) {
         // a window opening brings a dozen pieces at once: a few frames' worth at a time, so none of them is long
-        if (added && performance.now() - started > 5) { waiting = window.setTimeout(make, 16); break; }
+        if (added && performance.now() - started > 4) { waiting = window.setTimeout(make, 40); break; }
         due.delete(el);
         const kind = el.isConnected && el.offsetWidth >= 8 && el.offsetHeight >= 8 ? kindOf(el) : null;
         if (!kind) { if (el.isConnected) near.observe(el); continue; }
@@ -666,7 +726,7 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
         due.add(el);
       }
       if (due.size && !waiting) make();
-    }, { rootMargin: '500px' });
+    }, { rootMargin: '2400px 0px' });   // (made well before they scroll into view: making glass is what stuttered the first scroll; glass out of view is never drawn)
     const scan = () => {
       queued = 0;
       for (const el of document.querySelectorAll(cardsOnly ? CARDS : EVERY)) if (!known.has(el) && kindOf(el)) { known.add(el); near.observe(el); }
@@ -698,9 +758,11 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
   }, []);
 
   // Clear everywhere: enough tint to read as glass on a flat window. Frost (blur) only where words must stay readable
-  const tint = dark ? 0.15 : 0.68;
-  const optics = useMemo(() => ({ borderColor: '#ffffff', borderAlpha: dark ? 0.34 : 0.9, outlineColor: '#0b2a2e', outlineAlpha: dark ? 0 : 0.14, saturation: 1.35, bendDepth: 0.85, reflection: dark ? 2.2 : 1, fresnel: dark ? 2.2 : 1, rim: dark ? 1.5 : 1, rimWidth: 1.4, inner: 0.3, caustic: dark ? 2.6 : 1.4, bevel: dark ? 1.25 : 1, light: 0.8 }), [dark]);
-  const cardOptics = useMemo(() => ({ borderColor: '#ffffff', borderAlpha: dark ? 0.24 : 0.95, outlineColor: '#0b2a2e', outlineAlpha: dark ? 0.12 : 0.08, cursorLight: true, reflection: 1, saturation: 1.35, bendDepth: 0.85 }), [dark]);
+  const tint = dark ? 0.15 : 0.2;
+  const optics = useMemo(() => ({ borderColor: '#ffffff', borderAlpha: dark ? 0.34 : 0.9, outlineColor: '#0b2a2e', outlineAlpha: dark ? 0 : 0.14, mirror: 0, dispersion: 0, saturation: 1.35, bendDepth: 0.85, reflection: dark ? 2.2 : 1, fresnel: dark ? 2.2 : 1, rim: dark ? 1.5 : 1, rimWidth: 1.4, inner: 0.3, caustic: dark ? 2.6 : 1.4, bevel: dark ? 1.25 : 1, light: 0.8 }), [dark]);
+  const cardOptics = useMemo(() => ({ borderColor: '#ffffff', borderAlpha: dark ? 0.24 : 0.95, outlineColor: '#0b2a2e', outlineAlpha: dark ? 0.12 : 0.08, cursorLight: true, mirror: 0, dispersion: 0, reflection: 1, saturation: 1.35, bendDepth: 0.85 }), [dark]);
+  // lists and the notifications card: the same calm glass as the dropdown menus, with a thin edge (the buttons' deep bevel made a thick frame)
+  const menuOptics = useMemo(() => ({ borderColor: '#ffffff', borderAlpha: dark ? 0.3 : 0.85, outlineColor: '#0b2a2e', outlineAlpha: dark ? 0 : 0.1, mirror: 0, dispersion: 0, saturation: 1.5, bendDepth: 0.45, reflection: 1.2, fresnel: 0.8, rim: 0.9, rimWidth: 1, inner: 0.2, caustic: 0.8, bevel: 0.35, light: 1 }), [dark]);
 
   return (
     <>
@@ -716,12 +778,12 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
           m.kind === 'sheet' ? glass({ swell: false, pull: false, tint: 0.05, blur: 1, optics: cardOptics }) :
           m.kind === 'pick' ? <Pick trigger={m.el} host={m.host} /> :
           m.kind === 'more' ? <More trigger={m.el} host={m.host} /> :
-          m.kind === 'action' ? <Act original={m.el as HTMLButtonElement} /> :
-          m.kind === 'input' ? <Field original={m.el as HTMLInputElement} /> :
+          m.kind === 'input' ? <Field original={m.el as HTMLInputElement} dark={dark} /> :
           m.kind === 'places' ? <Places input={m.el as HTMLInputElement} /> :
           m.kind === 'panel' ? glass({ swell: false, pull: false, tint: 0.05, blur: 1 }) :
-          m.kind === 'menu' ? glass({ swell: false, pull: false, tint: 0.05, blur: 8 }) :
+          m.kind === 'menu' ? glass({ swell: false, pull: false, tint: dark ? 0.4 : 0.3, blur: 10, optics: menuOptics }) :
           m.kind === 'field' ? <Under field={m.el} host={m.host}>{glass({ swell: false, pull: false })}</Under> :
+          m.kind === 'nav' ? <NavTabs nav={m.el} host={m.host} menuHost={m.extra as HTMLElement} /> :
           m.kind === 'tabs' ? <Tabs list={m.el} /> :
           m.kind === 'dropdown' ? <Dropdown trigger={m.el} host={m.host} /> :
           m.kind === 'search' ? <Finder input={m.el as HTMLInputElement} host={m.host} /> :
