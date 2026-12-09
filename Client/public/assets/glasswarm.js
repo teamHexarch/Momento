@@ -5,6 +5,10 @@
   var parallel = gl && gl.getExtension('KHR_parallel_shader_compile');
   var program = gl && gl.createProgram();
   if (!gl || !parallel || !program) return;
+  // Software graphics (no graphics card: a test machine, a virtual machine) compile on the main thread anyway, so preparing a
+  // second copy only doubles the wait
+  var info = gl.getExtension('WEBGL_debug_renderer_info');
+  if (info && /swiftshader|llvmpipe|software|basic render/i.test(String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)))) { window.__glassWarm = Promise.resolve(); return; }
   var sources = [[gl.VERTEX_SHADER, `#version 300 es
 in vec2 a;
 void main() { gl_Position = vec4(a, 0.0, 1.0); }

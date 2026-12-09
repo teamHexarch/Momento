@@ -13,6 +13,9 @@ export function warmGlass(): Promise<void> {
   const parallel = gl?.getExtension('KHR_parallel_shader_compile');
   const program = gl?.createProgram();
   if (!gl || !parallel || !program) return Promise.resolve();
+  // (software graphics compile on the main thread anyway: a second copy only doubles the wait)
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  if (info && /swiftshader|llvmpipe|software|basic render/i.test(String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)))) return Promise.resolve();
   for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
     const shader = gl.createShader(type);
     if (!shader) return Promise.resolve();
