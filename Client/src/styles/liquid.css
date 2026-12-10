@@ -339,17 +339,17 @@ html:root:root:root[data-glass][data-theme="dark"] :is(glass-menu, glass-pick, g
    Buttons are the library's live glass only while pointed at, pressed or focused (GlassKit.tsx): every live piece of glass
    is redrawn on every frame of a scroll. This is how they look the rest of the time, close to the glass that replaces it */
 html:root:root:root:root:root:root:root:root:root:root[data-glass] [data-kit="clear"]:not([data-glass-ready]) {
-  background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .16) 52%, rgba(255, 255, 255, .3)) !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .02) 52%, rgba(255, 255, 255, .1)), rgba(40, 60, 70, .09) !important;
   -webkit-backdrop-filter: blur(8px) saturate(1.05); backdrop-filter: blur(8px) saturate(1.05);
   border-color: rgba(255, 255, 255, .75) !important; box-shadow: inset 0 1px 1px rgba(255, 255, 255, .95), inset 0 -8px 12px -8px rgba(255, 255, 255, .55), inset 0 0 0 1px rgba(40, 60, 70, .12), 0 10px 22px -14px rgba(20, 40, 50, .4) !important;
 }
 html:root:root:root:root:root:root:root:root:root:root[data-glass][data-theme="dark"] [data-kit="clear"]:not([data-glass-ready]) {
-  background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .015) 50%, rgba(120, 225, 205, .05)), rgba(143, 220, 203, .13) !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .01) 50%, rgba(120, 225, 205, .04)), rgba(143, 220, 203, .07) !important;
   border-color: rgba(255, 255, 255, .32) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 10px 22px -14px rgba(0, 0, 0, .6) !important;
 }
 
 /* buttons on photographs rest as dark frosted glass (the live glass, which copies the photograph, wakes on hover) */
-html:root:root:root:root:root:root:root:root:root:root:root[data-glass] :is(.vw-btn, .vw-nav, .bookmark, .rx-undo, .ab-more, .qr-card .btn)[data-kit="clear"]:not([data-glass-ready]) {
+html:root:root:root:root:root:root:root:root:root:root:root[data-glass] :is(.vw-btn, .vw-nav, .bookmark, .rx-undo, .ab-more)[data-kit="clear"]:not([data-glass-ready]) {
   background: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .04) 55%, rgba(120, 225, 205, .1)), rgba(10, 30, 36, .38) !important;
   border-color: rgba(255, 255, 255, .42) !important; -webkit-backdrop-filter: blur(10px) saturate(1.5); backdrop-filter: blur(10px) saturate(1.5);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 8px 18px -10px rgba(0, 0, 0, .6) !important;
@@ -415,6 +415,9 @@ html:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]
 glass-nav glass-menu[data-over], glass-nav glass-menu[data-over] * { pointer-events: none !important; }
 /* ...but the list that opens from it takes the pointer: its entries highlight and can be chosen */
 glass-nav glass-menu[data-over] [data-glass-popup], glass-nav glass-menu[data-over] [data-glass-popup] * { pointer-events: auto !important; }
+/* ...except the picture of the liquid itself: it reaches up over the Home tab (the list grows out of it), and took the click
+   meant for Home while the list was open. Only the list's entries answer the pointer */
+html:root:root [data-glass-popup] > canvas, glass-nav glass-menu[data-over] [data-glass-popup] > canvas { pointer-events: none !important; }
 /* a tab whose label has an icon (Bookmarked) sat higher than the rest: its words and icon are one centred row */
 :is(glass-tabs, glass-nav) [role="radio"] > span { display: inline-flex; align-items: center; }
 
@@ -475,13 +478,13 @@ html:root:root .page-wrap { overflow-y: clip; overflow-clip-margin: 48px; }
    Every button is clear white glass (dark teal glass at night) with a plain light rim: no orange or opaque white fills, no
    rainbow edges. The library itself stays off here (it would cost too much on a phone); this is the site's own glass. */
 html:root:root:root:root:root:root:not([data-glass]) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ab-tool, .ea-chip, .ev-link, .ev-follow, .ev-x, .ev-cover-btn, .as-save, .as-ghost, .as-mini, .mp-done, .m-copy, .m-toast-act, .auth-submit, .auth-alt, .auth-close, .auth-login, .acct-x, .acct-primary, .acct-ghost, .acct-photo-btn, .acct-actions button, .vgate-actions button, .album-code button, .join-scan, .gd-x, .mq-btn, .mq-x, .sf-top, .tool-icon, .pa, .nl-login, .inbox-btn, .acct-btn, .modal-card:not(.album-card) .close, .ev-zoom button, .rv-chip) {
-  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, calc(.7 * var(--lit))), rgba(255, 255, 255, 0) 62%), linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .16) 52%, rgba(255, 255, 255, .3)) !important;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, calc(.7 * var(--lit))), rgba(255, 255, 255, 0) 62%), linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .02) 52%, rgba(255, 255, 255, .1)), rgba(40, 60, 70, .09) !important;
   border-color: rgba(255, 255, 255, .75) !important; color: var(--ink) !important;
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, .95), inset 0 -8px 12px -8px rgba(255, 255, 255, .55), inset 0 0 0 1px rgba(40, 60, 70, .12), 0 10px 22px -14px rgba(20, 40, 50, .4) !important;
 }
 html:root:root:root:root:root:root:not([data-glass]) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ab-tool, .ea-chip, .ev-link, .ev-follow, .ev-x, .ev-cover-btn, .as-save, .as-ghost, .as-mini, .mp-done, .m-copy, .m-toast-act, .auth-submit, .auth-alt, .auth-close, .auth-login, .acct-x, .acct-primary, .acct-ghost, .acct-photo-btn, .acct-actions button, .vgate-actions button, .album-code button, .join-scan, .gd-x, .mq-btn, .mq-x, .sf-top, .tool-icon, .pa, .nl-login, .inbox-btn, .acct-btn, .modal-card:not(.album-card) .close, .ev-zoom button, .rv-chip) :is(span, svg, b, i, small) { color: inherit !important; }
 html:root:root:root:root:root:root:not([data-glass])[data-theme="dark"] :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ab-tool, .ea-chip, .ev-link, .ev-follow, .ev-x, .ev-cover-btn, .as-save, .as-ghost, .as-mini, .mp-done, .m-copy, .m-toast-act, .auth-submit, .auth-alt, .auth-close, .auth-login, .acct-x, .acct-primary, .acct-ghost, .acct-photo-btn, .acct-actions button, .vgate-actions button, .album-code button, .join-scan, .gd-x, .mq-btn, .mq-x, .sf-top, .tool-icon, .pa, .nl-login, .inbox-btn, .acct-btn, .modal-card:not(.album-card) .close, .ev-zoom button, .rv-chip) {
-  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, calc(.3 * var(--lit))), rgba(255, 255, 255, 0) 62%), linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .015) 50%, rgba(120, 225, 205, .05)), rgba(143, 220, 203, .13) !important;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, calc(.3 * var(--lit))), rgba(255, 255, 255, 0) 62%), linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .01) 50%, rgba(120, 225, 205, .04)), rgba(143, 220, 203, .07) !important;
   border-color: rgba(255, 255, 255, .32) !important; color: #fff !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 10px 22px -14px rgba(0, 0, 0, .6) !important;
 }
@@ -505,7 +508,7 @@ html:root:root:root:root:root:root:not([data-glass]):not([data-theme="dark"]) .p
 /* phones, light: pop-ups, menus and the navigation pill are see-through white glass, not a solid cream (one window at a time, so a blur is cheap) */
 html:root:root:root:root:root:root:not([data-glass]):not([data-theme="dark"]) :is(.m-toast, .mq-ask, .inbox-pop, .nav-menu, .acct-menu, .ab-menu, .ms-menu, .modal-card, .acct-card, .auth-card) {
   /* (phones switch the blur off to stay fast, so a window is nearly solid: words behind must never show through) */
-  background: linear-gradient(180deg, rgba(255, 255, 255, .97), rgba(250, 253, 252, .94)) !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .97), rgba(250, 253, 252, .94)), #f6f9f7 !important;
   box-shadow: inset 0 1px 1px #fff, inset 0 0 0 1px rgba(40, 60, 70, .12), 0 22px 44px -20px rgba(20, 40, 50, .45) !important;
 }
 html:root:root:root:root:root:root:not([data-glass]):not([data-theme="dark"]) .header .nav { background: var(--lg-sheen) !important; box-shadow: var(--lg-edge) !important; }
@@ -593,3 +596,88 @@ html:root:root:root:root:root:root:not([data-glass]) .is-touched[data-glass-read
   html:root:root:root:root:root:root:root:root[data-glass-cards] glass-nav :is(.kit-caret, glass-menu) { display: none !important; }
 }
 @media (max-width: 360px) { html:root:root:root:root:root:root:root:root[data-glass-cards] glass-nav [role="radio"] .nav-label { display: none; } }
+
+/* ---------- The mouse is always visible ----------
+   The site draws its own pointer (a small ring) and hides the mouse. A window that opens over the page (a modal <dialog>)
+   sits above everything, the site's pointer included, so the mouse vanished inside it. While one is open the ordinary
+   mouse is back, as a hand over anything that can be pressed. (Drop-down lists are not above the ring: it stays) */
+html:root:root:root:root:root:root:has(dialog:modal),
+html:root:root:root:root:root:root:has(dialog:modal) * { cursor: auto !important; }
+html:root:root:root:root:root:root:has(dialog:modal) :is(button, a[href], label, select, summary, [role="button"], [role="radio"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"], input[type="checkbox"], input[type="radio"]),
+html:root:root:root:root:root:root:has(dialog:modal) :is(button, a[href], label, select, summary, [role="button"], [role="radio"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"]) * { cursor: pointer !important; }
+html:root:root:root:root:root:root:has(dialog:modal) :is(input:not([type="checkbox"], [type="radio"]), textarea) { cursor: text !important; }
+html:root:root:root:root:root:root:has(dialog:modal) .cursor { opacity: 0 !important; }
+
+/* ---------- Switching Light / Dark / System: one slow, even cross-fade of the whole page ---------- */
+html:root:root:root.theming::view-transition-old(root), html:root:root:root.theming::view-transition-new(root) { animation-duration: .45s; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+
+/* ---------- Moving between sections: no flat boxes ----------
+   The page-to-page motion lifted the header's bar, bell and profile out of the page as pictures of their own, and their
+   glass came out of those pictures as plain rectangles (a mint one behind the bar, a peach one where the profile is). With
+   the library's glass, the header simply stays in place and the page fades */
+html:root:root:root:root[data-glass] .header :is(.brand, .nav, .inbox-btn, .acct-btn, glass-nav) { view-transition-name: none !important; }
+
+/* Events: the Earth floats on its glow, without the grey shadow under it */
+html:root:root .ev-halo b { display: none !important; }
+
+/* the album search: the magnifier and the words sit together in the middle of the field until you type */
+html:root:root:root:root:root:root[data-glass] :is(.tools, .ab-tools) glass-search div:has(> svg):has(input:placeholder-shown:not(:focus)) { justify-content: center; padding-inline: 1rem; }
+html:root:root:root:root:root:root[data-glass] :is(.tools, .ab-tools) glass-search div:has(> svg):has(input:placeholder-shown:not(:focus)) > div:has(> input) { flex: 0 0 auto; width: 7.6em; }
+
+/* the ring as a popover (assets/api.js): none of the browser's popover box (centred, bordered, padded, filled) */
+html:root:root .cursor[popover] { inset: 0 auto auto 0; margin: 0; padding: 0; border: 0; background: transparent; overflow: visible; width: auto; height: auto; color: inherit; }
+/* over a list, as over the page: the ring, not the mouse */
+html:root:root:root:root.has-cursor.cursor-seen:not(.cursor-off):not(.has-dialog) [data-glass-popup],
+html:root:root:root:root.has-cursor.cursor-seen:not(.cursor-off):not(.has-dialog) [data-glass-popup] * { cursor: none !important; }
+
+/* ---------- Windows in light mode (sign in, create an album, account windows) ----------
+   The window is near white, so its buttons rest as white glass with a soft edge (the resting look tuned for the water
+   behind the page read as grey there); the library's glass on them is white too (GlassKit, WINDOWS) */
+html:root:root:root:root:root:root:root:root:root:root:root[data-glass]:not([data-theme="dark"]) :is(.auth-card, .modal-card, .acct-card, .vgate-card) [data-kit="clear"]:not([data-glass-ready]) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .7) 55%, rgba(255, 255, 255, .85)) !important;
+  border-color: rgba(255, 255, 255, .9) !important;
+  box-shadow: inset 0 1px 1px #fff, inset 0 0 0 1px rgba(40, 60, 70, .1), 0 8px 18px -12px rgba(20, 40, 50, .35) !important;
+}
+/* the password's eye: one round button inside the field, in the middle of its height */
+html:root:root:root .pw-wrap:has(glass-input) { position: relative; display: block; }
+html:root:root:root:root:root .pw-wrap:has(glass-input) > .pw-eye { position: absolute; top: 50%; right: .45rem; translate: 0 -50%; margin: 0; z-index: 3; }
+html:root:root:root .pw-wrap:has(glass-input) glass-input input { padding-inline-end: 3rem; }
+/* fields the library does not draw (date of birth): the same white pill as the fields beside them */
+html:root:root:root:root:root:root:root:root:root:root[data-glass]:not([data-theme="dark"]) :is(.auth-card, .modal-card, .acct-card, .vgate-card) input[type="date"] {
+  height: 3rem; border-radius: 999px; padding-inline: 1.1rem;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .98), rgba(255, 255, 255, .86)) !important;
+  box-shadow: inset 0 1px 1px #fff, inset 0 0 0 1px rgba(40, 60, 70, .08), 0 6px 14px -10px rgba(20, 40, 50, .3) !important;
+}
+
+/* ---------- The theme switch (Light / Dark / System): one clear bead in both themes ----------
+   Its chosen pill was aqua in dark and white in light, so it changed colour all at once as the theme flipped. It is now the
+   very same clear glass in both: what shows through it changes with the page, under the theme's own fade, and only the
+   words' colour eases across */
+html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) .kit-themes .kit-track .kit-pill,
+html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards])[data-theme="dark"] .kit-themes .kit-track .kit-pill {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .06) 52%, rgba(255, 255, 255, .22)) !important;
+  background-color: rgba(255, 255, 255, .2) !important;
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, .85), inset 0 0 0 1px rgba(255, 255, 255, .55), 0 0 0 1px rgba(20, 40, 50, .16), 0 5px 14px -6px rgba(10, 25, 30, .45) !important;
+}
+html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) .kit-themes .kit-track [role="radio"] { transition: color .45s cubic-bezier(.4, 0, .2, 1); }
+
+/* once the lens has arrived the chosen pill shows at once and the lens fades out, instead of lingering for its settle */
+html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) :is(.kit-themes, .s-seg) .kit-track[data-glass-moving]:not([data-glass-traveling]) .kit-pill { opacity: 1 !important; }
+html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) :is(.kit-themes, .s-seg) .kit-track > canvas, html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) :is(.kit-themes, .s-seg) .kit-track canvas { transition: opacity .18s ease; }
+html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) :is(.kit-themes, .s-seg) .kit-track[data-glass-moving]:not([data-glass-traveling]) canvas { opacity: 0 !important; }
+
+/* ---------- The header's wash as a real layer (GlassKit): the glass on the header copies it along with the water ---------- */
+#veil {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 99; pointer-events: none; opacity: 0; transition: opacity .4s ease;
+  background: linear-gradient(to bottom, rgb(var(--veil) / .95) 0%, rgb(var(--veil) / .92) 52%, rgb(var(--veil) / .62) 72%, rgb(var(--veil) / .25) 88%, rgb(var(--veil) / 0) 100%);
+}
+#veil.on { opacity: 1; }
+html:root:root:root body:has(> #veil) .header::before { display: none !important; }
+
+/* The site's own navigation stays hidden under the glass one, but its current item still carried an animation name, so
+   every theme fade and page change lifted it out of hiding and drew it on top for a moment: a stray "Settings" pill under
+   the bar. With the glass bar showing, nothing in the hidden one is named */
+html:root:root:root:root:root:is([data-glass], [data-glass-cards]) .header .nav :is(.nav-item, .nav-split) { view-transition-name: none !important; }
+/* the theme switch's words sit in the middle of their pill, up and down as well as across */
+html:root:root:root:root:root:root:root:root:root:root .kit-themes .kit-track [role="radio"] { display: inline-flex; align-items: center; justify-content: center; }
+html:root:root:root:root:root:root:root:root:root:root .kit-themes .kit-track [role="radio"] > span:has(> .kit-theme) { display: flex; align-items: center; }

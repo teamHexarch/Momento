@@ -55,6 +55,8 @@ const ARROW = '#mCreate button[type="submit"]';
 const PLACES = '#evSearch';
 // These keep their own look (header controls, and the language button): the library's menu grows from a clear layer over them
 // The FAQ's plus stays live (it answers the pointer anywhere on its question), and so do the header's buttons
+// windows over the page: in light mode their surface is near white, so the glass on it is white too
+const WINDOWS = '.auth-card, .modal-card, .acct-card, .vgate-card';
 const ALWAYS = '.qa i, .header .inbox-btn, .header .acct-btn, .header .nl-login, .header .auth-out .btn';
 const OVERLAID = '.nav-caret, .acct-btn, #langBtn';
 // tab bars, and the rows of choices that work like one (how far to look; the help page's switcher)
@@ -122,7 +124,7 @@ function prepare(el: HTMLElement, kind: Kind, id: number): Mount {
   // glass copies the page's water and none of its contents, which keeps it quick; only glass over photographs copies
   // what is really behind it
   const photos = el.matches(OVER_PHOTOS);
-  const mount: Mount = { id, kind, el, host: el, behind: photos ? 'dialog, body' : 'body', except: photos ? undefined : 'body > :not(#bg)' };
+  const mount: Mount = { id, kind, el, host: el, behind: photos ? 'dialog, body' : 'body', except: photos ? undefined : 'body > :not(#bg, #veil)' };
   if (kind === 'button' || kind === 'panel' || kind === 'card' || kind === 'sheet' || kind === 'menu') {
     // the FAQ's plus answers the pointer anywhere on its question
     if (el.matches('.qa i')) mount.trigger = '.qa button';
@@ -260,6 +262,9 @@ function Tabs({ list }: { list: HTMLElement }) {
   useEffect(() => { if (gliding !== null && gliding === chosen) setGliding(null); }, [chosen, gliding]);
   useEffect(() => () => clearTimeout(timer.current), []);
   const slow = list.getAttribute('role') !== 'tablist';   // choosing a distance or a filter redraws a map or a grid
+  // Light / Dark / System: the lens arrives first, then the page changes colour, so the glass never travels in the old
+  // theme's colour across a page that has already turned (the switch read as a jolt)
+  const theming = list.matches('.acct-seg');
   return (
     <GlassTabs aria-label={list.getAttribute('aria-label') ?? ''} size="lg" className="kit-track" highlightClassName="kit-pill" value={gliding ?? chosen}
       onValueChange={(v) => {
@@ -267,11 +272,28 @@ function Tabs({ list }: { list: HTMLElement }) {
         if (!slow) { pick(); return; }
         setGliding(v);
         clearTimeout(timer.current);
+        if (theming) { const track = document.activeElement?.closest('.kit-track') ?? list.previousElementSibling?.querySelector('.kit-track'); afterLens(track, pick); return; }
         timer.current = setTimeout(pick, 130);
       }}
       options={tabs.filter((t) => !t.hidden).map((t) => ({ value: t.value, 'aria-label': t.name, label: <Copy className="kit-tab" from={items()[Number(t.value)]} seen={t.html} /> }))} />
   );
 }
+
+/** Light / Dark / System: wait until the lens has come to rest on the new choice (the library marks its track
+ *  data-glass-moving while it travels and settles), at most 900 ms, then change the page's colours */
+const afterLens = (track: Element | null | undefined, then: () => void) => {
+  // (arrived: not travelling for three frames running. It goes on "moving" for a second or two after, as it settles, and
+  // waiting for that left the theme to flip late, under a lens still in the old colours)
+  const until = performance.now() + 700;
+  let still = 0;
+  const check = () => {
+    still = track?.hasAttribute('data-glass-traveling') ? 0 : still + 1;
+    if (!track || performance.now() > until || still >= 3) { then(); return; }
+    requestAnimationFrame(check);
+  };
+  // (a frame first: the lens only starts moving once the new value has been drawn)
+  requestAnimationFrame(() => requestAnimationFrame(check));
+};
 
 const Scroll = ({ on, height, children }: { on: boolean; height: number; children: ReactNode }) => on && children ? <div className="kit-scroll" style={{ maxHeight: height }}>{children}</div> : <>{children}</>;
 
@@ -319,6 +341,7 @@ function Dropdown({ trigger, host, anchor, hoverRoot, hoverOn }: { trigger: HTML
   })), [menu]);
   const [open, setOpen] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [themeGlide, setThemeGlide] = useState<string | null>(null);
   const hoveredAt = useRef(0);
   // the Home dropdown also opens on hover, as it always has
   const split = hoverRoot ?? trigger.closest<HTMLElement>('.nav-split');
@@ -387,7 +410,7 @@ function Dropdown({ trigger, host, anchor, hoverRoot, hoverOn }: { trigger: HTML
         <Scroll on={list.length > 8} height={room}>
         {list.map((row, i) => row.hidden ? null : row.line ? <GlassDropdownMenuSeparator key={i} /> : row.seg ? (
           <div key={i} className="kit-themes" data-glass-item="">
-            <GlassTabs aria-label="Appearance" size="md" className="kit-track" highlightClassName="kit-pill" value={String(themes.findIndex((t) => t.on))} onValueChange={(n) => theme(Number(n))?.click()}
+            <GlassTabs aria-label="Appearance" size="md" className="kit-track" highlightClassName="kit-pill" value={themeGlide ?? String(themes.findIndex((t) => t.on))} onValueChange={(n) => { setThemeGlide(n); afterLens(document.activeElement?.closest('.kit-track'), () => { theme(Number(n))?.click(); setThemeGlide(null); }); }}
               options={themes.map((t, n) => ({ value: String(n), label: <Copy className="kit-theme" from={theme(n)} seen={t.html} /> }))} />
           </div>
         ) : row.head ? (
@@ -525,7 +548,7 @@ function Field({ original, dark }: { original: HTMLInputElement; dark: boolean }
   const name = original.getAttribute('aria-label') || original.closest('label')?.querySelector('span')?.textContent?.trim() || original.placeholder || original.name;
   return (
     <div ref={ref} hidden={state.hidden}>
-      <GlassInput size="lg" material="clear" tint={dark ? 0.6 : 0.26} blur={24} className="w-full" aria-label={name} aria-invalid={state.invalid || undefined}
+      <GlassInput size="lg" material="clear" tint={dark ? 0.6 : original.closest(WINDOWS) ? 0.9 : 0.26} blur={24} optics={!dark && original.closest(WINDOWS) ? { shadow: 0.4, shadowSoftness: 2.2 } : undefined} className="w-full" clearable={!original.dataset.eye && state.type !== 'password'} aria-label={name} aria-invalid={state.invalid || undefined}
         type={state.type} placeholder={state.placeholder} disabled={state.off} autoComplete={original.getAttribute('autocomplete-was') || 'off'}
         inputMode={(original.inputMode || undefined) as never} maxLength={original.maxLength > 0 ? original.maxLength : undefined} value={typed}
         onValueChange={(v: unknown) => { const text = String(v ?? ''); setTyped(text); original.value = text; original.dispatchEvent(new Event('input', { bubbles: true })); }}
@@ -658,6 +681,55 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
   // lite (assets/api.js): the header's buttons wake only under the pointer, like the rest
   const [lite, setLite] = useState(() => typeof document !== 'undefined' && document.documentElement.classList.contains('perf-lite'));
   useEffect(() => { const on = () => setLite(true); addEventListener('momento:lite', on); return () => removeEventListener('momento:lite', on); }, []);
+  // The soft wash that fades in behind the header once the page is scrolled was the header's ::before, which the library's
+  // copy of the page cannot see: the bell, the profile and the navigation kept the bare water's colour (orange in one corner)
+  // on a mint strip. It is a real layer now, right above the water (liquid.css, #veil), and the glass copies it with the water
+  useEffect(() => {
+    const header = document.querySelector<HTMLElement>('body > .header');
+    const bg = document.getElementById('bg');
+    if (!header || !bg) return;
+    const veil = document.getElementById('veil') ?? Object.assign(document.createElement('div'), { id: 'veil', className: 'veil' });
+    veil.setAttribute('aria-hidden', 'true');
+    if (!veil.isConnected) bg.after(veil);
+    const look = () => { for (const h of header.querySelectorAll<HTMLElement>('[data-glass-host][data-glass-ready]')) h.dispatchEvent(new Event('glass-measure')); };
+    let fade = 0;
+    const sync = () => {
+      const on = header.classList.contains('is-veiled');
+      if (veil.classList.contains('on') === on) return;
+      veil.classList.toggle('on', on);
+      // the glass looks again as the wash fades, and once it has
+      clearTimeout(fade); look(); fade = window.setTimeout(look, 430);
+    };
+    const size = () => { veil.style.height = `${Math.round(header.getBoundingClientRect().height + 40)}px`; };
+    size(); sync();
+    const watch = new MutationObserver(sync);
+    watch.observe(header, { attributes: true, attributeFilter: ['class'] });
+    const ro = new ResizeObserver(size);
+    ro.observe(header);
+    return () => { watch.disconnect(); ro.disconnect(); clearTimeout(fade); };
+  }, []);
+  // The library's glass holds a copy of what is behind it and takes a new one only when something about it changes. The water
+  // behind the page drifts all the time, so glass that stays on screen (the header's bell, profile and navigation, a tab bar,
+  // a button that is awake) kept the colour the water had when it was drawn: orange over water that had long turned blue.
+  // Every half second (a second in lite) each piece in view is asked to look again; not while the page scrolls, when the
+  // library repaints by itself, and not in a hidden tab
+  useEffect(() => {
+    let scrolling = 0, timer = 0;
+    const onScroll = () => { clearTimeout(scrolling); scrolling = window.setTimeout(() => { scrolling = 0; }, 200); };
+    addEventListener('scroll', onScroll, { passive: true });
+    const look = () => {
+      timer = window.setTimeout(look, document.documentElement.classList.contains('perf-lite') ? 1000 : 500);
+      if (document.hidden || scrolling || !document.getElementById('bg')?.classList.contains('is-drawn')) return;
+      const vh = innerHeight, vw = innerWidth;
+      for (const host of document.querySelectorAll<HTMLElement>('[data-glass-host][data-glass-ready]')) {
+        if (host.closest('dialog[open], [data-glass-popup]')) continue;
+        const r = host.getBoundingClientRect();
+        if (r.width && r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw) host.dispatchEvent(new Event('glass-measure'));
+      }
+    };
+    timer = window.setTimeout(look, 500);
+    return () => { clearTimeout(timer); clearTimeout(scrolling); removeEventListener('scroll', onScroll); };
+  }, []);
   // Buttons rest as light glass-styled elements (liquid.css) and become the library's liquid glass while they are pointed
   // at, pressed or focused, and for a moment after. Each piece of live glass is redrawn on every frame of a scroll, and
   // twenty or thirty of them made scrolling stutter
@@ -803,7 +875,7 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
           </Keep>
         );
         const piece =
-          m.kind === 'button' ? (m.el.matches(lite || cardsOnly ? '.qa i' : ALWAYS) ? glass(m.el.matches('.acct-btn') ? { pull: false } : {}) : <Live id={m.id} store={awakeStore}>{glass(m.el.matches('.acct-btn') ? { pull: false } : {})}</Live>) :
+          m.kind === 'button' ? (m.el.matches(lite || cardsOnly ? '.qa i' : ALWAYS) ? glass(m.el.matches('.acct-btn') ? { pull: false } : {}) : <Live id={m.id} store={awakeStore}>{glass({ ...(m.el.matches('.acct-btn') ? { pull: false } : {}), ...(!dark && m.el.closest(WINDOWS) ? { tint: 0.62 } : {}) })}</Live>) :
           m.kind === 'card' ? glass({ swell: false, pull: false, tint: 0.05, blur: 1, optics: cardOptics }) :
           m.kind === 'sheet' ? glass({ swell: false, pull: false, tint: 0.05, blur: 1, optics: cardOptics }) :
           m.kind === 'pick' ? <Pick trigger={m.el} host={m.host} /> :

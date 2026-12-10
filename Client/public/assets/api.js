@@ -252,6 +252,22 @@ for (const type of ['pageswap', 'pagereveal']) {
   setTimeout(() => root.classList.remove('kit-wait'), 700);
 })();
 
+// The site's own pointer (the ring) stays above lists that open over the page. Those lists live in the browser's "top
+// layer", above everything else, so the ring disappeared under them and the plain mouse showed instead. The ring is put in
+// the top layer too (a popover that is always open) and lifted back above each list as it opens. Windows that block the
+// page (modal dialogs) bring back the ordinary mouse instead (styles/liquid.css)
+(() => {
+  const ready = () => {
+    const ring = document.getElementById('cursor');
+    if (!ring || typeof ring.showPopover !== 'function') return;
+    ring.setAttribute('popover', 'manual');
+    const lift = () => { try { if (ring.matches(':popover-open')) ring.hidePopover(); ring.showPopover(); } catch {} };
+    lift();
+    document.addEventListener('toggle', (e) => { if (e.target !== ring && e.newState === 'open') lift(); }, true);
+  };
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', ready); else ready();
+})();
+
 (() => {
   const self = document.currentScript;
   // A page opened straight from the folder (file://) counts as local too, so double-clicking
