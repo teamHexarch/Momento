@@ -1,14 +1,17 @@
 import { useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { api, ApiError, type Device } from '@/api';
 import { useI18n } from '@/i18n';
 import { store } from '@/store';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, space } from '@/theme/tokens';
+import { radius, size, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { useFeedback } from '@/ui/Feedback';
 import { timeAgo } from '@/ui/format';
+import { GlassSurface } from '@/ui/glass';
+import { GoogleMark } from '@/ui/GoogleMark';
+import { tick } from '@/ui/haptics';
 import { Icon } from '@/ui/Icon';
 import { Card, Field, Row, Screen, TopBar } from '@/ui/Layout';
 import { isoDay, pickBirthday } from '@/ui/pickers';
@@ -16,6 +19,7 @@ import { Segmented } from '@/ui/Segmented';
 import { Text } from '@/ui/Text';
 import { useAccount } from './AccountProvider';
 import { afterLogin } from './afterLogin';
+import { googleTicket, type GoogleTicket } from './googleSignIn';
 import { RobotCheck } from './RobotCheck';
 import { ageOf, checkSignup, needsGuardian, type SignupProblem } from './signupRules';
 
@@ -35,7 +39,8 @@ function pendingAlbum(): string | undefined {
  *
  * Log in is POST /api/auth/login. When the account already has the most devices logged in, the server answers
  * 409 SESSION_LIMIT_REACHED with the list: pick one to sign out, and this phone takes its place.
- * "Continue with Google" isn't here yet: it needs the server to accept the app's Google sign-in.
+ * "Continue with Google" (Issue 7) is the small glass button beside the main one: as on the site, it needs no robot box
+ * (Google has already checked the person), and only a new account is asked for the date of birth (see googleSignIn.ts).
  */
 export function AuthScreen({ initial }: { initial: AuthMode }) {
   const { t } = useI18n();
@@ -52,6 +57,9 @@ export function AuthScreen({ initial }: { initial: AuthMode }) {
   const [error, setError] = useState<string | null>(null);
   const [robot, setRobot] = useState<string | null>(null);   // the site key while the robot box is up
   const [limit, setLimit] = useState<{ devices: Device[]; token: string; max: number } | null>(null);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  /** Google's answer for a new account still waiting for its date of birth: sent again without another trip to Google */
+  const [google, setGoogle] = useState<GoogleTicket | null>(null);
 
   const signup = mode === 'signup';
   const birthDate = birthday ? isoDay(birthday) : '';
@@ -113,7 +121,49 @@ export function AuthScreen({ initial }: { initial: AuthMode }) {
     } finally { setBusy(false); }
   };
 
-  const submit = () => { if (!busy) (signup ? startSignup : logIn)(); };
+  const submit = () => { if (!busy && !googleBusy) (signup ? startSignup : logIn)(); };
+
+  // Continue with Google: the browser trip (or the ticket kept from the last one), then sign in. As on the site, the
+  // date of birth goes along when it's filled in; a new account without it is asked for it, then presses Google again.
+  const withGoogle = async () => {
+    if (busy || googleBusy) return;
+    Keyboard.dismiss();
+    let age: { birthDate?: string; guardianOk?: boolean } = {};
+    if (signup && birthDate) {
+      const a = ageOf(birthDate);
+      if (a == null || a < 16) { setError(problemText(a == null ? 'birthDate' : 'tooYoung')); return; }
+      if (needsGuardian(a) && !guardianOk) { setError(problemText('guardian')); return; }
+      age = { birthDate, guardianOk };
+    }
+    setGoogleBusy(true); setError(null);
+    let pass = google && google.until > Date.now() ? google : null;
+    try {
+      if (!pass) {
+        pass = await googleTicket();
+        if (!pass) return;   // they closed the browser
+      }
+      const { user } = await api.auth.google({ ticket: pass.ticket, verifier: pass.verifier, acceptTerms: true, termsVersion: config?.termsVersion, ...age });
+      setGoogle(null);
+      setUser(user);
+      afterLogin();
+    } catch (e) {
+      const code = e instanceof ApiError ? e.code : (e as Error)?.message;
+      if (e instanceof ApiError && code === 'SESSION_LIMIT_REACHED' && typeof e.data.pendingLoginToken === 'string') {
+        setGoogle(null);
+        setLimit({ devices: (e.data.devices as Device[]) ?? [], token: e.data.pendingLoginToken, max: Number(e.data.max) || 3 });
+      } else if (code === 'age-required') {
+        setGoogle(pass);
+        setMode('signup');
+        setError(t('New to Momento? Enter your date of birth, then press Continue with Google again.'));
+      } else if (code === 'age-invalid' || code === 'too-young' || code === 'guardian-required') {
+        setGoogle(pass);
+        setError(message(e));
+      } else {
+        setGoogle(null);
+        setError(code === 'cancelled' ? t('Google sign-in was cancelled.') : code === 'failed' ? t('Google sign-in didn’t go through. Try again.') : message(e));
+      }
+    } finally { setGoogleBusy(false); }
+  };
 
   const takeover = async (pick: { deviceId: string } | { oldest: true }) => {
     if (!limit) return;
@@ -198,7 +248,14 @@ export function AuthScreen({ initial }: { initial: AuthMode }) {
           onSubmitEditing={submit} returnKeyType="go" error={error} />
         {signup ? null : <Button kind="plain" title={t('Forgot your password?')} onPress={forgot} />}
 
-        <Button big title={signup ? t('Create account') : t('Log in')} busy={busy} onPress={submit} />
+        <View style={styles.actions}>
+          <Button big title={signup ? t('Create account') : t('Log in')} busy={busy} disabled={googleBusy} onPress={submit} style={{ flex: 7 }} />
+          <GlassSurface variant="clear" onPress={() => { tick(); withGoogle(); }} disabled={busy || googleBusy}
+            accessibilityRole="button" accessibilityLabel={t('Continue with Google')} accessibilityState={{ disabled: busy, busy: googleBusy }}
+            style={[styles.google, { minHeight: size.btnLg }]}>
+            {googleBusy ? <ActivityIndicator color={c.ink} /> : <GoogleMark />}
+          </GlassSurface>
+        </View>
 
         {signup ? (
           <Text variant="small" tone="ink3" style={{ textAlign: 'center' }}>
@@ -215,5 +272,8 @@ export function AuthScreen({ initial }: { initial: AuthMode }) {
 
 const styles = StyleSheet.create({
   check: { flexDirection: 'row', gap: space[3], alignItems: 'flex-start' },
+  // the main button and Google, 70 / 30
+  actions: { flexDirection: 'row', gap: space[3], alignItems: 'stretch' },
+  google: { flex: 3, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
   box: { width: 24, height: 24, borderRadius: radius.chip / 1.5, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
 });

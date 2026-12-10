@@ -28,6 +28,9 @@ export const api = {
     signup: (b: { name: string; email: string; password: string; birthDate: string; guardianOk: boolean; acceptTerms: true; termsVersion?: string; captchaToken: string; joinCode?: string }) =>
       send<{ user: User }>('POST', '/api/auth/signup', b),
     login: (b: { email: string; password: string }) => send<{ user: User }>('POST', '/api/auth/login', b),
+    /** Continue with Google: the ticket and secret from auth/googleSignIn.ts; a new account also needs the date of birth */
+    google: (b: { ticket: string; verifier: string; acceptTerms: true; termsVersion?: string; birthDate?: string; guardianOk?: boolean }) =>
+      send<{ user: User }>('POST', '/api/auth/google/app', b),
     logout: () => request<unknown>('/api/auth/logout', { method: 'POST' }),
     removeAvatar: () => request<{ user: User }>('/api/auth/avatar', { method: 'DELETE' }),
     exportData: () => request<unknown>('/api/auth/me/export'),
