@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import { OAuth2Client } from 'google-auth-library';
 import { config } from '../config/env.js';
 import { User } from '../models/User.js';
+import { GoogleAppTicket } from '../models/GoogleAppTicket.js';
 import { HttpError } from '../utils/httpError.js';
 import { startSession, endSession } from '../utils/session.js';
 import { adoptGoogleAvatar } from '../services/avatarService.js';
@@ -496,4 +497,97 @@ export async function google(req, res) {
     avatarUrl: payload.picture,
     req,
   });
+}
+
+// ---- Google in the phone app ----
+//
+// Google won't sign in inside an app's own web view, so the app opens this server in the phone's browser:
+//   1. GET  /api/auth/google/app/start?challenge=…  The app made a random secret and sends its SHA-256 (base64url).
+//      This sends the browser to Google, carrying the challenge in a signed `state`.
+//   2. GET  /api/auth/google/app/callback           Google comes back here with a one-time code. The server swaps it
+//      for the person's details, keeps them under a one-time ticket, and opens momento://google?ticket=… in the app.
+//   3. POST /api/auth/google/app { ticket, verifier } The app proves it made the challenge (SHA-256 of verifier) and is
+//      signed in, as with the site's Google sign-in (a new account needs the date of birth: age-required, then the
+//      app asks for it and sends the same ticket again).
+// The redirect address must be listed in Google Cloud (the OAuth client's Authorized redirect URIs).
+
+const APP_RETURN = 'momento://google';
+const APP_TICKET_MINUTES = 10;
+const googleAppRedirect = `${config.publicUrl}/api/auth/google/app/callback`;
+const googleAppClient = config.google.clientId && config.google.clientSecret
+  ? new OAuth2Client(config.google.clientId, config.google.clientSecret, googleAppRedirect)
+  : null;
+const b64url = (buf) => Buffer.from(buf).toString('base64url');
+const digest = (text) => crypto.createHash('sha256').update(text).digest();
+const CHALLENGE = /^[A-Za-z0-9_-]{43}$/;
+// What a new account can still be missing, which the app asks for and then sends with the same ticket
+const APP_RETRY = new Set(['age-required', 'age-invalid', 'too-young', 'guardian-required', 'terms-required']);
+const signState = (body) => b64url(crypto.createHmac('sha256', config.jwtSecret).update('google-app:' + body).digest());
+const backToApp = (res, params) => res.redirect(302, `${APP_RETURN}?${new URLSearchParams(params)}`);
+
+export function googleAppStart(req, res) {
+  if (!googleAppClient) throw new HttpError(503, 'Google sign-in isn’t set up on this server yet.');
+  const challenge = String(req.query?.challenge || '');
+  if (!CHALLENGE.test(challenge)) throw new HttpError(400, 'Open Google sign-in from the Momento app.');
+  const body = `${challenge}.${Date.now() + APP_TICKET_MINUTES * 60000}`;
+  const url = googleAppClient.generateAuthUrl({
+    scope: ['openid', 'email', 'profile'], state: `${body}.${signState(body)}`, prompt: 'select_account', access_type: 'online',
+  });
+  res.set('Cache-Control', 'no-store').redirect(302, url);
+}
+
+export async function googleAppCallback(req, res) {
+  res.set('Cache-Control', 'no-store');
+  const [challenge, until, mac] = String(req.query?.state || '').split('.');
+  const body = `${challenge}.${until}`;
+  const good = CHALLENGE.test(challenge || '') && mac && mac.length === 43
+    && crypto.timingSafeEqual(Buffer.from(mac), Buffer.from(signState(body))) && Number(until) > Date.now();
+  if (!good || !googleAppClient) return backToApp(res, { error: 'failed' });
+  if (req.query?.error || !req.query?.code) return backToApp(res, { error: 'cancelled' });
+  let payload;
+  try {
+    const { tokens } = await googleAppClient.getToken(String(req.query.code));
+    payload = (await googleAppClient.verifyIdToken({ idToken: tokens.id_token, audience: config.google.clientId })).getPayload();
+  } catch {
+    return backToApp(res, { error: 'failed' });
+  }
+  const ticket = b64url(crypto.randomBytes(32));
+  await GoogleAppTicket.create({
+    ticketHash: digest(ticket).toString('hex'), challenge, sub: payload.sub,
+    email: payload.email?.toLowerCase(), emailVerified: payload.email_verified === true, name: payload.name, picture: payload.picture,
+    expiresAt: new Date(Date.now() + APP_TICKET_MINUTES * 60000),
+  });
+  backToApp(res, { ticket });
+}
+
+export async function googleApp(req, res) {
+  const ticket = String(req.body?.ticket || '');
+  const verifier = String(req.body?.verifier || '');
+  const gone = () => new HttpError(401, 'Google sign-in timed out. Try again.', 'google-expired');
+  if (!ticket || !verifier) throw gone();
+  const row = await GoogleAppTicket.findOne({ ticketHash: digest(ticket).toString('hex') });
+  if (!row || row.expiresAt < new Date()) throw gone();
+  if (!crypto.timingSafeEqual(digest(b64url(digest(verifier))), digest(row.challenge))) {
+    row.misses += 1;
+    if (row.misses >= 5) await row.deleteOne(); else await row.save();
+    throw gone();
+  }
+  // Claimed in one step, so a ticket can't be used twice at once. When a new account still needs something the app
+  // can ask for (the date of birth, a guardian's OK), the ticket is put back so it can send it and try again.
+  const claimed = await GoogleAppTicket.findOneAndDelete({ _id: row._id });
+  if (!claimed) throw gone();
+  try {
+    await socialSignIn(res, {
+      provider: 'google',
+      providerId: row.sub,
+      email: row.email,
+      emailVerified: row.emailVerified === true,
+      name: [...tidy(row.name)].slice(0, LIMITS.displayName).join('').trim(),
+      avatarUrl: row.picture,
+      req,
+    });
+  } catch (error) {
+    if (APP_RETRY.has(error?.code)) await GoogleAppTicket.create(claimed.toObject());
+    throw error;
+  }
 }

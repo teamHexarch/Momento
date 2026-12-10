@@ -13,6 +13,9 @@ const tooMany = (minutes) => ({ error: `Too many attempts. Wait ${minutes} minut
 
 // Slows down password guessing: 20 attempts per 15 minutes per IP across signup, login and social
 const signInLimit = rateLimit({ windowMs: 15 * 60000, limit: 20, standardHeaders: 'draft-8', legacyHeaders: false, message: tooMany(15) });
+// The phone app's trips to Google and back (two requests each): counted apart from sign-in attempts, which the
+// final step (POST /google/app) still counts
+const googleTripLimit = rateLimit({ windowMs: 15 * 60000, limit: 40, standardHeaders: 'draft-8', legacyHeaders: false, message: tooMany(15) });
 // Each resend is a real email, so it gets a tighter limit
 const emailLimit = rateLimit({ windowMs: 60 * 60000, limit: 5, standardHeaders: 'draft-8', legacyHeaders: false, message: tooMany(60) });
 // The email-change approval page: links can't be guessed, but this still caps anyone trying
@@ -65,6 +68,10 @@ authRoutes.post('/password/forgot', emailLimit, resetPerAccount, auth.forgotPass
 authRoutes.post('/password/reset', signInLimit, auth.resetPassword);
 
 authRoutes.post('/google', signInLimit, auth.google);
+// The phone app's Google sign-in (see authController.js, googleApp*)
+authRoutes.get('/google/app/start', googleTripLimit, auth.googleAppStart);
+authRoutes.get('/google/app/callback', googleTripLimit, auth.googleAppCallback);
+authRoutes.post('/google/app', signInLimit, auth.googleApp);
 
 // Profile photo: one image up to 10 MB, re-encoded small on the server. 30 changes an hour at most
 const avatarUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 } });
