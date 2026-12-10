@@ -1,45 +1,67 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
-import Animated from 'react-native-reanimated';
 import { router } from 'expo-router';
-import { api, type AppNotification } from '@/api';
+import { api, USER_AGENT, type AppNotification } from '@/api';
 import { useI18n } from '@/i18n';
-import { useBackdropScroll } from '@/ui/Backdrop';
-import { useTheme } from '@/theme/ThemeProvider';
-import { space } from '@/theme/tokens';
+import { groupNotifications, iconOf, wordsOf, type Group, type Level } from '@/notify/groups';
 import { useUnread } from '@/notify/UnreadProvider';
+import { useTheme } from '@/theme/ThemeProvider';
+import { fonts, radius, space, type Palette } from '@/theme/tokens';
 import { Avatar } from '@/ui/Avatar';
-import { imageUri } from '@/ui/imageUri';
 import { Button } from '@/ui/Button';
-import { Empty, Loading, TopBar } from '@/ui/Layout';
-import { Text } from '@/ui/Text';
 import { useFeedback } from '@/ui/Feedback';
 import { timeAgo } from '@/ui/format';
+import { tick } from '@/ui/haptics';
+import { Icon, type IconName } from '@/ui/Icon';
+import { imageUri } from '@/ui/imageUri';
+import { Card, Divider, Empty, Loading, Screen, TopBar } from '@/ui/Layout';
+import { Text } from '@/ui/Text';
+import { cookieHeader } from '../../modules/momento-cookies';
 
-/** The inbox (the site's bell): newest 30 at a time; join requests can be answered right here */
+/** Activity can run long: this many show before "Show all" */
+const ACTIVITY_SHOWN = 5;
+
+/** Each part's colour, title and icon: warm for what needs you, tide for news about you, quiet for the rest */
+function lookOf(level: Level, c: Palette, t: (en: string) => string): { color: string; title: string; icon: IconName; hint?: string } {
+  if (level === 'needs') return { color: c.link, title: t('Needs you'), icon: 'zap', hint: t('Only you can answer these') };
+  if (level === 'you') return { color: c.tide, title: t('For you'), icon: 'star' };
+  return { color: c.ink3, title: t('Activity'), icon: 'bell' };
+}
+
+/**
+ * The inbox (the site's bell) in three glass cards, most important first: Needs you (join requests, group invites,
+ * albums about to close), For you (wins, approvals) and Activity (new photos, joins, likes), which shows its newest few
+ * until "Show all". New ones carry a dot; each avatar has a badge for its kind. Join requests are answered right here.
+ * Newest 30 at a time, as the site does.
+ */
 export default function NotificationsScreen() {
   const { c } = useTheme();
   const { t } = useI18n();
   const { fail, confirm } = useFeedback();
-  const backdrop = useBackdropScroll();
   const { setUnread } = useUnread();
   const [list, setList] = useState<AppNotification[] | null>(null);
   const [more, setMore] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [allActivity, setAllActivity] = useState(false);
   const [answered, setAnswered] = useState<Record<string, 'approved' | 'declined'>>({});
 
   const load = useCallback(async () => {
     try {
       const r = await api.notifications.list();
       setList(r.notifications); setMore(r.more);
+      // Seen now; this list keeps its dots until it's opened again, so they still show what's new
       if (r.unread) { const after = await api.notifications.read({ all: true }); setUnread(after.unread); }
-    } catch (e) { fail(e); setList([]); }
+    } catch (e) { fail(e); setList((cur) => cur ?? []); }
   }, [fail, setUnread]);
   useEffect(() => { load(); }, [load]);
+
+  const refresh = async () => { setRefreshing(true); await load(); setRefreshing(false); };
 
   const older = async () => {
     const last = list?.at(-1);
     if (!last) return;
-    try { const r = await api.notifications.list(last.at); setList((cur) => [...(cur ?? []), ...r.notifications]); setMore(r.more); } catch (e) { fail(e); }
+    try { const r = await api.notifications.list(last.at); setList((cur) => [...(cur ?? []), ...r.notifications]); setMore(r.more); setAllActivity(true); }
+    catch (e) { fail(e); }
   };
 
   const answer = async (n: AppNotification, approve: boolean) => {
@@ -49,54 +71,161 @@ export default function NotificationsScreen() {
   };
 
   const open = (n: AppNotification) => {
-    if (n.photoId && n.albumId) router.push({ pathname: '/album/[id]', params: { id: n.albumId } });
-    else if (n.albumId) router.push({ pathname: '/album/[id]', params: { id: n.albumId } });
+    if (n.albumId) router.push({ pathname: '/album/[id]', params: { id: n.albumId } });
+    else if (n.type === 'invite') router.navigate('/events');
   };
+
+  const clearAll = async () => {
+    if (!list?.length || !(await confirm({ title: t('Clear all notifications?'), ok: t('Clear all') }))) return;
+    try { await api.notifications.clear(list[0]?.at); setList([]); setMore(false); } catch (e) { fail(e); }
+  };
+
+  const groups = list ? groupNotifications(list) : [];
+  const needs = groups.find((g) => g.level === 'needs');
+  const fresh = groups.reduce((sum, g) => sum + g.unread, 0);
 
   return (
     <View style={{ flex: 1 }}>
-      <TopBar title={t('Notifications')} onBack={() => router.back()} right={list?.length ? (
-        <Button small kind="plain" title={t('Clear all')} onPress={async () => {
-          if (!(await confirm({ title: t('Clear all notifications?'), ok: t('Clear all') }))) return;
-          try { await api.notifications.clear(list[0]?.at); setList([]); } catch (e) { fail(e); }
-        }} />
-      ) : null} />
-      {list === null ? <Loading /> : (
-        <Animated.FlatList
-          {...backdrop}
-          data={list}
-          keyExtractor={(n) => n.id}
-          onRefresh={load}
-          refreshing={false}
-          contentContainerStyle={{ paddingVertical: space[2] }}
-          ListEmptyComponent={<Empty icon="bell" title={t('No notifications')} detail={t('New photos, join requests and replies show up here.')} />}
-          ListFooterComponent={more ? <Button kind="plain" title={t('Show older')} onPress={older} /> : undefined}
-          renderItem={({ item: n }) => (
-            <Pressable accessibilityRole="button" onPress={() => open(n)} style={({ pressed }) => [styles.row, { backgroundColor: pressed ? c.paper2 : n.read ? 'transparent' : c.print }]}>
-              <Avatar name={n.by || n.actor?.name} uri={n.avatarUrl || n.actor?.avatarUrl} size={40} />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text>{n.text}</Text>
-                {!!n.body && <Text variant="small" tone="ink3">{n.body}</Text>}
-                <Text variant="caption" tone="ink3">{timeAgo(n.at)}</Text>
-                {n.type === 'request' && n.actor?.id && (
-                  answered[n.id] ? <Text variant="small" tone="tide">{answered[n.id] === 'approved' ? t('Let in') : t('Declined')}</Text> : (
-                    <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[1] }}>
-                      <Button small title={t('Let in')} onPress={() => answer(n, true)} />
-                      <Button small kind="glass" title={t('Decline')} onPress={() => answer(n, false)} />
-                    </View>
-                  )
-                )}
-              </View>
-              {!!imageUri(n.thumbUrl) && <Image source={{ uri: imageUri(n.thumbUrl) }} style={styles.thumb} />}
-            </Pressable>
-          )}
-        />
+      <TopBar title={t('Notifications')} onBack={() => router.back()}
+        right={list?.length ? <Button small kind="plain" title={t('Clear all')} onPress={clearAll} /> : null} />
+      {list === null ? <Loading /> : !list.length ? (
+        <Screen onRefresh={refresh} refreshing={refreshing}>
+          <Empty icon="bell" title={t('No notifications')} detail={t('New photos, join requests and replies show up here.')} />
+        </Screen>
+      ) : (
+        <Screen onRefresh={refresh} refreshing={refreshing}>
+          {/* At a glance: how many need an answer, how many are new */}
+          <View style={styles.summary}>
+            {needs ? <Chip color={c.link} c={c} text={needs.items.length === 1 ? t('1 needs you') : t('%1 need you', needs.items.length)} /> : null}
+            {fresh ? <Chip color={c.tide} c={c} text={fresh === 1 ? t('1 new') : t('%1 new', fresh)} /> : null}
+            {!needs && !fresh ? <Text variant="small" tone="ink2">{t('You’re all caught up')}</Text> : null}
+          </View>
+
+          {groups.map((g) => (
+            <Part key={g.level} group={g} c={c} t={t} answered={answered} onAnswer={answer} onOpen={open}
+              limit={g.level === 'activity' && !allActivity ? ACTIVITY_SHOWN : undefined}
+              onShowAll={() => { tick(); setAllActivity(true); }} />
+          ))}
+
+          {more ? <Button kind="glass" title={t('Show older')} onPress={older} /> : null}
+        </Screen>
       )}
     </View>
   );
 }
 
+/** A small rounded count, in its part's colour */
+function Chip({ text, color, c }: { text: string; color: string; c: Palette }) {
+  return (
+    <View style={[styles.chip, { backgroundColor: `${color}1F`, borderColor: `${color}55` }]}>
+      <View style={[styles.chipDot, { backgroundColor: color }]} />
+      <Text variant="caption" style={{ color: c.ink, fontFamily: fonts.bodySemibold }}>{text}</Text>
+    </View>
+  );
+}
+
+function Part({ group, c, t, answered, onAnswer, onOpen, limit, onShowAll }: {
+  group: Group<AppNotification>; c: Palette; t: ReturnType<typeof useI18n>['t'];
+  answered: Record<string, 'approved' | 'declined'>; onAnswer: (n: AppNotification, approve: boolean) => void;
+  onOpen: (n: AppNotification) => void; limit?: number; onShowAll: () => void;
+}) {
+  const look = lookOf(group.level, c, t);
+  const shown = limit ? group.items.slice(0, limit) : group.items;
+  const hidden = group.items.length - shown.length;
+  return (
+    <View style={{ gap: space[2] }}>
+      <View style={styles.head} accessibilityRole="header">
+        <View style={[styles.headIcon, { backgroundColor: `${look.color}26` }]}>
+          <Icon name={look.icon} size={16} color={look.color} strokeWidth={2.2} />
+        </View>
+        <Text variant="heading" style={{ flexShrink: 1 }}>{look.title}</Text>
+        <Text variant="small" tone="ink3">{group.items.length}</Text>
+        <View style={{ flex: 1 }} />
+        {group.unread ? <Text variant="caption" style={{ color: look.color, fontFamily: fonts.bodySemibold }}>{group.unread === 1 ? t('1 new') : t('%1 new', group.unread)}</Text> : null}
+      </View>
+      {look.hint ? <Text variant="small" tone="ink2" style={styles.hint}>{look.hint}</Text> : null}
+      {/* Needs you gets a warm rim, so it stands out from the cards under it */}
+      <Card style={[styles.card, group.level === 'needs' && { borderWidth: 1.5, borderColor: `${look.color}66` }]}>
+        {shown.map((n, i) => (
+          <View key={n.id}>
+            {i > 0 && <Divider />}
+            <Item n={n} c={c} t={t} accent={look.color} answered={answered[n.id]} onAnswer={onAnswer} onOpen={onOpen} />
+          </View>
+        ))}
+        {hidden > 0 ? (
+          <>
+            <Divider />
+            <Button kind="plain" title={t('Show all %1', group.items.length)} onPress={onShowAll} />
+          </>
+        ) : null}
+      </Card>
+    </View>
+  );
+}
+
+function Item({ n, c, t, accent, answered, onAnswer, onOpen }: {
+  n: AppNotification; c: Palette; t: ReturnType<typeof useI18n>['t']; accent: string; answered?: 'approved' | 'declined';
+  onAnswer: (n: AppNotification, approve: boolean) => void; onOpen: (n: AppNotification) => void;
+}) {
+  const words = wordsOf(n, t);
+  const thumb = imageUri(n.thumbUrl);
+  const asking = n.type === 'request' && !!n.actor?.id;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${n.read ? '' : `${t('New')}: `}${words.text}`} onPress={() => onOpen(n)}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: c.paper2 }]}>
+      <View>
+        <Avatar name={n.by || n.actor?.name} uri={n.avatarUrl || n.actor?.avatarUrl} size={42} />
+        <View style={[styles.badge, { backgroundColor: accent, borderColor: c.print }]}>
+          <Icon name={iconOf(n.type)} size={11} color={c.print} strokeWidth={2.6} />
+        </View>
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text variant={n.read ? 'body' : 'bodyStrong'}>{words.text}</Text>
+        {!!words.body && <Text variant="small" tone="ink2">{words.body}</Text>}
+        <View style={styles.when}>
+          {!n.read && <View style={[styles.newDot, { backgroundColor: accent }]} />}
+          <Text variant="caption" tone="ink3">{timeAgo(n.at)}</Text>
+        </View>
+        {asking && (
+          answered ? <Text variant="small" tone="tide">{answered === 'approved' ? t('Let in') : t('Declined')}</Text> : (
+            <View style={styles.answer}>
+              <Button small title={t('Let in')} onPress={() => onAnswer(n, true)} />
+              <Button small kind="glass" title={t('Decline')} onPress={() => onAnswer(n, false)} />
+            </View>
+          )
+        )}
+      </View>
+      {thumb ? <Thumb uri={thumb} c={c} /> : null}
+    </Pressable>
+  );
+}
+
+/**
+ * The photo a notification is about. Its address is the server's own (/api/photos/…), which needs the login, and the
+ * image loader doesn't share the app's cookies, so the login goes along by hand. If it still can't load, nothing
+ * shows rather than an empty box.
+ */
+function Thumb({ uri, c }: { uri: string; c: Palette }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  return (
+    <Image source={{ uri, headers: { Cookie: cookieHeader(uri), 'User-Agent': USER_AGENT } }} onError={() => setFailed(true)}
+      style={[styles.thumb, { backgroundColor: c.paper2 }]} accessibilityIgnoresInvertColors />
+  );
+}
+
 const styles = StyleSheet.create({
+  summary: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], alignItems: 'center' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, borderWidth: 1 },
+  chipDot: { width: 7, height: 7, borderRadius: 4 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[1] },
+  headIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  hint: { paddingHorizontal: space[1], marginTop: -space[1] },
+  card: { paddingHorizontal: 0, paddingVertical: space[1], overflow: 'hidden' },
   row: { flexDirection: 'row', gap: space[3], paddingHorizontal: space[4], paddingVertical: space[3], alignItems: 'flex-start' },
-  thumb: { width: 48, height: 48, borderRadius: 8 },
+  badge: { position: 'absolute', right: -3, bottom: -3, width: 20, height: 20, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  when: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
+  newDot: { width: 8, height: 8, borderRadius: 4 },
+  answer: { flexDirection: 'row', gap: space[2], marginTop: space[2] },
+  thumb: { width: 52, height: 52, borderRadius: 10 },
 });
