@@ -102,7 +102,9 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
     // the screen size) that the browser scales up smoothly. The drift is slow, so redrawing about 30 times
     // a second looks fluid. The background never moves with the scroll: it is fixed to the screen.
     const LOW_POWER_SILK = matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4 || !!navigator.connection?.saveData;
-    const SILK_PIXELS = LOW_POWER_SILK ? 90000 : 300000;
+    // (lite, html.perf-lite: assets/api.js saw the computer missing frames) smaller and a little less often
+    const lite = () => document.documentElement.classList.contains('perf-lite');
+    const silkPixels = () => lite() ? (LOW_POWER_SILK ? 60000 : 130000) : (LOW_POWER_SILK ? 90000 : 300000);
     const flow = { t: 0, dirty: true, acc: 0 };
     let renderFluid = () => {};
     if (gl) {
@@ -120,7 +122,7 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
         // The water's colours ease between Shore and Moonlight (effects/water.js); the light follows a beat later
         const THEME = window.__theme || (window.__theme = { target: 0, a: 0, b: 0 });
         const sizeCanvas = () => {
-          const s = Math.min(.5, Math.sqrt(SILK_PIXELS / Math.max(1, innerWidth * innerHeight)));
+          const s = Math.min(.5, Math.sqrt(silkPixels() / Math.max(1, innerWidth * innerHeight)));
           canvas.width = Math.max(1, Math.round(innerWidth * s));
           canvas.height = Math.max(1, Math.round(innerHeight * s));
           gl.viewport(0, 0, canvas.width, canvas.height);
@@ -128,6 +130,7 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
           flow.dirty = true;
         };
         sizeCanvas();
+        addEventListener('momento:lite', () => sizeCanvas());
         // Resizing reallocates the buffer, so it waits until the window has settled. A small height-only
         // change (a phone's address bar sliding away as you scroll) is ignored: the canvas just stretches
         let sizedW = innerWidth, sizedH = innerHeight, resizeTimer = 0;
@@ -158,7 +161,7 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
           if (still && !flow.dirty) return;
           // The drift is slow, so about 30 draws a second look fluid (fewer on low-power devices)
           flow.acc += dt;
-          if (!flow.dirty && flow.acc < 1 / (LOW_POWER_SILK ? 24 : 30)) return;
+          if (!flow.dirty && flow.acc < 1 / (lite() ? 20 : LOW_POWER_SILK ? 24 : 30)) return;
           flow.acc = 0; flow.dirty = false;
           gl.uniform1f(u.t, WATER_T0 + flow.t);
           setWater(gl, u, THEME.a, THEME.b);

@@ -93,6 +93,9 @@ const kindOf = (el: Element): Kind | null => {
   if (el.matches(MENUS)) return 'menu';
   // a window that scrolls keeps its own surface: the library's pane scrolls away with the words, leaving its edge
   // across the middle of the window
+  // Cards and bars are the site's own see-through glass over the live water (liquid.css, "Cards and bars"): the library's
+  // glass holds a copy of the water, which stood still inside them while the page scrolled. Windows and lists keep the library
+  if (!el.matches(SHEETS) && el.matches(`${PANELS}, ${CARDS}`) && !el.matches('.header .nav')) return null;
   if (el.matches(SHEETS)) return el.matches('.as-card') || getComputedStyle(el).overflowY !== 'visible' || el.scrollHeight > el.clientHeight + 2 ? null : 'sheet';
   if (el.matches(PANELS)) return 'panel';
   if (el.matches(CARDS)) return 'card';
@@ -606,7 +609,7 @@ if (typeof window !== 'undefined' && !(window as unknown as { __scrollEase?: boo
       let last = 0, timer: ReturnType<typeof setTimeout> | undefined, seen: Event;
       const slow: EventListener = (e) => {
         seen = e;
-        const wait = 160 - (performance.now() - last);
+        const wait = (document.documentElement.classList.contains('perf-lite') ? 350 : 160) - (performance.now() - last);
         if (wait <= 0) { clearTimeout(timer); timer = undefined; last = performance.now(); (fn as EventListener).call(this, e); }
         else if (timer === undefined) timer = setTimeout(() => { timer = undefined; last = performance.now(); (fn as EventListener).call(this, seen); }, wait + 4);
       };
@@ -635,11 +638,14 @@ setGlassTempo('quick');
 Object.assign(SPRINGS.hoverX, { omega: 16, zeta: 0.55 });
 Object.assign(SPRINGS.hoverY, { omega: 13, zeta: 0.5 });
 
-/** `cardsOnly`: phones and tablets, where only the cards and the footer get the library's glass */
+/** `cardsOnly`: phones and tablets, where only the tab bars get the library's glass */
 export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean }) {
   const mounts = useRef<Mount[]>([]);
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   const [dark, setDark] = useState(false);
+  // lite (assets/api.js): the header's buttons wake only under the pointer, like the rest
+  const [lite, setLite] = useState(() => typeof document !== 'undefined' && document.documentElement.classList.contains('perf-lite'));
+  useEffect(() => { const on = () => setLite(true); addEventListener('momento:lite', on); return () => removeEventListener('momento:lite', on); }, []);
   // Buttons rest as light glass-styled elements (liquid.css) and become the library's liquid glass while they are pointed
   // at, pressed or focused, and for a moment after. Each piece of live glass is redrawn on every frame of a scroll, and
   // twenty or thirty of them made scrolling stutter
@@ -730,7 +736,9 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
     }, { rootMargin: '2400px 0px' });   // (made well before they scroll into view: making glass is what stuttered the first scroll; glass out of view is never drawn)
     const scan = () => {
       queued = 0;
-      for (const el of document.querySelectorAll(cardsOnly ? CARDS : EVERY)) if (!known.has(el) && kindOf(el)) { known.add(el); near.observe(el); }
+      // phones and tablets: the library's tab bars (their lens draws only while it moves). The main navigation keeps the site's
+      // own bar there, which fits a narrow header and follows a sliding finger (assets/api.js); the rest is the site's own glass
+      for (const el of document.querySelectorAll(cardsOnly ? TABS : EVERY)) if (!known.has(el) && kindOf(el)) { known.add(el); near.observe(el); }
       const alive = mounts.current.filter((m) => m.el.isConnected);
       if (alive.length !== mounts.current.length) {
         for (const m of mounts.current) if (!m.el.isConnected && m.host !== m.el) m.host.remove();
@@ -774,7 +782,7 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
           </Keep>
         );
         const piece =
-          m.kind === 'button' ? (m.el.matches(ALWAYS) ? glass(m.el.matches('.acct-btn') ? { pull: false } : {}) : <Live id={m.id} store={awakeStore}>{glass(m.el.matches('.acct-btn') ? { pull: false } : {})}</Live>) :
+          m.kind === 'button' ? (m.el.matches(lite ? '.qa i' : ALWAYS) ? glass(m.el.matches('.acct-btn') ? { pull: false } : {}) : <Live id={m.id} store={awakeStore}>{glass(m.el.matches('.acct-btn') ? { pull: false } : {})}</Live>) :
           m.kind === 'card' ? glass({ swell: false, pull: false, tint: 0.05, blur: 1, optics: cardOptics }) :
           m.kind === 'sheet' ? glass({ swell: false, pull: false, tint: 0.05, blur: 1, optics: cardOptics }) :
           m.kind === 'pick' ? <Pick trigger={m.el} host={m.host} /> :

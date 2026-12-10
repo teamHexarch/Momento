@@ -195,6 +195,32 @@ for (const type of ['pageswap', 'pagereveal']) {
   for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, lift, true);
 })();
 
+// Lighter when the computer can't keep up: frame times are watched once the page has settled; when a third of the frames in two
+// stretches in a row miss their slot, the page goes "lite" for the rest of the visit (html.perf-lite, and a momento:lite event):
+// the water draws smaller and a little less often, the header's glass wakes only under the pointer, and nothing is blurred.
+// It never switches back by itself, so it doesn't flicker between the two.
+(() => {
+  const root = document.documentElement;
+  const go = () => { if (root.classList.contains('perf-lite')) return; root.classList.add('perf-lite'); try { sessionStorage.setItem('momento-lite', '1'); } catch {} dispatchEvent(new Event('momento:lite')); };
+  try { if (sessionStorage.getItem('momento-lite') === '1') { root.classList.add('perf-lite'); return; } } catch {}
+  const start = performance.now();
+  let last = 0, frames = [], strikes = 0;
+  const tick = (t) => {
+    if (root.classList.contains('perf-lite')) return;
+    if (document.hidden) { last = 0; requestAnimationFrame(tick); return; }
+    if (last && t - start > 4000) frames.push(t - last);
+    last = t;
+    if (frames.length >= 90) {
+      const slow = frames.filter((d) => d > 24).length / frames.length;
+      strikes = slow > 0.33 ? strikes + 1 : 0;
+      frames = [];
+      if (strikes >= 2) { go(); return; }
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+})();
+
 (() => {
   const self = document.currentScript;
   // A page opened straight from the folder (file://) counts as local too, so double-clicking

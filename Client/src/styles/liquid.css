@@ -177,7 +177,7 @@ html:root:root:root:root:root:root[data-glass] glass-more button { color: var(--
 .kit-themes { display: flex; justify-content: center; padding: .15rem .35rem .4rem; }
 .kit-themes .kit-theme { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; font-size: .82rem; }
 .kit-themes .kit-theme svg { width: 1rem; height: 1rem; }
-html:root:root:root:root:root:root[data-glass] .kit-themes [aria-pressed="true"] { background-color: color-mix(in srgb, currentColor 18%, transparent); }
+html:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) .kit-themes [aria-pressed="true"] { background-color: color-mix(in srgb, currentColor 18%, transparent); }
 
 /* words in the library's search fields: the page's ink */
 html:root:root:root:root:root:root[data-glass] :is(glass-places, glass-search, glass-input) [data-glass-host], html:root:root:root:root:root:root[data-glass] :is(glass-places, glass-search) input::placeholder { color: var(--ink) !important; }
@@ -200,7 +200,7 @@ html:root:root:root:root:root:root:root:root [data-glass-popup], html:root:root:
 .ab-tools glass-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 @media (max-width: 780px) { .ab-tools glass-tabs { order: 3; flex: 1 1 100%; } }
 /* in the profile menu's frost the unchosen words of the theme bar were too faint to read */
-html:root:root:root:root:root:root:root[data-glass] .kit-themes [role="radio"][aria-checked="false"] { color: color-mix(in srgb, var(--ink) 82%, transparent); }
+html:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) .kit-themes [role="radio"][aria-checked="false"] { color: color-mix(in srgb, var(--ink) 82%, transparent); }
 
 /* the print on Home and the tags: clear glass, no white paper (the code itself stays on white so it can be scanned) */
 html:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) :is(.qr-card, .qr-live, .tag, .live-pill)[data-glass-ready] { background: transparent !important; border-color: transparent !important; }
@@ -222,15 +222,15 @@ html:root:root:root [data-glass-marquee] { animation: none !important; transform
 
 /* ---------- Segmented bars: easy to read. A clear track with a rim, full-strength words, the chosen one on a bead of aqua glass
    ---------- */
-html:root:root:root:root:root:root:root:root[data-glass] glass-tabs .kit-track, html:root:root:root:root:root:root:root:root[data-glass] .kit-themes .kit-track {
+html:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) glass-tabs .kit-track, html:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) .kit-themes .kit-track {
   background: var(--lg-sheen) !important; -webkit-backdrop-filter: blur(8px) saturate(1.05); backdrop-filter: blur(8px) saturate(1.05); box-shadow: var(--lg-edge) !important;
 }
-html:root:root:root:root:root:root:root:root[data-glass][data-theme="dark"] glass-tabs .kit-track, html:root:root:root:root:root:root:root:root[data-glass][data-theme="dark"] .kit-themes .kit-track {
+html:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards])[data-theme="dark"] glass-tabs .kit-track, html:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards])[data-theme="dark"] .kit-themes .kit-track {
   background: var(--lg-sheen), rgba(6, 24, 30, .18) !important; box-shadow: var(--lg-edge) !important;
 }
-html:root:root:root:root:root:root:root:root:root[data-glass] .kit-track [role="radio"] { color: var(--ink) !important; opacity: 1; font-weight: 650; }
+html:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) .kit-track [role="radio"] { color: var(--ink) !important; opacity: 1; font-weight: 650; }
 /* while the lens is travelling the words keep their own colour, so they read through it */
-html:root:root:root:root:root:root:root:root:root:root:root:root[data-glass] .kit-track[data-glass-traveling] [role="radio"] { color: var(--ink) !important; }
+html:root:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) .kit-track[data-glass-traveling] [role="radio"] { color: var(--ink) !important; }
 
 /* a menu stays unseen for its first moment: the words showed for a frame before the liquid had started to pour */
 
@@ -261,19 +261,19 @@ html:root:root:root:root:root:root:root:root:root:root[data-glass] [data-glass-p
 html:root:root:root[data-glass] [data-glass-popup] { animation: kit-menu-in 50ms linear 30ms backwards; }
 
 /* the chosen tab: a bead of aqua glass */
-html:root:root:root:root:root:root:root:root:root:root:root:root[data-glass] .kit-track .kit-pill {
+html:root:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) .kit-track .kit-pill {
   background-color: rgba(255, 255, 255, .26) !important;
   background-image: linear-gradient(180deg, rgba(255, 255, 255, .7), rgba(255, 255, 255, .1) 52%, rgba(255, 255, 255, .34)) !important;
   -webkit-backdrop-filter: blur(6px) saturate(1.05); backdrop-filter: blur(6px) saturate(1.05);
   box-shadow: inset 0 1.5px 1px #fff, inset 0 -6px 10px -6px rgba(255, 255, 255, .8), inset 0 0 0 1px rgba(255, 255, 255, .85), 0 0 0 1px rgba(30, 50, 60, .16), 0 5px 14px -5px rgba(20, 40, 50, .45) !important;
 }
-html:root:root:root:root:root:root:root:root:root:root:root:root[data-glass][data-theme="dark"] .kit-track .kit-pill {
+html:root:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards])[data-theme="dark"] .kit-track .kit-pill {
   background-color: rgba(86, 205, 184, .34) !important;
   background-image: linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, .03) 48%, rgba(120, 235, 212, .18)) !important;
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, .55), inset 0 0 0 1px rgba(160, 245, 226, .5), 0 4px 16px -4px rgba(70, 220, 190, .45) !important;
 }
-html:root:root:root:root:root:root:root:root:root:root:root:root[data-glass] .kit-track [role="radio"][aria-checked="true"] { color: #10252b !important; }
-html:root:root:root:root:root:root:root:root:root:root:root:root:root[data-glass][data-theme="dark"] .kit-track [role="radio"][aria-checked="true"] { color: #ffffff !important; }
+html:root:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) .kit-track [role="radio"][aria-checked="true"] { color: #10252b !important; }
+html:root:root:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards])[data-theme="dark"] .kit-track [role="radio"][aria-checked="true"] { color: #ffffff !important; }
 
 /* words on a photo: dark frosted glass, readable on any picture */
 html:root:root:root:root:root:root:root:root:root:root:root :is(.cover .tag, .live-media .tag, .live-media .live-pill) {
@@ -298,9 +298,9 @@ html:root:root:root:root:root:root:root:root:root:root[data-glass] [data-glass-p
 /* Settings' theme bar sits in the middle of its card */
 .s-seg glass-tabs { width: 100%; justify-content: stretch; }
 /* Settings' theme bar: three big equal choices across the card, so it reads as a choice at a glance */
-html:root:root:root:root:root:root:root[data-glass] .s-seg glass-tabs > [role="radiogroup"], html:root:root:root:root:root:root:root[data-glass] .s-seg glass-tabs .kit-track { width: 100%; padding: .4rem; }
-html:root:root:root:root:root:root:root[data-glass] .s-seg glass-tabs [role="radio"] { flex: 1 1 0; height: 3.6rem; font-size: 1.1rem; gap: .6rem; justify-content: center; }
-html:root:root:root:root:root:root:root[data-glass] .s-seg glass-tabs [role="radio"] svg { width: 1.5rem; height: 1.5rem; }
+html:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) .s-seg glass-tabs > [role="radiogroup"], html:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) .s-seg glass-tabs .kit-track { width: 100%; padding: .4rem; }
+html:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) .s-seg glass-tabs [role="radio"] { flex: 1 1 0; height: 3.6rem; font-size: 1.1rem; gap: .6rem; justify-content: center; }
+html:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) .s-seg glass-tabs [role="radio"] svg { width: 1.5rem; height: 1.5rem; }
 .s-seg-help { text-align: center; font-size: 1rem; }
 
 /* the album code's row: a solid colour of its own. A see-through white was read by the glass as solid white, and the three
@@ -404,13 +404,13 @@ html:root:root:root:root:root:root:root:root[data-glass] glass-input [data-glass
 /* ---------- The main navigation bar as library tabs ---------- */
 glass-nav { display: inline-flex; position: relative; flex: none; }
 glass-nav .kit-track { height: 46px; padding: 3px; }
-html:root:root:root:root:root:root:root:root[data-glass] glass-nav [role="radio"] { height: 100%; padding-inline: 1rem; font-size: .9rem; gap: .45rem; }
+html:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) glass-nav [role="radio"] { height: 100%; padding-inline: 1rem; font-size: .9rem; gap: .45rem; }
 glass-nav [role="radio"] svg { flex: none; }
 glass-nav .kit-caret { width: 14px; height: 14px; margin-left: .15rem; opacity: .8; }
 @media (max-width: 900px) { glass-nav [role="radio"][aria-checked="false"] .nav-label { display: none; } glass-nav [role="radio"][aria-checked="false"] { padding-inline: .8rem; } glass-nav [role="radio"][aria-checked="false"] .kit-caret { display: none; } }
 glass-nav .kit-tab { display: inline-flex; align-items: center; gap: .45rem; }
-html:root:root:root:root:root:root:root:root[data-glass] glass-nav .kit-track { background: var(--lg-sheen), rgba(255, 255, 255, .3) !important; box-shadow: var(--lg-edge) !important; }
-html:root:root:root:root:root:root:root:root[data-glass][data-theme="dark"] glass-nav .kit-track { background: var(--lg-sheen), rgba(6, 24, 30, .18) !important; }
+html:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) glass-nav .kit-track { background: var(--lg-sheen), rgba(255, 255, 255, .3) !important; box-shadow: var(--lg-edge) !important; }
+html:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards])[data-theme="dark"] glass-nav .kit-track { background: var(--lg-sheen), rgba(6, 24, 30, .18) !important; }
 /* the Home menu's anchor lies over the Home tab without taking its pointer */
 glass-nav glass-menu[data-over], glass-nav glass-menu[data-over] * { pointer-events: none !important; }
 /* ...but the list that opens from it takes the pointer: its entries highlight and can be chosen */
@@ -429,9 +429,9 @@ html:root:root:root:root:root:root:root:root:root:root[data-glass][data-theme="d
 html:root:root:root:root:root:root:root:root:root:root[data-glass]:not([data-theme="dark"]) [data-kit="menu"] { --glass-tint: #ffffff; }
 
 /* Settings' theme bar: three choices, neither huge nor tiny, in the middle of the card */
-html:root:root:root:root:root:root:root:root[data-glass] .s-seg glass-tabs { width: min(100%, 25rem); margin-inline: auto; }
-html:root:root:root:root:root:root:root:root:root[data-glass] .s-seg glass-tabs [role="radio"] { height: 2.7rem; font-size: .98rem; gap: .5rem; }
-html:root:root:root:root:root:root:root:root:root[data-glass] .s-seg glass-tabs [role="radio"] svg { width: 1.2rem; height: 1.2rem; }
+html:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) .s-seg glass-tabs { width: min(100%, 25rem); margin-inline: auto; }
+html:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) .s-seg glass-tabs [role="radio"] { height: 2.7rem; font-size: .98rem; gap: .5rem; }
+html:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) .s-seg glass-tabs [role="radio"] svg { width: 1.2rem; height: 1.2rem; }
 
 /* the tab row scrolls sideways when it must, never up and down */
 :is(.tools, .ab-tools) glass-tabs { overflow-y: hidden; overscroll-behavior: contain; touch-action: pan-x; }
@@ -540,3 +540,20 @@ html:root:root:root:root:root:root:not([data-glass]) .is-touched:not(.vw-btn, .v
 html:root:root:root:root:root:root:not([data-glass]) .is-released { animation: liquid-release .5s cubic-bezier(.2, .9, .3, 1) both; transition: --lit .5s ease-out; }
 @keyframes liquid-release { 0% { scale: .955; } 36% { scale: 1.05; } 68% { scale: .988; } 100% { scale: 1; } }
 @media (prefers-reduced-motion: reduce) { html:root:root:root:root:root:root:not([data-glass]) .is-touched { scale: 1; } html:root:root:root:root:root:root:not([data-glass]) .is-released { animation: none; } }
+
+/* ---------- Cards and bars: the site's own see-through glass, so the water behind them is always the live water ----------
+   (the library's glass painted a copy of the water into each card, which stood still while the page scrolled; it also cost
+   a copy of the water for every card on every redraw). A light rim, a sheen, and the water moving through */
+html:root:root:root:root:root:root:root:root:root :is(.panel, article.album .frame, li.todo-row, .gt-add, .site-foot, .qr-card, .qr-live, .tools, .ab-bar, .ev-scanbar, .rx-search):not(.modal-card, .acct-card, .auth-card) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .2) 58%, rgba(255, 255, 255, .32)) !important;
+  border-color: rgba(255, 255, 255, .62) !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(40, 60, 70, .11), 0 18px 40px -26px rgba(20, 40, 50, .45) !important;
+}
+html:root:root:root:root:root:root:root:root:root[data-theme="dark"] :is(.panel, article.album .frame, li.todo-row, .gt-add, .site-foot, .qr-card, .qr-live, .tools, .ab-bar, .ev-scanbar, .rx-search):not(.modal-card, .acct-card, .auth-card) {
+  background: linear-gradient(180deg, rgba(70, 110, 118, .36), rgba(14, 36, 44, .34) 58%, rgba(32, 66, 74, .36)) !important;
+  border-color: rgba(255, 255, 255, .16) !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .24), inset 0 0 0 1px rgba(255, 255, 255, .1), 0 18px 40px -26px rgba(0, 0, 0, .7) !important;
+}
+
+/* lite (assets/api.js saw this computer missing frames): nothing is blurred behind */
+html:root.perf-lite *, html:root.perf-lite *::before, html:root.perf-lite *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
