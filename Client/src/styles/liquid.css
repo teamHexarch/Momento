@@ -557,3 +557,23 @@ html:root:root:root:root:root:root:root:root:root[data-theme="dark"] :is(.panel,
 
 /* lite (assets/api.js saw this computer missing frames): nothing is blurred behind */
 html:root.perf-lite *, html:root.perf-lite *::before, html:root.perf-lite *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* ---------- The page never moves sideways on a phone ----------
+   Nothing may make the page wider than the screen: the page itself is held to the screen's width (it can't be dragged left
+   or right), long words and links in the legal tables wrap, and on the narrowest phones (320 px) the header fits */
+html { overflow-x: hidden; }
+@supports (overflow: clip) { html, body { overflow-x: clip; } }
+html:root:root:root:root main :is(td, th) { overflow-wrap: anywhere; white-space: normal !important; }
+html:root:root main table { max-width: 100%; }
+@media (max-width: 360px) {
+  html:root:root:root:root:root .header .nav :is(.nav-item, .nav-split > .nav-home) .nav-label { display: none !important; }
+  html:root:root:root:root:root .header .nav :is(.nav-item, .nav-home) { padding-inline: .55rem !important; gap: 0 !important; }
+  html:root:root:root:root:root .header { gap: .35rem !important; }
+}
+/* the narrowest phones: segmented bars drop their icons and tighten, so every choice stays on the screen; a bar that still
+   doesn't fit scrolls inside itself, never the page */
+@media (max-width: 360px) {
+  html:root:root:root:root:root:root:root:root:root:root glass-tabs [role="radio"] { padding-inline: .5rem !important; font-size: .8rem !important; gap: .25rem !important; }
+  html:root:root:root:root:root:root:root:root:root:root glass-tabs [role="radio"] svg { display: none !important; }
+  glass-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+}
