@@ -328,11 +328,23 @@ function Dropdown({ trigger, host, anchor, hoverRoot, hoverOn }: { trigger: HTML
   useEffect(() => {
     if (!split) return;
     // (the open list sits inside the tab bar's own element, so moving over its entries must keep it open, not count as leaving Home)
-    const over = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; const t = e.target as Element; if (!hoverOn || t.closest('[data-glass-popup]') || hoverOn(t)) enter(); else leave(); };
+    // a button held down means the lens is being slid along the bar: no menu then, and one already open shuts at once;
+    // pointing at another section shuts it at once too, so that section can be chosen straight away
+    const shut = () => { clearTimeout(timer.current); setOpen(false); };
+    const over = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      const t = e.target as Element;
+      if (e.buttons) { shut(); return; }
+      if (!hoverOn || t.closest('[data-glass-popup]') || hoverOn(t)) enter();
+      else if (t.closest('[role="radio"]')) shut();
+      else leave();
+    };
     const out = (e: PointerEvent) => { if (e.pointerType === 'mouse') leave(); };
+    const down = (e: PointerEvent) => { const t = e.target as Element; if (!t.closest('[data-glass-popup]')) shut(); };
     split.addEventListener(hoverOn ? 'pointerover' : 'pointerenter', over as EventListener);
     split.addEventListener('pointerleave', out);
-    return () => { split.removeEventListener(hoverOn ? 'pointerover' : 'pointerenter', over as EventListener); split.removeEventListener('pointerleave', out); clearTimeout(timer.current); };
+    if (hoverOn) split.addEventListener('pointerdown', down, true);
+    return () => { split.removeEventListener(hoverOn ? 'pointerover' : 'pointerenter', over as EventListener); split.removeEventListener('pointerleave', out); split.removeEventListener('pointerdown', down, true); clearTimeout(timer.current); };
   }, [split]);
   // a header menu: the original's arrow turns as before, and the menu shuts when the page moves the header away
   useEffect(() => {
@@ -638,7 +650,7 @@ setGlassTempo('quick');
 Object.assign(SPRINGS.hoverX, { omega: 16, zeta: 0.55 });
 Object.assign(SPRINGS.hoverY, { omega: 13, zeta: 0.5 });
 
-/** `cardsOnly`: phones and tablets, where only the tab bars get the library's glass */
+/** `cardsOnly`: phones and tablets: the tab bars, the main navigation and buttons (alive only under the finger) get the library's glass */
 export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean }) {
   const mounts = useRef<Mount[]>([]);
   const [, redraw] = useReducer((n: number) => n + 1, 0);
@@ -736,9 +748,11 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
     }, { rootMargin: '2400px 0px' });   // (made well before they scroll into view: making glass is what stuttered the first scroll; glass out of view is never drawn)
     const scan = () => {
       queued = 0;
-      // phones and tablets: the library's tab bars (their lens draws only while it moves). The main navigation keeps the site's
-      // own bar there, which fits a narrow header and follows a sliding finger (assets/api.js); the rest is the site's own glass
-      for (const el of document.querySelectorAll(cardsOnly ? TABS : EVERY)) if (!known.has(el) && kindOf(el)) { known.add(el); near.observe(el); }
+      // phones and tablets: the library's tab bars and main navigation (their lens draws only while it moves), and buttons whose
+      // glass comes alive only under the finger, as under the pointer on a computer; cards and bars are the site's own glass
+      // (on phones the header's bell and profile keep their own look: their glass came out as a smeared half pill, and the
+      // profile button opens the phone's own menu)
+      for (const el of document.querySelectorAll(cardsOnly ? `${TABS}, .header .nav, ${BUTTONS}` : EVERY)) if (!known.has(el) && !(cardsOnly && el.matches('.header :is(.inbox-btn, .acct-btn, .nl-login, .auth-out .btn)')) && kindOf(el)) { known.add(el); near.observe(el); }
       const alive = mounts.current.filter((m) => m.el.isConnected);
       if (alive.length !== mounts.current.length) {
         for (const m of mounts.current) if (!m.el.isConnected && m.host !== m.el) m.host.remove();
@@ -760,6 +774,13 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
     const begin = () => {
       started = true;
       if (cardsOnly) root.dataset.glassCards = ''; else root.dataset.glass = '';
+      // the page was held hidden until its glass is in place (assets/api.js, kit-wait): show it once the header's bar is drawn
+      const reveal = () => {
+        if (!root.classList.contains('kit-wait')) return;
+        if (document.querySelector('.header glass-nav [role="radio"]')) { requestAnimationFrame(() => root.classList.remove('kit-wait')); return; }
+        requestAnimationFrame(reveal);
+      };
+      requestAnimationFrame(reveal);
       scan();
     };
     const wait = setTimeout(begin, 0);
@@ -782,7 +803,7 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
           </Keep>
         );
         const piece =
-          m.kind === 'button' ? (m.el.matches(lite ? '.qa i' : ALWAYS) ? glass(m.el.matches('.acct-btn') ? { pull: false } : {}) : <Live id={m.id} store={awakeStore}>{glass(m.el.matches('.acct-btn') ? { pull: false } : {})}</Live>) :
+          m.kind === 'button' ? (m.el.matches(lite || cardsOnly ? '.qa i' : ALWAYS) ? glass(m.el.matches('.acct-btn') ? { pull: false } : {}) : <Live id={m.id} store={awakeStore}>{glass(m.el.matches('.acct-btn') ? { pull: false } : {})}</Live>) :
           m.kind === 'card' ? glass({ swell: false, pull: false, tint: 0.05, blur: 1, optics: cardOptics }) :
           m.kind === 'sheet' ? glass({ swell: false, pull: false, tint: 0.05, blur: 1, optics: cardOptics }) :
           m.kind === 'pick' ? <Pick trigger={m.el} host={m.host} /> :

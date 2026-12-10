@@ -193,6 +193,27 @@ for (const type of ['pageswap', 'pagereveal']) {
     document.addEventListener('pointermove', light, true);
   }, { capture: true, passive: true });
   for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, lift, true);
+  // Press and hold a button, then move the finger: the glass follows it, as it follows the mouse on a computer. A finger that
+  // moves off at once is scrolling the page and is left alone; one that rests on the button for a moment holds it, and the
+  // page stays still while the glass is pulled around
+  let hold = null;
+  document.addEventListener('touchstart', (e) => {
+    hold = null;
+    if (e.touches.length !== 1 || document.documentElement.hasAttribute('data-glass')) return;
+    const el = e.target.closest?.(BUTTONS);
+    if (!el || el.disabled) return;
+    const t = e.touches[0];
+    hold = { el, x: t.clientX, y: t.clientY, held: false, timer: setTimeout(() => { if (hold) hold.held = true; }, 180) };
+  }, { capture: true, passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!hold) return;
+    if (hold.held) { if (e.cancelable) e.preventDefault(); return; }
+    const t = e.touches[0];
+    if (Math.hypot(t.clientX - hold.x, t.clientY - hold.y) > 8) { clearTimeout(hold.timer); hold = null; }
+  }, { capture: true, passive: false });
+  const letGo = () => { if (hold) clearTimeout(hold.timer); hold = null; };
+  document.addEventListener('touchend', letGo, true);
+  document.addEventListener('touchcancel', letGo, true);
 })();
 
 // Lighter when the computer can't keep up: frame times are watched once the page has settled; when a third of the frames in two
@@ -219,6 +240,16 @@ for (const type of ['pageswap', 'pagereveal']) {
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
+})();
+
+// A page opens whole: on screens that get the library's glass, the page and the header's controls stay hidden until the
+// glass is in place (GlassKit takes html.kit-wait off), at most 0.7 s, so the half-drawn moment in between is never seen
+// (it showed while moving from one section to another). Phones have little glass and open at once.
+(() => {
+  const root = document.documentElement;
+  if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  root.classList.add('kit-wait');
+  setTimeout(() => root.classList.remove('kit-wait'), 700);
 })();
 
 (() => {

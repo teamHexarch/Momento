@@ -577,3 +577,19 @@ html:root:root main table { max-width: 100%; }
   html:root:root:root:root:root:root:root:root:root:root glass-tabs [role="radio"] svg { display: none !important; }
   glass-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 }
+
+/* a page opens whole (assets/api.js, kit-wait): hidden for the moment its glass takes to get ready, then shown together */
+html.kit-wait :is(.page-wrap, .header .nav-wrap, .header .me-slot, .header .auth-out, .header .nl-login) { opacity: 0 !important; }
+html :is(.page-wrap, .header .nav-wrap, .header .me-slot, .header .auth-out, .header .nl-login) { transition: opacity .16s ease; }
+
+/* phones: a button's own glass comes alive under the finger (GlassKit), so the lighter touch effect stands aside once it has */
+html:root:root:root:root:root:root:not([data-glass]) .is-touched[data-glass-ready] { scale: 1 !important; }
+
+/* phones: the library's navigation bar fits the narrow header (icons only, except the page you are on; no Home menu) */
+@media (max-width: 760px) {
+  html:root:root:root:root:root:root:root:root[data-glass-cards] glass-nav [role="radio"] { padding-inline: .7rem; font-size: .86rem; gap: .35rem; height: 100%; }
+  html:root:root:root:root:root:root:root:root[data-glass-cards] glass-nav [role="radio"][aria-checked="false"] .nav-label { display: none; }
+  html:root:root:root:root:root:root:root:root[data-glass-cards] glass-nav .kit-track { height: 42px; padding: 3px; }
+  html:root:root:root:root:root:root:root:root[data-glass-cards] glass-nav :is(.kit-caret, glass-menu) { display: none !important; }
+}
+@media (max-width: 360px) { html:root:root:root:root:root:root:root:root[data-glass-cards] glass-nav [role="radio"] .nav-label { display: none; } }

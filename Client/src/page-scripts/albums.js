@@ -1497,6 +1497,15 @@ export default function start() {
       endSelect();
       downloadPhotos(items);
     });
+    // A download the server sends as a file (a whole album's zip, one photo) is opened by the top page. An album shown in
+    // the album window lives in a frame, and the server refuses to be shown inside a frame: the frame showed "This content
+    // is blocked" and nothing downloaded until the page was reloaded (which opened the album on its own). The top page's
+    // address doesn't change: the file arrives as a download (a big album sends you back to My albums with a note).
+    function saveFile(url) {
+      let w = window;
+      try { if (window.top !== window && window.top.location.origin === location.origin) w = window.top; } catch {}
+      w.location.href = url;
+    }
     // One photo after another, saved as files without leaving the page
     async function downloadPhotos(items) {
       for (const p of items) {
@@ -1582,7 +1591,7 @@ export default function start() {
     document.getElementById('abBinHere').addEventListener('click', () => openBin({ album: M.a?.id, tab: 'deleted' }));
     document.getElementById('albumUnhide').addEventListener('click', () => openBin({ album: M.a?.id, tab: 'hidden' }));
     document.getElementById('albumDownload').addEventListener('click', () => {
-      if (M.a) location.href = window.MOMENTO_API + '/api/albums/' + M.a.id + '/download';
+      if (M.a) saveFile(window.MOMENTO_API + '/api/albums/' + M.a.id + '/download');
     });
     albumRemove.addEventListener('click', () => Momento.removeAlbum(M.a, albumRemove));
     // ---- Likes and emoji reactions ----
@@ -2149,7 +2158,7 @@ export default function start() {
     viewer.addEventListener('close', () => { thumbsEl.children[M.i]?.scrollIntoView({ block: 'nearest' }); thumbsEl.children[M.i]?.focus({ preventScroll: true }); });
     document.getElementById('vwPrev').addEventListener('click', () => vwStep(-1));
     document.getElementById('vwNext').addEventListener('click', () => vwStep(1));
-    document.getElementById('vwDownload').addEventListener('click', () => { const p = current(); if (p) location.href = p.downloadUrl || window.MOMENTO_API + '/api/photos/' + p.id + '/download'; });
+    document.getElementById('vwDownload').addEventListener('click', () => { const p = current(); if (p) saveFile(p.downloadUrl || window.MOMENTO_API + '/api/photos/' + p.id + '/download'); });
     vwMark.addEventListener('click', () => setBookmark(!isBookmarked(current())));
     viewer.addEventListener('cancel', (e) => { e.preventDefault(); if (isZoomed()) unzoom(true); else closeViewer(); });
     viewer.addEventListener('keydown', (e) => {
@@ -3531,7 +3540,7 @@ export default function start() {
         kind: 'closing', id: a.id, pic: coverTile(a), title: `${a.name} closes ${inDays(closesIn(a))}`,
         note: a.photos ? `Download all ${plural(a.photos, 'photo', 'photos')} before it’s archived.` : 'Add your photos before it’s archived.',
         act: a.photos ? 'Download' : 'Add photos',
-        run: () => (a.photos ? (location.href = window.MOMENTO_API + '/api/albums/' + a.id + '/download') : openAlbum(a.id, 0, null, true)),
+        run: () => (a.photos ? saveFile(window.MOMENTO_API + '/api/albums/' + a.id + '/download') : openAlbum(a.id, 0, null, true)),
       });
       // Albums you host: guests to nudge, or nobody invited yet
       for (const a of list) {
