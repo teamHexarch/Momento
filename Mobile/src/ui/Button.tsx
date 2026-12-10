@@ -20,9 +20,11 @@ const GLASS: Record<Exclude<ButtonKind, 'plain'>, GlassVariant> = { primary: 'pr
  * 44 tall, 52 with `big` (the hero), 32 with `small` (inside rows; the tap target stays 44).
  */
 export function Button({
-  title, onPress, kind = 'primary', icon, busy, disabled, big, small, style, accessibilityLabel, accessibilityHint, surface,
+  title, onPress, kind = 'primary', icon, busy, disabled, big, small, style, accessibilityLabel, accessibilityHint, surface, selected,
 }: {
   title: string; onPress?: () => void; kind?: ButtonKind; icon?: IconName; busy?: boolean; disabled?: boolean;
+  /** one of a pair of equal choices that is the one showing (Sign up | Log in): a thin outline, nothing heavier */
+  selected?: boolean;
   big?: boolean; small?: boolean; style?: StyleProp<ViewStyle>; accessibilityLabel?: string; accessibilityHint?: string;
   /** what the glass sits on, when that isn't the page or a Card (see GlassSurface) */
   surface?: string;
@@ -42,7 +44,7 @@ export function Button({
   );
   const a11y = {
     accessibilityRole: 'button' as const, accessibilityLabel: accessibilityLabel ?? title, accessibilityHint,
-    accessibilityState: { disabled: off, busy: !!busy }, hitSlop: small ? 6 : 0,
+    accessibilityState: { disabled: off, busy: !!busy, selected }, hitSlop: small ? 6 : 0,
   };
   const box: StyleProp<ViewStyle> = [styles.base, { minHeight: big ? size.btnLg : small ? size.btnSm : size.btn, paddingHorizontal: small ? 14 : space[5] }];
 
@@ -57,6 +59,7 @@ export function Button({
     // busy keeps its full colour: only a disabled button fades
     <GlassSurface {...a11y} variant={GLASS[kind]} surface={surface} disabled={off} onPress={press} style={[box, busy && !disabled && styles.solid, style]}>
       {kind === 'dangerGlass' && <View pointerEvents="none" style={[styles.edge, { borderColor: c.danger }]} />}
+      {selected && kind !== 'dangerGlass' && <View pointerEvents="none" style={[styles.edge, styles.chosen, { borderColor: c.tide }]} />}
       {body}
     </GlassSurface>
   );
@@ -112,6 +115,7 @@ const styles = StyleSheet.create({
   hidden: { opacity: 0 },
   solid: { opacity: 1 },
   faded: { opacity: 0.45 },
+  chosen: { borderWidth: 1.5, opacity: 0.9 },
   edge: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: radius.pill, borderWidth: 1, opacity: 0.6 },
   badge: { position: 'absolute', top: -1, right: -1, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
   badgeText: { color: '#FFFFFF', fontSize: 10, lineHeight: 13 },

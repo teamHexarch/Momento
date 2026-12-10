@@ -10,6 +10,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
 import { Empty, Loading, TopBar } from '@/ui/Layout';
 import { useFeedback } from '@/ui/Feedback';
+import { imageUri } from '@/ui/imageUri';
 
 /** Bookmarked photos, from every album (GET /api/photos/bookmarked) */
 export default function Bookmarks() {
@@ -34,7 +35,7 @@ export default function Bookmarks() {
           ListEmptyComponent={<Empty icon="bookmark" title={t('No bookmarks yet')} detail={t('Tap the bookmark on a photo to keep it here.')} />}
           renderItem={({ item: p, index }) => (
             <Pressable onPress={() => router.push({ pathname: '/photo/[id]', params: { id: p.id, list: 'bookmarks', index: String(index) } })} accessibilityRole="imagebutton">
-              <Image source={{ uri: p.miniUrl || p.thumbnailUrl }} style={{ width: tile, height: tile, borderRadius: 4, backgroundColor: c.paper2 }} />
+              <Image source={{ uri: imageUri(p.miniUrl || p.thumbnailUrl) }} style={{ width: tile, height: tile, borderRadius: 4, backgroundColor: c.paper2 }} />
             </Pressable>
           )}
         />

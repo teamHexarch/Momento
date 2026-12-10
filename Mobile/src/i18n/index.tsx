@@ -33,6 +33,15 @@ export const LANGS = [
 export type Lang = (typeof LANGS)[number]['code'];
 const DICTS: Record<Exclude<Lang, 'en'>, Record<string, string>> = { zh, hi, es, ar, fr, bn, pt, ru, ur, yue, id };
 const RTL = new Set<Lang>(['ar', 'ur']);
+/** The screen to open after a language change restarted the app (see setLang and takeResume) */
+const RESUME = 'resume-after-language';
+
+/** The screen a language change asked to come back to after restarting, once */
+export function takeResume(): string | null {
+  const to = store.get(RESUME);
+  if (to) store.remove(RESUME);
+  return to && to.startsWith('/') ? to : null;
+}
 
 /** The phone's language when it's one of ours (zh-Hant-HK → Cantonese), otherwise English */
 function phoneLang(): Lang {
@@ -60,7 +69,7 @@ export function t(en: string, ...values: (string | number)[]): string {
   return fill(dict?.[en] ?? en, values);
 }
 
-type I18n = { lang: Lang; setLang: (l: Lang) => void; t: typeof t; rtl: boolean };
+type I18n = { lang: Lang; setLang: (l: Lang, stayOn?: string) => void; t: typeof t; rtl: boolean };
 const Ctx = createContext<I18n | null>(null);
 
 export function I18nProvider({ children }: { children: ReactNode }) {
@@ -69,7 +78,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     current = saved && LANGS.some((l) => l.code === saved) ? saved : phoneLang();
     return current;
   });
-  const setLang = useCallback((l: Lang) => {
+  /** `stayOn`: the screen to open again when the change restarts the app, so every change leaves them where they were */
+  const setLang = useCallback((l: Lang, stayOn?: string) => {
     const wasRtl = RTL.has(current);
     current = l;
     store.set('lang', l);
@@ -78,6 +88,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     if (wasRtl !== RTL.has(l)) {
       I18nManager.allowRTL(RTL.has(l));
       I18nManager.forceRTL(RTL.has(l));
+      if (stayOn) store.set(RESUME, stayOn);
       reloadAppAsync('language').catch(() => {});
     }
   }, []);

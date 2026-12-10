@@ -13,6 +13,7 @@ import { Button } from '@/ui/Button';
 import { useFeedback } from '@/ui/Feedback';
 import { Card, Empty, Field, Loading, Screen, SwitchRow, TopBar } from '@/ui/Layout';
 import { Text } from '@/ui/Text';
+import { imageUri } from '@/ui/imageUri';
 
 type View_ = { kind: 'list' } | { kind: 'round'; id: string } | { kind: 'new' };
 
@@ -345,7 +346,7 @@ function MinePicker({ photos, request, onClose }: { photos: Photo[]; request: { 
           ListEmptyComponent={<Empty icon="image" title={t('No photos from you yet')} detail={t('Add photos to the album first.')} />}
           renderItem={({ item: p }) => (
             <Pressable onPress={() => onClose(p.id)} accessibilityRole="imagebutton">
-              <Image source={{ uri: p.miniUrl || p.thumbnailUrl }} style={{ width: tile, height: tile, borderRadius: 4, backgroundColor: c.paper2 }} />
+              <Image source={{ uri: imageUri(p.miniUrl || p.thumbnailUrl) }} style={{ width: tile, height: tile, borderRadius: 4, backgroundColor: c.paper2 }} />
             </Pressable>
           )}
         />

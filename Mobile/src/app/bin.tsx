@@ -13,6 +13,7 @@ import { Empty, Loading, TopBar } from '@/ui/Layout';
 import { Text } from '@/ui/Text';
 import { useFeedback } from '@/ui/Feedback';
 import { formatDate } from '@/ui/format';
+import { imageUri } from '@/ui/imageUri';
 
 type Tab = 'deleted' | 'hidden';
 
@@ -83,7 +84,7 @@ export default function Bin() {
             return (
               <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }}
                 onPress={() => setPicked((cur) => { const n = new Set(cur); if (n.has(p.id)) n.delete(p.id); else n.add(p.id); return n; })}>
-                <Image source={{ uri: p.miniUrl || p.thumbnailUrl }} style={{ width: tile, height: tile, borderRadius: 4, backgroundColor: c.paper2, opacity: on ? 0.6 : 1 }} />
+                <Image source={{ uri: imageUri(p.miniUrl || p.thumbnailUrl) }} style={{ width: tile, height: tile, borderRadius: 4, backgroundColor: c.paper2, opacity: on ? 0.6 : 1 }} />
                 {on && <View style={[styles.tick, { backgroundColor: c.tide }]}><Icon name="check" size={14} color="#fff" strokeWidth={2.6} /></View>}
                 {'purgeAt' in p && <Text variant="caption" style={styles.until}>{t('Until $1', formatDate(p.purgeAt))}</Text>}
               </Pressable>

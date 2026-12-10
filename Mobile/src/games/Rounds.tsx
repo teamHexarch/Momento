@@ -12,6 +12,7 @@ import { Button } from '@/ui/Button';
 import { useFeedback } from '@/ui/Feedback';
 import { Text } from '@/ui/Text';
 import { GAME_INK, GAME_TYPES, MEDALS, timeLeft } from './common';
+import { imageUri } from '@/ui/imageUri';
 
 export type RoundProps<R extends GameRound> = {
   albumId: string; round: R; host: boolean; now: number;
@@ -88,7 +89,7 @@ export function QuizView({ albumId, round: r, host, now, reload }: RoundProps<Qu
       </View>
       {crop && (q.url && revealed ? q.url : q.image) ? (
         <View style={{ alignItems: 'center', gap: space[1] }}>
-          <Image source={{ uri: revealed && q.url ? q.url : q.image }} style={{ width: width - space[5] * 2, height: width - space[5] * 2, borderRadius: radius.row, backgroundColor: c.paper2 }} resizeMode="cover" />
+          <Image source={{ uri: imageUri(revealed && q.url ? q.url : q.image) }} style={{ width: width - space[5] * 2, height: width - space[5] * 2, borderRadius: radius.row, backgroundColor: c.paper2 }} resizeMode="cover" />
           {!revealed && q.points !== undefined && <Text variant="small" tone="ink2">{t('Guess now for %1 points', q.points)}</Text>}
         </View>
       ) : null}
@@ -130,7 +131,7 @@ export function BingoView({ albumId, round: r, reload, pickMine }: RoundProps<Bi
         {r.tiles.map((tile) => (
           <Pressable key={tile.index} disabled={busy} onPress={() => tap(tile.index)} accessibilityRole="button" accessibilityLabel={tile.prompt}
             style={{ width: cell, height: cell, borderRadius: 10, overflow: 'hidden', backgroundColor: tile.mine ? GAME_TYPES.bingo.color : c.paper2, borderWidth: 1, borderColor: c.rule }}>
-            {tile.mine && <Image source={{ uri: tile.mine.miniUrl || tile.mine.thumbnailUrl }} style={StyleSheet.absoluteFill} />}
+            {tile.mine && <Image source={{ uri: imageUri(tile.mine.miniUrl || tile.mine.thumbnailUrl) }} style={StyleSheet.absoluteFill} />}
             <View style={{ flex: 1, padding: 6, justifyContent: 'flex-end', backgroundColor: tile.mine ? 'rgba(0,0,0,0.35)' : 'transparent' }}>
               <Text variant="caption" numberOfLines={3} style={{ color: tile.mine ? '#fff' : c.ink }}>{tile.prompt}</Text>
               {tile.claims > 0 && <Text variant="caption" style={{ color: tile.mine ? '#fff' : c.ink3 }}>{tile.claims === 1 ? t('1 found it') : t('%1 found it', tile.claims)}</Text>}
@@ -182,7 +183,7 @@ export function BattleView({ albumId, round: r, reload, pickMine }: RoundProps<B
               <View style={{ flexDirection: 'row', gap: space[2] }}>
                 {pair.map((p, i) => (
                   <Pressable key={p.photo} disabled={busy} onPress={() => pick(p.photo, pair[1 - i].photo)} accessibilityRole="button" accessibilityLabel={i ? t('Right photo') : t('Left photo')}>
-                    <Image source={{ uri: p.thumbnailUrl }} style={{ width: half, height: half * 1.25, borderRadius: radius.row, backgroundColor: c.paper2 }} />
+                    <Image source={{ uri: imageUri(p.thumbnailUrl) }} style={{ width: half, height: half * 1.25, borderRadius: radius.row, backgroundColor: c.paper2 }} />
                   </Pressable>
                 ))}
               </View>
@@ -194,7 +195,7 @@ export function BattleView({ albumId, round: r, reload, pickMine }: RoundProps<B
       {r.standings.length === 0 ? <Text tone="ink2">{t('No photos entered yet.')}</Text> : r.standings.map((s) => (
         <Pressable key={s.photo} disabled={!s.mine || r.status !== 'live'} onLongPress={() => withdraw(s.photo)} style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
           <Text variant="bodyStrong" style={{ width: 28 }}>{MEDALS[s.place ?? s.rank] ?? s.rank}</Text>
-          <Image source={{ uri: s.miniUrl || s.thumbnailUrl }} style={{ width: 48, height: 48, borderRadius: 8, backgroundColor: c.paper2 }} />
+          <Image source={{ uri: imageUri(s.miniUrl || s.thumbnailUrl) }} style={{ width: 48, height: 48, borderRadius: 8, backgroundColor: c.paper2 }} />
           <View style={{ flex: 1 }}>
             <Text variant="bodyStrong">{s.mine ? t('You') : s.by}</Text>
             <Text variant="caption" tone="ink2">{t('%1 wins · %2 losses', s.wins, s.losses)}</Text>
@@ -248,7 +249,7 @@ export function ContestView({ albumId, round: r, host, reload }: RoundProps<Cont
   };
   const tile = (key: string, l: GameLinks, label: string, onLong?: () => void) => (
     <Pressable key={key} onLongPress={onLong} style={{ width: 96, gap: 4 }}>
-      <Image source={{ uri: l.thumbnailUrl }} style={{ width: 96, height: 96, borderRadius: 10, backgroundColor: c.paper2 }} />
+      <Image source={{ uri: imageUri(l.thumbnailUrl) }} style={{ width: 96, height: 96, borderRadius: 10, backgroundColor: c.paper2 }} />
       <Text variant="caption" numberOfLines={1}>{label}</Text>
     </Pressable>
   );

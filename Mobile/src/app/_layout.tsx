@@ -1,18 +1,21 @@
 import { useEffect, useState } from 'react';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationTheme } from 'expo-router';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider as NavigationTheme, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { store } from '@/store';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
-import { I18nProvider } from '@/i18n';
+import { I18nProvider, takeResume } from '@/i18n';
 import { AccountProvider } from '@/auth/AccountProvider';
 import { FeedbackProvider } from '@/ui/Feedback';
 import { Page } from '@/ui/Backdrop';
 import { UnreadProvider } from '@/notify/UnreadProvider';
 import { NearbyWatch } from '@/settings/NearbyWatch';
 import { UploadProvider } from '@/upload/UploadProvider';
+
+/** A screen that fails while drawing shows a way out instead of closing the app (see ErrorScreen) */
+export { ErrorScreen as ErrorBoundary } from '@/ui/ErrorScreen';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -45,7 +48,17 @@ export default function RootLayout() {
 
 function Navigator() {
   const { c } = useTheme();
-  useEffect(() => { SplashScreen.hideAsync().catch(() => {}); }, []);
+  useEffect(() => {
+    // Switching to or from Arabic or Urdu restarts the app to turn the layout round: open Settings again, as every
+    // other language change leaves them there (Audit #1, Issue 5). The splash stays up until it's open.
+    const resume = takeResume();
+    if (!resume) { SplashScreen.hideAsync().catch(() => {}); return; }
+    const frame = requestAnimationFrame(() => {
+      try { router.navigate(resume as Href); } catch { /* not a screen any more: stay on Home */ }
+      setTimeout(() => SplashScreen.hideAsync().catch(() => {}), 120);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
   const base = c.scheme === 'dark' ? DarkTheme : DefaultTheme;
   return (
     <NavigationTheme value={{ ...base, colors: { ...base.colors, background: c.ground, card: c.ground, text: c.ink } }}>

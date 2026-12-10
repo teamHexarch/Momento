@@ -21,6 +21,7 @@ import { Text } from '@/ui/Text';
 import { useFeedback } from '@/ui/Feedback';
 import { RequireLogin } from '@/ui/RequireLogin';
 import { formatDate } from '@/ui/format';
+import { imageUri } from '@/ui/imageUri';
 
 export default function AlbumRoute() {
   return <RequireLogin><AlbumScreen /></RequireLogin>;
@@ -220,7 +221,7 @@ function AlbumScreen() {
               onLongPress={() => { if (!selecting) setSelecting(true); toggle(p); }}
               style={{ width: tile, height: tile }}
             >
-              <Image source={{ uri: p.miniUrl || p.thumbnailUrl }} style={[styles.thumb, { backgroundColor: c.paper2 }]} />
+              <Image source={{ uri: imageUri(p.miniUrl || p.thumbnailUrl) }} style={[styles.thumb, { backgroundColor: c.paper2 }]} />
               {selecting && (
                 <View style={[styles.tick, { backgroundColor: on ? c.tide : 'rgba(0,0,0,0.25)', borderColor: '#fff' }]}>
                   {on && <Icon name="check" size={16} color="#fff" strokeWidth={2.6} />}

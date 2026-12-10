@@ -15,7 +15,6 @@ import { tick } from '@/ui/haptics';
 import { Icon } from '@/ui/Icon';
 import { Card, Field, Row, Screen, TopBar } from '@/ui/Layout';
 import { isoDay, pickBirthday } from '@/ui/pickers';
-import { Segmented } from '@/ui/Segmented';
 import { Text } from '@/ui/Text';
 import { useAccount } from './AccountProvider';
 import { afterLogin } from './afterLogin';
@@ -218,8 +217,11 @@ export function AuthScreen({ initial }: { initial: AuthMode }) {
           <Text variant="display">{title}</Text>
           <Text tone="ink2">{signup ? t('Keep every album you join, and add your photos in one tap.') : t('Log in to see your albums.')}</Text>
         </View>
-        <Segmented<AuthMode> label={t('Sign up or log in')} value={mode} onChange={switchTo}
-          options={[{ value: 'signup', label: t('Sign up') }, { value: 'login', label: t('Log in') }]} />
+        {/* Two separate, equal buttons (Audit #1, Issue 1): a sliding toggle read as on/off, as if one were switched off */}
+        <View style={styles.choose} accessibilityRole="tablist" accessibilityLabel={t('Sign up or log in')}>
+          <Button kind="glass" title={t('Sign up')} selected={signup} onPress={() => switchTo('signup')} style={styles.chooseOne} />
+          <Button kind="glass" title={t('Log in')} selected={!signup} onPress={() => switchTo('login')} style={styles.chooseOne} />
+        </View>
 
         {signup ? (
           <>
@@ -271,6 +273,8 @@ export function AuthScreen({ initial }: { initial: AuthMode }) {
 }
 
 const styles = StyleSheet.create({
+  choose: { flexDirection: 'row', gap: space[3] },
+  chooseOne: { flex: 1 },
   check: { flexDirection: 'row', gap: space[3], alignItems: 'flex-start' },
   // the main button and Google, 70 / 30
   actions: { flexDirection: 'row', gap: space[3], alignItems: 'stretch' },

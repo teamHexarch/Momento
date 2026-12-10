@@ -11,9 +11,13 @@ type Scroll = { y: SharedValue<number>; moved: SharedValue<number> };
 const Ctx = createContext<Scroll | null>(null);
 
 const effect = Skia.RuntimeEffect.Make(WATER);
-/** As the website on phones: about 90,000 points, scaled up, redrawn 24 times a second at 0.6 of real time */
+/**
+ * About 90,000 points, scaled up, at 0.6 of real time, as the website on phones. Redrawn 60 times a second, not the
+ * site's 24: on a 120 Hz phone screen a full-screen picture moving in 24 steps a second reads as dropped frames
+ * (Audit #1, Issue 2), and 90,000 points 60 times a second is little work for a phone's graphics chip.
+ */
 const POINTS = 90000;
-const FPS = 24;
+const FPS = 60;
 const SPEED = 0.6;
 /** one clock for every page, so the water carries on where it was when screens change */
 const clock = makeMutable(20);
@@ -81,15 +85,20 @@ function Water({ width, height, scroll }: { width: number; height: number; scrol
   useEffect(() => { frame.setActive(focused && !still); }, [frame, focused, still]);
 
   const uniforms = useDerivedValue(() => ({ ...fixed, t: t.value }));
+  // The small canvas is pinned to the top left and scaled up from there. Right to left (Arabic, Urdu) React Native
+  // turns `left` into `right`, which put it at the right edge, growing off the screen: the water vanished (Audit #1,
+  // Issue 5). The wrapper keeps this one view left to right in every language.
   return (
-    <Canvas
-      pointerEvents="none" opaque colorSpace="srgb" android={{ surfaceType: 'TextureView' }}
-      style={[styles.canvas, { width: w, height: h, transform: [{ scale }] }]}
-    >
-      <Fill>
-        <Shader source={effect!} uniforms={uniforms} />
-      </Fill>
-    </Canvas>
+    <View pointerEvents="none" style={styles.ltr}>
+      <Canvas
+        pointerEvents="none" opaque colorSpace="srgb" android={{ surfaceType: 'TextureView' }}
+        style={[styles.canvas, { width: w, height: h, transform: [{ scale }] }]}
+      >
+        <Fill>
+          <Shader source={effect!} uniforms={uniforms} />
+        </Fill>
+      </Canvas>
+    </View>
   );
 }
 
@@ -129,5 +138,6 @@ export function useBackdropScroll() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  ltr: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, direction: 'ltr', overflow: 'hidden' },
   canvas: { position: 'absolute', left: 0, top: 0, transformOrigin: 'top left' },
 });

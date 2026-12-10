@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { router } from 'expo-router';
@@ -70,14 +70,16 @@ export function AppHeader({ home }: { home?: boolean }) {
           <AlbumGlyph size={24} />
         </GlassSurface>
         {home && signedOut && (
-          <GlassSurface style={styles.auth}>
-            <Pressable accessibilityRole="button" onPress={() => { tick(); router.push('/login'); }} style={({ pressed }) => [styles.enter, pressed && styles.pressed]}>
+          // Two separate, equal buttons (Audit #1, Issue 1): one pill holding both, with only Sign up raised in its own
+          // glass, read as an on/off switch with Log in switched off
+          <View style={styles.auth}>
+            <GlassSurface accessibilityRole="button" onPress={() => { tick(); router.push('/login'); }} style={styles.enter}>
               <Text numberOfLines={1} style={styles.word}>{t('Log in')}</Text>
-            </Pressable>
-            <GlassSurface onPress={() => { tick(); router.push('/signup'); }} style={styles.enter}>
+            </GlassSurface>
+            <GlassSurface accessibilityRole="button" onPress={() => { tick(); router.push('/signup'); }} style={styles.enter}>
               <Text numberOfLines={1} style={styles.word}>{t('Sign up')}</Text>
             </GlassSurface>
-          </GlassSurface>
+          </View>
         )}
         <View style={styles.space} />
         {!!user && <IconButton name="bell" label={t('Notifications')} badge={unread} diameter={BUTTON} onPress={() => router.push('/notifications')} />}
@@ -91,9 +93,8 @@ const styles = StyleSheet.create({
   bar: { position: 'absolute', left: 0, right: 0, top: 0, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[3], paddingBottom: space[2] },
   fade: { position: 'absolute', left: 0, right: 0, top: 0, bottom: -FADE },
   round: { width: BUTTON, height: BUTTON, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  auth: { flexDirection: 'row', flexShrink: 1, height: BUTTON, padding: space[1], borderRadius: radius.pill },
-  enter: { flexShrink: 1, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.pill },
+  auth: { flexDirection: 'row', flexShrink: 1, gap: space[2] },
+  enter: { flexShrink: 1, height: BUTTON, justifyContent: 'center', paddingHorizontal: 16, borderRadius: radius.pill },
   word: { fontFamily: fonts.bodySemibold, fontSize: 14, lineHeight: 18 },
-  pressed: { opacity: 0.6 },
   space: { flex: 1 },
 });

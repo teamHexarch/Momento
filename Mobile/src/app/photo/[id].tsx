@@ -13,6 +13,7 @@ import { Icon, type IconName } from '@/ui/Icon';
 import { Text } from '@/ui/Text';
 import { useFeedback } from '@/ui/Feedback';
 import { timeAgo } from '@/ui/format';
+import { imageUri } from '@/ui/imageUri';
 
 /** The quick reactions; any single emoji works on the server, these are the ones offered first */
 const QUICK = ['❤️', '😂', '😍', '🔥', '👏', '😮', '🥹', '🎉'];
@@ -115,7 +116,7 @@ export default function PhotoViewer() {
         windowSize={3}
         renderItem={({ item }) => (
           <Pressable onPress={() => setChrome((v) => !v)} style={{ width, height, justifyContent: 'center' }} accessibilityLabel={t('Photo by $1', item.by)}>
-            <Image source={{ uri: item.url }} defaultSource={undefined} style={{ width, height }} resizeMode="contain" />
+            <Image source={{ uri: imageUri(item.url) }} defaultSource={undefined} style={{ width, height }} resizeMode="contain" />
           </Pressable>
         )}
       />

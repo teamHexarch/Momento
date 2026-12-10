@@ -1,5 +1,5 @@
 import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle, I18nManager } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,6 +11,12 @@ import { GlassSurface } from './glass';
 import { tick } from './haptics';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
+
+/**
+ * Right to left (Arabic, Urdu) React Native reads `left` as `right`. The menu's place is measured on the screen, from
+ * its left edge, so there it is given as `right` to land in the same spot (Audit #1, Issue 5).
+ */
+const SWAPPED = I18nManager.isRTL && I18nManager.getConstants().doLeftAndRightSwapInRTL;
 
 export type MenuItem = {
   label: string; onPress: () => void; icon?: IconName; detail?: string; danger?: boolean; badge?: number;
@@ -115,7 +121,7 @@ export function Menu({ trigger, items, header, children, width = 240, align, lab
             <Animated.View
               accessibilityViewIsModal accessibilityRole="menu" accessibilityLabel={label}
               onLayout={(e) => measured(e.nativeEvent.layout.width, e.nativeEvent.layout.height)}
-              style={[styles.panel, place, { width: wide }, grow]}
+              style={[styles.panel, { top: place.top, [SWAPPED ? 'right' : 'left']: place.left }, { width: wide }, grow]}
             >
               <GlassSurface variant="menu" radius={radius.menu} style={{ maxHeight: max }}>
                 <Animated.View style={[styles.shrink, content]}>

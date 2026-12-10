@@ -57,7 +57,7 @@ export function Language() {
       <Row title={t('Language')} detail={t('Every page, menu and message, in the language you choose.')}>
         <Menu label={t('Language')} width={width - margin(width) * 2} align="center" style={{ marginTop: space[2] }}
           // each language in its own words, with the English name under it for anyone who can't read it
-          items={LANGS.map((l) => ({ label: l.name, detail: l.code === 'en' ? undefined : l.en, selected: l.code === lang, onPress: () => setLang(l.code) }))}
+          items={LANGS.map((l) => ({ label: l.name, detail: l.code === 'en' ? undefined : l.en, selected: l.code === lang, onPress: () => setLang(l.code, '/settings') }))}
           trigger={(open) => <Button kind="glass" icon="globe" title={name} accessibilityLabel={`${t('Language')}: ${name}`} onPress={open} />} />
       </Row>
     </Section>
