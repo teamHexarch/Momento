@@ -1,7 +1,7 @@
 import { useWindowDimensions, View } from 'react-native';
 import { LANGS, useI18n } from '@/i18n';
 import { useTheme, type ThemeChoice } from '@/theme/ThemeProvider';
-import { margin, space } from '@/theme/tokens';
+import { margin, space, motion } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { useFeedback } from '@/ui/Feedback';
 import { Row, Section, SwitchRow } from '@/ui/Layout';
@@ -23,7 +23,12 @@ export function Appearance() {
     <Section title={t('Light or dark')}>
       <View style={styles.body}>
         <Segmented<ThemeChoice> label={t('Light or dark')} options={options} value={choice}
-          onChange={(v) => { setChoice(v); toast(t('Appearance'), options.find((o) => o.value === v)!.label); }} />
+          onChange={(v) => {
+            setChoice(v);
+            // after the cross-fade, so the toast doesn't redraw while the colours are changing (Issue 3)
+            const label = options.find((o) => o.value === v)!.label;
+            setTimeout(() => toast(t('Appearance'), label), motion.themeFade);
+          }} />
         <Text variant="small" tone="ink2">{t('System follows your device’s own setting.')}</Text>
       </View>
     </Section>

@@ -162,7 +162,8 @@ export const motion = {
     glide: [0.22, 1, 0.36, 1],
     reveal: [0.4, 0, 0.6, 1],
   },
-  themeFade: 600,
+  /** the light/dark cross-fade: short, so the change feels immediate (Issue 3) */
+  themeFade: 300,
   navFade: 160,
   /** the light a press lets in (GLOW): brightness (the site's 3.55, halved: it is blinding under a finger), least time
       lit (ms), reach and spread in control heights */
