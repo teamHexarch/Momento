@@ -87,6 +87,114 @@ for (const type of ['pageswap', 'pagereveal']) {
   }, true);
 })();
 
+// Sliding a finger across a bar (phones, tablets): the main navigation and the segmented bars (filters, Light/Dark/System,
+// sign-in tabs, how far to look). The highlight follows the finger and the item under it is chosen: a segmented bar picks
+// as the finger crosses each choice (its own highlight slides), the navigation shows the highlight under the finger and
+// opens that section when it lifts. A plain tap still works as before. (Computers use the library's own glass tabs.)
+(() => {
+  const BARS = '.header .nav, .acct-seg, .auth-tabs, .ev-reach, .tabs';
+  let drag = null;
+  const clean = () => { if (drag?.pill) { drag.pill.remove(); drag.nav?.classList.remove('is-sliding'); } drag = null; };
+  addEventListener('pageshow', clean);
+  const itemsOf = (bar) => bar.matches('.nav')
+    ? [...bar.children].filter((el) => el.matches('.nav-item, .nav-split') && el.getBoundingClientRect().width > 0)
+    : [...bar.querySelectorAll('button, .tab')].filter((el) => !el.disabled && !el.hidden && el.getBoundingClientRect().width > 0 && el.closest(BARS) === bar);
+  const at = (items, x) => items.reduce((best, el) => { const r = el.getBoundingClientRect(); const d = x < r.left ? r.left - x : x > r.right ? x - r.right : 0; return !best || d < best.d ? { el, d } : best; }, null)?.el;
+  const linkOf = (el) => el.matches('.nav-split') ? el.querySelector('.nav-home') : el;
+  const place = (nav, pill, el) => {
+    const box = nav.getBoundingClientRect(), r = el.getBoundingClientRect();
+    Object.assign(pill.style, { left: `${r.left - box.left - nav.clientLeft}px`, top: `${r.top - box.top - nav.clientTop}px`, width: `${r.width}px`, height: `${r.height}px` });
+  };
+  document.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' || !e.isPrimary || drag) return;
+    const bar = e.target.closest?.(BARS);
+    if (!bar || document.documentElement.hasAttribute('data-glass')) return;
+    const r = bar.getBoundingClientRect();
+    if (r.width < 40 || (!bar.matches('.nav') && bar.scrollWidth > bar.clientWidth + 2)) return;   // a row that scrolls sideways keeps its scrolling
+    drag = { bar, id: e.pointerId, x0: e.clientX, moved: false, last: null, nav: bar.matches('.nav') ? bar : null, pill: null, target: null };
+  }, true);
+  document.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.moved) {
+      if (Math.abs(e.clientX - drag.x0) < 10) return;
+      drag.moved = true;
+      try { drag.bar.setPointerCapture(e.pointerId); } catch {}
+      if (drag.nav) {
+        const from = drag.nav.querySelector(':scope > .nav-split.active, :scope > .nav-item[aria-current="page"], :scope > .nav-item.active')
+          || drag.nav.querySelector(':scope > .nav-split:has(> [aria-current="page"])');
+        const look = from ? getComputedStyle(from) : null;
+        drag.pill = document.createElement('span');
+        drag.pill.className = 'nav-glide';
+        drag.pill.setAttribute('aria-hidden', 'true');
+        if (look) Object.assign(drag.pill.style, { background: look.background, boxShadow: look.boxShadow, borderRadius: look.borderRadius });
+        drag.pill.style.transition = 'none';
+        drag.nav.classList.add('is-sliding');
+        drag.nav.append(drag.pill);
+        if (from) { place(drag.nav, drag.pill, from); drag.pill.offsetWidth; }
+        drag.pill.style.transition = 'left .22s cubic-bezier(.3, .7, .2, 1), width .22s cubic-bezier(.3, .7, .2, 1)';
+        drag.target = from;
+      }
+    }
+    const items = itemsOf(drag.bar), el = at(items, e.clientX);
+    if (!el || el === drag.last) return;
+    drag.last = el;
+    navigator.vibrate?.(6);
+    if (drag.nav) { drag.target = el; place(drag.nav, drag.pill, el); }
+    else if (el.getAttribute('aria-checked') !== 'true' && el.getAttribute('aria-selected') !== 'true') el.click();
+  }, true);
+  const finish = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag; 
+    if (!d.moved) { drag = null; return; }
+    // the tap that would follow a drag is not a choice of its own
+    const quiet = (ev) => { ev.stopImmediatePropagation(); ev.preventDefault(); };
+    addEventListener('click', quiet, { capture: true, once: true });
+    setTimeout(() => removeEventListener('click', quiet, { capture: true }), 400);
+    if (e.type === 'pointercancel') { clean(); return; }
+    if (d.nav) {
+      const link = d.target && linkOf(d.target);
+      if (link && link.href && link.pathname !== location.pathname && !link.target && link.origin === location.origin) setTimeout(() => location.assign(link.href), 200);
+      else clean();
+    } else drag = null;
+  };
+  document.addEventListener('pointerup', finish, true);
+  document.addEventListener('pointercancel', finish, true);
+})();
+
+// Phones, tablets: a button is liquid under the finger. It squeezes, a pool of light follows the touch, and on lifting it
+// springs back (styles/liquid.css, "a button is liquid under the finger"). Computers have the library's real glass instead.
+(() => {
+  const BUTTONS = '.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ab-tool, .ea-chip, .ev-link, .ev-follow, .ev-x, .ev-cover-btn, .as-save, .as-ghost, .as-mini, .mp-done, .m-copy, .m-toast-act, .auth-submit, .auth-alt, .auth-close, .auth-login, .acct-x, .acct-primary, .acct-ghost, .acct-photo-btn, .acct-actions button, .vgate-actions button, .album-code button, .join-scan, .gd-x, .mq-btn, .mq-x, .vw-btn, .vw-nav, .sf-top, .tool-icon, .rx-undo, .pa, .nl-login, .inbox-btn, .acct-btn, .modal-card:not(.album-card) .close, .bookmark, .ev-zoom button, .rv-chip, .ab-more';
+  let held = null;
+  const light = (e) => {
+    if (!held) return;
+    const r = held.getBoundingClientRect();
+    held.style.setProperty('--mx', `${e.clientX - r.left}px`);
+    held.style.setProperty('--my', `${e.clientY - r.top}px`);
+  };
+  const lift = () => {
+    const el = held; held = null;
+    document.removeEventListener('pointermove', light, true);
+    if (!el) return;
+    el.classList.remove('is-touched');
+    void el.offsetWidth;
+    el.classList.add('is-released');
+    setTimeout(() => el.classList.remove('is-released'), 520);
+  };
+  document.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' || !e.isPrimary || document.documentElement.hasAttribute('data-glass')) return;
+    const el = e.target.closest?.(BUTTONS);
+    if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
+    lift();
+    held = el;
+    el.classList.remove('is-released');
+    light(e);
+    el.classList.add('is-touched');
+    document.addEventListener('pointermove', light, true);
+  }, { capture: true, passive: true });
+  for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, lift, true);
+})();
+
 (() => {
   const self = document.currentScript;
   // A page opened straight from the folder (file://) counts as local too, so double-clicking

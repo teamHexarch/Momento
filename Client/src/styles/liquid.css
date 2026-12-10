@@ -475,13 +475,13 @@ html:root:root .page-wrap { overflow-y: clip; overflow-clip-margin: 48px; }
    Every button is clear white glass (dark teal glass at night) with a plain light rim: no orange or opaque white fills, no
    rainbow edges. The library itself stays off here (it would cost too much on a phone); this is the site's own glass. */
 html:root:root:root:root:root:root:not([data-glass]) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ab-tool, .ea-chip, .ev-link, .ev-follow, .ev-x, .ev-cover-btn, .as-save, .as-ghost, .as-mini, .mp-done, .m-copy, .m-toast-act, .auth-submit, .auth-alt, .auth-close, .auth-login, .acct-x, .acct-primary, .acct-ghost, .acct-photo-btn, .acct-actions button, .vgate-actions button, .album-code button, .join-scan, .gd-x, .mq-btn, .mq-x, .sf-top, .tool-icon, .pa, .nl-login, .inbox-btn, .acct-btn, .modal-card:not(.album-card) .close, .ev-zoom button, .rv-chip) {
-  background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .16) 52%, rgba(255, 255, 255, .3)) !important;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, calc(.7 * var(--lit))), rgba(255, 255, 255, 0) 62%), linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .16) 52%, rgba(255, 255, 255, .3)) !important;
   border-color: rgba(255, 255, 255, .75) !important; color: var(--ink) !important;
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, .95), inset 0 -8px 12px -8px rgba(255, 255, 255, .55), inset 0 0 0 1px rgba(40, 60, 70, .12), 0 10px 22px -14px rgba(20, 40, 50, .4) !important;
 }
 html:root:root:root:root:root:root:not([data-glass]) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ab-tool, .ea-chip, .ev-link, .ev-follow, .ev-x, .ev-cover-btn, .as-save, .as-ghost, .as-mini, .mp-done, .m-copy, .m-toast-act, .auth-submit, .auth-alt, .auth-close, .auth-login, .acct-x, .acct-primary, .acct-ghost, .acct-photo-btn, .acct-actions button, .vgate-actions button, .album-code button, .join-scan, .gd-x, .mq-btn, .mq-x, .sf-top, .tool-icon, .pa, .nl-login, .inbox-btn, .acct-btn, .modal-card:not(.album-card) .close, .ev-zoom button, .rv-chip) :is(span, svg, b, i, small) { color: inherit !important; }
 html:root:root:root:root:root:root:not([data-glass])[data-theme="dark"] :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ab-tool, .ea-chip, .ev-link, .ev-follow, .ev-x, .ev-cover-btn, .as-save, .as-ghost, .as-mini, .mp-done, .m-copy, .m-toast-act, .auth-submit, .auth-alt, .auth-close, .auth-login, .acct-x, .acct-primary, .acct-ghost, .acct-photo-btn, .acct-actions button, .vgate-actions button, .album-code button, .join-scan, .gd-x, .mq-btn, .mq-x, .sf-top, .tool-icon, .pa, .nl-login, .inbox-btn, .acct-btn, .modal-card:not(.album-card) .close, .ev-zoom button, .rv-chip) {
-  background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .015) 50%, rgba(120, 225, 205, .05)), rgba(143, 220, 203, .13) !important;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, calc(.3 * var(--lit))), rgba(255, 255, 255, 0) 62%), linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .015) 50%, rgba(120, 225, 205, .05)), rgba(143, 220, 203, .13) !important;
   border-color: rgba(255, 255, 255, .32) !important; color: #fff !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 10px 22px -14px rgba(0, 0, 0, .6) !important;
 }
@@ -521,3 +521,22 @@ html:root:root:root:root:root:root:not([data-glass])[data-theme="dark"] :is(.inb
 /* phones, light: the tools bar and the search box are clear glass like the computer's, not solid white */
 html:root:root:root:root:root:root:not([data-glass]):not([data-theme="dark"]) :is(.tools, .ab-bar, .ev-scanbar, .rx-search) { background: var(--lg-sheen) !important; box-shadow: var(--lg-edge) !important; }
 html:root:root:root:root:root:root:not([data-glass]):not([data-theme="dark"]) .tools :is(.search, .tabs) { background: var(--lg-sheen) !important; box-shadow: var(--lg-edge) !important; }
+
+/* phones and tablets: a finger may slide across these bars to choose (assets/api.js); vertical swipes still scroll the page */
+@media (pointer: coarse) { html:not([data-glass]) :is(.header .nav, .acct-seg, .auth-tabs, .ev-reach, .tabs) { touch-action: pan-y; -webkit-user-select: none; user-select: none; } }
+
+/* while a highlight travels along the main bar (a tap's glide, or a finger sliding), the sections' own highlights are off: the
+   rules that colour the current section are strong, so these must be stronger */
+html:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-theme] .header .nav.is-sliding > :is(.nav-item, .nav-split),
+html:root:root:root:root:root:root:root:root:root:root:root:root:root:root .header .nav.is-sliding > :is(.nav-item, .nav-split) { background: none !important; box-shadow: none !important; border-color: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* ---------- Phones: a button is liquid under the finger ----------
+   The library's real glass is too heavy to run on a phone, so this is the feel without the cost: the button squeezes under
+   the finger, a pool of light follows the touch, the rim brightens, and on lifting it springs back past its size and settles.
+   Only the pressed button moves, on the compositor (assets/api.js sets the classes). */
+@property --lit { syntax: '<number>'; inherits: false; initial-value: 0; }
+html:root:root:root:root:root:root:not([data-glass]) .is-touched { --lit: 1; scale: .955; transition: scale .13s cubic-bezier(.2, .8, .3, 1), --lit .13s ease-out; }
+html:root:root:root:root:root:root:not([data-glass]) .is-touched:not(.vw-btn, .vw-nav, .bookmark, .rx-undo, .ab-more) { box-shadow: inset 0 1px 1px #fff, inset 0 0 0 1.5px rgba(255, 255, 255, .95), 0 6px 14px -10px rgba(20, 40, 50, .35) !important; }
+html:root:root:root:root:root:root:not([data-glass]) .is-released { animation: liquid-release .5s cubic-bezier(.2, .9, .3, 1) both; transition: --lit .5s ease-out; }
+@keyframes liquid-release { 0% { scale: .955; } 36% { scale: 1.05; } 68% { scale: .988; } 100% { scale: 1; } }
+@media (prefers-reduced-motion: reduce) { html:root:root:root:root:root:root:not([data-glass]) .is-touched { scale: 1; } html:root:root:root:root:root:root:not([data-glass]) .is-released { animation: none; } }
