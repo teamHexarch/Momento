@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Momento</title>
+<style>
+  :root { color-scheme: light dark; --bg: #ECECF3; --ink: #2E2C3A; --soft: #5D5B66; --btn: #2E2C3A; --btn-ink: #fff; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #121119; --ink: #F4F1FA; --soft: #B7B3C7; --btn: #F4F1FA; --btn-ink: #121119; } }
+  html, body { height: 100%; margin: 0; }
+  body { display: grid; place-content: center; gap: 1rem; padding: 2rem; text-align: center; background: var(--bg); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+  img { width: 88px; height: 88px; margin: 0 auto; border-radius: 22px; }
+  h1 { font-size: 1.4rem; margin: 0; }
+  p { margin: 0; color: var(--soft); max-width: 22rem; }
+  button { justify-self: center; min-height: 48px; padding: 0 1.6rem; border: 0; border-radius: 999px; background: var(--btn); color: var(--btn-ink); font: 600 1rem system-ui, sans-serif; }
+  button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+</style>
+</head>
+<body>
+  <img src="icon.png" alt="">
+  <h1>You're offline</h1>
+  <p>Momento needs the internet to show your albums. Check your Wi-Fi or mobile data, then try again.</p>
+  <button type="button" onclick="location.href='https://momento.hexarch.org/albums'">Try again</button>
+</body>
+</html>

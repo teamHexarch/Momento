@@ -1,0 +1,54 @@
+import { useEffect, useState } from 'react';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import * as SplashScreen from 'expo-splash-screen';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { store } from '@/store';
+import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
+import { I18nProvider } from '@/i18n';
+import { AccountProvider } from '@/auth/AccountProvider';
+import { FeedbackProvider } from '@/ui/Feedback';
+import { UnreadProvider } from '@/notify/UnreadProvider';
+import { UploadProvider } from '@/upload/UploadProvider';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+export default function RootLayout() {
+  // Preferences (theme, language) load before the first screen, so it opens in the right colours and words
+  const [ready, setReady] = useState(false);
+  useEffect(() => { store.load().finally(() => setReady(true)); }, []);
+  if (!ready) return null;
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <I18nProvider>
+          <FeedbackProvider>
+            <AccountProvider>
+              <UnreadProvider>
+                <UploadProvider>
+                  <Navigator />
+                </UploadProvider>
+              </UnreadProvider>
+            </AccountProvider>
+          </FeedbackProvider>
+        </I18nProvider>
+      </ThemeProvider>
+    </SafeAreaProvider>
+  );
+}
+
+function Navigator() {
+  const { c } = useTheme();
+  useEffect(() => { SplashScreen.hideAsync().catch(() => {}); }, []);
+  return (
+    <>
+      <StatusBar style={c.scheme === 'dark' ? 'light' : 'dark'} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.paper }, animation: 'slide_from_right' }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="login" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="signup" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="photo/[id]" options={{ animation: 'fade', contentStyle: { backgroundColor: '#000' } }} />
+      </Stack>
+    </>
+  );
+}

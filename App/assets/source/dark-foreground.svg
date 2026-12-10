@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><g transform="translate(175.84601904761905 167.80434285714284) scale(0.6729142857142858)">
+  <defs>
+    <linearGradient id="sandTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EBD5D0"/><stop offset="1" stop-color="#D7AEBB"/></linearGradient>
+    <linearGradient id="sandLow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7BA5A2"/><stop offset="1" stop-color="#5E8D8A"/></linearGradient>
+  </defs>
+  <g stroke="#F4F1FA" stroke-linejoin="round" stroke-linecap="round">
+    <g fill="none" stroke-width="22">
+      <rect x="197" y="328" width="130" height="40" rx="20"/><rect x="197" y="432" width="130" height="40" rx="20"/>
+      <rect x="197" y="536" width="130" height="40" rx="20"/><rect x="197" y="640" width="130" height="40" rx="20"/>
+    </g>
+    <rect x="262" y="232" width="560" height="559" rx="88" fill="none" stroke-width="44"/>
+    <polygon points="428,331 658,331 543,468" stroke-width="20" fill="url(#sandTop)"/>
+    <circle cx="542" cy="524" r="27" stroke="none" fill="#F4F1FA"/>
+    <polygon points="361,691 457,557 542,616 627,557 726,691" stroke-width="20" fill="url(#sandLow)"/>
+  </g></g></svg>

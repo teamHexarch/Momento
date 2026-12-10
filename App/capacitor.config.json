@@ -1,0 +1,16 @@
+{
+  "appId": "org.hexarch.momento",
+  "appName": "Momento",
+  "webDir": "www",
+  "server": {
+    "url": "https://momento.hexarch.org/albums",
+    "androidScheme": "https",
+    "allowNavigation": ["momento.hexarch.org", "api.hexarch.org"],
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

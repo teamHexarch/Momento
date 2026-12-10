@@ -1,0 +1,15 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'org.hexarch.momento'
+version = '0.1.0'
+
+android {
+  namespace "expo.modules.momentocookies"
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+  }
+}
