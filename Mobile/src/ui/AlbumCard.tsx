@@ -2,12 +2,13 @@ import { Image, StyleSheet, View } from 'react-native';
 import type { AlbumSummary } from '@/api';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 import { Card, Pill } from './Layout';
 import { Icon } from './Icon';
 import { Text } from './Text';
 import { formatDate } from './format';
 import { imageUri } from './imageUri';
+import { Polaroid } from './Polaroid';
 
 /** One album in a list: its cover (the host's picture or its best photo), name, date and counts */
 export function AlbumCard({ album, onPress }: { album: AlbumSummary; onPress: () => void }) {
@@ -16,8 +17,11 @@ export function AlbumCard({ album, onPress }: { album: AlbumSummary; onPress: ()
   const cover = imageUri(album.cover) ?? imageUri(album.pics?.[0]);
   return (
     <Card onPress={onPress} style={styles.card}>
-      <View style={[styles.cover, { backgroundColor: c.paper2 }]}>
-        {cover ? <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <Icon name="image" size={30} color={c.ink3} />}
+      {/* the cover as a print laid on the glass, as the website's home page shows photos */}
+      <View style={styles.cover}>
+        <Polaroid size={80} seed={album.id}>
+          {cover ? <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <Icon name="image" size={28} color={c.ink3} />}
+        </Polaroid>
       </View>
       <View style={styles.body}>
         <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
@@ -37,7 +41,7 @@ export function AlbumCard({ album, onPress }: { album: AlbumSummary; onPress: ()
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 0, flexDirection: 'row', overflow: 'hidden' },
-  cover: { width: 108, minHeight: 116, alignItems: 'center', justifyContent: 'center', borderTopLeftRadius: radius.card, borderBottomLeftRadius: radius.card, overflow: 'hidden' },
+  card: { padding: 0, flexDirection: 'row' },
+  cover: { paddingLeft: space[4], paddingVertical: space[4], alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, padding: space[4], gap: 3, justifyContent: 'center' },
 });

@@ -166,7 +166,7 @@ export function EventsGlobe({ at, me, radiusM, scanning, events, selected, onPic
       ) : null}
 
       {size.width ? (
-        <Animated.View style={[StyleSheet.absoluteFill, styles.space, globeStyle]} pointerEvents={mode === 'globe' ? 'auto' : 'none'}>
+        <Animated.View style={[StyleSheet.absoluteFill, globeStyle]} pointerEvents={mode === 'globe' ? 'auto' : 'none'}>
           <Globe camera={camera} width={size.width} height={size.height} sizes={sizes} spinning={spinning} onTouch={onTouch} onZoomedIn={dive}>
             {flying ? <GlobeMark at={flying} camera={camera} width={size.width} height={size.height}><Ping /></GlobeMark> : null}
             {mine ? <GlobeMark at={mine} camera={camera} width={size.width} height={size.height}><View style={styles.me} /></GlobeMark> : null}
@@ -184,7 +184,7 @@ export function EventsGlobe({ at, me, radiusM, scanning, events, selected, onPic
             <MapButton label={t('Zoom out')} onPress={() => zoomGlobe(1 / 1.7)}><Text style={styles.btnText}>−</Text></MapButton>
             {at ? <MapButton label={t('Back to your scan')} onPress={() => fly(at)}><Icon name="radar" size={18} color="#fff" /></MapButton> : null}
           </View>
-          <Text variant="caption" style={styles.credit}>{t('Earth imagery: NASA')}</Text>
+          <Text variant="caption" tone="ink3" style={styles.credit}>{t('Earth imagery: NASA')}</Text>
         </Animated.View>
       ) : null}
 
@@ -210,12 +210,12 @@ function Ping() {
 }
 
 const styles = StyleSheet.create({
-  box: { height: 360, borderRadius: R.card, overflow: 'hidden', backgroundColor: '#070C18' },
+  // No box of night sky: the globe floats on the page's water (the map, when it takes over, fills the same corners)
+  box: { height: 360, borderRadius: R.card, overflow: 'hidden' },
   fill: { flex: 1, height: '100%', borderRadius: 0 },
-  space: { backgroundColor: '#070C18' },
   controls: { position: 'absolute', top: space[3], right: space[3], gap: space[2] },
   btnText: { color: '#fff', fontSize: 20, lineHeight: 22 },
-  credit: { position: 'absolute', left: space[3], bottom: 6, color: 'rgba(255,255,255,0.45)' },
+  credit: { position: 'absolute', left: space[3], bottom: 6 },
   footer: { position: 'absolute', left: space[3], right: space[3], bottom: space[3] },
   me: { width: 12, height: 12, borderRadius: 6, backgroundColor: '#4C8DFF', borderWidth: 2, borderColor: '#fff' },
   pingBox: { width: 60, height: 60, alignItems: 'center', justifyContent: 'center' },

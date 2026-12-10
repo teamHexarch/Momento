@@ -56,8 +56,9 @@ function Pane({
   const around = useContext(Under);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const base = surface ?? (variant === 'bar' ? c.lg.bar : around ?? c.ground);
-  // over the water, clear glass that lies on the page (not on a card) lets it through; the bars stay solid, for words
-  const through = variant === 'clear' && surface === undefined && (!around || around === c.lg.bar) ? 0.68 : 0;
+  // over the water, clear glass that lies on the page (not on a card) lets it through, as the website's does; glass on
+  // a card or a menu goes by that one's colour
+  const through = variant === 'clear' && surface === undefined && (!around || around === c.lg.bar) ? c.lg.see.clear : 0;
   const [red, green, blue] = rgba(base);
   const under = through ? `rgba(${Math.round(red * 255)},${Math.round(green * 255)},${Math.round(blue * 255)},${through})` : base;
   const r = radius ?? (variant === 'menu' ? radii.menu : radii.pill);
@@ -169,6 +170,11 @@ function Card({ radius = radii.card, surface, color, shadow = true, style, child
   const { c } = useTheme();
   const around = useContext(Under);
   const fill = glassColor({ variant: 'card', c, surface: surface ?? around ?? c.ground, color });
+  // Straight on the water, the card is the website's GlassCard: a wash of its colour the water shows through. On
+  // anything else (a sheet, another card) it stays solid. What lies on it still goes by the solid colour
+  const onWater = surface === undefined && !around && !color;
+  const [r, g, b] = rgba(c.lg.card);
+  const face = onWater ? `rgba(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)},${c.lg.see.card})` : fill;
   const night = c.scheme === 'dark';
   const rim = [
     `inset 0px 0px 0px 1.5px rgba(255,255,255,${c.lg.cardBorder * (night ? 0.8 : 1)})`,
@@ -177,7 +183,7 @@ function Card({ radius = radii.card, surface, color, shadow = true, style, child
     `inset 0px -6px 10px -6px rgba(255,255,255,${night ? 0.12 : 0.9})`,
     ...(shadow ? [c.css.cardGlassShadow] : []),
   ].join(', ');
-  const box: StyleProp<ViewStyle> = [{ borderRadius: radius, backgroundColor: fill, boxShadow: rim }, style];
+  const box: StyleProp<ViewStyle> = [{ borderRadius: radius, backgroundColor: face, boxShadow: rim }, style];
   const body = <Under.Provider value={fill}>{children}</Under.Provider>;
   if (!onPress) return <View {...(rest as object)} style={box}>{body}</View>;
   return (

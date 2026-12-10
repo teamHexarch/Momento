@@ -34,6 +34,12 @@ export type Glass = {
   /** deep green tinted glass (the QR card's button) */
   deep: string;
   card: string; cardBorder: number; cardOutline: number;
+  /**
+   * How solid glass resting on the water is (1 = it hides the water). The website's glass shows the page through it:
+   * clear panes and cards (its GlassCard). The dock stays solid: lists scroll under it, and without the website's
+   * frost their words would show through
+   */
+  see: { clear: number; card: number };
   menu: string; menuCover: number;
   /** pinned bars take their own colour */
   bar: string; dock: string; highlight: string; search: string;
@@ -60,6 +66,7 @@ export const shore: Palette = {
     accent: '#EE8A2E', accentInk: '#2A1505', control: '#EE8A2E',
     danger: '#B93D32', dangerInk: '#FFFFFF', deep: '#173A32',
     card: '#FBFCF8', cardBorder: 0.95, cardOutline: 0.07,
+    see: { clear: 0.5, card: 0.74 },
     menu: '#FFFFFF', menuCover: 0.82,
     bar: '#FBFCF8', dock: '#FBFCF8', highlight: 'rgba(20,51,46,0.14)', search: '#FFFFFF',
   },
@@ -95,6 +102,7 @@ export const moonlight: Palette = {
     accent: '#E6EEEF', accentInk: '#10262B', control: '#3FBFA8',
     danger: '#B93D32', dangerInk: '#FFFFFF', deep: '#173A32',
     card: '#14282E', cardBorder: 0.2, cardOutline: 0.12,
+    see: { clear: 0.56, card: 0.8 },
     menu: '#12282E', menuCover: 0.86,
     bar: '#1B333B', dock: '#172C34', highlight: '#3F636C', search: '#1D3B43',
   },
