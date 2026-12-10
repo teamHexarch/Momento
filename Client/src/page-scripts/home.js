@@ -100,18 +100,12 @@ export default function start() {
             sizeCanvas();
           }, 150);
         });
-        // While the page scrolls, the silk holds still (it's behind everything, so nobody sees it pause): the frame goes
-        // to the scrolling instead, and it carries on from the same place ~150 ms after scrolling stops
-        let scrolling = false, scrollTimer = 0, drawn = false;
-        addEventListener('scroll', () => {
-          scrolling = true; clearTimeout(scrollTimer);
-          scrollTimer = setTimeout(() => { scrolling = false; }, 150);
-        }, { passive: true });
+        // The silk keeps drifting while the page scrolls
+        let drawn = false;
         renderFluid = (dt) => {
           const k = (rate) => 1 - Math.exp(-dt * rate);
           // The buttons move with the page: when they have, the water is drawn again so the glass stays on them
           if (glass && glass.update()) flow.dirty = true;
-          if (scrolling && drawn && !flow.dirty && Math.abs(THEME.target - THEME.a) <= .002 && Math.abs(THEME.target - THEME.b) <= .002) return;
           if (!still) flow.t += dt * 0.6;
           // Ease toward the chosen theme (instantly with reduced motion)
           const fade = still ? 1 : k(3.2), glow = still ? 1 : k(1.5);
@@ -1391,7 +1385,9 @@ export default function start() {
       // Full quality: the range sets --x (and the divider's position); on first view a gentle sweep shows it can be dragged
       const qc = document.getElementById('qc');
       const qcRange = document.getElementById('qcRange');
-      const setQc = (v) => { qc.style.setProperty('--x', v + '%'); qc.style.setProperty('--qx', (qc.clientWidth * v / 100) + 'px'); };
+      let qcWidth = qc.clientWidth, qcAt = 50;
+      const setQc = (v) => { qcAt = v; qc.style.setProperty('--x', v + '%'); qc.style.setProperty('--qx', (qcWidth * v / 100) + 'px'); };
+      new ResizeObserver(() => { const w = qc.clientWidth; if (w !== qcWidth) { qcWidth = w; setQc(qcAt); } }).observe(qc);
       let qcTouched = false;
       qcRange.addEventListener('input', () => { qcTouched = true; setQc(+qcRange.value); });
       addEventListener('resize', () => setQc(+qcRange.value));

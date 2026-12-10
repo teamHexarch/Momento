@@ -596,7 +596,7 @@ function Picker({ original, host }: { original: HTMLSelectElement; host: HTMLEle
 // page down. Taking a node out of a place it is no longer in, or placing before one that has moved, is now simply skipped.
 // While the page scrolls, every piece of clear glass on screen is repainted on every scroll step (a GL draw and a copy of the
 // page behind it, for each). Glass that goes by with the page needs none of that between steps, so the library's own scroll
-// listeners (the only ones added with both `capture` and `passive`) run about 3 times a second, and once more when it stops
+// listeners (the only ones added with both `capture` and `passive`) run about 6 times a second, and once more when it stops
 if (typeof window !== 'undefined' && !(window as unknown as { __scrollEase?: boolean }).__scrollEase) {
   (window as unknown as { __scrollEase?: boolean }).__scrollEase = true;
   const add = window.addEventListener, remove = window.removeEventListener, eased = new WeakMap<object, EventListener>();
@@ -606,7 +606,7 @@ if (typeof window !== 'undefined' && !(window as unknown as { __scrollEase?: boo
       let last = 0, timer: ReturnType<typeof setTimeout> | undefined, seen: Event;
       const slow: EventListener = (e) => {
         seen = e;
-        const wait = 350 - (performance.now() - last);
+        const wait = 160 - (performance.now() - last);
         if (wait <= 0) { clearTimeout(timer); timer = undefined; last = performance.now(); (fn as EventListener).call(this, e); }
         else if (timer === undefined) timer = setTimeout(() => { timer = undefined; last = performance.now(); (fn as EventListener).call(this, seen); }, wait + 4);
       };
@@ -659,7 +659,7 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
     theme();
     const themed = new MutationObserver(theme);
     themed.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-    let next = 0, queued = 0, waiting = 0, scrolled = 0, started = false;
+    let next = 0, queued = 0, waiting = 0, scrolled = 0, madeAt = 0, started = false;
     const known = new WeakSet<Element>();
     const sleepers = new Map<number, number>();
     const byEl = () => new Map(mounts.current.filter((m) => m.kind === 'button').map((m) => [m.el, m]));
@@ -701,7 +701,8 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
     // New glass is made between scrolls, not during one: setting a piece up mid-scroll showed as a stutter
     const make = () => {
       waiting = 0;
-      if (performance.now() - scrolled < 90) { waiting = window.setTimeout(make, 90); return; }
+      if (performance.now() - scrolled < 90 && performance.now() - madeAt < 250) { waiting = window.setTimeout(make, 90); return; }
+      madeAt = performance.now();
       let added = false;
       const started = performance.now();
       for (const el of due) {

@@ -464,9 +464,60 @@ html:root:root:root:root:root:root:root:root:root:root:root:root[data-glass] :is
 html:root:root:root:root:root:root:root:root:root:root:root:root[data-glass] :is(.bookmark, .rx-undo, .ab-more)[data-kit="clear"]:not([data-glass-ready]) svg { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6)); }
 
 /* ---------- No coloured borders: every rim is plain white glass (the page's pink, yellow and blue rainbow edge is gone) ---------- */
-html:root:root:root[data-glass] { --iris: linear-gradient(140deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .4) 38%, rgba(255, 255, 255, .78)); --g-rim: var(--iris); --g-rim-menu: var(--iris); }
-html:root:root:root[data-glass][data-theme="dark"] { --iris: linear-gradient(140deg, rgba(255, 255, 255, .62), rgba(255, 255, 255, .14) 40%, rgba(255, 255, 255, .42)); --g-rim: var(--iris); --g-rim-menu: var(--iris); }
+html:root:root:root { --iris: linear-gradient(140deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .4) 38%, rgba(255, 255, 255, .78)); --g-rim: var(--iris); --g-rim-menu: var(--iris); }
+html:root:root:root[data-theme="dark"] { --iris: linear-gradient(140deg, rgba(255, 255, 255, .62), rgba(255, 255, 255, .14) 40%, rgba(255, 255, 255, .42)); --g-rim: var(--iris); --g-rim-menu: var(--iris); }
 
 /* The page ends where its footer ends: the footer's glass is drawn on a canvas taller than the footer (room for the picture it bends),
    and that overhang used to add a screenful of empty scrolling below the last line. Clipped at the page's end (a soft shadow still shows) */
 html:root:root .page-wrap { overflow-y: clip; overflow-clip-margin: 48px; }
+
+/* ---------- Phones, tablets and any screen without the library's glass: the same look as the computer ----------
+   Every button is clear white glass (dark teal glass at night) with a plain light rim: no orange or opaque white fills, no
+   rainbow edges. The library itself stays off here (it would cost too much on a phone); this is the site's own glass. */
+html:root:root:root:root:root:root:not([data-glass]) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ab-tool, .ea-chip, .ev-link, .ev-follow, .ev-x, .ev-cover-btn, .as-save, .as-ghost, .as-mini, .mp-done, .m-copy, .m-toast-act, .auth-submit, .auth-alt, .auth-close, .auth-login, .acct-x, .acct-primary, .acct-ghost, .acct-photo-btn, .acct-actions button, .vgate-actions button, .album-code button, .join-scan, .gd-x, .mq-btn, .mq-x, .sf-top, .tool-icon, .pa, .nl-login, .inbox-btn, .acct-btn, .modal-card:not(.album-card) .close, .ev-zoom button, .rv-chip) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .16) 52%, rgba(255, 255, 255, .3)) !important;
+  border-color: rgba(255, 255, 255, .75) !important; color: var(--ink) !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .95), inset 0 -8px 12px -8px rgba(255, 255, 255, .55), inset 0 0 0 1px rgba(40, 60, 70, .12), 0 10px 22px -14px rgba(20, 40, 50, .4) !important;
+}
+html:root:root:root:root:root:root:not([data-glass]) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ab-tool, .ea-chip, .ev-link, .ev-follow, .ev-x, .ev-cover-btn, .as-save, .as-ghost, .as-mini, .mp-done, .m-copy, .m-toast-act, .auth-submit, .auth-alt, .auth-close, .auth-login, .acct-x, .acct-primary, .acct-ghost, .acct-photo-btn, .acct-actions button, .vgate-actions button, .album-code button, .join-scan, .gd-x, .mq-btn, .mq-x, .sf-top, .tool-icon, .pa, .nl-login, .inbox-btn, .acct-btn, .modal-card:not(.album-card) .close, .ev-zoom button, .rv-chip) :is(span, svg, b, i, small) { color: inherit !important; }
+html:root:root:root:root:root:root:not([data-glass])[data-theme="dark"] :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ab-tool, .ea-chip, .ev-link, .ev-follow, .ev-x, .ev-cover-btn, .as-save, .as-ghost, .as-mini, .mp-done, .m-copy, .m-toast-act, .auth-submit, .auth-alt, .auth-close, .auth-login, .acct-x, .acct-primary, .acct-ghost, .acct-photo-btn, .acct-actions button, .vgate-actions button, .album-code button, .join-scan, .gd-x, .mq-btn, .mq-x, .sf-top, .tool-icon, .pa, .nl-login, .inbox-btn, .acct-btn, .modal-card:not(.album-card) .close, .ev-zoom button, .rv-chip) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .015) 50%, rgba(120, 225, 205, .05)), rgba(143, 220, 203, .13) !important;
+  border-color: rgba(255, 255, 255, .32) !important; color: #fff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 10px 22px -14px rgba(0, 0, 0, .6) !important;
+}
+html:root:root:root:root:root:root:not([data-glass]) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ab-tool, .ea-chip, .ev-link, .ev-follow, .ev-x, .ev-cover-btn, .as-save, .as-ghost, .as-mini, .mp-done, .m-copy, .m-toast-act, .auth-submit, .auth-alt, .auth-close, .auth-login, .acct-x, .acct-primary, .acct-ghost, .acct-photo-btn, .acct-actions button, .vgate-actions button, .album-code button, .join-scan, .gd-x, .mq-btn, .mq-x, .sf-top, .tool-icon, .pa, .nl-login, .inbox-btn, .acct-btn, .modal-card:not(.album-card) .close, .ev-zoom button, .rv-chip):is(.s-delete-btn, .is-danger) { color: #d9473a !important; }
+/* buttons on photographs: white icons on dark frosted glass, so they show on any picture */
+html:root:root:root:root:root:root:not([data-glass]) :is(.bookmark, .rx-undo, .ab-more, .vw-btn, .vw-nav) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .04) 55%, rgba(255, 255, 255, .08)), rgba(10, 30, 36, .38) !important;
+  border-color: rgba(255, 255, 255, .42) !important; color: #fff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 8px 18px -10px rgba(0, 0, 0, .6) !important;
+}
+html:root:root:root:root:root:root:not([data-glass]) :is(.bookmark, .rx-undo, .ab-more, .vw-btn, .vw-nav) svg { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6)); }
+/* menus: 8 px of room around entries with 16 px corners, inside a 24 px corner */
+html:root:root:root:root:root:root:not([data-glass]) :is(.nav-menu, .acct-menu, .ab-menu, .ms-menu) { border-radius: 24px !important; padding: 8px !important; }
+html:root:root:root:root:root:root:not([data-glass]) :is(.nav-menu, .acct-menu, .ab-menu, .ms-menu) :is(.menu-item, .menu-link, .acct-item, .ab-item) { border-radius: 16px !important; }
+/* the light windows are see-through glass too, not a solid cream */
+html:root:root:root:root:root:root:not([data-glass]):not([data-theme="dark"]) .panel:not([data-kit]) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, .26) 60%, rgba(255, 255, 255, .4)) !important;
+  box-shadow: inset 0 1px 1px #fff, inset 0 0 0 1px rgba(40, 60, 70, .1), 0 14px 30px -18px rgba(20, 40, 50, .35) !important;
+}
+
+/* phones, light: pop-ups, menus and the navigation pill are see-through white glass, not a solid cream (one window at a time, so a blur is cheap) */
+html:root:root:root:root:root:root:not([data-glass]):not([data-theme="dark"]) :is(.m-toast, .mq-ask, .inbox-pop, .nav-menu, .acct-menu, .ab-menu, .ms-menu, .modal-card, .acct-card, .auth-card) {
+  /* (phones switch the blur off to stay fast, so a window is nearly solid: words behind must never show through) */
+  background: linear-gradient(180deg, rgba(255, 255, 255, .97), rgba(250, 253, 252, .94)) !important;
+  box-shadow: inset 0 1px 1px #fff, inset 0 0 0 1px rgba(40, 60, 70, .12), 0 22px 44px -20px rgba(20, 40, 50, .45) !important;
+}
+html:root:root:root:root:root:root:not([data-glass]):not([data-theme="dark"]) .header .nav { background: var(--lg-sheen) !important; box-shadow: var(--lg-edge) !important; }
+/* phones, light: the fields and choice cards inside those windows are clear glass with the same lit edge */
+html:root:root:root:root:root:root:not([data-glass]):not([data-theme="dark"]) :is(.acct-field input, .acct-field textarea, .acct-field select, .auth-field input, dialog .m-kind label, .ev-who label, .device-choice) {
+  background: var(--lg-sheen) !important; box-shadow: var(--lg-edge) !important; border: 1px solid rgba(40, 60, 70, .16) !important;
+}
+html:root:root:root:root:root:root:not([data-glass]):not([data-theme="dark"]) dialog .m-kind label:has(input:checked) { box-shadow: var(--lg-edge), inset 0 0 0 2px rgba(20, 40, 50, .55) !important; }
+/* phones, night: the lists that open over the page are nearly solid dark glass, so the page's words never show through them */
+html:root:root:root:root:root:root:not([data-glass])[data-theme="dark"] :is(.inbox-pop, .nav-menu, .acct-menu, .ab-menu, .ms-menu) {
+  background: linear-gradient(180deg, rgba(24, 52, 60, .98), rgba(16, 38, 46, .97)) !important;
+}
+/* phones, light: the tools bar and the search box are clear glass like the computer's, not solid white */
+html:root:root:root:root:root:root:not([data-glass]):not([data-theme="dark"]) :is(.tools, .ab-bar, .ev-scanbar, .rx-search) { background: var(--lg-sheen) !important; box-shadow: var(--lg-edge) !important; }
+html:root:root:root:root:root:root:not([data-glass]):not([data-theme="dark"]) .tools :is(.search, .tabs) { background: var(--lg-sheen) !important; box-shadow: var(--lg-edge) !important; }
