@@ -14,6 +14,7 @@ import { Card, Empty, Loading, Pill, Screen, TopBar } from '@/ui/Layout';
 import { Text } from '@/ui/Text';
 import { useFeedback } from '@/ui/Feedback';
 import { formatDate } from '@/ui/format';
+import { imageUri } from '@/ui/imageUri';
 
 type GroupPreview = { name?: string; memberCount?: number; ownerName?: string; [k: string]: unknown };
 
@@ -131,8 +132,8 @@ export default function JoinScreen() {
       <TopBar title={displayCode(a.code || code)} onBack={back} />
       <Screen>
         <Card style={{ padding: 0, overflow: 'hidden' }}>
-          {a.cover ? (
-            <Image source={{ uri: a.cover }} style={styles.cover} accessibilityIgnoresInvertColors />
+          {imageUri(a.cover, 'full') ? (
+            <Image source={{ uri: imageUri(a.cover, 'full') }} style={styles.cover} accessibilityIgnoresInvertColors />
           ) : (
             <View style={[styles.cover, { backgroundColor: c.paper2 }]} />
           )}

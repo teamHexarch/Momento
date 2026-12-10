@@ -8,6 +8,7 @@ import { radius as R, space } from '@/theme/tokens';
 import { Icon } from '@/ui/Icon';
 import { Text } from '@/ui/Text';
 import { tick } from '@/ui/haptics';
+import { imageUri } from '@/ui/imageUri';
 import {
   area, boundsAround, crowded, extend, fmtRange, homeLng, metersPerPixel, nightness, pinScale, sunAlt, sunNow,
   type AreaFeature, type Bounds, type Spot,
@@ -244,7 +245,7 @@ export function EventsMap({ at, me, radiusM, scanning, events, selected, onPick,
 
 /** A print for one album: its cover, or a blank print with a picture mark until it has one */
 function Print({ ev, scale, picked, ring }: { ev: NearbyEvent; scale: number; picked: boolean; ring: string }) {
-  const cover = ev.cover || ev.pics?.[0];
+  const cover = imageUri(ev.cover) ?? imageUri(ev.pics?.[0]);
   const s = Math.round(PRINT * scale * (picked ? 1.2 : 1));
   return (
     <View style={{ alignItems: 'center' }}>
@@ -264,7 +265,7 @@ export function Stack({ events, label }: { events: NearbyEvent[]; label: string 
     <View style={styles.stack}>
       <View style={{ flexDirection: 'row' }}>
         {events.slice(0, 3).map((e, i) => {
-          const cover = e.cover || e.pics?.[0];
+          const cover = imageUri(e.cover) ?? imageUri(e.pics?.[0]);
           return (
             <View key={e.id} style={[styles.face, { marginLeft: i ? -14 : 0, transform: [{ rotate: `${(i - 1) * 6}deg` }] }]}>
               {cover ? <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} /> : <Icon name="image" size={16} color="#5B6B72" />}

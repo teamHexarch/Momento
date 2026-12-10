@@ -1,3 +1,5 @@
+import type { Picture } from '@/ui/imageUri';
+
 /**
  * The Momento API's shapes, as the server sends them. Copied from Client/src/lib/api.ts (the website's typed
  * client) and the server's controllers; keep the three in step.
@@ -24,7 +26,7 @@ export type AlbumSummary = {
   photos: number; mine: number; guests: number;
   trashCount?: number;
   pics?: string[]; hostName?: string; hostIsYou?: boolean;
-  cover?: string; hasHostCover?: boolean; keepHostCover?: boolean;
+  cover?: Picture; hasHostCover?: boolean; keepHostCover?: boolean;
   group?: { id: string; name: string }; anywhere?: boolean;
   waiting?: number; unread?: number; muteActivity?: boolean;
   games?: boolean; allowComments?: boolean;
@@ -58,7 +60,7 @@ export type AlbumPreview = {
   album: {
     code: string; name: string; date: string; place?: string; venue?: { address?: string };
     startsAt?: string; endsAt?: string; status?: string; live?: boolean; opensAt?: string;
-    hostName: string; hostAvatar?: string; photos: number; guests: number; visibility?: string; group?: boolean; cover?: string;
+    hostName: string; hostAvatar?: string; photos: number; guests: number; visibility?: string; group?: boolean; cover?: Picture;
     joining: { open: boolean; needsLocation: boolean; radiusM?: number; approval: boolean };
   };
   signedIn: boolean; member: boolean;

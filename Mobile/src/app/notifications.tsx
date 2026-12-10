@@ -9,6 +9,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
 import { useUnread } from '@/notify/UnreadProvider';
 import { Avatar } from '@/ui/Avatar';
+import { imageUri } from '@/ui/imageUri';
 import { Button } from '@/ui/Button';
 import { Empty, Loading, TopBar } from '@/ui/Layout';
 import { Text } from '@/ui/Text';
@@ -86,7 +87,7 @@ export default function NotificationsScreen() {
                   )
                 )}
               </View>
-              {!!n.thumbUrl && <Image source={{ uri: n.thumbUrl }} style={styles.thumb} />}
+              {!!imageUri(n.thumbUrl) && <Image source={{ uri: imageUri(n.thumbUrl) }} style={styles.thumb} />}
             </Pressable>
           )}
         />

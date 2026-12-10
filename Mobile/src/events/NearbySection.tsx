@@ -10,6 +10,7 @@ import { Button } from '@/ui/Button';
 import { Card, Field, Row } from '@/ui/Layout';
 import { Segmented } from '@/ui/Segmented';
 import { Text } from '@/ui/Text';
+import { imageUri } from '@/ui/imageUri';
 import { EventsGlobe } from './EventsGlobe';
 import { fmtRange, RANGES } from './geo';
 import { useScan } from './useScan';
@@ -142,7 +143,7 @@ function PlaceSearch({ near, lang, onChoose }: { near?: { lat: number; lng: numb
 function PickedCard({ ev, detail, onJoin, onClose }: { ev: NearbyEvent; detail: string; onJoin: () => void; onClose: () => void }) {
   const { t } = useI18n();
   const { c } = useTheme();
-  const cover = ev.cover || ev.pics?.[0];
+  const cover = imageUri(ev.cover) ?? imageUri(ev.pics?.[0]);
   return (
     <View style={[styles.picked, { backgroundColor: c.paper }]}>
       <View style={[styles.thumb, { backgroundColor: c.paper2 }]}>{cover ? <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} /> : null}</View>

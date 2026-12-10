@@ -14,6 +14,7 @@ import { formatDateTime, timeAgo } from '@/ui/format';
 import { Icon } from '@/ui/Icon';
 import { Card, Empty, Loading, Pill } from '@/ui/Layout';
 import { Text } from '@/ui/Text';
+import { imageUri } from '@/ui/imageUri';
 import { Hairline, RiseIn } from './scroll';
 
 const DAY = 864e5;
@@ -199,7 +200,7 @@ function Todos({ data }: { data: AlbumList }) {
     const days = a.status === 'wrapping' && a.closes ? daysTo(a.closes) : null;
     if (days === null || days > 7) continue;
     todos.push({
-      key: 'closing' + a.id, pic: a.cover || a.pics?.[0], name: a.name,
+      key: 'closing' + a.id, pic: imageUri(a.cover) ?? imageUri(a.pics?.[0]), name: a.name,
       title: days <= 0 ? t('$1 closes today', a.name) : days === 1 ? t('$1 closes tomorrow', a.name) : t('$1 closes in $2 days', a.name, days),
       note: a.photos ? t('Download all %1 photos before it’s archived.', a.photos) : t('Add your photos before it’s archived.'),
       act: a.photos ? t('Download all') : t('Add photos'), run: () => openAlbum(a.id),
@@ -211,7 +212,7 @@ function Todos({ data }: { data: AlbumList }) {
     if (a.waiting && a.waiting > 0) {
       const n = a.waiting;
       todos.push({
-        key: 'remind' + a.id, pic: a.cover || a.pics?.[0], name: a.name,
+        key: 'remind' + a.id, pic: imageUri(a.cover) ?? imageUri(a.pics?.[0]), name: a.name,
         title: n === 1 ? t('$1 guest hasn’t added photos to $2', n, a.name) : t('$1 guests haven’t added photos to $2', n, a.name),
         note: t('You’re hosting it. A reminder email usually brings a few more in.'),
         act: sent.has(a.id) ? t('Reminder sent') : t('Send a reminder'),
@@ -225,7 +226,7 @@ function Todos({ data }: { data: AlbumList }) {
         },
       });
     } else if (a.guests <= 1) todos.push({
-      key: 'share' + a.id, pic: a.cover || a.pics?.[0], name: a.name,
+      key: 'share' + a.id, pic: imageUri(a.cover) ?? imageUri(a.pics?.[0]), name: a.name,
       title: t('Invite people to $1', a.name), note: t('Nobody else has joined yet. Send the link, or share the code $1.', displayCode(code)),
       act: t('Share'), run: () => { Share.share({ message: t('Join $1 on Momento: $2', a.name, `${API_BASE}/s/${code}`) }); },
     });
@@ -259,7 +260,8 @@ function TodoRow({ todo, done }: { todo: Todo; done: boolean }) {
 }
 
 /** An album's cover, or its first letter when it has no photos yet */
-function Tile({ uri, name }: { uri?: string; name: string }) {
+function Tile({ uri: raw, name }: { uri?: unknown; name: string }) {
+  const uri = imageUri(raw);
   const { c } = useTheme();
   if (!uri) return <Avatar name={name} size={48} />;
   return <Image source={{ uri }} style={[styles.tile, { backgroundColor: c.paper2 }]} accessibilityIgnoresInvertColors />;
@@ -293,7 +295,7 @@ function JustAdded({ data }: { data: AlbumList }) {
                     <Text variant="caption" tone="ink3">{timeAgo(b.at)}</Text>
                   </View>
                   <View style={styles.thumbs}>
-                    {b.pics.slice(0, 4).map((uri) => (
+                    {b.pics.map((p) => imageUri(p)).filter((uri): uri is string => !!uri).slice(0, 4).map((uri) => (
                       <Image key={uri} source={{ uri }} style={[styles.thumb, { backgroundColor: c.paper2 }]} accessibilityIgnoresInvertColors />
                     ))}
                     {b.n > 4 && (

@@ -7,12 +7,13 @@ import { Card, Pill } from './Layout';
 import { Icon } from './Icon';
 import { Text } from './Text';
 import { formatDate } from './format';
+import { imageUri } from './imageUri';
 
 /** One album in a list: its cover (the host's picture or its best photo), name, date and counts */
 export function AlbumCard({ album, onPress }: { album: AlbumSummary; onPress: () => void }) {
   const { c } = useTheme();
   const { t } = useI18n();
-  const cover = album.cover || album.pics?.[0];
+  const cover = imageUri(album.cover) ?? imageUri(album.pics?.[0]);
   return (
     <Card onPress={onPress} style={styles.card}>
       <View style={[styles.cover, { backgroundColor: c.paper2 }]}>

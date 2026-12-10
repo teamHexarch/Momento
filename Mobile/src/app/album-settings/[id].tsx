@@ -12,6 +12,7 @@ import { Text } from '@/ui/Text';
 import { useFeedback } from '@/ui/Feedback';
 import { formatDate, formatDateTime, timeAgo } from '@/ui/format';
 import { isoDay, pick, pickDateTime } from '@/ui/pickers';
+import { imageUri } from '@/ui/imageUri';
 
 /** Album settings, for the host (the site's settings sheet): details, cover, who gets in, waiting guests, games */
 export default function AlbumSettings() {
@@ -83,7 +84,7 @@ export default function AlbumSettings() {
 
         <Section title={t('Cover')}>
           <View style={{ padding: space[4], gap: space[3] }}>
-            {album.cover ? <Image source={{ uri: album.cover }} style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: radius.row }} /> : <Text tone="ink3">{t('The album’s most loved photo is its cover until you choose one.')}</Text>}
+            {imageUri(album.cover, 'full') ? <Image source={{ uri: imageUri(album.cover, 'full') }} style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: radius.row }} /> : <Text tone="ink3">{t('The album’s most loved photo is its cover until you choose one.')}</Text>}
             <View style={{ flexDirection: 'row', gap: space[2] }}>
               <Button small kind="glass" icon="image" title={t('Choose a cover')} busy={busy} onPress={cover} />
               {album.hasHostCover && <Button small kind="plain" title={t('Use the photos instead')} onPress={async () => {
