@@ -11,6 +11,7 @@ Object.assign(process.env, { NODE_ENV: 'test', S3_BUCKET: '', MONGODB_URI: mongo
   PUBLIC_URL: 'http://localhost:4000', FRONTEND_URL: 'http://localhost:3000', GOOGLE_CLIENT_ID: 'test-client.apps.googleusercontent.com', GOOGLE_CLIENT_SECRET: 'test-secret', REQUIRE_AGE: 'on' });
 await mongoose.connect(process.env.MONGODB_URI);
 
+const swaps = [];
 // Google's side: each code stands for one person
 const people = {
   'code-new': { sub: 'g-new', email: 'New.Person@example.invalid', email_verified: true, name: 'New Person', picture: 'https://lh3.googleusercontent.com/a/new' },
@@ -18,7 +19,9 @@ const people = {
 };
 OAuth2Client.prototype.getToken = async function (code) {
   if (!people[code]) throw new Error('invalid_grant');
-  assert.equal(this.redirectUri, 'http://localhost:4000/api/auth/google/app/callback', 'the code is swapped with the app redirect');
+  // the website's popup code is swapped with 'postmessage', the app's with its own redirect address
+  assert.ok(['postmessage', 'http://localhost:4000/api/auth/google/app/callback'].includes(this.redirectUri), this.redirectUri);
+  swaps.push(this.redirectUri);
   return { tokens: { id_token: 'id:' + code } };
 };
 OAuth2Client.prototype.verifyIdToken = async function ({ idToken, audience }) {
@@ -112,6 +115,18 @@ try {
   const t4 = (await trip(d.challenge, 'code-old')).searchParams.get('ticket');
   await GoogleAppTicket.updateMany({}, { expiresAt: new Date(Date.now() - 1000) });
   assert.equal((await post('/api/auth/google/app', { ticket: t4, verifier: d.verifier })).status, 401);
+
+  // ---- The website's Google sign-in is unchanged: POST /api/auth/google with the popup's code ----
+  swaps.length = 0;
+  const site = await post('/api/auth/google', { code: 'code-old' });
+  assert.equal(site.status, 200, JSON.stringify(site.body));
+  assert.equal(site.body.user.email, 'old@example.invalid');
+  assert.match(site.cookie, /momento_session=/);
+  assert.deepEqual(swaps, ['postmessage'], 'the website still swaps with postmessage');
+  const siteNew = await post('/api/auth/google', { code: 'code-new', acceptTerms: true });
+  assert.equal(siteNew.status, 200, 'an existing Google account (made above) signs in from the site too');
+  assert.equal((await post('/api/auth/google', {})).status, 400);
+  assert.equal((await fetch(origin + '/api/config').then((r) => r.json())).googleClientId, process.env.GOOGLE_CLIENT_ID);
 
   console.log('Google sign-in for the app: all checks passed');
 } finally {
