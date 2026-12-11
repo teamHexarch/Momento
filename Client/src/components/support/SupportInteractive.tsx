@@ -51,7 +51,8 @@ export function SupportForm() {
   const doneTitle = useRef<HTMLHeadingElement>(null);
   const [topic, setTopic] = useState(0);
   const [note, setNote] = useState<{ text: string; error: boolean }>({ text: '', error: false });
-  const [invalid, setInvalid] = useState<Field | null>(null);
+  // What is wrong with each field, said under it (QA MOM-015); empty when it is right
+  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [view, setView] = useState<View>('form');
   const [sentTo, setSentTo] = useState('');
   const busy = useRef(false);
@@ -71,14 +72,22 @@ export function SupportForm() {
     if (view === 'returning') { const r = requestAnimationFrame(() => { setView('form'); input('message').focus(); }); return () => cancelAnimationFrame(r); }
   }, [view]);
 
-  const fail = (text: string, field: Field) => { setNote({ text, error: true }); setInvalid(field); input(field).focus(); };
+  const problem = (f: Field): string => {
+    const v = input(f).value.trim();
+    if (f === 'name') return v ? '' : 'Enter your name so we know who to reply to.';
+    if (f === 'email') return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? '' : 'Enter an email address like name@example.com.';
+    return v.length >= 10 ? '' : 'Tell us a little more. A sentence or two is plenty.';
+  };
+  const FIELDS: Field[] = ['name', 'email', 'message'];
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy.current) return;
     const name = input('name').value.trim(), email = input('email').value.trim(), message = input('message').value.trim();
-    if (!name) return fail('Enter your name so we know who to reply to.', 'name');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('Enter an email address like name@example.com.', 'email');
-    if (message.length < 10) return fail('Tell us a little more. A sentence or two is plenty.', 'message');
+    // Every field is checked at once; each wrong one says why under it, and the first is focused
+    const found = Object.fromEntries(FIELDS.map((f) => [f, problem(f)]).filter(([, m]) => m)) as Partial<Record<Field, string>>;
+    setErrors(found);
+    const first = FIELDS.find((f) => found[f]);
+    if (first) { setNote({ text: '', error: false }); input(first).focus(); return; }
     // (the button's label is set by hand, as before: the page's button effect rebuilds its inside)
     const b = send.current!;
     busy.current = true; form.current!.dataset.busy = 'true'; b.disabled = true; b.textContent = 'Sending…';
@@ -101,17 +110,22 @@ export function SupportForm() {
   return (
     <div className="panel s-list sp-card">
       <form id="supportForm" noValidate ref={form} className={view === 'leaving' || view === 'returning' ? 'is-out' : undefined} hidden={!formShown} onSubmit={submit}
-        onInput={(e) => { setNote({ text: '', error: false }); if ((e.target as Element).getAttribute?.('aria-invalid')) setInvalid(null); }}>
+        onInput={(e) => {
+          setNote({ text: '', error: false });
+          // a field's message goes (or changes) as soon as that field is corrected
+          const f = (e.target as HTMLInputElement).name as Field;
+          if (errors[f]) setErrors((was) => ({ ...was, [f]: problem(f) }));
+        }}>
         <div className="sp-pair">
-          <label className="acct-field"><span>Your name</span><input name="name" autoComplete="name" placeholder="For example Priya Shah" aria-invalid={invalid === 'name' || undefined} /></label>
-          <label className="acct-field"><span>Email</span><input name="email" type="email" autoComplete="email" inputMode="email" placeholder="name@example.com" aria-invalid={invalid === 'email' || undefined} /></label>
+          <label className="acct-field"><span>Your name</span><input name="name" autoComplete="name" placeholder="For example Priya Shah" aria-invalid={!!errors.name || undefined} aria-describedby={errors.name ? 'spErr-name' : undefined} />{errors.name && <span className="sp-field-error" id="spErr-name">{errors.name}</span>}</label>
+          <label className="acct-field"><span>Email</span><input name="email" type="email" autoComplete="email" inputMode="email" placeholder="name@example.com" aria-invalid={!!errors.email || undefined} aria-describedby={errors.email ? 'spErr-email' : undefined} />{errors.email && <span className="sp-field-error" id="spErr-email">{errors.email}</span>}</label>
         </div>
         <span className="sp-label" id="topicLabel">What is it about?</span>
         <div className="acct-seg sp-seg" id="topicSeg" role="radiogroup" aria-labelledby="topicLabel" style={{ '--i': topic } as React.CSSProperties}>
           <span className="acct-seg-pill" aria-hidden="true"></span>
           {TOPICS.map(([value, label], i) => <button key={value} type="button" role="radio" aria-checked={topic === i} data-topic={value} onClick={() => setTopic(i)}>{label}</button>)}
         </div>
-        <label className="acct-field"><span>Your message</span><textarea name="message" placeholder="Tell us what happened and what you expected." aria-invalid={invalid === 'message' || undefined}></textarea></label>
+        <label className="acct-field"><span>Your message</span><textarea name="message" placeholder="Tell us what happened and what you expected." aria-invalid={!!errors.message || undefined} aria-describedby={errors.message ? 'spErr-message' : undefined}></textarea>{errors.message && <span className="sp-field-error" id="spErr-message">{errors.message}</span>}</label>
         <p className={note.error ? 'sp-note is-error' : 'sp-note'} id="formNote" role="status">{note.text}</p>
         <button className="btn btn-dark btn-sm" type="submit" ref={send}>Send message</button>
       </form>

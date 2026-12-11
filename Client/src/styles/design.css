@@ -814,3 +814,8 @@ html { scroll-padding-top: 6.5rem; }
   :root:root .auth-out > .btn, :root:root .auth-out > [data-auth="signup"] { display: none; }
   :root:root .auth-out .auth-login { display: inline-flex; min-height: 2.5rem; padding: 0 1rem; font-size: .88rem; }
 }
+
+/* A form field's own message, under it (QA MOM-015): Support, and sign-up (.auth-field-error, built by authLogic.ts) */
+.sp-field-error { display: block; margin-top: .3rem; font-size: .84rem; font-weight: 500; color: var(--danger, #B3261E); }
+:root[data-theme="dark"] .sp-field-error { color: #FF8A80; }
+.auth-field-error[hidden] { display: none; }

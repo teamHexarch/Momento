@@ -180,6 +180,9 @@ export function setUpAuth(): () => void {
   function setMode(mode: string) {
     form.dataset.mode = mode;
     syncBlocked();
+    // (messages from the other tab's fields don't stay behind)
+    form.querySelectorAll<HTMLElement>('.auth-field-error').forEach((p) => { p.hidden = true; p.textContent = ''; });
+    form.querySelectorAll('[aria-invalid="true"]').forEach((f) => f.setAttribute('aria-invalid', 'false'));
     if (mode !== 'signup') hideCaptcha();
     tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.mode === mode)));
     field('password').autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
@@ -390,15 +393,55 @@ export function setUpAuth(): () => void {
       error_callback: (e: { type?: string }) => { if (e?.type !== 'popup_closed') showError('Google’s window didn’t open. Allow pop-ups for this site and try again.'); },
     }).requestCode();
   });
+  // ---- Every field says what is wrong with it, under it (QA MOM-015) ----
+  // On Create account / Log in, all fields are checked at once: each wrong one gets its message under it, is marked
+  // aria-invalid and points at the message (aria-describedby), and the first is focused. A message goes as soon as its
+  // field is right. The note under the form (#authError) is left for what the server says
+  const PROBLEM: Record<string, (signup: boolean) => string> = {
+    name: (signup) => (signup && !field('name').value.trim() ? 'Enter your name so guests know who added each photo.' : ''),
+    birthDate: (signup) => {
+      if (!signup) return '';
+      const state = dobState();
+      return state === 'empty' ? 'Enter your date of birth.' : state === 'invalid' ? 'Enter a real date of birth.' : state === 'young' ? 'You need to be at least 16 to use Momento.' : '';
+    },
+    guardianOk: (signup) => (signup && dobState() === 'minor' && !field('guardianOk').checked ? 'You’re under 18: ask a parent or guardian, then tick the box to say they agree.' : ''),
+    email: () => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(field('email').value.trim()) ? '' : 'Enter an email address like name@example.com.'),
+    password: () => (field('password').value.length < 8 ? 'Use at least 8 characters for your password.' : ''),
+  };
+  const noteFor = (name: string) => {
+    if (name === 'birthDate') return ageNote;
+    let p = document.getElementById('fe-' + name);
+    if (!p) {
+      const label = field(name).closest('label')!;
+      p = document.createElement('p');
+      p.id = 'fe-' + name; p.className = 'auth-error auth-age auth-field-error'; p.hidden = true;
+      if (label.dataset.only) p.dataset.only = label.dataset.only;
+      label.after(p);
+    }
+    return p;
+  };
+  const mark = (name: string, msg: string) => {
+    const f = field(name), note = noteFor(name);
+    note.textContent = msg; note.hidden = !msg;
+    f.setAttribute('aria-invalid', String(!!msg));
+    const ids = new Set((f.getAttribute('aria-describedby') || '').split(' ').filter(Boolean));
+    if (msg) ids.add(note.id); else if (name !== 'birthDate') ids.delete(note.id);
+    if (ids.size) f.setAttribute('aria-describedby', [...ids].join(' ')); else f.removeAttribute('aria-describedby');
+  };
+  const checkAll = (signup: boolean) => Object.keys(PROBLEM).filter((name) => { const msg = PROBLEM[name](signup); mark(name, msg); return !!msg; });
+  // A message goes (or changes) as that field is corrected, once it has been shown
+  for (const name of Object.keys(PROBLEM)) {
+    const recheck = () => { if (field(name).getAttribute('aria-invalid') === 'true') mark(name, PROBLEM[name](form.dataset.mode === 'signup')); };
+    on(field(name), 'input', recheck); on(field(name), 'change', recheck);
+  }
   on(form, 'submit', async (e: Event) => {
     e.preventDefault();
     if (challenge) { deviceAction.click(); return; }
     if (submit.disabled) return;
     const signup = form.dataset.mode === 'signup';
     const name = field('name').value.trim(), email = field('email').value.trim(), pass = field('password').value;
-    if (signup && !name) { error.textContent = 'Enter your name so guests know who added each photo.'; field('name').focus(); return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { error.textContent = 'Enter an email address like name@example.com.'; field('email').focus(); return; }
-    if (pass.length < 8) { error.textContent = 'Use at least 8 characters for your password.'; field('password').focus(); return; }
+    const wrong = checkAll(signup);
+    if (wrong.length) { error.textContent = ''; field(wrong[0]).focus(); return; }
     const age = signup ? ageFields() : null;
     if (signup && !age) return;
     // Fields are fine: the robot box appears above the button, and ticking it sends the form

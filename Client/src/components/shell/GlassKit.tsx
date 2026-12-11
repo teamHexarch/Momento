@@ -534,7 +534,7 @@ function More({ trigger, host }: { trigger: HTMLElement; host: HTMLElement }) {
 
 /** Ordinary typing: the library's Input, writing into the original field */
 function Field({ original, dark }: { original: HTMLInputElement; dark: boolean }) {
-  const read = () => ({ value: original.value, type: original.type, placeholder: original.placeholder, off: original.disabled, invalid: original.getAttribute('aria-invalid') === 'true', hidden: !!original.hidden });
+  const read = () => ({ value: original.value, type: original.type, placeholder: original.placeholder, off: original.disabled, invalid: original.getAttribute('aria-invalid') === 'true', said: original.getAttribute('aria-describedby') || '', hidden: !!original.hidden });
   const state = useValue(original, read);
   const [typed, setTyped] = useState(state.value);
   useEffect(() => setTyped(original.value), [state.value]);
@@ -548,7 +548,7 @@ function Field({ original, dark }: { original: HTMLInputElement; dark: boolean }
   const name = original.getAttribute('aria-label') || original.closest('label')?.querySelector('span')?.textContent?.trim() || original.placeholder || original.name;
   return (
     <div ref={ref} hidden={state.hidden}>
-      <GlassInput size="lg" material="clear" tint={dark ? 0.6 : original.closest(WINDOWS) ? 0.9 : 0.26} blur={24} optics={!dark && original.closest(WINDOWS) ? { shadow: 0.4, shadowSoftness: 2.2 } : undefined} className="w-full" clearable={!original.dataset.eye && state.type !== 'password'} aria-label={name} aria-invalid={state.invalid || undefined}
+      <GlassInput size="lg" material="clear" tint={dark ? 0.6 : original.closest(WINDOWS) ? 0.9 : 0.26} blur={24} optics={!dark && original.closest(WINDOWS) ? { shadow: 0.4, shadowSoftness: 2.2 } : undefined} className="w-full" clearable={!original.dataset.eye && state.type !== 'password'} aria-label={name} aria-invalid={state.invalid || undefined} aria-describedby={state.said || undefined}
         type={state.type} placeholder={state.placeholder} disabled={state.off} autoComplete={original.getAttribute('autocomplete-was') || 'off'}
         inputMode={(original.inputMode || undefined) as never} maxLength={original.maxLength > 0 ? original.maxLength : undefined} value={typed}
         onValueChange={(v: unknown) => { const text = String(v ?? ''); setTyped(text); original.value = text; original.dispatchEvent(new Event('input', { bubbles: true })); }}
