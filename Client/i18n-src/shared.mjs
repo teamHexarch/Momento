@@ -60,7 +60,6 @@ export default {
 
   // ---- Footer ----
   "Every photo from your event, in one shared album.": ["活动里的每一张照片，都在同一个共享相册里。", "आपके इवेंट की हर फ़ोटो, एक साझा एल्बम में।", "Todas las fotos de tu evento, en un solo álbum compartido.", "كل صورة من فعاليتك، في ألبوم مشترك واحد.", "Toutes les photos de votre événement, dans un seul album partagé.", "আপনার ইভেন্টের প্রতিটি ছবি, একটি শেয়ার করা অ্যালবামে।", "Todas as fotos do seu evento, em um só álbum compartilhado.", "Все фото с вашего события — в одном общем альбоме.", "آپ کے ایونٹ کی ہر تصویر، ایک مشترکہ البم میں۔", "活動入面每一張相，都喺同一個共享相簿。", "Setiap foto dari acara Anda, dalam satu album bersama."],
-  "Proof of concept. Design and features are subject to change.": ["概念验证版本。设计和功能可能会有变动。", "प्रूफ़ ऑफ़ कॉन्सेप्ट। डिज़ाइन और सुविधाएँ बदल सकती हैं।", "Prueba de concepto. El diseño y las funciones pueden cambiar.", "نموذج تجريبي. قد يتغير التصميم والميزات.", "Preuve de concept. Le design et les fonctionnalités peuvent changer.", "প্রুফ অফ কনসেপ্ট। ডিজাইন ও বৈশিষ্ট্য বদলাতে পারে।", "Prova de conceito. O design e os recursos podem mudar.", "Прототип. Дизайн и функции могут измениться.", "پروف آف کانسیپٹ۔ ڈیزائن اور خصوصیات بدل سکتی ہیں۔", "概念驗證版本。設計同功能可能會改。", "Purwarupa. Desain dan fitur dapat berubah."],
   "Back to top": ["回到顶部", "ऊपर जाएँ", "Volver arriba", "العودة إلى الأعلى", "Retour en haut", "উপরে ফিরে যান", "Voltar ao topo", "Наверх", "اوپر جائیں", "返回頂部", "Kembali ke atas"],
 
   // ---- Account settings window ----

@@ -111,7 +111,7 @@ export default function SiteFooter({ home = false }: { home?: boolean }) {
         </>)}
       </div>
       <div className="sf-base">
-        <p className="sf-legal"><span>© 2026 HexArch Limited</span><span>Proof of concept. Design and features are subject to change.</span></p>
+        <p className="sf-legal"><span>© 2026 HexArch Limited</span></p>
         <div className="acct-seg" role="radiogroup" aria-label="Appearance" style={checked >= 0 ? ({ '--i': checked } as React.CSSProperties) : undefined}>
           <span className="acct-seg-pill" aria-hidden="true"></span>
           {THEMES.map((t) => (
