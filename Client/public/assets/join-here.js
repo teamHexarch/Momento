@@ -58,13 +58,16 @@
     sync();
   }
   const focusFirstEmpty = () => (boxes.find((b) => !b.value) || boxes[boxes.length - 1]).focus();
+  // The seven boxes are one value (as on the Social page, assets/event-albums.js): what is before the box typed in is
+  // kept, the new characters follow it, and every box after them is emptied. The seventh character sends the form
   function fillFrom(i, text) {
-    const chars = text.toUpperCase().replace(CODE_CHAR, '');
-    if (!chars) { sync(); return; }
-    for (let k = 0; k < chars.length && i + k < boxes.length; k++) boxes[i + k].value = chars[k];
+    const typed = text.toUpperCase().replace(CODE_CHAR, '');
+    if (!typed) { sync(); return; }
+    const chars = (boxes.slice(0, i).map((b) => b.value).join('') + typed).slice(0, 7);
+    boxes.forEach((b, k) => { b.value = chars[k] || ''; });
     const full = sync().length === 7;
-    boxes[Math.min(i + chars.length, boxes.length - 1)].focus();
-    if (full && i + chars.length >= 7) form.requestSubmit();
+    boxes[Math.min(chars.length, boxes.length - 1)].focus();
+    if (full) form.requestSubmit();
   }
   function wrong(message) {
     note.classList.add('error'); note.textContent = message;
@@ -91,6 +94,7 @@
   async function submit(e) {
     e.preventDefault();
     const code = hidden.value.trim().toUpperCase().replace(/\s/g, '');
+    if (!code && note.classList.contains('error')) { focusFirstEmpty(); return; }
     if (!/^[A-Z0-9]{3}-?[A-Z0-9]{4}$/.test(code)) { wrong('Codes are 7 letters and numbers, like K7Q-48DM.'); focusFirstEmpty(); return; }
     note.classList.remove('error');
     const button = form.querySelector('[type="submit"]');
@@ -105,7 +109,7 @@
       Momento.toast?.('You’re in', album?.name ? `Opening ${album.name}.` : 'Opening the album.');
       // My albums reloads its list and opens the album right here
       document.dispatchEvent(new CustomEvent('momento:open-album', { detail: album.id }));
-    } catch (err) { wrong(err.message); }
+    } catch (err) { setCode(''); wrong(err.message); focusFirstEmpty(); }
     finally { button.disabled = false; }
   }
   Momento.openJoin = (code) => open(code);

@@ -16,11 +16,17 @@ import '@/styles/liquid.css';
 
 export const viewport: Viewport = pageViewport;
 
+// "Join with a code" (events#join): the code window opens as soon as the page's HTML is there. The page's own scripts load
+// one after another once it has started, and the join script is the last of them: on a phone that was 2 to 3 seconds of
+// no window. assets/event-albums.js takes the open window over (what was typed is kept)
+const JOIN_EARLY = `if (location.hash === "#join" && !new URLSearchParams(location.search).has("join")) document.addEventListener("DOMContentLoaded", function () { var d = document.getElementById("joinModal"); if (d && !d.open && d.showModal) { try { d.showModal(); var b = d.querySelector("#joinOtp input"); if (b) b.focus(); } catch (e) {} } });`;
+
 export default function EventsLayout({ children }: { children: React.ReactNode }) {
   return (
     // data-theme / data-theme-pref are set by the boot script before React hydrates
     <html lang="en" data-page="social" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: JOIN_EARLY }} suppressHydrationWarning />
         <SharedHead
           variant="inner"
         />

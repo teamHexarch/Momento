@@ -26,15 +26,17 @@
       syncOtp();
     }
     const focusOtp = () => (otpBoxes.find((b) => !b.value) || otpBoxes[otpBoxes.length - 1]).focus();
-    // Typing or pasting into any box fills it and the boxes after it; the last one sends the form
+    // The seven boxes are one value. Typing or pasting into any box keeps what is before it, puts the new characters
+    // after that (capitals, letters and digits only: K7Q-48DM, k7q 48dm and K7Q48DM are the same) and empties every box
+    // after them, so nothing is left over from an earlier try. The seventh character sends the form, once
     function fillFrom(i, text) {
-      const chars = text.toUpperCase().replace(CODE_CHAR, '');
-      if (!chars) { syncOtp(); return; }
-      for (let k = 0; k < chars.length && i + k < otpBoxes.length; k++) otpBoxes[i + k].value = chars[k];
-      const next = Math.min(i + chars.length, otpBoxes.length - 1);
+      const typed = text.toUpperCase().replace(CODE_CHAR, '');
+      if (!typed) { syncOtp(); return; }
+      const chars = (otpBoxes.slice(0, i).map((b) => b.value).join('') + typed).slice(0, 7);
+      otpBoxes.forEach((b, k) => { b.value = chars[k] || ''; });
       const full = syncOtp().length === 7;
-      otpBoxes[next].focus();
-      if (full && i + chars.length >= 7) joinForm.requestSubmit();
+      otpBoxes[Math.min(chars.length, otpBoxes.length - 1)].focus();
+      if (full) joinForm.requestSubmit();
     }
     otpBoxes.forEach((box, i) => {
       box.addEventListener('focus', () => box.select());
@@ -88,16 +90,29 @@
       Momento.qr?.scan(document.getElementById('joinOpen'));
     });
 
-    // Open the form after sign-in for invitation links and footer shortcuts.
+    // "Join with a code" links (events#join): the window opens as the page starts, signed in or not (a visitor is shown
+    // the album and asked to log in when they send a code), and again whenever the address changes to #join. The #join
+    // comes off the address when the window closes, so going back or reloading doesn't open it again
     const joinFromHash = () => {
       if (location.hash !== '#join') return;
-      history.replaceState(null, '', location.pathname + location.search);
-      openJoin();
+      // Already opened by the page's first script (app/(events)/layout.tsx): what was typed into it is kept and spread
+      // across the boxes
+      if (joinModal.open) {
+        restoreCursor = document.documentElement.classList.contains('has-cursor');
+        document.documentElement.classList.remove('has-cursor');
+        const typed = otpBoxes.map((b) => b.value).join('');
+        if (typed) fillFrom(0, typed); else focusOtp();
+      } else openJoin();
+      joinModal.addEventListener('close', () => {
+        if (location.hash === '#join') history.replaceState(history.state, '', location.pathname + location.search);
+      }, { once: true });
     };
     addEventListener('hashchange', joinFromHash);
     joinForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const code = joinCode.value.trim().toUpperCase().replace(/\s/g, '');
+      // Enter pressed again after a code was turned down (the boxes were emptied): the message stays, nothing is sent
+      if (!code && joinNote.classList.contains('error')) { focusOtp(); return; }
       if (!/^[A-Z0-9]{3}-?[A-Z0-9]{4}$/.test(code)) {
         say('Codes are 7 letters and numbers, like K7Q-48DM.', 'error');
         otpError(); focusOtp(); return;
@@ -110,7 +125,7 @@
       // code goes with them, so they're joined as soon as they're back
       if (!(await MQ.sessionReady?.catch?.(() => null))) {
         try { await guestJoin(code); }
-        catch (err) { say(err.message, 'error'); otpError(); }
+        catch (err) { turnedDown(err); }
         finally { button.disabled = false; }
         return;
       }
@@ -121,9 +136,14 @@
         tidyJoinLink();
         joinModal.close();
         openAlbumHere(album.id);
-      } catch (err) { say(err.message, 'error'); otpError(); }
+      } catch (err) { turnedDown(err); }
       finally { button.disabled = false; }
     });
+    // A code that was turned down: the message stays, the boxes are emptied for the next try
+    function turnedDown(err) {
+      setOtp('');
+      say(err.message, 'error'); otpError(); focusOtp();
+    }
 
 
     async function guestJoin(code) {
@@ -355,6 +375,7 @@
       if (code) {
         try { localStorage.setItem('momento-pending-join', JSON.stringify({ code, at: Date.now() })); } catch {}
       }
+      if (!code) joinFromHash();
       try {
         const user = await Momento.sessionReady;
         // A visitor with an invite link or QR code: show the album and ask them to log in
@@ -369,7 +390,7 @@
       if (code) {
         try { localStorage.removeItem('momento-pending-join'); } catch {}
         submitInvite(code);
-      } else joinFromHash();
+      }
       document.addEventListener('momento:albums', loadJoined);
     });
 })();
