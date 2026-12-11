@@ -18,8 +18,9 @@ export const viewport: Viewport = pageViewport;
 
 // "Join with a code" (events#join): the code window opens as soon as the page's HTML is there. The page's own scripts load
 // one after another once it has started, and the join script is the last of them: on a phone that was 2 to 3 seconds of
-// no window. assets/event-albums.js takes the open window over (what was typed is kept)
-const JOIN_EARLY = `if (location.hash === "#join" && !new URLSearchParams(location.search).has("join")) document.addEventListener("DOMContentLoaded", function () { var d = document.getElementById("joinModal"); if (d && !d.open && d.showModal) { try { d.showModal(); var b = d.querySelector("#joinOtp input"); if (b) b.focus(); } catch (e) {} } });`;
+// no window. assets/event-albums.js takes the open window over (what was typed is kept). Closed before then (its ✕ or
+// Escape), the #join still comes off the address, so it doesn't open again
+const JOIN_EARLY = `if (location.hash === "#join" && !new URLSearchParams(location.search).has("join")) document.addEventListener("DOMContentLoaded", function () { var d = document.getElementById("joinModal"); if (d && !d.open && d.showModal) { try { d.showModal(); var b = d.querySelector("#joinOtp input"); if (b) b.focus(); var x = d.querySelector("[data-close]"); if (x) x.addEventListener("click", function () { d.close(); }); d.addEventListener("close", function () { if (location.hash === "#join") history.replaceState(history.state, "", location.pathname + location.search); }, { once: true }); } catch (e) {} } });`;
 
 export default function EventsLayout({ children }: { children: React.ReactNode }) {
   return (
