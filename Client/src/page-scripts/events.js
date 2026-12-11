@@ -1088,39 +1088,87 @@ export default function start() {
       paintRange();
 
       // ---- Or look around somewhere else (OpenStreetMap place search, no key needed) ----
+      // The list under the field always says where the search is: "Searching…", the places found, "No places match",
+      // or that the search didn't answer, with Try again. A search gets 5 seconds; only the newest one is shown, and
+      // each change is read out by screen readers (the status line)
       const input = $('evSearch'), sug = $('evSuggest');
-      let found = [], active = -1, timer = 0, ctrl = null;
+      let found = [], active = -1, timer = 0, ctrl = null, latest = 0;
+      const status = document.createElement('p');
+      status.className = 'ev-search-status';
+      status.setAttribute('role', 'status');
+      status.setAttribute('aria-live', 'polite');
+      sug.after(status);
       const open = (v) => { sug.hidden = !v; input.setAttribute('aria-expanded', v); };
+      // (on computers the glass search box has its own status line: this one stays quiet, so nothing is read out twice)
+      const tell = (text) => { if (document.documentElement.hasAttribute('data-glass')) text = ''; if (status.textContent !== text) status.textContent = text; };
+      // Each step is also told to whoever shows the search (on computers, the glass search box: shell/GlassKit.tsx)
+      const told = (q, state, count = 0) => input.dispatchEvent(new CustomEvent('momento:places', { detail: { q, state, count } }));
       const paint = () => {
         sug.innerHTML = found.map((s, i) => `<li role="option" data-i="${i}" class="${i === active ? 'is-active' : ''}" aria-selected="${i === active}"><b>${esc(s.name)}</b><small>${esc(s.address)}</small></li>`).join('');
         open(found.length > 0);
+        tell(found.length === 1 ? '1 place found' : `${found.length} places found`);
+      };
+      // A line in the list that isn't a place (searching, none found, couldn't search)
+      const placeNote = (text, retry = false) => {
+        found = []; active = -1;
+        sug.innerHTML = `<li class="ev-suggest-note" role="presentation"><span>${esc(text)}</span>${retry ? `<button type="button" class="ev-link" data-retry>Try again</button>` : ''}</li>`;
+        open(true);
+        tell(text);
       };
       async function suggest(q) {
         ctrl?.abort(); ctrl = new AbortController();
-        const u = new URL('https://photon.komoot.io/api/');
-        u.searchParams.set('q', q); u.searchParams.set('limit', '6');
-        const r = await fetch(u, { signal: ctrl.signal });
-        const { features = [] } = await r.json();
-        return features.map(({ properties: p, geometry: g }) => ({
-          name: p.name || p.city || p.street || q,
-          address: [p.city !== p.name ? p.city : '', p.state, p.country].filter(Boolean).join(', '),
-          lat: g.coordinates[1], lng: g.coordinates[0],
-        })).slice(0, 5);
+        const mine = ctrl, slow = setTimeout(() => mine.abort(new DOMException('The place search took too long', 'TimeoutError')), 5000);
+        try {
+          const u = new URL('https://photon.komoot.io/api/');
+          u.searchParams.set('q', q); u.searchParams.set('limit', '6');
+          const r = await fetch(u, { signal: mine.signal });
+          if (!r.ok) throw new Error('Place search is unavailable right now.');
+          const { features = [] } = await r.json();
+          return features.map(({ properties: p, geometry: g }) => ({
+            name: p.name || p.city || p.street || q,
+            address: [p.city !== p.name ? p.city : '', p.state, p.country].filter(Boolean).join(', '),
+            lat: g.coordinates[1], lng: g.coordinates[0],
+          })).slice(0, 5);
+        } catch (err) {
+          // timed out: said as such (an abort because a newer search started stays an AbortError, and is ignored)
+          if (mine.signal.aborted && mine.signal.reason?.name === 'TimeoutError') throw mine.signal.reason;
+          throw err;
+        } finally { clearTimeout(slow); }
       }
-      const choose = (s) => { input.value = s.name; open(false); stopFollowing(); look({ lat: s.lat, lng: s.lng }, s.name); };
+      const choose = (s) => { input.value = s.name; open(false); tell(''); stopFollowing(); look({ lat: s.lat, lng: s.lng }, s.name); };
+      const search = (q) => {
+        const n = ++latest;
+        placeNote('Searching…');
+        told(q, 'searching');
+        suggest(q).then((list) => {
+          if (n !== latest) return;
+          found = list; active = found.length ? 0 : -1;
+          if (found.length) paint();
+          else placeNote(`No places match “${q}”`);
+          told(q, found.length ? 'results' : 'none', found.length);
+        }, (err) => {
+          if (n !== latest || err.name === 'AbortError') return;
+          placeNote('Couldn’t search places right now.', true);
+          told(q, 'error');
+        });
+      };
       input.addEventListener('input', () => {
         clearTimeout(timer);
         const q = input.value.trim();
-        if (q.length < 2) { found = []; open(false); return; }
-        timer = setTimeout(async () => { try { found = await suggest(q); active = found.length ? 0 : -1; paint(); } catch (err) { if (err.name !== 'AbortError') open(false); } }, 250);
+        if (q.length < 2) { latest++; ctrl?.abort(); found = []; open(false); tell(''); return; }
+        timer = setTimeout(() => search(q), 250);
       });
+      sug.addEventListener('click', (k) => { if (k.target.closest('[data-retry]')) { const q = input.value.trim(); if (q.length >= 2) search(q); input.focus(); } });
       input.addEventListener('keydown', (k) => {
-        if (sug.hidden || !found.length) return;
+        if (sug.hidden || !found.length) { if (k.key === 'Escape') open(false); return; }
         if (k.key === 'ArrowDown' || k.key === 'ArrowUp') { k.preventDefault(); active = (active + (k.key === 'ArrowDown' ? 1 : -1) + found.length) % found.length; paint(); }
         else if (k.key === 'Enter') { k.preventDefault(); choose(found[Math.max(0, active)]); }
         else if (k.key === 'Escape') open(false);
       });
-      sug.addEventListener('pointerdown', (k) => { const li = k.target.closest('li[data-i]'); if (li) { k.preventDefault(); choose(found[+li.dataset.i]); } });
+      sug.addEventListener('pointerdown', (k) => {
+        if (k.target.closest('[data-retry]')) { k.preventDefault(); return; }   // (keeps the field focused, so the list stays)
+        const li = k.target.closest('li[data-i]'); if (li) { k.preventDefault(); choose(found[+li.dataset.i]); }
+      });
       input.addEventListener('blur', () => setTimeout(() => open(false), 120));
 
       // ---- Tell me when something's on near me (checked by assets/nearby.js on every page) ----

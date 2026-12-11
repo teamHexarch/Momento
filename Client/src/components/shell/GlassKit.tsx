@@ -565,16 +565,49 @@ function Field({ original, dark }: { original: HTMLInputElement; dark: boolean }
 function Places({ input }: { input: HTMLInputElement }) {
   const list = () => [...(document.getElementById('evSuggest')?.querySelectorAll<HTMLElement>('li[data-i]') ?? [])];
   const pin = <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z" /><circle cx="12" cy="10" r="2.5" /></svg>;
+  // The page's search (page-scripts/events.js) says how each one went: searching, results, none, or error (it gives up
+  // after 5 seconds). The list waits for that answer, rather than reading whatever was there after a second, and says
+  // what happened: the places, "No places match", or that the search didn't answer, with Try again
+  type Said = { q: string; state: 'searching' | 'results' | 'none' | 'error'; count: number };
+  const [said, setSaid] = useState<Said | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const on = (e: Event) => setSaid((e as CustomEvent<Said>).detail);
+    input.addEventListener('momento:places', on);
+    return () => input.removeEventListener('momento:places', on);
+  }, [input]);
   const search = (query: string, signal: AbortSignal) => new Promise<{ value: string; label: string; description: string; keywords: string[] }[]>((resolve) => {
+    const q = query.trim();
+    const rows = () => list().map((li) => ({
+      value: li.dataset.i ?? '', label: li.querySelector('b')?.textContent ?? li.textContent ?? '', description: (li.textContent ?? '').replace(li.querySelector('b')?.textContent ?? '', '').trim(), keywords: [query],
+    }));
+    const finish = (found: ReturnType<typeof rows>) => { input.removeEventListener('momento:places', heard); signal.removeEventListener('abort', stop); resolve(found); };
+    const heard = (e: Event) => { const d = (e as CustomEvent<Said>).detail; if (d.q === q && d.state !== 'searching') finish(d.state === 'results' ? rows() : []); };
+    const stop = () => finish([]);
+    input.addEventListener('momento:places', heard);
+    signal.addEventListener('abort', stop);
     input.value = query;
     input.dispatchEvent(new Event('input', { bubbles: true }));
-    setTimeout(() => resolve(signal.aborted ? [] : list().map((li) => ({
-      value: li.dataset.i ?? '', label: li.querySelector('b')?.textContent ?? li.textContent ?? '', description: (li.textContent ?? '').replace(li.querySelector('b')?.textContent ?? '', '').trim(), keywords: [query],
-    }))), 1100);
+    if (q.length < 2) finish([]);
   });
+  // Try again: the same words are searched once more (the field is nudged, so the search box asks again)
+  const retry = () => {
+    const field = box.current?.querySelector('input');
+    if (!field) return;
+    const words = field.value, set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    set?.call(field, words + '.'); field.dispatchEvent(new Event('input', { bubbles: true }));
+    setTimeout(() => { set?.call(field, words); field.dispatchEvent(new Event('input', { bubbles: true })); field.focus(); }, 30);
+  };
+  const empty = said?.state === 'error'
+    ? <span className="kit-places-note">Couldn’t search places right now. <button type="button" className="ev-link" onPointerDown={(e) => e.preventDefault()} onClick={retry}>Try again</button></span>
+    : said?.q ? `No places match “${said.q}”` : 'No places match';
+  const heardNow = !said ? '' : said.state === 'searching' ? 'Searching…' : said.state === 'results' ? (said.count === 1 ? '1 place found' : `${said.count} places found`) : said.state === 'none' ? `No places match “${said.q}”` : 'Couldn’t search places right now.';
   return (
-    <GlassSearch label={input.getAttribute('aria-label') ?? 'Search a town or place'} placeholder={input.placeholder} layers={[{ value: 'places', label: 'Places', icon: pin, search }]} layersAfter={2147483647} tint={0.3} className="w-full"
-      onAction={(item) => { list().find((li) => li.dataset.i === item.value)?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); }} />
+    <div ref={box}>
+      <GlassSearch label={input.getAttribute('aria-label') ?? 'Search a town or place'} placeholder={input.placeholder} layers={[{ value: 'places', label: 'Places', icon: pin, search }]} layersAfter={2147483647} tint={0.3} className="w-full" empty={empty}
+        onAction={(item) => { list().find((li) => li.dataset.i === item.value)?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); }} />
+      <p className="ev-search-status" role="status" aria-live="polite">{heardNow}</p>
+    </div>
   );
 }
 
