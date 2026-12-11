@@ -96,4 +96,7 @@ Momento.i18n.add({"Not set":"Belum diatur",
 "Photos in them: %1":"Foto di dalamnya: %1",
 "People who joined them: %1":"Orang yang bergabung: %1",
 "Photos you added to other albums: %1":"Foto yang Anda tambahkan ke album lain: %1",
-"Groups you made: %1":"Grup yang Anda buat: %1"});
+"Groups you made: %1":"Grup yang Anda buat: %1",
+"Log in to manage your profile":"Masuk untuk mengelola profil Anda",
+"Your name, photo, email and password are kept with your account.":"Nama, foto, email, dan kata sandi Anda disimpan bersama akun Anda.",
+"Applies to this device.":"Berlaku untuk perangkat ini."});

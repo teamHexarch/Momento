@@ -96,4 +96,7 @@ Momento.i18n.add({"Not set":"غير مضبوط",
 "Photos in them: %1":"الصور فيها: %1",
 "People who joined them: %1":"الأشخاص الذين انضموا إليها: %1",
 "Photos you added to other albums: %1":"الصور التي أضفتها إلى ألبومات أخرى: %1",
-"Groups you made: %1":"المجموعات التي أنشأتها: %1"});
+"Groups you made: %1":"المجموعات التي أنشأتها: %1",
+"Log in to manage your profile":"سجّل الدخول لإدارة ملفك الشخصي",
+"Your name, photo, email and password are kept with your account.":"يُحفظ اسمك وصورتك وبريدك وكلمة مرورك مع حسابك.",
+"Applies to this device.":"ينطبق على هذا الجهاز."});

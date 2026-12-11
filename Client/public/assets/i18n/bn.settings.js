@@ -96,4 +96,7 @@ Momento.i18n.add({"Not set":"সেট করা নেই",
 "Photos in them: %1":"সেগুলোর ছবি: %1",
 "People who joined them: %1":"যোগ দেওয়া মানুষ: %1",
 "Photos you added to other albums: %1":"অন্য অ্যালবামে আপনার যোগ করা ছবি: %1",
-"Groups you made: %1":"আপনার বানানো গ্রুপ: %1"});
+"Groups you made: %1":"আপনার বানানো গ্রুপ: %1",
+"Log in to manage your profile":"প্রোফাইল সামলাতে লগ ইন করুন",
+"Your name, photo, email and password are kept with your account.":"আপনার নাম, ছবি, ইমেল আর পাসওয়ার্ড আপনার অ্যাকাউন্টে রাখা থাকে।",
+"Applies to this device.":"শুধু এই ডিভাইসে প্রযোজ্য।"});

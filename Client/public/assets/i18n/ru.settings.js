@@ -96,4 +96,7 @@ Momento.i18n.add({"Not set":"Не задано",
 "Photos in them: %1":"Фото в них: %1",
 "People who joined them: %1":"Присоединились: %1",
 "Photos you added to other albums: %1":"Ваши фото в чужих альбомах: %1",
-"Groups you made: %1":"Созданные вами группы: %1"});
+"Groups you made: %1":"Созданные вами группы: %1",
+"Log in to manage your profile":"Войдите, чтобы управлять профилем",
+"Your name, photo, email and password are kept with your account.":"Ваше имя, фото, почта и пароль хранятся в вашем аккаунте.",
+"Applies to this device.":"Действует на этом устройстве."});

@@ -96,4 +96,7 @@ Momento.i18n.add({"Not set":"未设置",
 "Photos in them: %1":"其中的照片：%1",
 "People who joined them: %1":"加入这些相册的人：%1",
 "Photos you added to other albums: %1":"你添加到其他相册的照片：%1",
-"Groups you made: %1":"你创建的群组：%1"});
+"Groups you made: %1":"你创建的群组：%1",
+"Log in to manage your profile":"登录以管理你的个人资料",
+"Your name, photo, email and password are kept with your account.":"你的姓名、头像、邮箱和密码都保存在你的账户中。",
+"Applies to this device.":"仅适用于此设备。"});

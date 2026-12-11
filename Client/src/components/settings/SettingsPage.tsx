@@ -19,7 +19,11 @@ export default function SettingsPage() {
               {/* Your details: each line shows what it's set to; Change opens the form under it */}
               <section className="s-group" style={{ '--d': '.22s' } as CSSProperties} aria-labelledby="g-you">
                 <h2 id="g-you">Your details</h2>
-                <div className="s-list panel">
+                {/* Signed out (QA MOM-024/034): one card instead of account controls that can't work */}
+                <div className="s-list panel s-signed-out" id="signedOutCard" hidden>
+                  <div className="s-item"><div className="s-line"><span className="s-text"><b>Log in to manage your profile</b><small>Your name, photo, email and password are kept with your account.</small></span><a className="btn btn-dark" href="/?login=1">Log in</a></div></div>
+                </div>
+                <div className="s-list panel" id="youList">
                   <div className="s-item">
                     <div className="s-line">
                       <span className="s-avatar" id="avatarNow" aria-hidden="true"></span>
@@ -103,7 +107,7 @@ export default function SettingsPage() {
                 <h2 id="g-notify">Notifications</h2>
                 <div className="s-list panel">
                   <div className="s-row" data-row=""><span className="s-text"><b>Public events near me</b><small>Tells me when I’m inside a public event’s zone. Needs location</small></span><button className="s-sw" type="button" role="switch" aria-checked="true" aria-label="Public events near me" data-key="nearby"></button><span className="s-state" aria-hidden="true"></span></div>
-                  <div className="s-row" data-row=""><span className="s-text"><b>Activity on my public albums</b><small>A small dot when someone joins or adds photos. Never a pop-up</small></span><button className="s-sw" type="button" role="switch" aria-checked="true" aria-label="Activity on my public albums" data-key="notify.activity"></button><span className="s-state" aria-hidden="true"></span></div>
+                  <div className="s-row" data-row="" id="activityRow"><span className="s-text"><b>Activity on my public albums</b><small>A small dot when someone joins or adds photos. Never a pop-up</small></span><button className="s-sw" type="button" role="switch" aria-checked="true" aria-label="Activity on my public albums" data-key="notify.activity"></button><span className="s-state" aria-hidden="true"></span></div>
                 </div>
                 <p className="s-help">Event alerts are saved on this device. Activity follows your account.</p>
               </section>
@@ -142,6 +146,7 @@ export default function SettingsPage() {
                   </div>
                   <p className="s-help s-seg-help">System follows your device’s own setting.</p>
                 </div>
+                <p className="s-help">Applies to this device.</p>
               </section>
 
               {/* Motion: the moving water behind the pages can be paused (also paused for anyone whose device asks for less motion) */}
@@ -150,6 +155,7 @@ export default function SettingsPage() {
                 <div className="s-list panel">
                   <div className="s-row" data-row=""><span className="s-text"><b>Pause the moving background</b><small>Stops the animated water behind the pages</small></span><button className="s-sw" type="button" role="switch" aria-checked="false" aria-label="Pause the moving background" data-key="still"></button><span className="s-state" aria-hidden="true"></span></div>
                 </div>
+                <p className="s-help">Applies to this device.</p>
               </section>
 
               {/* Language: menus, buttons and settings (assets/i18n.js). Picking one reloads the page in it */}
@@ -231,6 +237,7 @@ export default function SettingsPage() {
 
 
 
+                <p className="s-help">Applies to this device.</p>
               </section>
 
               <section className="s-group" style={{ '--d': '.42s' } as CSSProperties} aria-labelledby="g-store" id="storeGroup">

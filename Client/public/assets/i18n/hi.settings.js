@@ -96,4 +96,7 @@ Momento.i18n.add({"Not set":"सेट नहीं",
 "Photos in them: %1":"उनमें फ़ोटो: %1",
 "People who joined them: %1":"उनसे जुड़े लोग: %1",
 "Photos you added to other albums: %1":"दूसरे एल्बमों में आपकी जोड़ी फ़ोटो: %1",
-"Groups you made: %1":"आपके बनाए समूह: %1"});
+"Groups you made: %1":"आपके बनाए समूह: %1",
+"Log in to manage your profile":"अपनी प्रोफ़ाइल सँभालने के लिए लॉग इन करें",
+"Your name, photo, email and password are kept with your account.":"आपका नाम, फ़ोटो, ईमेल और पासवर्ड आपके खाते में रखे जाते हैं।",
+"Applies to this device.":"यह केवल इस डिवाइस पर लागू होता है।"});
