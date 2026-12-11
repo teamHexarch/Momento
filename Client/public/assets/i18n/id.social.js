@@ -151,8 +151,4 @@ Momento.i18n.add({"On this page":"Di halaman ini",
 "That event has already finished. Check the date and times.":"Acara itu sudah selesai. Periksa tanggal dan waktunya.",
 "Use photos":"Pakai foto",
 "%1 photos taken. Take more, or use them.":"%1 foto diambil. Ambil lagi, atau pakai fotonya.",
-"%1 photo taken. Take more, or use it.":"%1 foto diambil. Ambil lagi, atau pakai fotonya.",
-"Searching…":"Mencari…",
-"No places match “$1”":"Tidak ada tempat yang cocok dengan “$1”",
-"Couldn’t search places right now.":"Tidak bisa mencari tempat saat ini.",
-"1 place found":"1 tempat ditemukan"});
+"%1 photo taken. Take more, or use it.":"%1 foto diambil. Ambil lagi, atau pakai fotonya."});

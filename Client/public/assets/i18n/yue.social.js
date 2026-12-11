@@ -151,8 +151,4 @@ Momento.i18n.add({"On this page":"呢頁內容",
 "That event has already finished. Check the date and times.":"嗰個活動已經完咗。檢查下日期同時間。",
 "Use photos":"用呢啲相",
 "%1 photos taken. Take more, or use them.":"影咗 %1 張。繼續影，或者用呢啲。",
-"%1 photo taken. Take more, or use it.":"影咗 %1 張。繼續影，或者用呢張。",
-"Searching…":"搜尋緊…",
-"No places match “$1”":"冇地方對得上「$1」",
-"Couldn’t search places right now.":"暫時搵唔到地方。",
-"1 place found":"搵到 1 個地方"});
+"%1 photo taken. Take more, or use it.":"影咗 %1 張。繼續影，或者用呢張。"});

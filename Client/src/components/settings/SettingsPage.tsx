@@ -248,11 +248,17 @@ export default function SettingsPage() {
               {/* Leaving: a plain, big Log out; deleting the account is kept small and asks twice */}
               <section className="s-group s-leave" style={{ '--d': '.46s' } as CSSProperties} aria-label="Log out or delete account">
                 <button className="btn btn-light s-logout" type="button" id="logOut">Log out</button>
-                <button className="s-delete-btn" type="button" id="deleteAcct">Delete my account</button>
+                {/* Deleting, in the order it should be read (QA MOM-050): what goes, with the real numbers, then the
+                    password, then the button that does it. Opening this changes nothing */}
+                <button className="s-delete-btn" type="button" id="deleteAcct" aria-expanded="false" aria-controls="deleteConfirm">Delete my account</button>
                 <div className="s-delete panel" id="deleteConfirm" hidden>
-                  <p className="s-help">This removes your albums and photos for good.</p>
-                  <label className="acct-field"><span>Your password, to confirm</span><input type="password" id="deletePass" autoComplete="current-password" /></label>
+                  <p className="s-help">Deleting your account removes all of this for good, and it can’t be undone:</p>
+                  <ul className="s-delete-list" id="deleteCounts" aria-live="polite"><li>Counting what goes…</li></ul>
+                  <p className="s-help">Guests lose the photos they added to the albums you host. Your profile, reactions and comments go too.</p>
+                  <label className="acct-field" id="deletePassRow"><span>Your password, to confirm</span><input type="password" id="deletePass" autoComplete="current-password" /></label>
+                  <p className="s-help" id="deleteGoogle" hidden>You signed up with Google, so there’s no password to type.</p>
                   <p className="s-note" id="deleteNote" role="status"></p>
+                  <button className="s-delete-btn s-delete-go" type="button" id="deleteGo">Delete my account for good</button>
                 </div>
               </section>
 

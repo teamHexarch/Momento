@@ -151,8 +151,4 @@ Momento.i18n.add({"On this page":"Nesta página",
 "That event has already finished. Check the date and times.":"Esse evento já terminou. Confira a data e os horários.",
 "Use photos":"Usar fotos",
 "%1 photos taken. Take more, or use them.":"%1 fotos tiradas. Tire mais ou use-as.",
-"%1 photo taken. Take more, or use it.":"%1 foto tirada. Tire mais ou use-a.",
-"Searching…":"Buscando…",
-"No places match “$1”":"Nenhum lugar corresponde a “$1”",
-"Couldn’t search places right now.":"Não foi possível pesquisar lugares agora.",
-"1 place found":"1 lugar encontrado"});
+"%1 photo taken. Take more, or use it.":"%1 foto tirada. Tire mais ou use-a."});

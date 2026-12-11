@@ -605,24 +605,55 @@ export default function start() {
         try { await momentoApi('/api/auth/logout', { method: 'POST' }); } catch (err) {}
         M.account.clear(); M.flash('You’re logged out', 'Log back in any time'); location.href = '/';
       });
+      // Delete my account opens the panel (nothing is deleted by it): what goes, counted from this account's albums and
+      // groups; the password (accounts that have one); then "Delete my account for good", the one button that deletes
       const delWrap = document.getElementById('deleteConfirm'), delPass = document.getElementById('deletePass'), delNote = document.getElementById('deleteNote');
+      const delOpen = document.getElementById('deleteAcct'), delGo = document.getElementById('deleteGo'), delCounts = document.getElementById('deleteCounts');
       const sayDel = (msg, bad) => { delNote.textContent = msg; delNote.classList.toggle('is-error', !!bad); };
-      document.getElementById('deleteAcct').addEventListener('click', async (e) => {
+      const countWhatGoes = async () => {
+        const [list, groups] = await Promise.all([momentoApi('/api/albums').catch(() => null), momentoApi('/api/groups').catch(() => null)]);
+        if (!list) { delCounts.innerHTML = '<li>Your albums, the photos in them and the photos you added</li>'; return; }
+        const hosted = (list.albums || []).filter((x) => x.role === 'host'), others = (list.albums || []).filter((x) => x.role !== 'host');
+        const sum = (arr, f) => arr.reduce((t, x) => t + (Number(f(x)) || 0), 0);
+        const rows = [
+          `Albums you host: ${hosted.length}`,
+          `Photos in them: ${sum(hosted, (x) => x.photos)}`,
+          `People who joined them: ${sum(hosted, (x) => Math.max(0, (x.guests || 0) - 1))}`,
+          `Photos you added to other albums: ${sum(others, (x) => x.mine)}`,
+          ...(groups ? [`Groups you made: ${(groups.groups || []).filter((g) => g.role === 'owner').length}`] : []),
+        ];
+        delCounts.innerHTML = rows.map((r) => `<li>${r}</li>`).join('');
+      };
+      delOpen.addEventListener('click', () => {
         const a = M.account.get();
         if (!a) { location.href = '/?login=1'; return; }
-        // Accounts with a password confirm it first (Google-only accounts have none)
+        const open = delWrap.hidden;
+        delWrap.hidden = !open;
+        delOpen.setAttribute('aria-expanded', String(open));
+        if (!open) return;
+        document.getElementById('deletePassRow').hidden = !a.hasPassword;
+        document.getElementById('deleteGoogle').hidden = !!a.hasPassword;
+        sayDel('');
+        countWhatGoes();
+        (a.hasPassword ? delPass : delGo).focus();
+      });
+      delGo.addEventListener('click', async (e) => {
+        const a = M.account.get();
+        if (!a) { location.href = '/?login=1'; return; }
+        // Accounts with a password type it first (Google-only accounts have none: they're asked once more instead)
         if (a.hasPassword && !delPass.value) {
-          delWrap.hidden = false;
-          sayDel('Type your password, then press Delete my account again.');
+          sayDel('Type your password first.', true);
           delPass.focus();
           return;
         }
         const from = e.currentTarget;
-        const ok = await M.confirm({
-          from, title: 'Delete your account?', ok: 'Delete account',
-          body: 'Your profile, the albums you host (with all their photos) and the photos you added are removed for good. This can’t be undone.',
-        });
-        if (!ok) return;
+        if (!a.hasPassword) {
+          const ok = await M.confirm({
+            from, title: 'Delete your account?', ok: 'Delete account',
+            body: 'Your profile, the albums you host (with all their photos) and the photos you added are removed for good. This can’t be undone.',
+          });
+          if (!ok) return;
+        }
         from.disabled = true;
         try {
           await momentoApi('/api/auth/me', momentoJson('DELETE', { password: delPass.value || undefined }));

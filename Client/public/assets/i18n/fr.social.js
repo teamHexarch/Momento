@@ -151,8 +151,4 @@ Momento.i18n.add({"On this page":"Sur cette page",
 "That event has already finished. Check the date and times.":"Cet événement est déjà terminé. Vérifiez la date et les heures.",
 "Use photos":"Utiliser les photos",
 "%1 photos taken. Take more, or use them.":"%1 photos prises. Prenez-en d'autres, ou utilisez-les.",
-"%1 photo taken. Take more, or use it.":"%1 photo prise. Prenez-en d'autres, ou utilisez-la.",
-"Searching…":"Recherche…",
-"No places match “$1”":"Aucun lieu ne correspond à « $1 »",
-"Couldn’t search places right now.":"Impossible de chercher des lieux pour le moment.",
-"1 place found":"1 lieu trouvé"});
+"%1 photo taken. Take more, or use it.":"%1 photo prise. Prenez-en d'autres, ou utilisez-la."});

@@ -151,8 +151,4 @@ Momento.i18n.add({"On this page":"इस पेज पर",
 "That event has already finished. Check the date and times.":"वह इवेंट पहले ही खत्म हो चुका है। तारीख और समय जाँचें।",
 "Use photos":"फ़ोटो इस्तेमाल करें",
 "%1 photos taken. Take more, or use them.":"%1 फ़ोटो ली गईं। और लें, या इन्हें इस्तेमाल करें।",
-"%1 photo taken. Take more, or use it.":"%1 फ़ोटो ली गई। और लें, या इसे इस्तेमाल करें।",
-"Searching…":"खोज रहे हैं…",
-"No places match “$1”":"“$1” से मेल खाती कोई जगह नहीं",
-"Couldn’t search places right now.":"अभी जगहें नहीं खोजी जा सकीं।",
-"1 place found":"1 जगह मिली"});
+"%1 photo taken. Take more, or use it.":"%1 फ़ोटो ली गई। और लें, या इसे इस्तेमाल करें।"});

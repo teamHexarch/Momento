@@ -384,6 +384,9 @@
     :root[data-theme="dark"] :is(.s-row + .s-row, .s-item + .s-row, .s-row + .s-item, .s-item + .s-item, .s-item + .s-more)::before { background: rgba(255, 255, 255, .08); }
     :root[data-theme="dark"] .s-more > summary:hover { background: rgba(255, 255, 255, .05); }
     :root[data-theme="dark"] .s-delete-btn { color: #FF8A80; }
+    /* what deleting removes, counted; then the password; then the one button that deletes (QA MOM-050) */
+    .s-delete-list { margin: .3rem 0 .7rem; padding-left: 1.2rem; display: grid; gap: .2rem; font-size: .92rem; color: var(--slate); }
+    .s-delete .s-delete-go { display: block; width: 100%; margin: .4rem 0 .5rem; text-align: center; }
     @media (max-width: 600px) {
       .s-row, .s-line, .s-more > summary { padding: .95rem 1.1rem; }
       .s-panel { padding: 0 1.1rem 1.1rem; }

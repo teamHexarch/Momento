@@ -151,8 +151,4 @@ Momento.i18n.add({"On this page":"На странице",
 "That event has already finished. Check the date and times.":"Это событие уже закончилось. Проверьте дату и время.",
 "Use photos":"Использовать фото",
 "%1 photos taken. Take more, or use them.":"Снято фото: %1. Снимите ещё или используйте их.",
-"%1 photo taken. Take more, or use it.":"Снято фото: %1. Снимите ещё или используйте его.",
-"Searching…":"Поиск…",
-"No places match “$1”":"Нет мест по запросу «$1»",
-"Couldn’t search places right now.":"Сейчас не удаётся найти места.",
-"1 place found":"Найдено 1 место"});
+"%1 photo taken. Take more, or use it.":"Снято фото: %1. Снимите ещё или используйте его."});
