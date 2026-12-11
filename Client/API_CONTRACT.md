@@ -117,6 +117,15 @@ questions and prompts 160. (Server/src/utils/text.js `LIMITS`.)
 - `POST /api/trash/restore` and `POST /api/trash/purge` (`{ photoIds }` or `{ all: true[, album] }`) act on the same set:
   a guest can recover or delete for good only their own deleted photos.
 - `trashCount` on `GET /api/albums` (each album and the total) and `GET /api/albums/:id` counts the same set.
+- **Albums go to the bin too** (QA MOM-052). `DELETE /api/albums/:id` (host only) → `{ ok: true, binned: true, purgeAt }`:
+  the album, its photos, people, group link, games and settings are kept whole for 30 days. While it is in the bin it
+  is out of sight for everyone: `GET /api/albums/:id`, its photos (`/api/photos/:id…`), its join code, share links
+  (`/s/:code`) and the Events map all answer as if it didn't exist (404 / not found).
+- `GET /api/trash` also returns `albums: [{ id, name, date, place, photos, guests, deletedAt, purgeAt }]`: the albums you
+  host that are in the bin (only their host sees them; `guests` leaves the host out).
+- `POST /api/trash/albums/restore { albumId }` → `{ restored: 1 }`: everything comes back as it was.
+- `POST /api/trash/albums/purge { albumId }` → `{ purged: 1 }`: deleted for good now, photo files too. Otherwise the
+  server does this by itself 30 days after `deletedAt`.
 
 ## Event mini-games (polls, trivia, photo battle, scavenger bingo, mystery crop, photo competitions)
 
@@ -333,6 +342,8 @@ Paths are full paths. Generated from the server's route files on 2026-11-25; reg
 | POST | /api/trash |
 | POST | /api/trash/restore |
 | POST | /api/trash/purge |
+| POST | /api/trash/albums/restore |
+| POST | /api/trash/albums/purge |
 | GET | /api/hidden |
 | GET | /api/users/:id/avatar |
 | POST | /api/albums/:id/games/:round/submissions |

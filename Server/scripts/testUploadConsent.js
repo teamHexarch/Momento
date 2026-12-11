@@ -120,13 +120,17 @@ await check('new Terms: the old agreement no longer counts (asked again)', async
 });
 
 console.log('Cleaning up');
-await check('deleting the album deletes its agreements', async () => {
+await check('deleting the album keeps its agreements while it is in the bin; deleting it for good removes them', async () => {
   const other = await Album.create({ name: 'Gone', date: '2026-11-27', code: 'CONS002', host: host.user._id });
   await Membership.create({ album: other._id, user: host.user._id, role: 'host' });
   await call('POST', `/api/albums/${other.id}/consent`, host, { termsVersion: '2026-11-20' });
   assert.equal(await UploadConsent.countDocuments({ album: other._id }), 1);
   const r = await call('DELETE', `/api/albums/${other.id}`, host);
   assert.equal(r.status, 200, JSON.stringify(r.body));
+  // in the bin (it can be restored as it was)
+  assert.equal(await UploadConsent.countDocuments({ album: other._id }), 1);
+  const p = await call('POST', '/api/trash/albums/purge', host, { albumId: other.id });
+  assert.equal(p.status, 200, JSON.stringify(p.body));
   assert.equal(await UploadConsent.countDocuments({ album: other._id }), 0);
 });
 await check('the nightly orphans job removes agreements whose album or account is gone', async () => {

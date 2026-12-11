@@ -11,12 +11,15 @@ import { notify, unnotify } from '../services/notifyService.js';
 import { sendPhoto, deletePhoto, ensureThumbnail } from '../services/storageService.js';
 import { PhotoComment, MAX_COMMENTS_PER_PHOTO } from '../models/PhotoComment.js';
 import { cleanText, LIMITS } from '../utils/text.js';
+import { inBin } from '../services/albumBin.js';
 
 // A photo plus the caller's membership of its album; anyone outside the album gets a 404
 // (publicPreview: a small version may also be shown to anyone when the album is a public event)
 async function photoFor(req, { react = false } = {}) {
   if (!mongoose.isValidObjectId(req.params.id)) throw new HttpError(404, 'Photo not found.');
   const photo = await Photo.findById(req.params.id);
+  // (an album in the bin: none of its photos can be reached, QA MOM-052)
+  if (photo && await inBin(photo.album)) throw new HttpError(404, 'Photo not found.');
   let m = photo && await Membership.findOne({ album: photo.album, user: req.user._id });
   // Friend-group members: checked live on every photo, so leaving the group ends access at once
   if (photo && (!m || m.via === 'group')) {

@@ -1438,3 +1438,10 @@
       background: rgba(29, 37, 35, .72); color: #fff; font-size: .7rem; font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none;
       -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 
+/* Recently deleted: albums in the bin, above the photos (QA MOM-052) */
+.bin-albums { display: grid; gap: .5rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+.bin-alb { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; padding: .7rem .9rem; border-radius: 18px; background: color-mix(in srgb, currentColor 6%, transparent); }
+.bin-alb-text { display: grid; gap: .15rem; min-width: 0; }
+.bin-alb-text b { overflow-wrap: anywhere; }
+.bin-alb-text small { color: var(--slate); font-size: .82rem; }
+.bin-alb-acts { display: flex; gap: .4rem; flex-wrap: wrap; }

@@ -6,6 +6,7 @@ import { Photo } from '../models/Photo.js';
 import { HttpError } from '../utils/httpError.js';
 import { hasGroupAccess } from '../services/groupAccess.js';
 import { deletePhotos } from '../services/storageService.js';
+import { binChanged } from '../services/albumBin.js';
 
 // "Recently deleted" (My albums): deleting moves a photo to the bin (deletedAt is set) where it
 // waits 30 days before it's removed for good. The host sees, recovers and purges every deleted photo in their
@@ -72,12 +73,52 @@ export async function listTrash(req, res) {
     { album: { $in: [...names.keys()] } },
     { album: { $in: [...others.keys()] }, deletedBy: me, uploader: me },
   ] }).sort({ deletedAt: -1 }).limit(1000).populate({ path: 'deletedBy', select: 'name', model: 'User' });
-  res.json({ photos: photos.map((p) => ({
+  const albums = await albumRows(await binnedAlbums(me, req.query.album));
+  res.json({ albums, photos: photos.map((p) => ({
     ...rowOf(p, names.get(String(p.album)) ?? others.get(String(p.album))),
     host: names.has(String(p.album)),
     deletedBy: !p.deletedBy ? null : p.deletedBy._id.equals(me) ? 'You' : firstName(p.deletedBy.name),
     deletedAt: p.deletedAt, purgeAt: new Date(p.deletedAt.getTime() + KEEP_DAYS * DAY),
   })) });
+}
+
+// ---- Albums in the bin (QA MOM-052): only their host sees them, restores them, or deletes them for good ----
+const binnedAlbums = (userId, only) => Album.find({ host: userId, deletedAt: { $ne: null }, ...(only && { _id: only }) }).sort({ deletedAt: -1 });
+async function albumRows(albums) {
+  if (!albums.length) return [];
+  const ids = albums.map((a) => a._id);
+  const [photos, people] = await Promise.all([
+    Photo.aggregate([{ $match: { album: { $in: ids } } }, { $group: { _id: '$album', n: { $sum: 1 } } }]),
+    Membership.aggregate([{ $match: { album: { $in: ids }, role: { $ne: 'host' } } }, { $group: { _id: '$album', n: { $sum: 1 } } }]),
+  ]);
+  const count = (rows, id) => rows.find((r) => String(r._id) === String(id))?.n || 0;
+  return albums.map((a) => ({
+    id: a.id, name: a.name, date: a.date, place: a.place,
+    photos: count(photos, a._id), guests: count(people, a._id),
+    deletedAt: a.deletedAt, purgeAt: new Date(a.deletedAt.getTime() + KEEP_DAYS * DAY),
+  }));
+}
+const oneBinned = async (req) => {
+  const id = req.body?.albumId;
+  if (!mongoose.isValidObjectId(id)) throw new HttpError(404, 'Album not found.');
+  const [album] = await binnedAlbums(req.user._id, id);
+  if (!album) throw new HttpError(404, 'Album not found.');
+  return album;
+};
+// POST /api/trash/albums/restore  { albumId }  → { restored: 1 }  (photos, people, groups, games and settings all come back)
+export async function restoreAlbum(req, res) {
+  const album = await oneBinned(req);
+  await Album.updateOne({ _id: album._id, deletedAt: { $ne: null } }, { $set: { deletedAt: null }, $unset: { deletedBy: 1 } });
+  binChanged(album._id, false);
+  res.json({ restored: 1 });
+}
+// POST /api/trash/albums/purge  { albumId }  → { purged: 1 }  (for good, every photo file too)
+export async function purgeAlbum(req, res) {
+  const album = await oneBinned(req);
+  const { destroyAlbum } = await import('./albumController.js');
+  await destroyAlbum(album);
+  binChanged(album._id, false);
+  res.json({ purged: 1 });
 }
 
 // POST /api/trash/restore  { photoIds } | { all: true[, album] }  → { restored }
@@ -99,8 +140,14 @@ export async function purge(req, res) {
 
 // Removes photos that have been in the bin for more than 30 days (run by the server every few hours)
 export async function purgeExpired() {
+  // Albums that have been in the bin for 30 days go for good first, with everything in them
+  const oldAlbums = await Album.find({ deletedAt: { $lt: new Date(Date.now() - KEEP_DAYS * DAY) } }).limit(20);
+  if (oldAlbums.length) {
+    const { destroyAlbum } = await import('./albumController.js');
+    for (const a of oldAlbums) { await destroyAlbum(a); binChanged(a._id, false); }
+  }
   const old = await Photo.find({ deletedAt: { $lt: new Date(Date.now() - KEEP_DAYS * DAY) }, flaggedAt: null }, 'storageKey').limit(500);
-  if (!old.length) return 0;
+  if (!old.length) return oldAlbums.length;
   await deletePhotos(old.map((p) => p.storageKey));
   await Photo.deleteMany({ _id: { $in: old.map((p) => p._id) } });
   return old.length;

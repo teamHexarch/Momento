@@ -3078,6 +3078,8 @@ export default function start() {
       const q = BIN.album ? '?album=' + encodeURIComponent(BIN.album) : '';
       const [gone, hid] = await Promise.all([momentoApi('/api/trash' + q), momentoApi('/api/hidden' + q)]);
       BIN.deleted = gone.photos || []; BIN.hiddenList = hid.photos || [];
+      // Albums the host deleted (QA MOM-052): listed above the photos, each with Restore and Delete for good
+      BIN.albums = BIN.album ? [] : gone.albums || [];
       BIN.photos = BIN.tab === 'deleted' ? BIN.deleted : BIN.hiddenList;
     }
     function paintBin() {
@@ -3087,7 +3089,8 @@ export default function start() {
       binTabs[0].querySelector('small').textContent = BIN.deleted?.length || '';
       binTabs[1].querySelector('small').textContent = BIN.hiddenList?.length || '';
       const where = BIN.album ? byId(BIN.album)?.name : '';
-      document.getElementById('binTitle').textContent = where ? where : canRecover() ? 'Recently deleted' : 'Hidden by you';
+      // (the title is the button it was opened from: Recently deleted, even with nothing in it, QA MOM-049)
+      document.getElementById('binTitle').textContent = where ? where : 'Recently deleted';
       document.getElementById('binSub').textContent = deleted
         ? (BIN.album ? byId(BIN.album)?.role === 'host' : ALBUMS.some((a) => a.role === 'host'))
           ? 'Photos deleted from your albums stay here for 30 days, then they’re deleted for good. A name shows who deleted it.'
@@ -3097,9 +3100,15 @@ export default function start() {
       const groups = new Map();
       for (const p of list) (groups.get(p.albumId) || groups.set(p.albumId, { name: p.albumName, items: [] }).get(p.albumId)).items.push(p);
       const heads = !BIN.album && groups.size > 0;
-      binBody.innerHTML = [...groups.values()].map((g) => `${heads ? `<h3 class="bin-album">${esc(g.name)}</h3>` : ''}
+      const albums = deleted ? BIN.albums || [] : [];
+      const albumRows = albums.length ? `<h3 class="bin-album">Albums</h3><ul class="bin-albums">${albums.map((a) => {
+        const days = Math.max(1, Math.ceil((new Date(a.purgeAt) - Date.now()) / 864e5));
+        return `<li class="bin-alb"><div class="bin-alb-text"><b>${esc(a.name)}</b><small><span>${plural(a.photos, 'photo', 'photos')}</span> · <span>${plural(a.guests, 'guest', 'guests')}</span> · <span>${plural(days, 'day left', 'days left')}</span></small></div>
+          <span class="bin-alb-acts"><button class="ab-act is-primary" type="button" data-album-act="restore" data-album="${esc(a.id)}">Restore</button><button class="ab-act is-danger" type="button" data-album-act="purge" data-album="${esc(a.id)}">Delete for good</button></span></li>`;
+      }).join('')}</ul>${list.length && heads ? '' : list.length ? '<h3 class="bin-album">Photos</h3>' : ''}` : '';
+      binBody.innerHTML = albumRows + [...groups.values()].map((g) => `${heads ? `<h3 class="bin-album">${esc(g.name)}</h3>` : ''}
         <div class="ab-grid">${g.items.map((p) => `<button class="ab-tile" type="button" data-id="${esc(p.id)}" aria-label="Photo from ${esc(g.name)}${deleted && p.deletedBy ? `, deleted by ${p.deletedBy === 'You' ? 'you' : esc(p.deletedBy)}` : ''}${deleted ? `, deleted ${binDays(p) === 1 ? 'today' : 'with ' + plural(binDays(p), 'day', 'days') + ' left'}` : ''}"><img ${smallImg(p)} alt="" loading="lazy" decoding="async">${deleted ? `<span class="bin-days${binDays(p) <= 3 ? ' is-soon' : ''}">${plural(binDays(p), 'day', 'days')}</span>${p.deletedBy && p.deletedBy !== 'You' ? `<span class="bin-by">${esc(p.deletedBy)}</span>` : ''}` : ''}<span class="ab-check" aria-hidden="true"></span></button>`).join('')}</div>`).join('');
-      binEmpty.hidden = list.length > 0;
+      binEmpty.hidden = list.length > 0 || albums.length > 0;
       binEmpty.querySelector('b').textContent = deleted ? 'Nothing here' : 'Nothing hidden';
       binEmpty.querySelector('span').textContent = deleted ? 'Photos you delete stay here for 30 days.' : 'Photos you hide from an album show up here.';
       document.getElementById('binSelect').hidden = !list.length;
@@ -3123,7 +3132,8 @@ export default function start() {
     }
     // Only the host of an album can delete (and so recover) its photos
     // Anyone in an album can recover (the host: every deleted photo; a guest: the ones they deleted themselves)
-    const canRecover = () => (BIN.album ? !!byId(BIN.album) : ALBUMS.length > 0);
+    // (opened from the Recently deleted button, the Deleted tab is always there: an album in the bin has left ALBUMS)
+    const canRecover = () => (BIN.album ? !!byId(BIN.album) : true);
     async function openBin({ album = null, tab = 'deleted' } = {}) {
       BIN.album = album; BIN.opener = document.activeElement;
       BIN.tab = canRecover() ? tab : 'hidden';
@@ -3195,6 +3205,23 @@ export default function start() {
       else Momento.toast(n === 1 ? 'Photo shown again' : `${n} photos shown again`, 'Back in the album for you.');
       return what;
     }
+    // An album in the bin: Restore brings it back whole; Delete for good removes it and every photo in it now
+    binModal.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-album-act]');
+      if (!b || b.disabled || BIN.busy) return;
+      e.stopPropagation();
+      const a = (BIN.albums || []).find((x) => x.id === b.dataset.album);
+      if (!a) return;
+      const restoring = b.dataset.albumAct === 'restore';
+      if (!restoring && !await Momento.confirm({ from: b, title: `Delete “${a.name}” for good?`, body: 'Its photos, people and everything in it go now. You won’t be able to get them back.', ok: 'Delete for good' })) return;
+      BIN.busy = true; b.disabled = true;
+      try { await momentoApi(`/api/trash/albums/${restoring ? 'restore' : 'purge'}`, momentoJson('POST', { albumId: a.id })); }
+      catch (err) { BIN.busy = false; b.disabled = false; Momento.toast('That didn’t go through', err.message); return; }
+      BIN.busy = false;
+      try { await loadBin(); await loadAlbums(); } catch (err) {}
+      paintBin();
+      if (restoring) Momento.toast('Album restored', a.name); else Momento.toast('Album deleted for good', a.name, { danger: true });
+    }, true);
     binModal.addEventListener('click', (e) => {
       const b = e.target.closest('[data-act]');
       if (!b || b.disabled) return;

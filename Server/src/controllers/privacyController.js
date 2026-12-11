@@ -31,7 +31,7 @@ export async function exportData(req, res) {
   const uid = u._id;
   const photoUrl = (id) => `${config.publicUrl}/api/photos/${id}`;
   const [hosted, memberships, uploaded, reacted, bookmarked, groups, notifications, consents, reports, decisions, pushDevices] = await Promise.all([
-    Album.find({ host: uid }).lean(),
+    Album.find({ host: uid }).setOptions({ withDeleted: true }).lean(),   // (albums in the bin are theirs too)
     Membership.find({ user: uid }).populate('album', 'name date').lean(),
     Photo.find({ uploader: uid }).populate('album', 'name').lean(),
     Photo.find({ 'reactions.user': uid }, 'album reactions').lean(),

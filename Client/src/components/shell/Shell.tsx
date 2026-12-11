@@ -83,14 +83,15 @@ export default function Shell({ trailFromMainLoop = false, choose = false }: {
     // Removes an album after asking. `a` needs id, name and role; photos/mine make the message exact
     M.removeAlbum = async (a: Album, from: HTMLElement | null) => {
       const host = a.role !== 'guest';
-      const n = a.photos || 0;
+      const n = a.photos || 0, guests = Math.max(0, ((a as Album & { guests?: number }).guests || 1) - 1);
       // An event is called an event (Delete event), a plain photo album an album
       const word = (a.kind || (a.startsAt ? 'event' : 'album')) === 'event' ? 'event' : 'album';
       const ok = await M.confirm({
         from,
         title: host ? `Delete “${a.name}”?` : `Leave “${a.name}”?`,
         body: host
-          ? (n ? `All ${n.toLocaleString('en-GB')} photos and the guest code go with it, for everyone who joined.` : `It has no photos yet, so only the ${word} and its guest code are removed.`)
+          // It goes to Recently deleted for 30 days (QA MOM-052): said with what goes with it
+          ? `${n ? `Photos: ${n}. Guests who joined: ${guests}.` : 'It has no photos yet.'} It moves to Recently deleted for 30 days: nobody can open it meanwhile, and you can restore it with everything in it.`
           : `It’s taken off your albums. ${a.mine ? `Your ${a.mine} photos stay` : 'Photos stay'} in the ${word} for the host and other guests.`,
         ok: host ? `Delete ${word}` : `Leave ${word}`,
       });
@@ -99,7 +100,7 @@ export default function Shell({ trailFromMainLoop = false, choose = false }: {
         await (host ? api.albums.remove(a.id) : api.albums.leave(a.id));
       } catch (err) { M.toast(`Could not remove ${word}`, (err as Error).message); return false; }
       document.dispatchEvent(new CustomEvent('momento:albums', { detail: { type: 'remove', id: a.id } }));
-      M.toast(host ? (word === 'event' ? 'Event deleted' : 'Album deleted') : `You left the ${word}`, a.name);
+      M.toast(host ? 'Moved to Recently deleted' : `You left the ${word}`, a.name);
       return true;
     };
     M.intro = intro;

@@ -1,4 +1,5 @@
 import { admit } from '../services/eventAdmission.js';
+import { binChanged } from '../services/albumBin.js';
 import { tidy, lengthOf, LIMITS } from '../utils/text.js';
 import { once } from 'node:events';
 import mongoose from 'mongoose';
@@ -764,11 +765,16 @@ export async function update(req, res) {
   res.json({ album: summary(m.album, 'host', stats.get(String(m.album._id))) });
 }
 
+// Deleting an album puts it in the bin (QA MOM-052): it is out of sight for everyone at once (models/Album.js), and
+// waits whole in the host's Recently deleted for 30 days (restore brings everything back), then it goes for good
 export async function remove(req, res) {
   const m = await membershipOf(req, req.params.id);
   if (m.role !== 'host') throw new HttpError(403, 'Only the host can delete the album.');
-  await destroyAlbum(m.album);
-  res.json({ ok: true });
+  const at = new Date();
+  await Album.updateOne({ _id: m.album._id, deletedAt: null }, { $set: { deletedAt: at, deletedBy: req.user._id } });
+  binChanged(m.album._id, true);
+  const { KEEP_DAYS } = await import('./trashController.js');
+  res.json({ ok: true, binned: true, purgeAt: new Date(at.getTime() + KEEP_DAYS * 86400000) });
 }
 
 // Everything about one album goes (the host deleting it, or services/retention.js)

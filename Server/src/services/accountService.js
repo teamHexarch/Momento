@@ -108,7 +108,8 @@ export async function deleteAccount(user) {
   await deleteGroupsOf(user);
   const { forgetUser } = await import('./notifyService.js');
   await forgetUser(user._id);
-  const hosted = await Album.find({ host: user._id }, '_id cover');
+  // (albums in the bin too: they go with the account)
+  const hosted = await Album.find({ host: user._id }, '_id cover').setOptions({ withDeleted: true });
   const { removeCoverFiles } = await import('./coverService.js');
   await removeCoverFiles(hosted.flatMap((a) => [a.cover?.key, a.cover?.thumbKey]));
   const hostedIds = hosted.map((a) => a._id);
@@ -149,7 +150,7 @@ export async function deleteAccount(user) {
     Photo.deleteMany({ _id: { $in: photos.map((p) => p._id) } }),
     Membership.deleteMany({ $or: [{ album: { $in: hostedIds } }, { user: user._id }] }),
     EmailToken.deleteMany({ user: user._id }),
-    Album.deleteMany({ _id: { $in: hostedIds } }),
+    Album.deleteMany({ _id: { $in: hostedIds } }).setOptions({ withDeleted: true }),
     ZipFile.deleteMany({ _id: { $in: zips.map((z) => z._id) } }),
     Consent.deleteMany({ user: user._id }),
     // Their upload agreements, and everyone's for the albums they host
