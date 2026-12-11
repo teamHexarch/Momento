@@ -288,7 +288,26 @@ for (const type of ['pageswap', 'pagereveal']) {
     } catch (err) {}
   };
   // fetch, aimed at the API and carrying the login cookie (needed when the API is another address)
-  window.momentoFetch = (path, opts = {}) => fetch(window.MOMENTO_API + path, { credentials: 'include', ...opts });
+  // Who is signed in (/api/auth/me) and the server's settings (/api/config) are asked for once per page: every part
+  // of the page that wants them shares the one answer (each gets its own copy of the response). Logging in or out,
+  // signing up or changing the account asks again next time; { fresh: true } always does
+  const shared = new Map();
+  const ONCE = new Set(['/api/auth/me', '/api/config']);
+  const send = (path, opts) => fetch(window.MOMENTO_API + path, { credentials: 'include', ...opts });
+  window.momentoFetch = (path, opts = {}) => {
+    const method = String(opts.method || 'GET').toUpperCase();
+    if (method !== 'GET' && path.startsWith('/api/auth/')) shared.delete('/api/auth/me');
+    if (method !== 'GET' || !ONCE.has(path) || opts.body || opts.signal) return send(path, opts);
+    const { fresh, ...rest } = opts;
+    let answer = fresh ? null : shared.get(path);
+    if (!answer) {
+      answer = send(path, rest);
+      shared.set(path, answer);
+      // a failed answer isn't kept: the next ask tries again
+      answer.then((r) => { if (!r.ok && shared.get(path) === answer) shared.delete(path); }, () => { if (shared.get(path) === answer) shared.delete(path); });
+    }
+    return answer.then((r) => r.clone());
+  };
   window.momentoApi = async (path, opts = {}) => {
     let response;
     try { response = await window.momentoFetch(path, opts); }
