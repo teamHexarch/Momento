@@ -54,6 +54,8 @@ export async function download(req, res) {
   const stream = await openPhoto(photo.storageKey);
   res.attachment(`photo-${photo.id}${photo.storageKey.slice(photo.storageKey.lastIndexOf('.'))}`);
   res.type(photo.mimeType);
+  // a saved copy: not kept in any cache, never read as another type (QA MOM-057)
+  res.set({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
   stream.on('error', (err) => res.destroy(err));
   stream.pipe(res);
 }

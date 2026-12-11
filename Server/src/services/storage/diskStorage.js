@@ -35,8 +35,10 @@ export async function saveStream(key, stream) {
 export async function send(res, key, mimeType, { filename } = {}) {
   const file = fullPath(key);
   if (!(await fsp.access(file).then(() => true, () => false))) return false;
-  res.set('Cache-Control', 'private, max-age=86400');
-  if (filename) res.attachment(filename);
+  // Private photos (QA MOM-057): kept only in this person's browser, for an hour at most (not in any shared cache);
+  // never read as anything but the image type it is; shown in the page, or saved when it is a download
+  res.set({ 'Cache-Control': filename ? 'private, no-store' : 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
+  if (filename) res.attachment(filename); else res.set('Content-Disposition', 'inline');
   res.type(mimeType);
   res.sendFile(file);
   return true;

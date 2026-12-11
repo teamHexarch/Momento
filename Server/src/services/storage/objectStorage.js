@@ -51,9 +51,13 @@ export function objectStorage({ name, label, client, bucket, keyHint, cdn }) {
       // Through CloudFront when it's set up (a signed link, also good for an hour); else straight from S3
       const url = useCdn && !filename
         ? cloudFrontUrl({ url: `https://${cdn.domain}/${key.split('/').map(encodeURIComponent).join('/')}`, keyPairId: cdn.keyPairId, privateKey: cdn.privateKey, dateLessThan: new Date(Date.now() + LINK_SECONDS * 1000).toISOString() })
-        : await getSignedUrl(client, new GetObjectCommand({ Bucket: bucket, Key: key, ...(filename && { ResponseContentDisposition: `attachment; filename="${filename.replace(/"/g, '')}"` }) }), { expiresIn: LINK_SECONDS });
+        : await getSignedUrl(client, new GetObjectCommand({ Bucket: bucket, Key: key, ...(filename
+          ? { ResponseContentDisposition: `attachment; filename="${filename.replace(/"/g, '')}"`, ResponseCacheControl: 'private, no-store' }
+          // S3's own answer carries the same rules as the server's (QA MOM-057): private, an hour at most, shown inline,
+          // as the type it is. (S3 can't add nosniff to its answer; behind CloudFront, its response headers policy can)
+          : { ResponseCacheControl: 'private, max-age=3600', ResponseContentDisposition: 'inline', ...(mimeType && { ResponseContentType: mimeType }) }) }), { expiresIn: LINK_SECONDS });
       // The browser may reuse this redirect for a while, so the same photo isn't re-signed on every view
-      res.set('Cache-Control', `private, max-age=${LINK_SECONDS - 300}`);
+      res.set({ 'Cache-Control': `private, max-age=${LINK_SECONDS - 300}`, 'X-Content-Type-Options': 'nosniff' });
       res.redirect(302, url);
       return true;
     },
