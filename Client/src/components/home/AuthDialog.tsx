@@ -32,7 +32,8 @@ export default function AuthDialog() {
             {/* The age check (also asked before Continue with Google on Sign up): under 16s can't join; 16 and 17 need a
                 parent or guardian's OK. Only the result is kept, never the date. data-mp: the phone's own date
                 picker, not Momento's (assets/pickers.js steps month by month, too slow for a birth year) */}
-            <label className="auth-field" data-only="signup"><span>Date of birth</span><input name="birthDate" type="date" autoComplete="bday" data-mp="native" /></label>
+            <label className="auth-field" data-only="signup"><span>Date of birth</span><input name="birthDate" type="date" autoComplete="bday" data-mp="native" aria-describedby="ageNote" /></label>
+            <p className="auth-error auth-age" id="ageNote" data-only="signup" role="status" hidden></p>
             <label className="auth-guardian" data-only="signup" id="guardianRow" hidden><input type="checkbox" name="guardianOk" /><span>I’m under 18, and a parent or guardian knows I’m using Momento and agrees to the Terms.</span></label>
             <label className="auth-field"><span>Email</span><input name="email" type="email" autoComplete="email" inputMode="email" /></label>
             <label className="auth-field"><span>Password</span><input name="password" type="password" autoComplete="new-password" /></label>

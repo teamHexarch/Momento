@@ -109,13 +109,41 @@ export function setUpAuth(): () => void {
     if (now.getMonth() + 1 < +m[2] || (now.getMonth() + 1 === +m[2] && now.getDate() < +m[3])) age--;
     return age;
   };
-  const showGuardian = () => { const a = ageOf(field('birthDate').value); guardianRow.hidden = !(a != null && a >= 16 && a < 18); };
+  // Said as soon as a whole date is in, not only on Create account: under 16 (or a date that can't be a birthday) is
+  // said under the field and Create account can't be used; 16 and 17 get the parent/guardian box at once
+  const ageNote = $('ageNote');
+  const dobState = (): 'empty' | 'invalid' | 'young' | 'minor' | 'adult' => {
+    const v = field('birthDate').value;
+    if (!v) return 'empty';
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+    const born = m && new Date(+m[1], +m[2] - 1, +m[3]);
+    const a = ageOf(v);
+    if (!m || !born || born.getMonth() !== +m[2] - 1 || born > new Date() || +m[1] < 1900 || a == null || a < 0 || a > 120) return 'invalid';
+    return a < 16 ? 'young' : a < 18 ? 'minor' : 'adult';
+  };
+  // Create account is held (aria-disabled) on Sign up while the date can't go through; Log in never is
+  const syncBlocked = () => {
+    if (form.dataset.mode === 'signup' && submit.hasAttribute('data-age-blocked')) submit.setAttribute('aria-disabled', 'true');
+    else submit.removeAttribute('aria-disabled');
+  };
+  const showGuardian = () => {
+    const state = dobState();
+    guardianRow.hidden = state !== 'minor';
+    const msg = state === 'invalid' ? 'Enter a real date of birth.' : state === 'young' ? 'You need to be at least 16 to use Momento.' : '';
+    ageNote.textContent = msg; ageNote.hidden = !msg;
+    const blocked = state === 'invalid' || state === 'young';
+    field('birthDate').setAttribute('aria-invalid', String(blocked));
+    submit.toggleAttribute('data-age-blocked', blocked);
+    syncBlocked();
+  };
   on(field('birthDate'), 'change', showGuardian);
   on(field('birthDate'), 'input', showGuardian);
+  on(field('birthDate'), 'blur', showGuardian);
   // The age fields for the request, or an error shown on the form (null) when something is missing
   function ageFields(): { birthDate: string; guardianOk: boolean } | null {
     const birthDate = field('birthDate').value, age = ageOf(birthDate);
-    if (age == null || age > 120 || age < 0) { showError('Enter your date of birth.'); field('birthDate').focus(); return null; }
+    if (!birthDate) { showError('Enter your date of birth.'); field('birthDate').focus(); return null; }
+    if (dobState() === 'invalid' || age == null) { showError('Enter a real date of birth.'); field('birthDate').focus(); return null; }
     if (age < 16) { showError('You need to be at least 16 to use Momento.'); field('birthDate').focus(); return null; }
     const guardianOk = field('guardianOk').checked;
     if (age < 18 && !guardianOk) { showError('You’re under 18: ask a parent or guardian, then tick the box to say they agree.'); field('guardianOk').focus(); return null; }
@@ -151,6 +179,7 @@ export function setUpAuth(): () => void {
   on(window, 'pageshow', (e: PageTransitionEvent) => { if (e.persisted && submit.classList.contains('is-busy')) { submit.disabled = false; setBusy(null, form.dataset.mode === 'signup' ? 'Create account' : 'Log in'); } });
   function setMode(mode: string) {
     form.dataset.mode = mode;
+    syncBlocked();
     if (mode !== 'signup') hideCaptcha();
     tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.mode === mode)));
     field('password').autocomplete = mode === 'signup' ? 'new-password' : 'current-password';

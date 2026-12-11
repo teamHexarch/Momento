@@ -787,3 +787,9 @@ html:not([data-glass]):root:root:root:root:root:root:root:root:root:root:not([da
 html.motion-still *, html.motion-still *::before, html.motion-still *::after {
   animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
 }
+
+/* Sign up: what the date of birth means, said under it as soon as it is entered (components/home/authLogic.ts), and
+   Create account held while the date can't go through */
+.auth-age { margin: -.35rem 0 .15rem; font-size: .84rem; }
+.auth-age[hidden] { display: none; }
+:root:root .auth-submit[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
