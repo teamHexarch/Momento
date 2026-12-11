@@ -793,3 +793,6 @@ html.motion-still *, html.motion-still *::before, html.motion-still *::after {
 .auth-age { margin: -.35rem 0 .15rem; font-size: .84rem; }
 .auth-age[hidden] { display: none; }
 :root:root .auth-submit[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+
+/* Links into a part of a page (#faq, #groups) land below the fixed header, not under it (QA MOM-018) */
+html { scroll-padding-top: 6.5rem; }

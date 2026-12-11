@@ -1263,7 +1263,9 @@ export default function start() {
       const sectionOf = (item) => document.querySelector(item.getAttribute('href'));
       let lock = 0;
       window.updateNav = () => {
-        header.classList.toggle('is-veiled', document.getElementById('how-it-works').getBoundingClientRect().top < 90 || (innerWidth <= 900 && scrollY > 40));
+        // (as on every other page: the soft backing comes in once the page has moved a little, so the headline and the
+        // QR card never pass under the logo and the menu without it, QA MOM-018)
+        header.classList.toggle('is-veiled', scrollY > 40 || document.getElementById('how-it-works').getBoundingClientRect().top < 90);
         if (performance.now() < lock) return;
         let current = null;
         for (const item of items) if (sectionOf(item).getBoundingClientRect().top <= innerHeight * .4) current = item;
