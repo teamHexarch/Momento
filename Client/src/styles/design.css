@@ -796,3 +796,21 @@ html.motion-still *, html.motion-still *::before, html.motion-still *::after {
 
 /* Links into a part of a page (#faq, #groups) land below the fixed header, not under it (QA MOM-018) */
 html { scroll-padding-top: 6.5rem; }
+
+/* ---------- The header for visitors, the same on every page (QA MOM-017) ----------
+   Computers and tablets: Log in (a pane of clear glass) and Sign up (the pearl), the same height. 640 px and under:
+   Log in alone, as clear glass (its window has a Sign up tab). Home's pair (home.css) follows the same rule */
+.me-slot .auth-out { display: flex; align-items: center; gap: .5rem; }
+.me-slot .auth-out > * { flex: none; white-space: nowrap; }
+.me-slot .auth-login, :root:root .auth-out .auth-login {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0 1.1rem; border-radius: 100px;
+  color: var(--dusk); font: 600 .88rem var(--font-main); text-decoration: none;
+  --gb-sheen: var(--gb-clear-sheen); --gb-fill: var(--gb-clear-fill); --gb-rim: var(--gb-clear-rim);
+  --gb-shadow: var(--gb-clear-shadow); --gb-ink: var(--dusk); --gb-lift: var(--gb-clear-lift);
+}
+.me-slot .auth-out .btn { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1.2rem; font-size: .88rem; }
+@media (max-width: 640px) {
+  :root:root .auth-out { gap: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+  :root:root .auth-out > .btn, :root:root .auth-out > [data-auth="signup"] { display: none; }
+  :root:root .auth-out .auth-login { display: inline-flex; min-height: 2.5rem; padding: 0 1rem; font-size: .88rem; }
+}

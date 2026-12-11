@@ -312,12 +312,13 @@
     if (!slot) return;
     const user = await M.sessionReady?.catch?.(() => null);
     if (user || M.account?.get?.()) return;
-    const link = document.createElement('a');
-    link.className = 'btn btn-dark nl-login';
-    link.href = '/?login=1&next=' + encodeURIComponent(here());
-    link.textContent = 'Log in';
-    window.rollButton?.(link);
-    slot.replaceChildren(link);
+    // The same pair as on Home (QA MOM-017): Log in, and Sign up beside it; on phones Log in alone (its window has both)
+    const next = encodeURIComponent(here());
+    const out = document.createElement('div');
+    out.className = 'auth-out';
+    out.innerHTML = `<a class="auth-login" href="/?login=1&next=${next}">Log in</a><a class="btn btn-pearl" href="/?login=1&signup=1&next=${next}">Sign up</a>`;
+    window.rollButton?.(out.querySelector('.btn'));
+    slot.replaceChildren(out);
     slot.hidden = false;
   }
 

@@ -681,3 +681,15 @@ html:root:root:root:root:root:is([data-glass], [data-glass-cards]) .header .nav 
 /* the theme switch's words sit in the middle of their pill, up and down as well as across */
 html:root:root:root:root:root:root:root:root:root:root .kit-themes .kit-track [role="radio"] { display: inline-flex; align-items: center; justify-content: center; }
 html:root:root:root:root:root:root:root:root:root:root .kit-themes .kit-track [role="radio"] > span:has(> .kit-theme) { display: flex; align-items: center; }
+
+/* Phones, signed out (QA MOM-017/029): the navigation goes to icons only, so Log in fits beside it on every page (it ran
+   off the edge, "Log i", where the page you are on kept its name in the bar) */
+@media (max-width: 640px) {
+  html:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]):not(.has-account) .header:has(.auth-out:not([hidden])) glass-nav [role="radio"] .nav-label { display: none; }
+  html:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]):not(.has-account) .header:has(.auth-out:not([hidden])) glass-nav [role="radio"] { padding-inline: .62rem; }
+  :root:root:root .auth-out .auth-login { display: inline-flex !important; }
+}
+@media (max-width: 380px) {
+  html:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]):not(.has-account) .header:has(.auth-out:not([hidden])) glass-nav [role="radio"] { padding-inline: .5rem; }
+  :root:root:root .auth-out .auth-login { min-height: 2.3rem; padding: 0 .7rem; font-size: .8rem; }
+}
