@@ -45,6 +45,13 @@ const bootTemplate = `
   root.dataset.themePref = pref;
   window.__theme = { target: +dark, a: +dark, b: +dark };   // read by the silk shader
 
+  // Still: the device asks for less motion, or "Pause the moving background" is on in Settings (this device). The
+  // styles stop looping animations (html.motion-still), the intro and page arrivals are skipped, and the page's loops
+  // (effects/motion.js) draw one still frame and wait
+  let still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  try { still = still || JSON.parse(localStorage.getItem('momento-settings') || '{}').still === true; } catch (e) {}
+  if (still) root.classList.add('motion-still');
+
   // Signed in (or known to be signed out) earlier in this tab: the header shows the right buttons from the first
   // paint, not the signed-out ones until the server has answered (AccountProvider keeps these classes up to date)
   try {
@@ -57,7 +64,7 @@ const bootTemplate = `
   try {
     if (sessionStorage.getItem('momento-pt') === '1') {
       sessionStorage.removeItem('momento-pt');
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (!still) {
         root.classList.add('is-arriving');
         setTimeout(() => root.classList.remove('is-arriving'), 900);
       }
@@ -69,7 +76,7 @@ const bootTemplate = `
   // veil (#intro) covers the page; if the script that runs it never loads, the veil is lifted anyway
   try {
     const page = root.dataset.page, seen = sessionStorage.getItem('momento-intro-' + page);
-    if (__INTRO_PAGE__ && !matchMedia('(prefers-reduced-motion: reduce)').matches && (/[?&]intro\\b/.test(location.search) || (!seen && !location.hash))) {
+    if (__INTRO_PAGE__ && !still && (/[?&]intro\\b/.test(location.search) || (!seen && !location.hash))) {
       root.classList.add('intro-on');
       const lift = () => {
         if (!root.classList.contains('intro-on')) return;

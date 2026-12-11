@@ -780,3 +780,10 @@ html:not([data-glass]):root:root:root:root:root:root:root:root:root:root .ab-fil
 html:not([data-glass]):root:root:root:root:root:root:root:root:root:root .ab-filters .ab-chip[aria-pressed="true"]:hover:not(:disabled, [aria-disabled="true"], :active) { box-shadow: inset 0 1.5px .5px rgba(255,255,255,1), inset 0 -1px 1px rgba(255,255,255,.6), inset 0 0 0 1px rgba(255,255,255,.5), inset 0 0 12px rgba(255,255,255,.18); }
 html:not([data-glass]):root:root:root:root:root:root:root:root:root:root:not([data-theme="dark"]) .ab-filters .ab-chip[aria-pressed="true"]:hover:not(:disabled, [aria-disabled="true"], :active) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 20%, transparent), inset 0 1px 1px #fff; }
 @media (prefers-reduced-motion: reduce) { html:not([data-glass]):root:root:root:root:root:root:root:root :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost):is(:hover, :active) { scale: 1 !important; translate: 0px 0px !important; animation: none !important; } }
+
+/* Still (html.motion-still: the device asks for less motion, or "Pause the moving background" is on in Settings; set by
+   the start-up script and effects/motion.js). Nothing loops or plays by itself: every CSS animation jumps to its end at
+   once (entrances show their finished state, loops stand still). Hover and press effects are left as they are */
+html.motion-still *, html.motion-still *::before, html.motion-still *::after {
+  animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+}

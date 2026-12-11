@@ -9,6 +9,7 @@
 
    (Home has its own, larger set of effects in src/page-scripts/home.js.) */
 /* eslint-disable */
+import { isStill, onMotion } from './motion.js';
 import { WATER_FRAG, makeProgram, WATER_T0, waterUniforms, setWater } from './water.js';
 import { createGlass, glassSupported } from './glassPass.js';
 import { startLens } from './lens.js';
@@ -17,12 +18,12 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
     const undo = [];
     // The drawing code below calls addEventListener(...) on the window; this records each one so stop() can take it off
     const addEventListener = (type, fn, opts) => { window.addEventListener(type, fn, opts); undo.push(() => window.removeEventListener(type, fn, opts)); };
-    // Still: the device asks for less motion, or the person paused the moving background in Settings (saved on this device)
-    const paused = () => { try { return JSON.parse(localStorage.getItem('momento-settings') || '{}').still === true; } catch (e) { return false; } };
-    let still = matchMedia('(prefers-reduced-motion: reduce)').matches || paused();
+    // Still: the device asks for less motion, or the person paused the moving background in Settings (saved on this device).
+    // Settings, another tab or the device can flip it without a reload (effects/motion.js); the loop then wakes to draw
+    // one still frame (or to move again)
+    let still = isStill();
     const finePointer = matchMedia('(pointer: fine)').matches;
-    // Settings flips it without a reload
-    addEventListener('momento:still', () => { still = matchMedia('(prefers-reduced-motion: reduce)').matches || paused(); });
+    undo.push(onMotion((now) => { still = now; wake(); }));
     const root = document.documentElement;
     const lerp = (a, b, t) => a + (b - a) * t;
     const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
@@ -232,8 +233,20 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
     const lightExisting = () => document.querySelectorAll('.glass, .panel').forEach((g) => { if (!g.closest('.album')) lightUp(g); });
     const rollExisting = () => document.querySelectorAll('.btn').forEach(rollButton);
 
-    let raf = 0;
-    undo.push(() => cancelAnimationFrame(raf));
+    let raf = 0, looping = null, wakeUntil = 0;
+    undo.push(() => { cancelAnimationFrame(raf); raf = 0; });
+    // While still, the loop sleeps once a frame has nothing left to draw (no frames at all: 0 per second), and wakes for
+    // what can change the picture: a scroll (buttons drawn on the water move), a resize, the theme, the pointer, the
+    // tab coming back, the setting itself. It then runs for a moment and sleeps again
+    function wake() {
+      wakeUntil = performance.now() + 700;
+      if (!raf && looping) raf = requestAnimationFrame(looping);
+    }
+    for (const type of ['scroll', 'resize', 'pointermove', 'pointerdown', 'keydown']) addEventListener(type, () => { if (still) wake(); }, { passive: true });
+    const onVisible = () => { if (!document.hidden) wake(); };
+    document.addEventListener('visibilitychange', onVisible); undo.push(() => document.removeEventListener('visibilitychange', onVisible));
+    const themeSeen = new MutationObserver(() => wake());
+    themeSeen.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); undo.push(() => themeSeen.disconnect());
     function loop(onFrame) {
   // ---- One loop for everything that moves ----
     let last = performance.now();
@@ -254,9 +267,11 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
                 }
         if (onFrame) onFrame();
       }
-      raf = requestAnimationFrame(frame);
+      // Hidden tab: no frames until it is shown again (visibilitychange wakes it). Still: none once nothing is left to draw
+      raf = document.hidden || (still && now > wakeUntil && !flow.dirty) ? 0 : requestAnimationFrame(frame);
     }
-    raf = requestAnimationFrame(frame);
+    looping = frame;
+    wake();
     }
 
     // Takes everything off again (for when pages are swapped without a reload)

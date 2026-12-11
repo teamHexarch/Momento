@@ -752,7 +752,8 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
     addEventListener('scroll', onScroll, { passive: true });
     const look = () => {
       timer = window.setTimeout(look, document.documentElement.classList.contains('perf-lite') ? 1000 : 500);
-      if (document.hidden || scrolling || !document.getElementById('bg')?.classList.contains('is-drawn')) return;
+      // (still: the water doesn't drift, so there is nothing new to copy)
+      if (document.hidden || scrolling || document.documentElement.classList.contains('motion-still') || !document.getElementById('bg')?.classList.contains('is-drawn')) return;
       const vh = innerHeight, vw = innerWidth;
       for (const host of document.querySelectorAll<HTMLElement>('[data-glass-host][data-glass-ready]')) {
         if (host.closest('dialog[open], [data-glass-popup]')) continue;

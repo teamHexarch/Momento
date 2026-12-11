@@ -147,7 +147,7 @@ export default function start() {
           }
         } else S[key] = on;
         persist();
-        if (key === 'still') window.dispatchEvent(new Event('momento:still'));
+        if (key === 'still') { window.dispatchEvent(new Event('momento:still')); window.dispatchEvent(new Event('momento:settings')); }
       };
       document.querySelectorAll('.s-sw[data-key]').forEach((sw) => {
         sw.setAttribute('aria-checked', get(sw.dataset.key));

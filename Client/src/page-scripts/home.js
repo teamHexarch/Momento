@@ -6,10 +6,15 @@
 import { WATER_FRAG, makeProgram, WATER_T0, waterUniforms, setWater } from '@/components/effects/water.js';
 import { createGlass, glassSupported } from '@/components/effects/glassPass.js';
 import { startLens } from '@/components/effects/lens.js';
+import { isStill, onMotion } from '@/components/effects/motion.js';
 
 export default function start() {
   // ======== from home-1.js ========
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Still: the device asks for less motion, or "Pause the moving background" is on in Settings (effects/motion.js).
+    // It can change without a reload; the loop below then wakes to draw a still frame, or to move again
+    let still = isStill();
+    let wakeLoop = () => {};
+    onMotion((now) => { still = now; wakeLoop(); });
     // Phones and low-power devices (touch screens, 4 or fewer cores, Data Saver): the scroll lean/stretch
     // is skipped and the silk background is drawn about 30 times a second instead of 60-75
     const LOW_POWER = matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4 || !!navigator.connection?.saveData;
@@ -591,7 +596,8 @@ export default function start() {
       if (!out) return;
       let n = 248;
       const tick = () => {
-        if (!document.hidden && !document.getElementById('qrCard').classList.contains('is-gone')) {
+        // (still: the count stands, nothing on the page changes by itself)
+        if (!still && !document.hidden && !document.getElementById('qrCard').classList.contains('is-gone')) {
           n += 1 + Math.floor(Math.random() * 3);
           out.textContent = n;
           if (!still) out.animate?.([{ transform: 'translateY(4px)', opacity: .2 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.22, 1, .36, 1)' });
@@ -1430,10 +1436,12 @@ export default function start() {
       window.updateSteps = () => {};
       setStep(0);
 
-      const reducedHiw = matchMedia('(prefers-reduced-motion: reduce)');
-      let auto = !reducedHiw.matches;
+      // (still: the steps don't play by themselves; the visitor moves through them. Paused in Settings while the page is
+      // open stops them too)
+      let auto = !still;
       hiw.classList.toggle('is-auto', auto);
       const stopAuto = () => { if (auto) { auto = false; hiw.classList.remove('is-auto'); } };
+      onMotion((now) => { if (now) stopAuto(); });
       hiw.addEventListener('animationend', (e) => {
         if (e.animationName !== 'step-time' || !auto) return;
         setStep((current + 1) % cards.length);
@@ -1598,9 +1606,16 @@ export default function start() {
           window.updateWarp();
           window.stringTick?.();
         }
-        requestAnimationFrame(frame);
+        // Hidden tab: no frames until it is shown again. Still: none once a frame has nothing left to do; a scroll, a
+        // resize, the pointer, a key, the theme or the tab coming back wakes it for a moment
+        raf = document.hidden || (still && now > wakeUntil && !flow.dirty) ? 0 : requestAnimationFrame(frame);
       }
-      requestAnimationFrame(frame);
+      let raf = 0, wakeUntil = 0;
+      wakeLoop = () => { wakeUntil = performance.now() + 700; if (!raf) raf = requestAnimationFrame(frame); };
+      for (const type of ['scroll', 'resize', 'pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(type, () => { if (still) wakeLoop(); }, { passive: true });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) wakeLoop(); });
+      new MutationObserver(() => wakeLoop()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      wakeLoop();
     })();
 
   // ======== from home-4.js ========

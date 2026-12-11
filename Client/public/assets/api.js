@@ -225,9 +225,14 @@ for (const type of ['pageswap', 'pagereveal']) {
   const go = () => { if (root.classList.contains('perf-lite')) return; root.classList.add('perf-lite'); try { sessionStorage.setItem('momento-lite', '1'); } catch {} dispatchEvent(new Event('momento:lite')); };
   try { if (sessionStorage.getItem('momento-lite') === '1') { root.classList.add('perf-lite'); return; } } catch {}
   const start = performance.now();
-  let last = 0, frames = [], strikes = 0;
+  let last = 0, frames = [], strikes = 0, watching = false;
+  // Still (html.motion-still: less motion asked for, or the moving background paused): nothing moves, so nothing is
+  // watched and no frames are asked for; it starts again when motion comes back (assets/effects motion.js tells)
+  const watch = () => { if (!watching && !root.classList.contains('perf-lite') && !root.classList.contains('motion-still')) { watching = true; last = 0; requestAnimationFrame(tick); } };
+  addEventListener('momento:still', () => setTimeout(watch, 50));
+  addEventListener('storage', () => setTimeout(watch, 50));
   const tick = (t) => {
-    if (root.classList.contains('perf-lite')) return;
+    if (root.classList.contains('perf-lite') || root.classList.contains('motion-still')) { watching = false; return; }
     if (document.hidden) { last = 0; requestAnimationFrame(tick); return; }
     if (last && t - start > 4000) frames.push(t - last);
     last = t;
@@ -239,7 +244,7 @@ for (const type of ['pageswap', 'pagereveal']) {
     }
     requestAnimationFrame(tick);
   };
-  requestAnimationFrame(tick);
+  watch();
 })();
 
 // A page opens whole: on screens that get the library's glass, the page and the header's controls stay hidden until the
