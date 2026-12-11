@@ -9,7 +9,7 @@ export default function Faq() {
           <div className="faq-list">
             <div className="qa">
               <button type="button" aria-expanded="false"><span>Do guests need an account?</span><i></i></button>
-              <div className="qa-a"><p>Just a quick one: name, email and date of birth, or Continue with Google. There’s no app to download, so guests scan the QR code or type the six-letter code and start sharing in about a minute.</p></div>
+              <div className="qa-a"><p>Just a quick one: name, email and date of birth, or Continue with Google. There’s no app to download, so guests scan the QR code or type the 7-character code and start sharing in about a minute.</p></div>
             </div>
             <div className="qa">
               <button type="button" aria-expanded="false"><span>Who owns the photos?</span><i></i></button>

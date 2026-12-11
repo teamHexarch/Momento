@@ -769,7 +769,7 @@
     .art-pin { position: absolute; z-index: 2; left: 50%; top: 56%; width: 26px; height: 26px; margin: -24px 0 0 -13px; filter: drop-shadow(0 3px 4px rgba(20, 51, 46,.3)); }
     .art-tag { position: absolute; z-index: 3; right: 10px; bottom: 10px; padding: 4px 9px; border-radius: 10px; background: rgba(255,255,255,.92); font-weight: 700; font-size: 11.5px; }
 
-    /* 02: the QR code being scanned, and the six-letter code beside it */
+    /* 02: the QR code being scanned, and the 7-character code beside it (RFT-829A: three, a dash, then four) */
     .art-code { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 0 12px; }
     .art-qr { position: relative; flex: none; width: clamp(92px, 36%, 116px); aspect-ratio: 1; padding: 9px; box-sizing: border-box; border-radius: 18px; background: #fff; box-shadow: 0 14px 26px -14px rgba(20, 51, 46,.45); overflow: hidden; }
     .art-qr svg { display: block; width: 100%; height: 100%; }
@@ -778,7 +778,8 @@
     @keyframes art-scan { to { translate: 0 96%; } }
     .art-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
     .art-side small { font-size: 10px; font-weight: 600; color: var(--stone); }
-    .art-letters { display: grid; grid-template-columns: repeat(3, 24px); gap: 4px; }
+    .art-letters { display: grid; grid-template-columns: repeat(4, 22px); gap: 4px; }
+    .art-letters .art-dash { display: grid; place-items: center; height: 28px; font-size: 14px; font-weight: 700; color: var(--stone); }
     .art-letters i { display: grid; place-items: center; height: 28px; border-radius: 8px; background: #fff; box-shadow: inset 0 0 0 1px rgba(20, 51, 46,.1), 0 3px 6px -4px rgba(20, 51, 46,.3); font-style: normal; font-size: 14px; font-weight: 700; animation: art-pop 3.2s var(--spring) infinite; animation-delay: calc(var(--k) * .12s); }
     @keyframes art-pop { 0%, 22%, 100% { translate: 0 0; } 9% { translate: 0 -5px; } }
     .art-faces { display: flex; align-items: center; padding-left: 6px; }

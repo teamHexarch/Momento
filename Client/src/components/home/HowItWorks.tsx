@@ -35,12 +35,12 @@ export default function HowItWorks() {
                 <span className="art-qr"><svg id="qrStep" viewBox="0 0 25 25" shapeRendering="crispEdges"></svg><span className="art-scan"></span></span>
                 <span className="art-side">
                   <small>Or type the code</small>
-                  <span className="art-letters"><i style={{ '--k': '0' } as CSSProperties}>R</i><i style={{ '--k': '1' } as CSSProperties}>F</i><i style={{ '--k': '2' } as CSSProperties}>T</i><i style={{ '--k': '3' } as CSSProperties}>8</i><i style={{ '--k': '4' } as CSSProperties}>2</i><i style={{ '--k': '5' } as CSSProperties}>9</i></span>
+                  <span className="art-letters"><i style={{ '--k': '0' } as CSSProperties}>R</i><i style={{ '--k': '1' } as CSSProperties}>F</i><i style={{ '--k': '2' } as CSSProperties}>T</i><b className="art-dash">-</b><i style={{ '--k': '3' } as CSSProperties}>8</i><i style={{ '--k': '4' } as CSSProperties}>2</i><i style={{ '--k': '5' } as CSSProperties}>9</i><i style={{ '--k': '6' } as CSSProperties}>A</i></span>
                   <span className="art-faces"><img data-p="2" data-w="60" alt="" /><img data-p="12" data-w="60" alt="" /><img data-p="13" data-w="60" alt="" /><em>48 joined</em></span>
                 </span>
               </span>
               <span className="hiw-top"><span className="hiw-no">02</span><b className="hiw-title">Put the code out</b></span>
-              <span className="hiw-desc">Momento makes a QR code and a six-letter code. Print it, show it on a screen, or send the link.</span>
+              <span className="hiw-desc">Momento makes a QR code and a 7-character code. Print it, show it on a screen, or send the link.</span>
               <span className="step-timer" aria-hidden="true"></span>
             </button>
           </li>
