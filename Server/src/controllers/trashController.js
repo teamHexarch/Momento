@@ -6,7 +6,6 @@ import { Photo } from '../models/Photo.js';
 import { HttpError } from '../utils/httpError.js';
 import { hasGroupAccess } from '../services/groupAccess.js';
 import { deletePhotos } from '../services/storageService.js';
-import { binChanged } from '../services/albumBin.js';
 
 // "Recently deleted" (My albums): deleting moves a photo to the bin (deletedAt is set) where it
 // waits 30 days before it's removed for good. The host sees, recovers and purges every deleted photo in their
@@ -109,7 +108,6 @@ const oneBinned = async (req) => {
 export async function restoreAlbum(req, res) {
   const album = await oneBinned(req);
   await Album.updateOne({ _id: album._id, deletedAt: { $ne: null } }, { $set: { deletedAt: null }, $unset: { deletedBy: 1 } });
-  binChanged(album._id, false);
   res.json({ restored: 1 });
 }
 // POST /api/trash/albums/purge  { albumId }  → { purged: 1 }  (for good, every photo file too)
@@ -117,7 +115,6 @@ export async function purgeAlbum(req, res) {
   const album = await oneBinned(req);
   const { destroyAlbum } = await import('./albumController.js');
   await destroyAlbum(album);
-  binChanged(album._id, false);
   res.json({ purged: 1 });
 }
 
@@ -144,7 +141,7 @@ export async function purgeExpired() {
   const oldAlbums = await Album.find({ deletedAt: { $lt: new Date(Date.now() - KEEP_DAYS * DAY) } }).limit(20);
   if (oldAlbums.length) {
     const { destroyAlbum } = await import('./albumController.js');
-    for (const a of oldAlbums) { await destroyAlbum(a); binChanged(a._id, false); }
+    for (const a of oldAlbums) { await destroyAlbum(a); }
   }
   const old = await Photo.find({ deletedAt: { $lt: new Date(Date.now() - KEEP_DAYS * DAY) }, flaggedAt: null }, 'storageKey').limit(500);
   if (!old.length) return oldAlbums.length;

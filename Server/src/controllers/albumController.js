@@ -1,5 +1,4 @@
 import { admit } from '../services/eventAdmission.js';
-import { binChanged } from '../services/albumBin.js';
 import { tidy, lengthOf, LIMITS } from '../utils/text.js';
 import { once } from 'node:events';
 import mongoose from 'mongoose';
@@ -772,7 +771,6 @@ export async function remove(req, res) {
   if (m.role !== 'host') throw new HttpError(403, 'Only the host can delete the album.');
   const at = new Date();
   await Album.updateOne({ _id: m.album._id, deletedAt: null }, { $set: { deletedAt: at, deletedBy: req.user._id } });
-  binChanged(m.album._id, true);
   const { KEEP_DAYS } = await import('./trashController.js');
   res.json({ ok: true, binned: true, purgeAt: new Date(at.getTime() + KEEP_DAYS * 86400000) });
 }
