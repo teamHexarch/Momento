@@ -1208,9 +1208,11 @@ export default function start() {
         // Visitors (not logged in) can scan and look at events too; joining one asks them to log in
         // Events is one part of a longer page, so it never asks for your location unprompted: if you've
         // already allowed it, it scans when you reach the Events section; otherwise it waits for a tap on "Scan nearby"
-        // The globe is made once it's nearly on screen (its library loads then: see mapLib)
-        const nearGlobe = new IntersectionObserver(([en]) => { if (en.isIntersecting) { nearGlobe.disconnect(); ensureMap(); } }, { rootMargin: '600px 0px' });
-        nearGlobe.observe(box);
+        // The globe is made once it's about to come on screen (its library, about 1 MB, loads then: see mapLib), and never
+        // before the page has loaded and is idle: on a phone it held everything else back (QA MOM-045)
+        const nearGlobe = new IntersectionObserver(([en]) => { if (en.isIntersecting) { nearGlobe.disconnect(); ensureMap(); } }, { rootMargin: '150px 0px' });
+        const watchGlobe = () => (window.requestIdleCallback ? requestIdleCallback(() => nearGlobe.observe(box), { timeout: 2000 }) : setTimeout(() => nearGlobe.observe(box), 400));
+        if (document.readyState === 'complete') watchGlobe(); else addEventListener('load', watchGlobe, { once: true });
         let allowed = false;
         // Never scan on its own, even if the browser already allows location: the person taps "Find events near me" (audit #6)
         // Already allowed: it scans once the Events section is on screen (straight away if it already is)
