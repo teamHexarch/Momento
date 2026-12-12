@@ -13,8 +13,8 @@ export default function AlbumsPage() {
               {/* (in the page from the start, so the line is already there: filling it later pushed everything below down) */}
               <p className="lede intro" id="lede" style={{ '--d': '.3s' } as CSSProperties}>Loading your albums…</p>
               <div className="hero-acts intro" style={{ '--d': '.4s' } as CSSProperties}>
-                <button className="btn btn-dark" type="button" data-create=""><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>New album</button>
-                <a className="btn btn-light" href="events#join"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" /><path d="M10 16l4-4-4-4M14 12H4" /></svg>Join an album</a>
+                <button className="btn btn-dark" type="button" data-create=""><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Create an album</button>
+                <a className="btn btn-light" href="events#join"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" /><path d="M10 16l4-4-4-4M14 12H4" /></svg>Join with a code</a>
               </div>
             </div>
             {/* Starts as its placeholder (the same markup albums.js gives it), so the hero is its full height from the first

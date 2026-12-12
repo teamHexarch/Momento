@@ -115,10 +115,10 @@ const CreateDialog = forwardRef<CreateHandle, { viewAlbum: (id: string) => void 
       form.querySelector<HTMLElement>('.m-date')!.hidden = event;
       form.querySelector<HTMLElement>('[data-name-label]')!.textContent = event ? 'Event name' : 'Album name';
       F.name.placeholder = event ? 'Enter event name' : 'Enter album name';
-      title.textContent = step === 'event' ? 'Event details' : event ? 'Create an event' : 'Create an album';
+      title.textContent = step === 'event' ? 'Event details' : 'Create an album';
       progress.hidden = !event;
       progress.textContent = step === 'event' ? 'Step 2 of 2' : 'Step 1 of 2';
-      submit.textContent = event ? (step === 'event' ? 'Create event' : 'Next') : 'Create album';
+      submit.textContent = event && step !== 'event' ? 'Next' : 'Create album';
       const first = F.group?.options?.[0];
       if (first && !first.value) first.textContent = event ? 'Guests at the event' : 'Anyone with the code or link';
       back.textContent = step === 'event' ? 'Back' : 'Cancel';

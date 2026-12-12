@@ -51,7 +51,7 @@ export default function EventsPage() {
                 </div>
                 <div className="ev-actions">
                   <button className="btn btn-light" type="button" id="joinOpen">Join with a code</button>
-                  <a className="btn btn-light" href="/#how-it-works" data-create="" data-create-kind="event"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Create an event</a>
+                  <a className="btn btn-light" href="/#how-it-works" data-create="" data-create-kind="event"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Create an album</a>
                 </div>
               </div>
               <section className="ea-requests" id="admission-status" aria-live="polite" hidden><h3>Your join requests</h3><ul></ul></section>
@@ -114,7 +114,7 @@ export default function EventsPage() {
         <dialog className="modal" id="joinModal" aria-labelledby="joinTitle">
           <form className="modal-card small" id="joinForm" noValidate>
             <button className="close" type="button" data-close="" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
-            <h2 id="joinTitle" style={{ paddingRight: '2.5rem' } as CSSProperties}>Join an album</h2>
+            <h2 id="joinTitle" style={{ paddingRight: '2.5rem' } as CSSProperties}>Join with a code</h2>
             <p className="modal-sub">Enter the 7-character code the host shared with you.</p>
             <div className="field"><span id="joinCodeLabel">Album code</span>
               <div className="otp" id="joinOtp" role="group" aria-labelledby="joinCodeLabel">
@@ -130,7 +130,7 @@ export default function EventsPage() {
               <input type="hidden" name="code" id="joinCode" />
             </div>
             <p className="note" id="joinNote" role="status"></p>
-            <div className="modal-actions"><button className="btn btn-dark" type="submit" style={{ width: '100%' } as CSSProperties}>Join album</button></div>
+            <div className="modal-actions"><button className="btn btn-dark" type="submit" style={{ width: '100%' } as CSSProperties}>Join</button></div>
             <button className="join-scan" type="button" id="joinScan">Or scan the host’s QR code</button>
           </form>
         </dialog>

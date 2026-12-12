@@ -332,7 +332,7 @@
         ROW_ICON.mail,
         inv.by ? `<b>${esc(inv.by)}</b> invited you to <b>${esc(inv.name)}</b>` : `You’re invited to <b>${esc(inv.name)}</b>`,
         esc(inv.date ? day(inv.date) : 'Event album'),
-        'Join album');
+        'Join');
       el.querySelector('.btn').addEventListener('click', () => submitInvite(inv.code));
       return el;
     }

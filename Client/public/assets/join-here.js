@@ -1,4 +1,4 @@
-// "Join an album" on My albums: the same code window as on the Social page, but the joined album opens
+// "Join with a code" on My albums: the same code window as on the Social page, but the joined album opens
 // right here in My albums instead of sending you to Social. A scanned QR code joins here too.
 // Uses assets/join-here.css. The Social page has its own copy (assets/event-albums.js).
 (() => {
@@ -13,14 +13,14 @@
     d.innerHTML = `
       <form class="modal-card small" id="joinForm" novalidate>
         <button class="close" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
-        <h2 id="joinTitle" style="padding-right: 2.5rem">Join an album</h2>
+        <h2 id="joinTitle" style="padding-right: 2.5rem">Join with a code</h2>
         <p class="modal-sub">Enter the 7-character code the host shared with you.</p>
         <div class="field"><span id="joinCodeLabel">Album code</span>
           <div class="otp" id="joinOtp" role="group" aria-labelledby="joinCodeLabel">${box(1)}${box(2)}${box(3)}<span class="otp-dash" aria-hidden="true"></span>${box(4)}${box(5)}${box(6)}${box(7)}</div>
           <input type="hidden" name="code" id="joinCode">
         </div>
         <p class="note" id="joinNote" role="status"></p>
-        <div class="modal-actions"><button class="btn btn-dark" type="submit" style="width: 100%">Join album</button></div>
+        <div class="modal-actions"><button class="btn btn-dark" type="submit" style="width: 100%">Join</button></div>
         <button class="join-scan" type="button" id="joinScan">Or scan the host’s QR code</button>
       </form>`;
     document.body.append(d);
@@ -118,7 +118,7 @@
     if (!/^[A-Z0-9]{3}-?[A-Z0-9]{4}$/i.test(code)) { open(); wrong('This code isn’t right. Enter the code from your host.'); return; }
     open(code); form.requestSubmit();
   };
-  // The "Join an album" buttons and links on this page open the window instead of going to Social
+  // The "Join with a code" buttons and links on this page open the window instead of going to Social
   document.addEventListener('click', (e) => {
     const a = e.target.closest?.('a[href]');
     if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

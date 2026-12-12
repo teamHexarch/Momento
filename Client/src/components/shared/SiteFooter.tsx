@@ -32,7 +32,7 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
  * - "Account settings" only shows once there is an account (useAccount)
  * - Phones: each group heading folds its list; a group that opens is scrolled into view once it has finished growing
  * - Home: links to its own sections go through the header menu (the album stage there is pinned)
- * "Create an album" / "Host a public event" keep data-create: the shared script's page-wide click listener opens them.
+ * "Create an album" keeps data-create: the shared script's page-wide click listener opens them.
  */
 export default function SiteFooter({ home = false }: { home?: boolean }) {
   const P = home ? '' : '/';
@@ -95,9 +95,8 @@ export default function SiteFooter({ home = false }: { home?: boolean }) {
           <li><a className="sf-link" href={`${P}#how-it-works`} data-create="">Create an album</a></li>
           <li><a className="sf-link" href="settings">Settings</a></li>
         </>)}
-        {col('Events', 'Events', <>
+        {col('Social', 'Social', <>
           <li><a className="sf-link" href="events#events">Events near you</a></li>
-          <li><a className="sf-link" href={`${P}#how-it-works`} data-create="" data-create-kind="event">Host a public event</a></li>
           <li><a className="sf-link" href="events#alerts">Event alerts</a></li>
         </>)}
         {col('Help', 'Help', <>
