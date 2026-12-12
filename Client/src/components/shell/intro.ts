@@ -16,6 +16,10 @@ export type IntroKit = {
   flip(el: Element, to: DOMRect): string;
 };
 
+// The whole sequence plays at this pace (every duration, delay and pause times it): at full length the page's headline
+// was about 5 s in coming on a computer (QA MOM-041)
+const PACE = 0.45;
+
 export function intro(run: (kit: IntroKit) => unknown) {
   const root = document.documentElement;
   const veil = document.getElementById('intro');
@@ -53,17 +57,17 @@ export function intro(run: (kit: IntroKit) => unknown) {
     // Plays an animation that holds its end state until the intro finishes; resolves when it ends
     play(el, frames, opts = {}) {
       if (done || !el) return never;
-      const a = el.animate(frames, { fill: 'both', ...opts });
+      const a = el.animate(frames, { fill: 'both', ...opts, ...(typeof opts.duration === 'number' && { duration: opts.duration * PACE }), ...(opts.delay && { delay: opts.delay * PACE }) });
       anims.push(a);
       return a.finished.then(() => {}, () => never);
     },
     // Keeps a real element invisible until its turn
     hold: (el) => kit.play(el, [{ opacity: 0 }, { opacity: 0 }], { duration: 1 }),
-    wait: (ms) => new Promise((r) => setTimeout(() => { if (!done) r(); }, ms)),
+    wait: (ms) => new Promise((r) => setTimeout(() => { if (!done) r(); }, ms * PACE)),
     // Calls fn(progress 0..1) every frame for `ms`
     tween: (ms, fn) => new Promise((res) => {
       const t0 = performance.now();
-      const step = (t: number) => { if (done) return; const p = Math.min(1, (t - t0) / ms); fn(p); if (p < 1) requestAnimationFrame(step); else res(); };
+      const step = (t: number) => { if (done) return; const p = Math.min(1, (t - t0) / (ms * PACE)); fn(p); if (p < 1) requestAnimationFrame(step); else res(); };
       requestAnimationFrame(step);
     }),
     // Where `el` would have to move and scale (about its top left) to cover `to`
