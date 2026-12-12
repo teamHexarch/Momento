@@ -126,7 +126,6 @@ Momento.i18n.add({"Momento | Moments, kept.":"Momento | لحظات، محفوظ�
 "Enter your email first.":"أدخل بريدك الإلكتروني أولًا.",
 "If this account exists, a password reset link has been sent.":"إن كان هذا الحساب موجودًا، فقد أُرسل رابط لإعادة تعيين كلمة المرور.",
 "Verify your email to choose which device to log out.":"أكّد بريدك لتختار الجهاز الذي تريد تسجيل خروجه.",
-"Email me a code":"أرسل لي رمزًا",
 "Choose a device first.":"اختر جهازًا أولًا.",
 "Enter the six-digit code sent to your account email.":"أدخل الرمز المكوّن من ستة أرقام المرسل إلى بريد حسابك.",
 "Verify code":"تحقق من الرمز",

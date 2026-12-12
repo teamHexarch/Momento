@@ -364,3 +364,17 @@ Paths are full paths. Generated from the server's route files on 2026-11-25; reg
 | POST | /api/albums/:id/games/:round/end |
 
 Reactions: `{ emoji }` sets or switches yours; `{ emoji: null }` or `{ emoji: "" }` takes it back.
+
+## Deleting an account without a password (QA MOM-050)
+
+- `POST /api/auth/me/delete-code` (signed in, accounts with no password) → `{ ok, sentTo, minutes }`: emails a 6-digit
+  code. `400 has-password` for accounts that have a password. At most 5 an hour.
+- `DELETE /api/auth/me { code }` for those accounts (five tries, ten minutes): `400 code-required`, `bad-code` or
+  `code-expired`. Accounts with a password send `{ password }` as before.
+
+## Place search (QA MOM-014)
+
+- `GET /api/places?q=…[&lang=en|de|fr&lat=&lon=]` → `{ features: [{ properties: { name, housenumber, street, district,
+  locality, city, state, country }, geometry: { coordinates: [lon, lat] } }] }` (Photon's shape, at most 6). No sign-in.
+  Answers within 5 s (`502 places-unavailable` otherwise); repeated searches are cached for a day; 60 a minute per address.
+

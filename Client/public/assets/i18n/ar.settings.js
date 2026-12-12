@@ -99,4 +99,9 @@ Momento.i18n.add({"Not set":"غير مضبوط",
 "Groups you made: %1":"المجموعات التي أنشأتها: %1",
 "Log in to manage your profile":"سجّل الدخول لإدارة ملفك الشخصي",
 "Your name, photo, email and password are kept with your account.":"يُحفظ اسمك وصورتك وبريدك وكلمة مرورك مع حسابك.",
-"Applies to this device.":"ينطبق على هذا الجهاز."});
+"Applies to this device.":"ينطبق على هذا الجهاز.",
+"You signed up with Google, so there’s no password. We’ll email you a code to confirm.":"لقد سجّلت باستخدام Google، لذا لا توجد كلمة مرور. سنرسل لك رمزًا للتأكيد.",
+"The 6-digit code":"الرمز المكوّن من 6 أرقام",
+"Code sent to $1. It works for %1 minutes.":"أُرسل الرمز إلى $1. صالح لمدة %1 دقائق.",
+"Press “Email me a code”, then type the code here.":"اضغط «أرسل لي رمزًا» ثم اكتب الرمز هنا.",
+"Your code to delete your account":"رمز حذف حسابك"});

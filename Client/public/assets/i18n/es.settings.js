@@ -99,4 +99,9 @@ Momento.i18n.add({"Not set":"Sin definir",
 "Groups you made: %1":"Grupos que creaste: %1",
 "Log in to manage your profile":"Inicia sesión para gestionar tu perfil",
 "Your name, photo, email and password are kept with your account.":"Tu nombre, foto, correo y contraseña se guardan con tu cuenta.",
-"Applies to this device.":"Se aplica a este dispositivo."});
+"Applies to this device.":"Se aplica a este dispositivo.",
+"You signed up with Google, so there’s no password. We’ll email you a code to confirm.":"Te registraste con Google, así que no hay contraseña. Te enviaremos un código para confirmar.",
+"The 6-digit code":"El código de 6 dígitos",
+"Code sent to $1. It works for %1 minutes.":"Código enviado a $1. Vale %1 minutos.",
+"Press “Email me a code”, then type the code here.":"Pulsa «Enviarme un código» y escribe el código aquí.",
+"Your code to delete your account":"Tu código para eliminar tu cuenta"});

@@ -99,4 +99,9 @@ Momento.i18n.add({"Not set":"Не задано",
 "Groups you made: %1":"Созданные вами группы: %1",
 "Log in to manage your profile":"Войдите, чтобы управлять профилем",
 "Your name, photo, email and password are kept with your account.":"Ваше имя, фото, почта и пароль хранятся в вашем аккаунте.",
-"Applies to this device.":"Действует на этом устройстве."});
+"Applies to this device.":"Действует на этом устройстве.",
+"You signed up with Google, so there’s no password. We’ll email you a code to confirm.":"Вы зарегистрировались через Google, пароля нет. Для подтверждения мы отправим вам код.",
+"The 6-digit code":"6-значный код",
+"Code sent to $1. It works for %1 minutes.":"Код отправлен на $1. Действует %1 минут.",
+"Press “Email me a code”, then type the code here.":"Нажмите «Отправить мне код», затем введите его здесь.",
+"Your code to delete your account":"Код для удаления аккаунта"});

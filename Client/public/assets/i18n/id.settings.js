@@ -99,4 +99,9 @@ Momento.i18n.add({"Not set":"Belum diatur",
 "Groups you made: %1":"Grup yang Anda buat: %1",
 "Log in to manage your profile":"Masuk untuk mengelola profil Anda",
 "Your name, photo, email and password are kept with your account.":"Nama, foto, email, dan kata sandi Anda disimpan bersama akun Anda.",
-"Applies to this device.":"Berlaku untuk perangkat ini."});
+"Applies to this device.":"Berlaku untuk perangkat ini.",
+"You signed up with Google, so there’s no password. We’ll email you a code to confirm.":"Anda mendaftar dengan Google, jadi tidak ada kata sandi. Kami akan mengirim kode untuk konfirmasi.",
+"The 6-digit code":"Kode 6 digit",
+"Code sent to $1. It works for %1 minutes.":"Kode dikirim ke $1. Berlaku %1 menit.",
+"Press “Email me a code”, then type the code here.":"Tekan “Kirimi saya kode”, lalu ketik kodenya di sini.",
+"Your code to delete your account":"Kode untuk menghapus akun"});

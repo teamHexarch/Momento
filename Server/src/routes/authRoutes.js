@@ -50,6 +50,7 @@ authRoutes.post('/logout', auth.logout);
 authRoutes.get('/me', auth.me);
 authRoutes.patch('/me', requireUser, auth.updateMe);
 authRoutes.delete('/me', requireUser, signInLimit, auth.deleteMe);
+authRoutes.post('/me/delete-code', requireUser, emailLimit, codeSendLimit, auth.startAccountDelete);
 authRoutes.post('/email', requireUser, emailLimit, auth.requestEmailChange);
 // Changing the password from Settings: current password → emailed code → new password
 authRoutes.post('/password/code', requireUser, emailLimit, codeSendLimit, auth.startPasswordChange);

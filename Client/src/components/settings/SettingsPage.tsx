@@ -263,7 +263,11 @@ export default function SettingsPage() {
                   <ul className="s-delete-list" id="deleteCounts" aria-live="polite"><li>Counting what goes…</li></ul>
                   <p className="s-help">Guests lose the photos they added to the albums you host. Your profile, reactions and comments go too.</p>
                   <label className="acct-field" id="deletePassRow"><span>Your password, to confirm</span><input type="password" id="deletePass" autoComplete="current-password" /></label>
-                  <p className="s-help" id="deleteGoogle" hidden>You signed up with Google, so there’s no password to type.</p>
+                  <div id="deleteGoogle" hidden>
+                    <p className="s-help">You signed up with Google, so there’s no password. We’ll email you a code to confirm.</p>
+                    <button className="btn btn-light" type="button" id="deleteSendCode">Email me a code</button>
+                    <label className="acct-field"><span>The 6-digit code</span><input id="deleteCode" inputMode="numeric" autoComplete="one-time-code" maxLength={6} /></label>
+                  </div>
                   <p className="s-note" id="deleteNote" role="status"></p>
                   <button className="s-delete-btn s-delete-go" type="button" id="deleteGo">Delete my account for good</button>
                 </div>

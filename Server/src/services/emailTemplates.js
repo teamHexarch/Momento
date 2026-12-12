@@ -64,6 +64,16 @@ export function passwordCodeHtml(user, code, minutes = 10) {
   });
 }
 
+export function deleteCodeHtml(user, code, minutes = 10) {
+  const first = firstName(user);
+  return layout({
+    heading: 'Your code to delete your account',
+    paragraphs: [`${first ? `Hi ${first}, enter` : 'Enter'} this code in Momento to delete your account for good:`],
+    code,
+    footer: `It works for ${minutes} minutes. If you didn’t ask to delete your account, don’t share this code: someone is logged in as you. Log out of every device from Settings and secure your Google account.`,
+  });
+}
+
 export function passwordChangedHtml(user) {
   const first = firstName(user);
   return layout({

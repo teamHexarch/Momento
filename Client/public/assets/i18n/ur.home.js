@@ -126,7 +126,6 @@ Momento.i18n.add({"Momento | Moments, kept.":"Momento | لمحے، محفوظ۔"
 "Enter your email first.":"پہلے اپنا ای میل لکھیں۔",
 "If this account exists, a password reset link has been sent.":"اگر یہ اکاؤنٹ موجود ہے تو پاس ورڈ ری سیٹ لنک بھیج دیا گیا ہے۔",
 "Verify your email to choose which device to log out.":"کون سی ڈیوائس لاگ آؤٹ کرنی ہے، یہ چننے کے لیے اپنا ای میل تصدیق کریں۔",
-"Email me a code":"مجھے کوڈ ای میل کریں",
 "Choose a device first.":"پہلے کوئی ڈیوائس چنیں۔",
 "Enter the six-digit code sent to your account email.":"اپنے اکاؤنٹ کے ای میل پر بھیجا گیا چھ ہندسوں کا کوڈ لکھیں۔",
 "Verify code":"کوڈ تصدیق کریں",

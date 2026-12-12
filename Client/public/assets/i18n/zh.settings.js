@@ -99,4 +99,9 @@ Momento.i18n.add({"Not set":"未设置",
 "Groups you made: %1":"你创建的群组：%1",
 "Log in to manage your profile":"登录以管理你的个人资料",
 "Your name, photo, email and password are kept with your account.":"你的姓名、头像、邮箱和密码都保存在你的账户中。",
-"Applies to this device.":"仅适用于此设备。"});
+"Applies to this device.":"仅适用于此设备。",
+"You signed up with Google, so there’s no password. We’ll email you a code to confirm.":"你是用 Google 注册的，没有密码。我们会给你发一个验证码来确认。",
+"The 6-digit code":"6 位验证码",
+"Code sent to $1. It works for %1 minutes.":"验证码已发送到 $1。%1 分钟内有效。",
+"Press “Email me a code”, then type the code here.":"请点“给我发验证码”，然后在这里输入。",
+"Your code to delete your account":"删除账户的验证码"});

@@ -99,4 +99,9 @@ Momento.i18n.add({"Not set":"সেট করা নেই",
 "Groups you made: %1":"আপনার বানানো গ্রুপ: %1",
 "Log in to manage your profile":"প্রোফাইল সামলাতে লগ ইন করুন",
 "Your name, photo, email and password are kept with your account.":"আপনার নাম, ছবি, ইমেল আর পাসওয়ার্ড আপনার অ্যাকাউন্টে রাখা থাকে।",
-"Applies to this device.":"শুধু এই ডিভাইসে প্রযোজ্য।"});
+"Applies to this device.":"শুধু এই ডিভাইসে প্রযোজ্য।",
+"You signed up with Google, so there’s no password. We’ll email you a code to confirm.":"আপনি Google দিয়ে সাইন আপ করেছেন, তাই কোনো পাসওয়ার্ড নেই। নিশ্চিত করতে আমরা আপনাকে একটি কোড ইমেল করব।",
+"The 6-digit code":"৬ সংখ্যার কোড",
+"Code sent to $1. It works for %1 minutes.":"$1-এ কোড পাঠানো হয়েছে। %1 মিনিট কাজ করবে।",
+"Press “Email me a code”, then type the code here.":"“আমাকে কোড ইমেল করুন” চাপুন, তারপর কোডটি এখানে লিখুন।",
+"Your code to delete your account":"অ্যাকাউন্ট মোছার কোড"});

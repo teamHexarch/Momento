@@ -345,8 +345,36 @@ export async function deleteAvatar(req, res) {
   res.json({ user: req.user.toPublic() });
 }
 
+// ---- Deleting an account that has no password (QA MOM-050) ----
+// POST /api/auth/me/delete-code emails a 6-digit code; DELETE /api/auth/me { code } checks it (five tries, ten minutes)
+export async function startAccountDelete(req, res) {
+  const user = req.user;
+  if (user.passwordHash) throw new HttpError(400, 'Type your password to delete your account.', 'has-password');
+  const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+  await User.updateOne({ _id: user._id }, { $set: { deleteCode: { codeHash: sha256(`delete:${user.id}:${code}`), codeExpiresAt: new Date(Date.now() + CODE_MINUTES * 60000), tries: 0 } } });
+  const { sendEmail, isEmailConfigured } = await import('../services/emailService.js');
+  const { deleteCodeHtml } = await import('../services/emailTemplates.js');
+  if (!isEmailConfigured() && !config.isProduction) console.log(`[email not set up] Delete account code for ${user.email}: ${code}`);
+  else await sendEmail({ to: user.email, subject: 'Your Momento code to delete your account', html: deleteCodeHtml(user, code, CODE_MINUTES) });
+  res.json({ ok: true, sentTo: maskEmail(user.email), minutes: CODE_MINUTES });
+}
+async function checkDeleteCode(user, given) {
+  const code = String(given ?? '').replace(/\D/g, '');
+  if (code.length !== 6) throw new HttpError(400, 'Enter the 6-digit code from the email.', 'code-required');
+  const now = new Date();
+  // the try is counted before comparing, in one step, so many guesses at once can't get past the limit
+  const counted = await User.findOneAndUpdate(
+    { _id: user._id, 'deleteCode.codeHash': { $exists: true }, 'deleteCode.codeExpiresAt': { $gt: now }, 'deleteCode.tries': { $lt: MAX_CODE_TRIES } },
+    { $inc: { 'deleteCode.tries': 1 } }, { returnDocument: 'after' },
+  ).select('+deleteCode');
+  if (!counted) throw new HttpError(400, 'This code has expired. Send a new one.', 'code-expired');
+  if (!sameHash(sha256(`delete:${user.id}:${code}`), counted.deleteCode.codeHash)) throw new HttpError(400, 'That code isn’t right.', 'bad-code');
+}
+
 export async function deleteMe(req, res) {
-  await checkPassword(req.user, req.body?.password);
+  // With a password: that. Without one (signed up with Google): the code emailed by startAccountDelete
+  if (req.user.passwordHash) await checkPassword(req.user, req.body?.password);
+  else await checkDeleteCode(req.user, req.body?.code);
   await audit('account.deleted', { req, target: req.user._id });
   await deleteAccount(req.user);
   await endSession(req, res);

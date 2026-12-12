@@ -126,7 +126,6 @@ Momento.i18n.add({"Momento | Moments, kept.":"Momento | Моменты — на 
 "Enter your email first.":"Сначала введите почту.",
 "If this account exists, a password reset link has been sent.":"Если такой аккаунт есть, мы отправили ссылку для сброса пароля.",
 "Verify your email to choose which device to log out.":"Подтвердите почту, чтобы выбрать устройство для выхода.",
-"Email me a code":"Прислать код на почту",
 "Choose a device first.":"Сначала выберите устройство.",
 "Enter the six-digit code sent to your account email.":"Введите шестизначный код из письма на почту аккаунта.",
 "Verify code":"Проверить код",

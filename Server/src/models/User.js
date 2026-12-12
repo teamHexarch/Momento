@@ -74,6 +74,12 @@ const userSchema = new mongoose.Schema({
     }, { _id: false }),
     select: false,
   },
+  // Deleting an account that has no password (signed up with Google): a 6-digit code emailed to it confirms
+  // (stored only as a hash; five tries, ten minutes), QA MOM-050
+  deleteCode: {
+    type: new mongoose.Schema({ codeHash: String, codeExpiresAt: Date, tries: { type: Number, default: 0 } }, { _id: false }),
+    select: false,
+  },
   // Which emails they want. None is marketing; the weekly recap is off unless they turn it on, and
   // every email that isn't about their account has a one-click unsubscribe link
   notify: {

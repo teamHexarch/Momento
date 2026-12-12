@@ -640,14 +640,36 @@ export default function start() {
         if (!open) return;
         document.getElementById('deletePassRow').hidden = !a.hasPassword;
         document.getElementById('deleteGoogle').hidden = !!a.hasPassword;
+        delCode.value = '';
         sayDel('');
         countWhatGoes();
         (a.hasPassword ? delPass : delGo).focus();
       });
+      // Accounts without a password confirm with a code emailed to them (QA MOM-050). codeless: a server not yet
+      // updated (404): the old second question instead
+      const delCode = document.getElementById('deleteCode'), delSend = document.getElementById('deleteSendCode');
+      let codeless = false;
+      delSend.addEventListener('click', async () => {
+        delSend.disabled = true;
+        try {
+          const r = await momentoApi('/api/auth/me/delete-code', momentoJson('POST', {}));
+          sayDel(`Code sent to ${r.sentTo}. It works for ${r.minutes} minutes.`);
+          delCode.focus();
+        } catch (err) {
+          if (err.status === 404) { codeless = true; document.getElementById('deleteGoogle').hidden = true; sayDel(''); delGo.focus(); }
+          else sayDel(err.message, true);
+        }
+        delSend.disabled = false;
+      });
       delGo.addEventListener('click', async (e) => {
         const a = M.account.get();
         if (!a) { location.href = '/?login=1'; return; }
-        // Accounts with a password type it first (Google-only accounts have none: they're asked once more instead)
+        // Accounts with a password type it first; the others type the emailed code
+        if (!a.hasPassword && !codeless && !/^\d{6}$/.test(delCode.value.trim())) {
+          sayDel('Press “Email me a code”, then type the code here.', true);
+          delCode.focus();
+          return;
+        }
         if (a.hasPassword && !delPass.value) {
           sayDel('Type your password first.', true);
           delPass.focus();
@@ -663,7 +685,7 @@ export default function start() {
         }
         from.disabled = true;
         try {
-          await momentoApi('/api/auth/me', momentoJson('DELETE', { password: delPass.value || undefined }));
+          await momentoApi('/api/auth/me', momentoJson('DELETE', { password: delPass.value || undefined, code: delCode.value.trim() || undefined }));
         } catch (err) {
           from.disabled = false;
           delWrap.hidden = false;
