@@ -697,12 +697,36 @@ html:root:root:root:root:root:root:root:root:root:root .kit-themes .kit-track [r
 /* ---------- The main button in dark mode (QA MOM-035) ----------
    Sign up looked just like Log in at night. The main buttons (Sign up, Create an album, Create account) get a warm
    orange tint; laid over the glass (which draws its own surface), so it shows with and without the library */
-html:root:root:root:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] :is(.btn-pearl, .btn[data-create], .auth-submit) { position: relative; isolation: isolate; color: #fff !important; }
-html:root:root:root:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] :is(.btn-pearl, .btn[data-create], .auth-submit)::after {
+html:root:root:root:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] :is(.auth-out .btn-pearl, .btn[data-create], .auth-submit) { position: relative; isolation: isolate; color: #fff !important; }
+html:root:root:root:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] :is(.auth-out .btn-pearl, .btn[data-create], .auth-submit)::after {
   content: "" !important; display: block !important; position: absolute !important; inset: 0 !important; width: auto !important; height: auto !important; border-radius: inherit !important; pointer-events: none; z-index: 1;
   transform: none !important; translate: none !important; scale: none !important; opacity: 1 !important; filter: none !important; mix-blend-mode: normal !important; mask: none !important; -webkit-mask: none !important; clip-path: none !important;
   background: linear-gradient(180deg, rgba(255, 176, 92, .92), rgba(224, 112, 40, .9)) !important;
   box-shadow: inset 0 1px 0 rgba(255, 224, 188, .7), inset 0 0 0 1px rgba(255, 190, 130, .55);
 }
-html:root:root:root:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] :is(.btn-pearl, .btn[data-create], .auth-submit) > :not(canvas) { position: relative; z-index: 2; }
-html:root:root:root:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] :is(.btn-pearl, .btn[data-create], .auth-submit) { text-shadow: 0 1px 2px rgba(90, 40, 0, .45); }
+html:root:root:root:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] :is(.auth-out .btn-pearl, .btn[data-create], .auth-submit) > :not(canvas) { position: relative; z-index: 2; }
+html:root:root:root:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] :is(.auth-out .btn-pearl, .btn[data-create], .auth-submit) { text-shadow: 0 1px 2px rgba(90, 40, 0, .45); }
+
+/* ---------- Phones: every place in the navigation is named under its icon (QA MOM-036) ----------
+   Four unnamed icons had to be guessed. Names don't fit beside the logo and Log in, so on phones the navigation has a
+   row of its own under them, each place an icon with its name below (#header: the signed-out header's own layout in
+   design.css is written through an id, which classes can't outrank) */
+@media (max-width: 640px) {
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header { display: flex !important; flex-wrap: wrap; justify-content: space-between; align-items: center; row-gap: .4rem !important; padding-top: .55rem !important; padding-bottom: .35rem !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .me-slot { margin-left: auto; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .nav-wrap { order: 5; flex: 0 0 100%; display: flex; justify-content: center; min-width: 0; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .nav-wrap > :is(.nav, glass-nav) { flex: 1 1 auto; max-width: 27rem; min-width: 0; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .nav-wrap > .nav { display: flex; align-items: stretch; padding: 3px; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .nav-wrap > .nav > :is(.nav-split, .nav-item) { flex: 1 1 0; min-width: 0; display: flex; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .nav .nav-split > .nav-home { flex: 1; min-width: 0; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .nav :is(.nav-item, .nav-home) { flex-direction: column; justify-content: center; align-items: center; gap: .15rem !important; padding: .3rem .15rem !important; min-height: 48px; font-size: .68rem !important; line-height: 1.2; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .nav :is(.nav-item, .nav-home) svg { display: block !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .nav .nav-caret { display: none !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header glass-nav .kit-track { display: flex; width: 100%; height: 54px !important; box-sizing: border-box; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header glass-nav [role="radio"] { flex: 1 1 0; min-width: 0; height: 100%; flex-direction: column; justify-content: center; gap: .15rem !important; padding: 0 .15rem !important; font-size: .68rem !important; line-height: 1.2; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header glass-nav .kit-tab { flex-direction: column; gap: .15rem; min-width: 0; max-width: 100%; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header :is(.nav, glass-nav) .nav-label { display: block !important; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header glass-nav :is(.kit-caret, glass-menu) { display: none !important; }
+  /* the page starts below the second row */
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body > :is(main, .page-wrap), html:root:root:root:root:root:root:root:root:root:root:root:root:root:root .page-wrap > main { padding-top: 2rem; }
+}
