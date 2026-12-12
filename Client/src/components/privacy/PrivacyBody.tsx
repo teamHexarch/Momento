@@ -9,7 +9,7 @@ export default function PrivacyBody() {
 
       <main id="main-content">
         <h1>Privacy policy</h1>
-        <p className="updated">Last updated 28 November 2026</p>
+        <p className="updated">Last updated 13 December 2026</p>
         {/* LEGAL REVIEW: this policy was rewritten for Australian law on 26 November 2026 (age check, photo details,
             evidence kept for the police and breach handling updated 28 November) and has not yet been checked by a
             lawyer. Remove the draft note below once it has been reviewed and approved. */}
@@ -54,7 +54,7 @@ export default function PrivacyBody() {
         <h2>Where your information is kept, and who we share it with</h2>
         <p>We share your information only with the service providers that run Momento for us, who may use it only to provide their service:</p>
         <ul>
-          <li><strong>Amazon Web Services</strong>, in its Sydney (Australia) region: Momento&apos;s server, photo storage (Amazon S3), automatic photo checks (Amazon Rekognition) and emails (Amazon SES).</li>
+          <li><strong>Amazon Web Services</strong>, in its Sydney (Australia) region: the website&apos;s pages, Momento&apos;s server, photo storage (Amazon S3), automatic photo checks (Amazon Rekognition) and emails (Amazon SES).</li>
           <li><strong>MongoDB Atlas</strong>: stores accounts, albums, comments and photo details (not the photo files).</li>
           <li><strong>Google</strong>: “Continue with Google” sign-in, and the reCAPTCHA check when you create an account. Both load only when you open sign-in or press Create account.</li>
           <li><strong>Google Workspace</strong>: our team&apos;s email, so support messages, reviews and photo reports you send us are received and kept there.</li>
@@ -62,10 +62,9 @@ export default function PrivacyBody() {
           <li><strong>unpkg</strong>: delivers the map software on the Social page. It receives your IP address.</li>
           <li><strong>GeoJS</strong>: only if you tap “Use my approximate area”, it turns your IP address into a rough town.</li>
           <li><strong>Your browser&apos;s notification service</strong> (Google, Mozilla or Apple): only if you turn on notifications, it delivers them to your device.</li>
-          <li><strong>GitHub</strong>: delivers the website&apos;s pages.</li>
           <li><strong>Photon (komoot)</strong>: the place search when a host chooses a venue or you look for events nearby. It receives the place name you type and, only if you have already allowed location, your position rounded to about 10 km so nearby places come first. It never receives your account details.</li>
         </ul>
-        <p><strong>Overseas disclosure:</strong> photos and most information are stored in Australia, but some of these providers (including Google, GitHub and MongoDB) may store or handle information in other countries, such as the United States. We choose providers that protect information to standards comparable to the Australian Privacy Principles. We may also disclose information when the law requires it (for example a valid request from an Australian authority such as the eSafety Commissioner or the police).</p>
+        <p><strong>Overseas disclosure:</strong> photos and most information are stored in Australia, but some of these providers (including Google and MongoDB) may store or handle information in other countries, such as the United States. We choose providers that protect information to standards comparable to the Australian Privacy Principles. We may also disclose information when the law requires it (for example a valid request from an Australian authority such as the eSafety Commissioner or the police).</p>
         <p><strong>Child safety:</strong> if we find child sexual abuse material, Australian law requires us to report it. We keep a secure copy as evidence (no one at Momento can view it through the app), remove it everywhere, suspend the account that added it and report it to the Australian Centre to Counter Child Exploitation (Australian Federal Police), including the account&apos;s details. That evidence is kept, separately from everything else, until the police tell us it&apos;s no longer needed.</p>
 
         <h2>Emails</h2>
