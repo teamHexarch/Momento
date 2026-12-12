@@ -528,7 +528,9 @@
     const lang = (navigator.language || 'en').slice(0, 2);
     if (['en', 'de', 'fr'].includes(lang)) u.searchParams.set('lang', lang);
     if (near) { u.searchParams.set('lat', near.lat.toFixed(1)); u.searchParams.set('lon', near.lng.toFixed(1)); }
-    const r = await fetch(u, { signal });
+    // through Momento's own server (cached, 5 s); a server not yet updated (404) means asking Photon directly
+    let r = window.momentoFetch ? await window.momentoFetch('/api/places?' + u.searchParams, { signal }) : null;
+    if (!r || r.status === 404) r = await fetch(u, { signal });
     if (!r.ok) throw new Error('Place search is unavailable right now.');
     const { features = [] } = await r.json();
     const seen = new Set();

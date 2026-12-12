@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import express from 'express';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
+import { placeRoutes } from './routes/placeRoutes.js';
 import { installLogRedaction } from './utils/logRedaction.js';
 import { requestId, securityHeaders, inputGuard } from './middleware/security.js';
 import { adminRoutes, adminSetupRoutes } from './routes/adminRoutes.js';
@@ -117,6 +118,7 @@ app.use('/api/admin-setup', adminSetupRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/support', supportRoutes);
 app.use('/api/reviews', reviewRoutes);
+app.use('/api/places', placeRoutes);
 app.use('/api', trashRoutes);   // /api/trash and /api/hidden
 app.use('/api', (req, res, next) => next(new HttpError(404, 'Not found.')));
 

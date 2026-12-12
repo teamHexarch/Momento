@@ -1119,9 +1119,13 @@ export default function start() {
         ctrl?.abort(); ctrl = new AbortController();
         const mine = ctrl, slow = setTimeout(() => mine.abort(new DOMException('The place search took too long', 'TimeoutError')), 5000);
         try {
-          const u = new URL('https://photon.komoot.io/api/');
-          u.searchParams.set('q', q); u.searchParams.set('limit', '6');
-          const r = await fetch(u, { signal: mine.signal });
+          // through Momento's own server (cached, 5 s); a server not yet updated (404) means asking Photon directly
+          let r = await window.momentoFetch('/api/places?' + new URLSearchParams({ q }), { signal: mine.signal });
+          if (r.status === 404) {
+            const u = new URL('https://photon.komoot.io/api/');
+            u.searchParams.set('q', q); u.searchParams.set('limit', '6');
+            r = await fetch(u, { signal: mine.signal });
+          }
           if (!r.ok) throw new Error('Place search is unavailable right now.');
           const { features = [] } = await r.json();
           return features.map(({ properties: p, geometry: g }) => ({
