@@ -46,7 +46,41 @@ API_DOMAINS="$(sed 's/[[:space:]]//g; s/,/, /g' /opt/momento-config/domains)"
 export API_DOMAINS
 echo "Serving on: $API_DOMAINS"
 
+# The website too, once /opt/momento-config/site-domain names it (see "Serving the website from this server" in
+# README.md). Its files are fetched now and then every 2 minutes, so website changes go live by themselves
+mkdir -p /opt/momento-www
+SITE_DOMAIN="http://site.invalid"
+if [ -s /opt/momento-config/site-domain ]; then
+  SITE_DOMAIN="$(sed 's/[[:space:]]//g; s/,/, /g' /opt/momento-config/site-domain)"
+  bash /opt/momento/Server/deploy/site-update.sh || echo "The website couldn't be fetched just now; it is tried again in 2 minutes."
+  cat > /etc/systemd/system/momento-site.service <<'UNIT'
+[Unit]
+Description=Fetch the newest Momento website
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/momento/Server/deploy/site-update.sh
+UNIT
+  cat > /etc/systemd/system/momento-site.timer <<'UNIT'
+[Unit]
+Description=Fetch the newest Momento website every 2 minutes
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=2min
+[Install]
+WantedBy=timers.target
+UNIT
+  systemctl daemon-reload
+  systemctl enable --now momento-site.timer
+  echo "Website on: $SITE_DOMAIN"
+fi
+export SITE_DOMAIN
+
+# A mistake in the Caddyfile would take the API's HTTPS down with it: Caddy checks it first
+docker compose run --rm --no-deps -T caddy caddy validate --config /etc/caddy/Caddyfile > /dev/null
+
 docker compose up -d --build --remove-orphans
+# (an edited Caddyfile is read again, without dropping requests in progress)
+docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile > /dev/null 2>&1 || docker compose restart caddy > /dev/null
 docker image prune -f > /dev/null
 
 echo "Waiting for the API to start..."

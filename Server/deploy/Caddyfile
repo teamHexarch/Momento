@@ -10,3 +10,47 @@
 		}
 	}
 }
+
+# ---- The website (momento.hexarch.org), served by this server instead of GitHub Pages (QA MOM-001, MOM-042) ----
+# Only when /opt/momento-config/site-domain names it (deploy/update.sh passes it in as SITE_DOMAIN); until then this block
+# answers a name nobody can reach. The files are the built site, fetched by deploy/site-update.sh into /srv/www/current.
+{$SITE_DOMAIN:http://site.invalid} {
+	root * /srv/www/current
+	encode gzip zstd
+
+	header {
+		# what GitHub Pages can't send (each page also carries its own Content-Security-Policy)
+		Strict-Transport-Security "max-age=31536000"
+		Content-Security-Policy "frame-ancestors 'self'"
+		X-Frame-Options SAMEORIGIN
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(self), geolocation=(self), microphone=()"
+		-Server
+	}
+
+	# Files whose name changes when their content does: kept for a year
+	@built path /_next/static/*
+	header @built Cache-Control "public, max-age=31536000, immutable"
+	# Pictures and fonts: a month. The site's own scripts and styles keep their names when they change: 10 minutes
+	@media path *.webp *.jpg *.jpeg *.png *.svg *.ico *.woff2 *.webmanifest
+	header @media Cache-Control "public, max-age=2592000"
+	@scripts {
+		path /assets/*.js /assets/*.css /sw.js
+	}
+	header @scripts Cache-Control "public, max-age=600, must-revalidate"
+	# Pages: always checked for a newer copy
+	@pages {
+		not path /_next/static/* /assets/* *.webp *.jpg *.jpeg *.png *.svg *.ico *.woff2 *.webmanifest /sw.js
+	}
+	header @pages Cache-Control "no-cache"
+
+	# /albums is albums.html, as on GitHub Pages
+	try_files {path} {path}.html {path}/index.html
+	file_server
+
+	handle_errors {
+		rewrite * /404.html
+		file_server
+	}
+}

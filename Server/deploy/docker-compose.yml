@@ -40,8 +40,12 @@ services:
     environment:
       # The address(es) this server answers on, e.g. "api.hexarch.org" (set in /opt/momento-config/domains)
       API_DOMAINS: ${API_DOMAINS:-api.hexarch.org}
+      # The website's address, once it is served from here (set in /opt/momento-config/site-domain)
+      SITE_DOMAIN: ${SITE_DOMAIN:-http://site.invalid}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # The built website (deploy/site-update.sh)
+      - /opt/momento-www:/srv/www:ro
       - caddy_data:/data
       - caddy_config:/config
     logging:

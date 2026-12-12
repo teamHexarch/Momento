@@ -572,6 +572,25 @@ in, and "Continue with Google", keep working. So do steps 3 to 9 in one go once 
 The server files are in `Server/deploy/`: `setup.sh` (first-time setup), `update.sh` (start / update),
 `docker-compose.yml` and `Caddyfile`.
 
+## Serving the website from this server
+
+Optional. It gives what GitHub Pages can't: security headers and long caching (QA MOM-001, MOM-042). GitHub still
+builds and tests the website on every push and keeps a copy on the `site` branch; the server fetches it every
+2 minutes, so website changes still go live by themselves. Server changes still need `sudo momento-update`.
+
+1. Push, wait for **Publish site** and **Server tests** to pass, then on the server: `sudo momento-update`
+2. In GoDaddy (DNS for hexarch.org): delete the `momento` **CNAME** record, and add an **A** record named `momento`
+   with value `13.55.151.140`.
+3. On the server:
+   ```
+   echo momento.hexarch.org | sudo tee /opt/momento-config/site-domain
+   sudo momento-update
+   ```
+4. Open https://momento.hexarch.org. The certificate takes up to a minute the first time.
+
+**To go back to GitHub Pages:** in GoDaddy delete the `momento` A record and add the CNAME again
+(value `teamhexarch.github.io`). Nothing else needs changing.
+
 ## 0. Budget alert ✅
 
 Billing and Cost Management > **Budgets** > *Monthly cost budget*, e.g. US$60, with your email.

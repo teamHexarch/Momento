@@ -31,6 +31,11 @@ jobs:
 
   publish:
     needs: test
+    # (contents: write is for the "site" branch below, the copy the AWS server fetches)
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -53,6 +58,20 @@ jobs:
           npm run build
           rm -f out/assets/devpreview.js
           ls out
+
+      # A copy of the built site, for the server that can serve it instead of GitHub Pages (Server/deploy/site-update.sh).
+      # One commit, replaced each time: the branch never grows
+      - name: Keep a copy of the built site for the AWS server
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp -r out /tmp/site
+          cd /tmp/site
+          touch .nojekyll
+          git init -q -b site
+          git add -A
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Site built from ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" site
 
       - uses: actions/configure-pages@v6
 
