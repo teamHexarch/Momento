@@ -113,9 +113,13 @@
         else $('go').focus();
       };
       boxes.forEach((b, i) => {
-        b.addEventListener('input', () => { const v = b.value; b.value = ''; if (v) fill(i, v); });
+        // (e.data: the character just typed. Safari doesn't keep a box's content selected after a click)
+        b.addEventListener('input', (e) => { const v = e.data || b.value; b.value = ''; if (v) fill(i, v); });
         b.addEventListener('paste', (e) => { e.preventDefault(); fill(i, e.clipboardData.getData('text')); });
         b.addEventListener('focus', () => b.select());
+        // Safari drops that selection on the mouse button coming up, and a full box then refuses the next letter
+        b.addEventListener('mouseup', (e) => e.preventDefault());
+        b.addEventListener('click', () => b.select());
         b.addEventListener('keydown', (e) => {
           if (e.key === 'Backspace' && !b.value && i > 0) { e.preventDefault(); boxes[i - 1].value = ''; boxes[i - 1].focus(); }
           else if (e.key === 'ArrowLeft' && i > 0) { e.preventDefault(); boxes[i - 1].focus(); }

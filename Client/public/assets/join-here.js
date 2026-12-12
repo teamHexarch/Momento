@@ -35,7 +35,7 @@
     d.querySelector('#joinScan').addEventListener('click', () => { close(); Momento.qr?.scan(document.activeElement); });
     boxes.forEach((b, i) => {
       b.addEventListener('focus', () => b.select());
-      b.addEventListener('input', () => { const v = b.value; b.value = ''; fillFrom(i, v); });
+      b.addEventListener('input', (e) => { const v = e.data || b.value; b.value = ''; fillFrom(i, v); });   // e.data: just the typed character (Safari)
       b.addEventListener('paste', (e) => { e.preventDefault(); fillFrom(i, e.clipboardData?.getData('text') || ''); });
       b.addEventListener('keydown', (e) => {
         if (e.key === 'Backspace' && !b.value && i > 0) { e.preventDefault(); boxes[i - 1].value = ''; boxes[i - 1].focus(); sync(); }

@@ -40,8 +40,9 @@
     }
     otpBoxes.forEach((box, i) => {
       box.addEventListener('focus', () => box.select());
-      box.addEventListener('input', () => {
-        const v = box.value; box.value = '';
+      box.addEventListener('input', (e) => {
+        // (e.data: the character just typed; Safari doesn't keep a box's content selected after a click)
+        const v = e.data || box.value; box.value = '';
         fillFrom(i, v);
       });
       box.addEventListener('paste', (e) => { e.preventDefault(); fillFrom(i, e.clipboardData?.getData('text') || ''); });
