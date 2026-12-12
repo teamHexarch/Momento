@@ -35,5 +35,6 @@ ln -sfn "$(basename "$next")" "$WWW/current.new"
 mv -Tf "$WWW/current.new" "$WWW/current"
 echo "$new" > "$WWW/version"
 # the two newest copies are kept
-find "$WWW" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' | sort -rn | cut -d' ' -f2- | grep -v "^$next$" | tail -n +2 | xargs -r rm -rf
+# (|| true: on the first fetch there is no older copy, grep finds nothing, and pipefail would end the script as failed)
+find "$WWW" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' | sort -rn | cut -d' ' -f2- | { grep -v "^$next$" || true; } | tail -n +2 | xargs -r rm -rf
 echo "Website updated to ${new:0:7}."

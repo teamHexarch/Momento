@@ -11,15 +11,10 @@
 	}
 }
 
-# ---- The website (momento.hexarch.org), served by this server instead of GitHub Pages (QA MOM-001, MOM-042) ----
-# Only when /opt/momento-config/site-domain names it (deploy/update.sh passes it in as SITE_DOMAIN); until then this block
-# answers a name nobody can reach. The files are the built site, fetched by deploy/site-update.sh into /srv/www/current.
-{$SITE_DOMAIN:http://site.invalid} {
-	root * /srv/www/current
-	encode gzip zstd
-
+# What GitHub Pages can't send (each page also carries its own Content-Security-Policy). Used for the website's pages and,
+# again, for its error pages: those are served by a route of their own.
+(security_headers) {
 	header {
-		# what GitHub Pages can't send (each page also carries its own Content-Security-Policy)
 		Strict-Transport-Security "max-age=31536000"
 		Content-Security-Policy "frame-ancestors 'self'"
 		X-Frame-Options SAMEORIGIN
@@ -28,6 +23,16 @@
 		Permissions-Policy "camera=(self), geolocation=(self), microphone=()"
 		-Server
 	}
+}
+
+# ---- The website (momento.hexarch.org), served by this server instead of GitHub Pages (QA MOM-001, MOM-042) ----
+# Only when /opt/momento-config/site-domain names it (deploy/update.sh passes it in as SITE_DOMAIN); until then this block
+# answers a name nobody can reach. The files are the built site, fetched by deploy/site-update.sh into /srv/www/current.
+{$SITE_DOMAIN:http://site.invalid} {
+	root * /srv/www/current
+	encode gzip zstd
+
+	import security_headers
 
 	# Files whose name changes when their content does: kept for a year
 	@built path /_next/static/*
@@ -50,6 +55,7 @@
 	file_server
 
 	handle_errors {
+		import security_headers
 		rewrite * /404.html
 		file_server
 	}

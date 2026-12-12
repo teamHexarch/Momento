@@ -3,6 +3,8 @@
 # right headers for each kind of file. Run by the "Server tests" GitHub Action (needs Docker).
 set -euo pipefail
 cd "$(dirname "$0")"
+# (::error:: lines show on the run's page on GitHub, which can be read without signing in; the log can't)
+trap 'echo "::error::test-caddy.sh stopped at line $LINENO: $BASH_COMMAND"' ERR
 img=caddy:2.8-alpine
 d="$(mktemp -d)"
 
@@ -41,7 +43,7 @@ for _ in $(seq 1 30); do curl -fs http://localhost:8081/ > /dev/null && break; s
 fail=0
 expect() {  # path, status, text that must be in the headers
   head="$(curl -s -o /dev/null -D - "http://localhost:8081$1" | tr -d '\r')"
-  if grep -q "^HTTP/[0-9.]* $2" <<< "$head" && grep -qi -- "$3" <<< "$head"; then echo "ok   $1: $2, $3"; else echo "FAIL $1: wanted $2 and '$3', got:"; echo "$head"; fail=1; fi
+  if grep -q "^HTTP/[0-9.]* $2" <<< "$head" && grep -qi -- "$3" <<< "$head"; then echo "ok   $1: $2, $3"; else echo "::error::FAIL $1: wanted $2 and '$3'"; echo "$head"; fail=1; fi
 }
 expect /                     200 "cache-control: no-cache"
 expect /albums               200 "strict-transport-security: max-age=31536000"
@@ -51,5 +53,5 @@ expect /_next/static/a.js    200 "cache-control: public, max-age=31536000, immut
 expect /assets/api.js        200 "cache-control: public, max-age=600"
 expect /assets/icon.png      200 "cache-control: public, max-age=2592000"
 expect /nothing-here         404 "x-frame-options: SAMEORIGIN"
-[ "$(curl -s http://localhost:8081/nothing-here)" = gone ] && echo "ok   the 404 page is the site's" || { echo "FAIL the 404 page"; fail=1; }
+[ "$(curl -s http://localhost:8081/nothing-here)" = gone ] && echo "ok   the 404 page is the site's" || { echo "::error::FAIL the 404 page"; fail=1; }
 exit $fail
