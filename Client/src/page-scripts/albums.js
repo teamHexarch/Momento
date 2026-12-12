@@ -182,7 +182,7 @@ export default function start() {
           <span class="info">
             <span class="name">${esc(a.name)}</span>
             <span class="when">${esc([fmtDate(a.date), a.place].filter(Boolean).join(', '))}</span>
-            <span class="foot-row">${a.guests ? `<span>${num(a.photos)} photos from ${a.guests} guests</span>` : `<span>${a.photos ? `${num(a.photos)} photos so far` : 'Waiting for the first photos'}${a.code ? `, code ${a.code}` : ''}</span>`}${a.group ? `<span class="grp" title="Shared with ${esc(a.group.name)}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.8" cy="9.5" r="2.5"/><path d="M15.6 14.6c2.4-.2 4.3 1.3 4.9 4.4"/></svg>${esc(a.group.name)}</span>` : ''}<span class="role${a.role === 'host' ? ' host' : ''}"${a.role !== 'host' && a.hostName ? ` title="Host: ${esc(a.hostName)}"` : ''}>${a.role === 'host' ? 'You’re hosting' : a.hostName ? 'Host: ' + esc(a.hostName) : 'Joined'}${pipHtml(a)}</span></span>
+            <span class="foot-row">${a.guests > 1 ? `<span>${num(a.photos)} ${a.photos === 1 ? 'photo' : 'photos'} from ${a.guests - 1} ${a.guests - 1 === 1 ? 'guest' : 'guests'}</span>` : `<span>${a.photos ? `${num(a.photos)} photos so far` : 'Waiting for the first photos'}${a.code ? `, code ${a.code}` : ''}</span>`}${a.group ? `<span class="grp" title="Shared with ${esc(a.group.name)}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.8" cy="9.5" r="2.5"/><path d="M15.6 14.6c2.4-.2 4.3 1.3 4.9 4.4"/></svg>${esc(a.group.name)}</span>` : ''}<span class="role${a.role === 'host' ? ' host' : ''}"${a.role !== 'host' && a.hostName ? ` title="Host: ${esc(a.hostName)}"` : ''}>${a.role === 'host' ? 'You’re hosting' : a.hostName ? 'Host: ' + esc(a.hostName) : 'Joined'}${pipHtml(a)}</span></span>
           </span>
         </span>`;
       el.cover = el.querySelector('.cover');
@@ -765,7 +765,8 @@ export default function start() {
       paintSaveChip(a);
       // One line for when, where and who hosts it; one for the numbers (and when photos can be added)
       document.getElementById('albumStats').textContent = a.photos
-        ? [`${num(a.photos)} photos`, a.guests > 1 && `${a.guests} guests`, a.mine && `${num(a.mine)} yours`].filter(Boolean).join(' · ')
+        // (guests counts everyone in the album, the host too: said without the host, QA MOM-054)
+        ? [`${num(a.photos)} ${a.photos === 1 ? 'photo' : 'photos'}`, a.guests > 1 && `${a.guests - 1} ${a.guests === 2 ? 'guest' : 'guests'}`, a.mine && `${num(a.mine)} yours`].filter(Boolean).join(' · ')
         : 'No photos yet';
       const isHost = a.role === 'host' && !!a.code;
       // The host's code, link and QR sit above the photos when asked for (Share album), and always while the album is empty
@@ -1472,6 +1473,10 @@ export default function start() {
       abDl.disabled = !n;
       abDel.disabled = !deletable;
       const hideable = items.filter((p) => canHide(M.a, p)).length;
+      // Your own photos can't be hidden from yourself: no button when the album holds only yours, and when only
+      // yours are picked it says why it's off (QA MOM-051)
+      abHide.hidden = !(M.a?.photoItems || []).some((p) => !p.mine);
+      abHide.title = n && !hideable ? 'Delete your own photos instead.' : '';
       abHide.disabled = !hideable;
       abHide.querySelector('span').textContent = hideable && hideable < n ? `Hide ${hideable}` : 'Hide';
       // The header swaps while selecting, so keep focus on something that's still there
@@ -3088,6 +3093,9 @@ export default function start() {
       binTabs.forEach((t) => t.setAttribute('aria-selected', t.dataset.tab === BIN.tab));
       binTabs[0].querySelector('small').textContent = BIN.deleted?.length || '';
       binTabs[1].querySelector('small').textContent = BIN.hiddenList?.length || '';
+      // read out as "Deleted, 1 item", not "Deleted1" (QA MOM-053)
+      [[binTabs[0], 'Deleted', (BIN.deleted?.length || 0) + (BIN.albums?.length || 0)], [binTabs[1], 'Hidden by you', BIN.hiddenList?.length || 0]]
+        .forEach(([tab, name, n]) => { if (n) tab.setAttribute('aria-label', `${name}, ${plural(n, 'item', 'items')}`); else tab.removeAttribute('aria-label'); });
       const where = BIN.album ? byId(BIN.album)?.name : '';
       // (the title is the button it was opened from: Recently deleted, even with nothing in it, QA MOM-049)
       document.getElementById('binTitle').textContent = where ? where : 'Recently deleted';
@@ -3521,7 +3529,9 @@ export default function start() {
     }
     // A tab that has been signed in asks for the list at once, while the session check is still on its way (two trips to the
     // server one after the other became one). If the server refuses it, the list is asked for again after the check, as before
-    let early = document.documentElement.classList.contains('has-account') ? momentoApi('/api/albums').catch(() => null) : null;
+    // (not before the email is confirmed: the server refuses it, QA MOM-048)
+    const unconfirmed = (() => { try { return JSON.parse(sessionStorage.getItem('momento-account') || 'null')?.emailVerified === false; } catch (e) { return false; } })();
+    let early = document.documentElement.classList.contains('has-account') && !unconfirmed ? momentoApi('/api/albums').catch(() => null) : null;
     async function loadAlbums() {
       // Until the email is confirmed the server refuses the list (403), and the confirm-your-email popup
       // covers the page anyway: wait for the session check and don't ask

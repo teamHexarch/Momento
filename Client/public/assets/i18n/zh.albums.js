@@ -229,4 +229,9 @@ Momento.i18n.add({"What's happening":"最新动态",
 "Album restored":"相册已恢复",
 "Album deleted for good":"相册已永久删除",
 "Delete “$1” for good?":"永久删除“$1”？",
-"Its photos, people and everything in it go now. You won’t be able to get them back.":"其中的照片、成员和所有内容会立即删除，无法找回。"});
+"Its photos, people and everything in it go now. You won’t be able to get them back.":"其中的照片、成员和所有内容会立即删除，无法找回。",
+"Delete your own photos instead.":"请改为删除你自己的照片。",
+"%1 photos from 1 guest":"1 位访客的 %1 张照片",
+"1 photo from %1 guests":"%1 位访客的 1 张照片",
+"1 photo from 1 guest":"1 位访客的 1 张照片",
+"The photo with the most reactions becomes the cover. Until one has any, it’s the newest photo.":"回应最多的照片会成为封面。在任何照片收到回应之前，用最新的照片。"});

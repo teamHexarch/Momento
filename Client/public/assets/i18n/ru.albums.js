@@ -229,4 +229,9 @@ Momento.i18n.add({"What's happening":"Что происходит",
 "Album restored":"Альбом восстановлен",
 "Album deleted for good":"Альбом удалён навсегда",
 "Delete “$1” for good?":"Удалить «$1» навсегда?",
-"Its photos, people and everything in it go now. You won’t be able to get them back.":"Его фото, участники и всё содержимое удаляются сейчас. Вернуть их будет нельзя."});
+"Its photos, people and everything in it go now. You won’t be able to get them back.":"Его фото, участники и всё содержимое удаляются сейчас. Вернуть их будет нельзя.",
+"Delete your own photos instead.":"Свои фото лучше удалить.",
+"%1 photos from 1 guest":"%1 фото от 1 гостя",
+"1 photo from %1 guests":"1 фото от %1 гостей",
+"1 photo from 1 guest":"1 фото от 1 гостя",
+"The photo with the most reactions becomes the cover. Until one has any, it’s the newest photo.":"Обложкой становится фото с наибольшим числом реакций. Пока реакций нет, это самое новое фото."});

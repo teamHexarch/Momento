@@ -630,6 +630,8 @@
   // One bell per account chip, there only while someone is signed in
   const mounted = new Map();
   function sync(user) {
+    // (no bell, and no calls for it, until the email is confirmed: the server answers them 403, QA MOM-048)
+    if (user && user.emailVerified === false) user = null;
     document.querySelectorAll('[data-acct-host]').forEach((host) => {
       const has = mounted.get(host);
       if (user && !has) mounted.set(host, mount(host));

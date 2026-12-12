@@ -27,7 +27,7 @@
     if (a.hasHostCover && a.keepHostCover) return 'Your cover stays, whichever photo guests love most.';
     if (c?.source === 'top') return 'The photo with the most reactions is the cover now. It moves if another photo overtakes it.';
     if (a.hasHostCover) return 'Your cover shows until a photo gets its first reaction.';
-    return 'The photo with the most reactions becomes the cover.';
+    return 'The photo with the most reactions becomes the cover. Until one has any, it’s the newest photo.';
   }
 
   // The link for a friend group (the same way an album's link is made)

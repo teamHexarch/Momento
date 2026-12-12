@@ -253,7 +253,12 @@ export function setUpAuth(): () => void {
   on(form.querySelector('.auth-forgot')!, 'click', async (e: Event) => {
     e.preventDefault();
     const email = field('email').value.trim();
-    if (!email) { error.textContent = 'Enter your email first.'; return; }
+    // A real address first, then one question: a link is never sent off by a stray press (QA MOM-005)
+    const wrong = PROBLEM.email(false);
+    mark('email', wrong);
+    if (wrong) { error.textContent = ''; field('email').focus(); return; }
+    const ok = await M().confirm?.({ from: e.currentTarget as HTMLElement, title: 'Send a reset link?', body: `We’ll email a link to ${email}.`, ok: 'Send link' });
+    if (ok === false) return;
     try { await api.auth.forgotPassword(email); error.textContent = 'If this account exists, a password reset link has been sent.'; }
     catch (err) { error.textContent = (err as Error).message; }
   });

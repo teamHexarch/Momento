@@ -229,4 +229,9 @@ Momento.i18n.add({"What's happening":"Yang sedang terjadi",
 "Album restored":"Album dipulihkan",
 "Album deleted for good":"Album dihapus selamanya",
 "Delete “$1” for good?":"Hapus “$1” selamanya?",
-"Its photos, people and everything in it go now. You won’t be able to get them back.":"Foto, orang, dan seluruh isinya terhapus sekarang. Anda tidak bisa mengembalikannya."});
+"Its photos, people and everything in it go now. You won’t be able to get them back.":"Foto, orang, dan seluruh isinya terhapus sekarang. Anda tidak bisa mengembalikannya.",
+"Delete your own photos instead.":"Hapus saja foto Anda sendiri.",
+"%1 photos from 1 guest":"%1 foto dari 1 tamu",
+"1 photo from %1 guests":"1 foto dari %1 tamu",
+"1 photo from 1 guest":"1 foto dari 1 tamu",
+"The photo with the most reactions becomes the cover. Until one has any, it’s the newest photo.":"Foto dengan reaksi terbanyak menjadi sampul. Selama belum ada reaksi, foto terbaru yang dipakai."});

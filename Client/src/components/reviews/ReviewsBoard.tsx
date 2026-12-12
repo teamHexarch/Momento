@@ -149,7 +149,6 @@ export default function ReviewsBoard() {
 function LogIn() {
   return (
     <div className="panel s-list sp-card rv-write">
-      <p className="rv-write-lede">Log in to leave a review. It takes a few taps, and only the Momento team sees it.</p>
       <RollButton className="btn-dark btn-sm rv-login" href="/?login=1&next=reviews">Log in to leave a review</RollButton>
     </div>
   );

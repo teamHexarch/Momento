@@ -229,4 +229,9 @@ Momento.i18n.add({"What's happening":"ما الجديد",
 "Album restored":"تمت استعادة الألبوم",
 "Album deleted for good":"حُذف الألبوم نهائيًا",
 "Delete “$1” for good?":"حذف «$1» نهائيًا؟",
-"Its photos, people and everything in it go now. You won’t be able to get them back.":"تُحذف صوره وأشخاصه وكل ما فيه الآن. لن تتمكن من استعادتها."});
+"Its photos, people and everything in it go now. You won’t be able to get them back.":"تُحذف صوره وأشخاصه وكل ما فيه الآن. لن تتمكن من استعادتها.",
+"Delete your own photos instead.":"احذف صورك بدلًا من ذلك.",
+"%1 photos from 1 guest":"%1 صور من ضيف واحد",
+"1 photo from %1 guests":"صورة واحدة من %1 ضيوف",
+"1 photo from 1 guest":"صورة واحدة من ضيف واحد",
+"The photo with the most reactions becomes the cover. Until one has any, it’s the newest photo.":"تصبح الصورة الأكثر تفاعلًا هي الغلاف. وحتى تنال إحداها تفاعلًا، تكون أحدث صورة."});

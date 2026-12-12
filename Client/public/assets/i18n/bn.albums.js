@@ -229,4 +229,9 @@ Momento.i18n.add({"What's happening":"কী হচ্ছে",
 "Album restored":"অ্যালবাম ফিরে এসেছে",
 "Album deleted for good":"অ্যালবাম চিরতরে মুছে গেছে",
 "Delete “$1” for good?":"“$1” চিরতরে মুছবেন?",
-"Its photos, people and everything in it go now. You won’t be able to get them back.":"এর ছবি, মানুষ আর সবকিছু এখনই মুছে যাবে। আর ফেরানো যাবে না।"});
+"Its photos, people and everything in it go now. You won’t be able to get them back.":"এর ছবি, মানুষ আর সবকিছু এখনই মুছে যাবে। আর ফেরানো যাবে না।",
+"Delete your own photos instead.":"বরং নিজের ছবি মুছুন।",
+"%1 photos from 1 guest":"১ জন অতিথির %1টি ছবি",
+"1 photo from %1 guests":"%1 জন অতিথির ১টি ছবি",
+"1 photo from 1 guest":"১ জন অতিথির ১টি ছবি",
+"The photo with the most reactions becomes the cover. Until one has any, it’s the newest photo.":"সবচেয়ে বেশি প্রতিক্রিয়া পাওয়া ছবিটি কভার হয়। কোনোটিতে প্রতিক্রিয়া না থাকা পর্যন্ত সবচেয়ে নতুন ছবিটি।"});

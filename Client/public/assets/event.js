@@ -1711,5 +1711,5 @@
       }).finally(() => { groupsAsking = null; }));
     },
   };
-  Momento.sessionReady?.then((user) => { if (user && !Momento.myGroups.cached()) Momento.myGroups.refresh().catch(() => {}); }, () => {});
+  Momento.sessionReady?.then((user) => { if (user && user.emailVerified !== false && !Momento.myGroups.cached()) Momento.myGroups.refresh().catch(() => {}); }, () => {});
 })();

@@ -229,4 +229,9 @@ Momento.i18n.add({"What's happening":"O que está rolando",
 "Album restored":"Álbum restaurado",
 "Album deleted for good":"Álbum excluído para sempre",
 "Delete “$1” for good?":"Excluir “$1” para sempre?",
-"Its photos, people and everything in it go now. You won’t be able to get them back.":"As fotos, as pessoas e tudo dentro dele são removidos agora. Não dará para recuperá-los."});
+"Its photos, people and everything in it go now. You won’t be able to get them back.":"As fotos, as pessoas e tudo dentro dele são removidos agora. Não dará para recuperá-los.",
+"Delete your own photos instead.":"Em vez disso, exclua suas próprias fotos.",
+"%1 photos from 1 guest":"%1 fotos de 1 convidado",
+"1 photo from %1 guests":"1 foto de %1 convidados",
+"1 photo from 1 guest":"1 foto de 1 convidado",
+"The photo with the most reactions becomes the cover. Until one has any, it’s the newest photo.":"A foto com mais reações vira a capa. Enquanto nenhuma tiver, é a mais recente."});
