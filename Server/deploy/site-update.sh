@@ -2,7 +2,9 @@
 # Fetches the newest built website into /opt/momento-www, which Caddy serves (Caddyfile). GitHub builds the site and
 # keeps a copy on the "site" branch each time it publishes (.github/workflows/pages.yml); this takes that copy, so
 # website changes still go live by themselves. Run every 2 minutes by the momento-site timer (deploy/update.sh), or by
-# hand: sudo bash /opt/momento/Server/deploy/site-update.sh
+# hand: sudo -u momento-site bash /opt/momento/Server/deploy/site-update.sh
+# It runs as its own user (momento-site), which can write nowhere but /opt/momento-www. Who can change the website this
+# way is exactly who can push to the GitHub repository, as with GitHub Pages.
 set -euo pipefail
 WWW=${WWW:-/opt/momento-www}
 REPO=${REPO:-https://github.com/teamHexarch/Momento.git}
@@ -14,8 +16,11 @@ if [ -f "$WWW/version" ] && [ "$(cat "$WWW/version")" = "$new" ] && [ -f "$WWW/c
 
 next="$WWW/$new"
 rm -rf "$next"
-git clone -q --depth 1 --branch site "$REPO" "$next"
+# (core.symlinks=false: a link in the branch arrives as a plain file; and any link that still appears is refused, so
+# nothing here ever reads or writes through one to somewhere else on the server)
+git clone -q -c core.symlinks=false --depth 1 --branch site "$REPO" "$next"
 rm -rf "$next/.git"
+if [ -n "$(find "$next" -type l -print -quit)" ]; then echo "The built site holds a link; keeping the current one."; rm -rf "$next"; exit 1; fi
 if [ ! -f "$next/index.html" ]; then echo "The built site has no index.html; keeping the current one."; rm -rf "$next"; exit 1; fi
 
 # A page already open may still ask for the last version's files: those from the past week stay

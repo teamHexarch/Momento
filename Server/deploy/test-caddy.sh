@@ -19,6 +19,11 @@ publish two b.js; fetch
 [ "$(cat "$d/fetched/current/index.html")" = two ] && [ -f "$d/fetched/current/_next/static/a.js" ] && [ -f "$d/fetched/current/_next/static/b.js" ] || { echo "FAIL second fetch"; exit 1; }
 publish three c.js; fetch; fetch
 [ "$(cat "$d/fetched/current/index.html")" = three ] && [ "$(find "$d/fetched" -mindepth 1 -maxdepth 1 -type d | wc -l)" -le 2 ] || { echo "FAIL third fetch"; exit 1; }
+# a link in the branch never becomes a link on the server
+rm -rf "$d/build"; mkdir -p "$d/build"; echo four > "$d/build/index.html"; ln -s /etc "$d/build/_next"
+(cd "$d/build" && git init -q -b site && git add -A && git -c user.name=t -c user.email=t@example.invalid commit -qm v && git push -qf "$d/repo.git" site)
+fetch || true
+[ -z "$(find "$d/fetched/" -mindepth 2 -type l -print -quit)" ] && [ ! -e "$d/fetched/current/_next/passwd" ] || { echo "FAIL a link got through"; exit 1; }
 echo "ok   site-update.sh"
 
 site="$d/www/current"

@@ -48,16 +48,25 @@ echo "Serving on: $API_DOMAINS"
 
 # The website too, once /opt/momento-config/site-domain names it (see "Serving the website from this server" in
 # README.md). Its files are fetched now and then every 2 minutes, so website changes go live by themselves
+# (the website's files have their own user, which can write nowhere else)
+id momento-site > /dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin momento-site
 mkdir -p /opt/momento-www
+chown -R momento-site: /opt/momento-www
 SITE_DOMAIN="http://site.invalid"
 if [ -s /opt/momento-config/site-domain ]; then
   SITE_DOMAIN="$(sed 's/[[:space:]]//g; s/,/, /g' /opt/momento-config/site-domain)"
-  bash /opt/momento/Server/deploy/site-update.sh || echo "The website couldn't be fetched just now; it is tried again in 2 minutes."
+  runuser -u momento-site -- env HOME=/tmp bash /opt/momento/Server/deploy/site-update.sh || echo "The website couldn't be fetched just now; it is tried again in 2 minutes."
   cat > /etc/systemd/system/momento-site.service <<'UNIT'
 [Unit]
 Description=Fetch the newest Momento website
 [Service]
 Type=oneshot
+User=momento-site
+Environment=HOME=/tmp
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/momento-www
+PrivateTmp=yes
 ExecStart=/bin/bash /opt/momento/Server/deploy/site-update.sh
 UNIT
   cat > /etc/systemd/system/momento-site.timer <<'UNIT'
