@@ -599,7 +599,9 @@ export default function start() {
         // (still: the count stands, nothing on the page changes by itself)
         if (!still && !document.hidden && !document.getElementById('qrCard').classList.contains('is-gone')) {
           n += 1 + Math.floor(Math.random() * 3);
-          out.textContent = n;
+          // (the number is changed in place: a new text node, as textContent makes, had the browser check every
+          // page-wide :has() rule again and restyle the whole page, QA MOM-040)
+          if (out.firstChild) out.firstChild.nodeValue = n; else out.textContent = n;
           if (!still) out.animate?.([{ transform: 'translateY(4px)', opacity: .2 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.22, 1, .36, 1)' });
         }
         setTimeout(tick, 2600 + Math.random() * 2600);
