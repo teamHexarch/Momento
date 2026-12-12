@@ -206,7 +206,7 @@
     .sp-faq::after { display: none; }   /* no pointer-following light on the FAQ */
     .sp-faq { padding: .6rem clamp(1.2rem, 3vw, 2.2rem); border-radius: var(--r-card); }
     .qa + .qa { box-shadow: inset 0 1px 0 rgba(20, 51, 46,.08); }
-    .qa button { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; padding: 1.1rem 0; border: none; background: none; color: var(--dusk); font: 650 1.04rem var(--font-main); letter-spacing: -.01em; text-align: left; cursor: pointer; }
+    .qa button { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; padding: 1.15rem 0; border: none; background: none; color: var(--dusk); font: 650 1.08rem var(--font-main); letter-spacing: -.01em; text-align: left; cursor: pointer; }
     .qa button:focus-visible { outline: 2px solid var(--dusk); outline-offset: 2px; border-radius: 8px; }
     .qa i { position: relative; flex: none; width: 1.9rem; height: 1.9rem; border-radius: 50%; }
     .qa i::before, .qa i::after { content: ""; position: absolute; left: 50%; top: 50%; width: .75rem; height: 2px; margin: -1px 0 0 -.375rem; border-radius: 1px; background: var(--dusk); transition: rotate .4s var(--spring); }
@@ -255,7 +255,6 @@
       .s-row + .s-row::before { left: 3.8rem; right: 1rem; }
       .sp-card { padding: 1.1rem; }
       .sp-pair { grid-template-columns: 1fr; }
-      .qa button { font-size: .98rem; }
     }
     @media (prefers-reduced-motion: reduce) {
       .s-group { opacity: 1; translate: none; transition: none; }

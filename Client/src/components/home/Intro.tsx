@@ -7,7 +7,7 @@ export default function Intro() {
           <svg className="il-glyph" id="ilGlyph"><use href="#glyph-album" /></svg>
           <svg className="il-word" id="ilWord" viewBox="-81.92 -1601.72 9217 1726">
             <defs>
-              <linearGradient id="iwm-sky" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#EED8D2" /><stop offset="1" stopColor="#B0A293" /></linearGradient>
+              <linearGradient id="iwm-sky" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#F6B26B" /><stop offset="1" stopColor="#D9713C" /></linearGradient>
               <clipPath id="iwm-up"><rect x="7842.7" y="586.7" width="1164.0" height="582.0" /></clipPath>
               <clipPath id="iwm-dn"><rect x="7842.7" y="-27.0" width="1164.0" height="550.3" /></clipPath>
             </defs>
@@ -22,7 +22,7 @@ export default function Intro() {
               </g>
               <g id="ilSun">
                 <g clipPath="url(#iwm-up)"><circle id="ilSky" cx="8424.7" cy="555.0" r="577.0" fill="url(#iwm-sky)" /></g>
-                <g clipPath="url(#iwm-dn)"><circle id="ilWater" cx="8424.7" cy="555.0" r="577.0" fill="#6F9896" /></g>
+                <g clipPath="url(#iwm-dn)"><circle id="ilWater" cx="8424.7" cy="555.0" r="577.0" fill="#3F7C79" /></g>
               </g>
             </g>
           </svg>

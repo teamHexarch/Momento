@@ -885,3 +885,7 @@
 /* The shortcut for the part you're looking at is marked: the two looked like tabs with nothing chosen (QA MOM-032) */
 :root:root:root .so-jump-item[aria-current="location"] { outline: 2px solid var(--dusk); outline-offset: -2px; }
 :root:root:root .so-jump-item[aria-current="location"]:focus-visible { outline-offset: 3px; }
+
+/* Your groups: the heading sits close over its tiles; the empty status line took a line of its own (QA MOM-039) */
+#groups .gr-status:empty { min-height: 0; margin: 0; }
+#groups .so-sec-head { margin-bottom: .9rem; }
