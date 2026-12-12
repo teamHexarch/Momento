@@ -1711,6 +1711,18 @@ export default function start() {
         show(t);
         history.replaceState(null, '', location.pathname + location.search + '#' + t);
       }));
+      // The shortcut for the part on screen is marked: the last one whose part has reached the upper half
+      const jumps = [...document.querySelectorAll('.so-jump-item')];
+      const mark = () => {
+        const shown = jumps.filter((a) => document.getElementById(a.getAttribute('href').slice(1))?.offsetParent);
+        let now = shown[0];
+        for (const a of shown) if (document.getElementById(a.getAttribute('href').slice(1)).getBoundingClientRect().top < innerHeight * .45) now = a;
+        jumps.forEach((a) => { if (a === now) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); });
+      };
+      addEventListener('scroll', mark, { passive: true });
+      addEventListener('load', mark);
+      document.addEventListener('momento:joined-ready', () => setTimeout(mark, 100));
+      mark();
     })();
 
     // ---- The header gains a veil once scrolled, and the page opens ----

@@ -881,3 +881,7 @@
       .m-row2 { grid-template-columns: 1fr; }
       .m-toast { bottom: 1rem; }
     }
+
+/* The shortcut for the part you're looking at is marked: the two looked like tabs with nothing chosen (QA MOM-032) */
+:root:root:root .so-jump-item[aria-current="location"] { outline: 2px solid var(--dusk); outline-offset: -2px; }
+:root:root:root .so-jump-item[aria-current="location"]:focus-visible { outline-offset: 3px; }

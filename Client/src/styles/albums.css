@@ -1445,3 +1445,7 @@
 .bin-alb-text b { overflow-wrap: anywhere; }
 .bin-alb-text small { color: var(--slate); font-size: .82rem; }
 .bin-alb-acts { display: flex; gap: .4rem; flex-wrap: wrap; }
+
+/* The "Find an album" field is a pill: its focus ring goes round the pill, not square round the input (QA MOM-033) */
+:root:root .search input:focus-visible { outline: none; }
+:root:root .search:focus-within { outline: 3px solid rgb(10, 102, 194); outline-offset: 2px; }
