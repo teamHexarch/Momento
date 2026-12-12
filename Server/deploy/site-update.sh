@@ -2,7 +2,7 @@
 # Fetches the newest built website into /opt/momento-www, which Caddy serves (Caddyfile). GitHub builds the site and
 # keeps a copy on the "site" branch each time it publishes (.github/workflows/pages.yml); this takes that copy, so
 # website changes still go live by themselves. Run every 2 minutes by the momento-site timer (deploy/update.sh), or by
-# hand: sudo -u momento-site bash /opt/momento/Server/deploy/site-update.sh
+# hand: sudo systemctl start momento-site
 # It runs as its own user (momento-site), which can write nowhere but /opt/momento-www. Who can change the website this
 # way is exactly who can push to the GitHub repository, as with GitHub Pages.
 set -euo pipefail

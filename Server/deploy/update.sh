@@ -55,14 +55,14 @@ chown -R momento-site: /opt/momento-www
 SITE_DOMAIN="http://site.invalid"
 if [ -s /opt/momento-config/site-domain ]; then
   SITE_DOMAIN="$(sed 's/[[:space:]]//g; s/,/, /g' /opt/momento-config/site-domain)"
-  runuser -u momento-site -- env HOME=/tmp bash /opt/momento/Server/deploy/site-update.sh || echo "The website couldn't be fetched just now; it is tried again in 2 minutes."
   cat > /etc/systemd/system/momento-site.service <<'UNIT'
 [Unit]
 Description=Fetch the newest Momento website
 [Service]
 Type=oneshot
 User=momento-site
-Environment=HOME=/tmp
+# git reads no settings files here: none anyone else on the server could write can change what it does
+Environment=HOME=/nonexistent GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 NoNewPrivileges=yes
 ProtectSystem=strict
 ReadWritePaths=/opt/momento-www
@@ -80,6 +80,8 @@ WantedBy=timers.target
 UNIT
   systemctl daemon-reload
   systemctl enable --now momento-site.timer
+  # the first copy now (through the same locked-down service as the timer's)
+  systemctl start momento-site.service || echo "The website couldn't be fetched just now; it is tried again in 2 minutes."
   echo "Website on: $SITE_DOMAIN"
 fi
 export SITE_DOMAIN
