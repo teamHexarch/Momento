@@ -164,7 +164,8 @@ export const myReaction = (photo, userId) => (photo.reactions || []).find((r) =>
 // POST /api/photos/:id/reaction  { emoji: '😍' } sets or switches yours; { emoji: null } takes it back
 export async function react(req, res) {
   const { photo } = await photoFor(req, { react: true });
-  const want = req.body?.emoji ?? null;
+  // (an empty string takes it back too, as null does)
+  const want = req.body?.emoji || null;
   if (want !== null && !isEmoji(want)) throw new HttpError(400, 'Pick one emoji to react with.');
   const uid = req.user._id;
   await Photo.updateOne({ _id: photo._id }, { $pull: { reactions: { user: uid } } });

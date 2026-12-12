@@ -135,7 +135,7 @@ export const SettingsDialog = forwardRef<OpenHandle, { onSettingsPage: boolean }
           <span className="acct-photo-acts"><button className="acct-photo-btn" type="button" data-photo-pick="" disabled={photoBusy} onClick={() => file.current!.click()}>{hasPic ? 'Change' : 'Add photo'}</button><button className="acct-photo-btn is-danger" type="button" data-photo-rm="" hidden={!hasPic} disabled={photoBusy} onClick={removePhoto}>Remove</button></span>
           <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/*" hidden data-photo-file="" ref={file} onChange={pickPhoto} />
         </div>
-        <label className="acct-field"><span>Your name</span><input name="name" autoComplete="name" /></label>
+        <label className="acct-field"><span>Your name</span><input name="name" maxLength={40} autoComplete="name" /></label>
         <label className="acct-field"><span>Email</span><input name="email" type="email" autoComplete="email" inputMode="email" /></label>
         <div className="acct-group" role="group" aria-label="Email me when">
           <b>Email me when</b>

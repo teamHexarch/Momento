@@ -39,7 +39,7 @@ export default function SettingsPage() {
                     <div className="s-line"><span className="s-text"><b>Name</b><small id="nameNow">…</small></span><button className="s-change" type="button" aria-expanded="false" aria-controls="namePanel">Change</button></div>
                     <div className="s-panel" id="namePanel" hidden>
                       <form className="s-profile" id="profileForm" noValidate>
-                        <label className="acct-field"><span>Your name</span><input name="name" autoComplete="name" placeholder="For example Priya Shah" /></label>
+                        <label className="acct-field"><span>Your name</span><input name="name" maxLength={40} autoComplete="name" placeholder="For example Priya Shah" /></label>
                         <p className="s-note" id="profileNote" role="status"></p>
                         <div className="s-form-acts"><button className="btn btn-dark btn-sm" type="submit">Save name</button><button className="s-cancel" type="button" data-cancel="">Cancel</button></div>
                       </form>

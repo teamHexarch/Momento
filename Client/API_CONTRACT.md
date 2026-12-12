@@ -362,3 +362,5 @@ Paths are full paths. Generated from the server's route files on 2026-11-25; reg
 | POST | /api/albums/:id/games/:round/start |
 | POST | /api/albums/:id/games/:round/next |
 | POST | /api/albums/:id/games/:round/end |
+
+Reactions: `{ emoji }` sets or switches yours; `{ emoji: null }` or `{ emoji: "" }` takes it back.

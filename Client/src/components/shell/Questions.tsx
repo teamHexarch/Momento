@@ -9,7 +9,7 @@ import { ICON, shell } from './core';
    Each resolves once: the answer, or false / null when closed (Cancel, the X, Escape, a press outside). */
 
 export type ConfirmOpts = { title: string; body?: string; ok?: string; danger?: boolean; from?: HTMLElement | null };
-export type AskOpts = { title: string; body?: string; label: string; type?: string; value?: string; placeholder?: string; ok?: string; check?: (v: string) => string; from?: HTMLElement | null };
+export type AskOpts = { title: string; body?: string; label: string; type?: string; value?: string; placeholder?: string; ok?: string; check?: (v: string) => string; maxLength?: number; from?: HTMLElement | null };
 export type Choice = { label: string; value: unknown; primary?: boolean; danger?: boolean };
 export type ChooseOpts = { title: string; body?: string; choices: Choice[]; from?: HTMLElement | null };
 export type QuestionHandle<O, R> = { ask(o: O): Promise<R> };
@@ -50,10 +50,11 @@ export const AskDialog = forwardRef<QuestionHandle<AskOpts, string | null>>(func
   const [q, setQ] = useState({ title: '', body: '', label: '', type: 'text', placeholder: '', ok: 'Continue' });
   const [status, setStatus] = useState('');
   useImperativeHandle(ref, () => ({
-    ask: ({ title, body = '', label, type = 'text', value = '', placeholder = '', ok = 'Continue', check: c, from = null }) => new Promise((resolve) => {
+    ask: ({ title, body = '', label, type = 'text', value = '', placeholder = '', ok = 'Continue', check: c, from = null, maxLength }) => new Promise((resolve) => {
       shell.returnTo = from;
       check.current = c;
       flushSync(() => { setQ({ title, body, label, type, placeholder, ok }); setStatus(''); });
+      if (maxLength) input.current!.maxLength = maxLength; else input.current!.removeAttribute('maxlength');
       input.current!.value = value;
       done.current = resolve;
       dlg.current!.launch();
