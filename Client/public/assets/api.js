@@ -321,7 +321,9 @@ for (const type of ['pageswap', 'pagereveal']) {
   });
   const after = (path, method, answer) => answer.then((r) => {
     if (r.ok && ((method === 'POST' && path === '/api/auth/logout') || (method === 'DELETE' && path === '/api/auth/me'))) { forget(); channel?.postMessage('out'); }
-    else if (r.status === 401 && !path.startsWith('/api/auth/')) nowOut();
+    // Only the server's "please log in" (code login-required) means the login has ended: a wrong staff code or a wrong
+    // password are 401 too, and must not sign anyone out
+    else if (r.status === 401 && signedInHere()) r.clone().json().then((body) => { if (body?.code === 'login-required') nowOut(); }).catch(() => {});
     return r;
   });
   window.momentoFetch = (path, opts = {}) => {
