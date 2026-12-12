@@ -1,3 +1,4 @@
+import { alert } from '../services/securityAlerts.js';
 import { Router } from 'express';
 import multer from 'multer';
 import { quarantineStorage } from '../services/uploadIntake.js';
@@ -60,7 +61,23 @@ const previewLimit = rateLimit({
   legacyHeaders: false,
   message: { error: 'That’s a lot of codes. Wait a few minutes, then try again.' },
 });
-albumRoutes.get('/preview/:code', previewLimit, albums.preview);
+// Guessing codes (QA MOM-007): codes that don't exist are counted on their own and stop much sooner, and a burst of them
+// is reported (services/securityAlerts.js). A person mistyping a code a few times never gets near it
+const previewMisses = rateLimit({
+  windowMs: 10 * 60000,
+  limit: 15,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => (req.user ? `user:${req.user.id}` : `ip:${ipKeyGenerator(req.ip)}`),
+  standardHeaders: false,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    if (!req.rateLimit?.alerted && req.rateLimit?.used === req.rateLimit?.limit + 1) {
+      alert('Join codes may be being guessed', [`15 unknown codes in 10 minutes from ${req.user ? `user ${req.user.id}` : 'one address'}; refused for now.`]).catch(() => {});
+    }
+    res.status(429).json({ error: 'Too many codes that don’t exist. Wait a few minutes, then try again.' });
+  },
+});
+albumRoutes.get('/preview/:code', previewLimit, previewMisses, albums.preview);
 // The cover picture: shown on invites and the Events map too, so no login (its address has a token)
 albumRoutes.get('/:id/cover/:token', albums.coverFile);
 
