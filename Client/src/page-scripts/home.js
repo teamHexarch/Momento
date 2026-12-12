@@ -42,10 +42,10 @@ export default function start() {
       img.loading = 'lazy';
     }
 
-    // The QR card holds a real, scannable code for https://hexarch.org/?book (25 modules, error correction M, drawn
-    // once from assets/vendor/qrcode.js). Scanning it with a phone opens the home page with the photobook already open
+    // The QR card holds a real, scannable code for https://momento.hexarch.org/events#join (29 modules, error
+    // correction M, drawn once from assets/vendor/qrcode.js): a phone that scans it gets the code window (QA MOM-020)
     (() => {
-      const art = `<g fill="#14332E"><path d="M0 0h7v1h-7zM11 0h1v1h-1zM13 0h1v1h-1zM18 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h3v1h-3zM13 1h1v1h-1zM16 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM12 2h1v1h-1zM16 2h1v1h-1zM18 2h1v1h-1zM20 2h3v1h-3zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h1v1h-1zM12 3h2v1h-2zM15 3h2v1h-2zM18 3h1v1h-1zM20 3h3v1h-3zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM9 4h2v1h-2zM12 4h1v1h-1zM16 4h1v1h-1zM18 4h1v1h-1zM20 4h3v1h-3zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM10 5h2v1h-2zM13 5h2v1h-2zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h7v1h-7zM8 7h1v1h-1zM10 7h3v1h-3zM14 7h3v1h-3zM0 8h1v1h-1zM6 8h1v1h-1zM8 8h4v1h-4zM13 8h1v1h-1zM17 8h2v1h-2zM21 8h3v1h-3zM4 9h2v1h-2zM8 9h1v1h-1zM10 9h2v1h-2zM13 9h4v1h-4zM19 9h5v1h-5zM1 10h1v1h-1zM6 10h1v1h-1zM8 10h1v1h-1zM10 10h1v1h-1zM12 10h4v1h-4zM17 10h2v1h-2zM21 10h1v1h-1zM23 10h2v1h-2zM0 11h2v1h-2zM3 11h2v1h-2zM7 11h1v1h-1zM9 11h2v1h-2zM12 11h1v1h-1zM14 11h1v1h-1zM17 11h2v1h-2zM20 11h2v1h-2zM24 11h1v1h-1zM0 12h1v1h-1zM2 12h3v1h-3zM6 12h2v1h-2zM9 12h2v1h-2zM12 12h1v1h-1zM14 12h1v1h-1zM16 12h1v1h-1zM18 12h2v1h-2zM24 12h1v1h-1zM0 13h1v1h-1zM4 13h1v1h-1zM7 13h1v1h-1zM10 13h1v1h-1zM13 13h5v1h-5zM19 13h1v1h-1zM23 13h1v1h-1zM0 14h1v1h-1zM2 14h1v1h-1zM4 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM11 14h6v1h-6zM19 14h3v1h-3zM23 14h2v1h-2zM0 15h1v1h-1zM7 15h5v1h-5zM15 15h2v1h-2zM18 15h2v1h-2zM21 15h2v1h-2zM24 15h1v1h-1zM0 16h1v1h-1zM2 16h1v1h-1zM5 16h3v1h-3zM9 16h1v1h-1zM11 16h10v1h-10zM22 16h1v1h-1zM8 17h1v1h-1zM10 17h1v1h-1zM12 17h1v1h-1zM16 17h1v1h-1zM20 17h1v1h-1zM0 18h7v1h-7zM9 18h1v1h-1zM11 18h1v1h-1zM14 18h1v1h-1zM16 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM24 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM9 19h4v1h-4zM15 19h2v1h-2zM20 19h1v1h-1zM23 19h2v1h-2zM0 20h1v1h-1zM2 20h3v1h-3zM6 20h1v1h-1zM9 20h12v1h-12zM22 20h1v1h-1zM0 21h1v1h-1zM2 21h3v1h-3zM6 21h1v1h-1zM9 21h3v1h-3zM13 21h2v1h-2zM17 21h2v1h-2zM23 21h2v1h-2zM0 22h1v1h-1zM2 22h3v1h-3zM6 22h1v1h-1zM9 22h1v1h-1zM13 22h3v1h-3zM21 22h2v1h-2zM24 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM9 23h3v1h-3zM14 23h3v1h-3zM18 23h3v1h-3zM24 23h1v1h-1zM0 24h7v1h-7zM8 24h3v1h-3zM12 24h1v1h-1zM16 24h1v1h-1zM18 24h1v1h-1zM21 24h1v1h-1zM24 24h1v1h-1z"/></g>`;
+      const art = `<g fill="#14332E"><path d="M0 0h7v1h-7zM9 0h7v1h-7zM17 0h3v1h-3zM22 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM10 1h1v1h-1zM13 1h5v1h-5zM20 1h1v1h-1zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM10 2h2v1h-2zM14 2h6v1h-6zM22 2h1v1h-1zM24 2h3v1h-3zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM9 3h1v1h-1zM12 3h1v1h-1zM14 3h1v1h-1zM19 3h1v1h-1zM22 3h1v1h-1zM24 3h3v1h-3zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM9 4h2v1h-2zM14 4h5v1h-5zM22 4h1v1h-1zM24 4h3v1h-3zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h2v1h-2zM13 5h8v1h-8zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h7v1h-7zM9 7h1v1h-1zM14 7h1v1h-1zM16 7h2v1h-2zM19 7h1v1h-1zM0 8h1v1h-1zM3 8h1v1h-1zM5 8h2v1h-2zM8 8h2v1h-2zM13 8h2v1h-2zM16 8h1v1h-1zM20 8h2v1h-2zM23 8h1v1h-1zM1 9h3v1h-3zM8 9h4v1h-4zM20 9h3v1h-3zM25 9h1v1h-1zM28 9h1v1h-1zM0 10h2v1h-2zM3 10h2v1h-2zM6 10h1v1h-1zM9 10h1v1h-1zM11 10h1v1h-1zM16 10h2v1h-2zM19 10h1v1h-1zM21 10h7v1h-7zM1 11h1v1h-1zM5 11h1v1h-1zM11 11h1v1h-1zM13 11h2v1h-2zM18 11h6v1h-6zM26 11h2v1h-2zM2 12h1v1h-1zM4 12h1v1h-1zM6 12h3v1h-3zM14 12h1v1h-1zM17 12h1v1h-1zM20 12h3v1h-3zM25 12h1v1h-1zM27 12h2v1h-2zM5 13h1v1h-1zM7 13h2v1h-2zM10 13h1v1h-1zM12 13h2v1h-2zM17 13h4v1h-4zM2 14h1v1h-1zM6 14h3v1h-3zM12 14h3v1h-3zM16 14h1v1h-1zM18 14h1v1h-1zM21 14h2v1h-2zM24 14h5v1h-5zM1 15h4v1h-4zM7 15h2v1h-2zM11 15h2v1h-2zM15 15h3v1h-3zM19 15h1v1h-1zM21 15h1v1h-1zM24 15h2v1h-2zM27 15h1v1h-1zM2 16h2v1h-2zM5 16h2v1h-2zM9 16h1v1h-1zM11 16h3v1h-3zM16 16h2v1h-2zM21 16h1v1h-1zM27 16h1v1h-1zM2 17h1v1h-1zM7 17h1v1h-1zM11 17h4v1h-4zM16 17h1v1h-1zM21 17h3v1h-3zM25 17h1v1h-1zM28 17h1v1h-1zM0 18h1v1h-1zM3 18h5v1h-5zM11 18h2v1h-2zM14 18h1v1h-1zM16 18h2v1h-2zM21 18h1v1h-1zM23 18h1v1h-1zM27 18h2v1h-2zM2 19h1v1h-1zM9 19h3v1h-3zM14 19h1v1h-1zM17 19h2v1h-2zM20 19h1v1h-1zM24 19h1v1h-1zM27 19h2v1h-2zM0 20h1v1h-1zM2 20h1v1h-1zM4 20h3v1h-3zM8 20h2v1h-2zM11 20h1v1h-1zM15 20h2v1h-2zM18 20h1v1h-1zM20 20h5v1h-5zM26 20h1v1h-1zM8 21h4v1h-4zM14 21h1v1h-1zM16 21h1v1h-1zM19 21h2v1h-2zM24 21h1v1h-1zM26 21h3v1h-3zM0 22h7v1h-7zM11 22h1v1h-1zM16 22h2v1h-2zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM27 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM8 23h3v1h-3zM14 23h3v1h-3zM18 23h1v1h-1zM20 23h1v1h-1zM24 23h3v1h-3zM28 23h1v1h-1zM0 24h1v1h-1zM2 24h3v1h-3zM6 24h1v1h-1zM9 24h1v1h-1zM11 24h1v1h-1zM16 24h2v1h-2zM20 24h5v1h-5zM27 24h2v1h-2zM0 25h1v1h-1zM2 25h3v1h-3zM6 25h1v1h-1zM8 25h1v1h-1zM10 25h1v1h-1zM12 25h1v1h-1zM17 25h1v1h-1zM21 25h7v1h-7zM0 26h1v1h-1zM2 26h3v1h-3zM6 26h1v1h-1zM9 26h1v1h-1zM13 26h1v1h-1zM16 26h2v1h-2zM20 26h1v1h-1zM24 26h3v1h-3zM28 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM11 27h2v1h-2zM14 27h1v1h-1zM16 27h5v1h-5zM22 27h1v1h-1zM27 27h1v1h-1zM0 28h7v1h-7zM8 28h3v1h-3zM12 28h3v1h-3zM16 28h2v1h-2zM20 28h1v1h-1zM22 28h2v1h-2zM25 28h1v1h-1zM27 28h1v1h-1z"/></g>`;
       document.getElementById('qrHero').innerHTML = art;
       const qrStep = document.getElementById('qrStep');   // the QR in How it works
       if (qrStep) qrStep.innerHTML = art;
@@ -704,6 +704,13 @@ export default function start() {
     // way to the album, which pops out and (unless the visitor is already scrolling) the
     // page glides on so it flips open onto its first photos
     const qrCard = document.getElementById('qrCard');
+    // The sample card (and its Scan the code button) bobs once, then rests; it holds still while the pointer or the
+    // keyboard focus is on it, so the button never moves under you (QA MOM-021)
+    let bobFrom = -1, hold = 0, cardHeld = false;
+    qrCard.addEventListener('pointerenter', () => { cardHeld = true; });
+    qrCard.addEventListener('pointerleave', () => { cardHeld = false; });
+    qrCard.addEventListener('focusin', () => { cardHeld = true; });
+    qrCard.addEventListener('focusout', () => { cardHeld = false; });
     let scanState = 'idle', popAt = 0;
     // "Album found" is followed straight by the album. Signing in comes later, on its last page
     const wait = (ms) => (still ? 0 : ms);
@@ -781,8 +788,8 @@ export default function start() {
       bookTo(rest(i), 1400);
     }
     syncArrows();
-    // The code on the card is a real one for hexarch.org/?book: a phone that scans it lands here with the book
-    // already open (once the intro has played, if it's playing). The address is tidied so a refresh is normal
+    // Codes printed before (hexarch.org/?book) land here with the book already open (once the intro has played, if
+    // it's playing). The address is tidied so a refresh is normal
     if (new URLSearchParams(location.search).has('book')) {
       const u = new URL(location.href);
       u.searchParams.delete('book');
@@ -1156,7 +1163,10 @@ export default function start() {
       const hero = 1 - intro;
       // Once open the book keeps floating, just more quietly than the closed one
       const float = lerp(1, .25, intro);
-      const bob = Math.sin(time * 2 * Math.PI / 6) * lerp(12, 6, intro) * motion;
+      if (bobFrom < 0) bobFrom = time;
+      hold += ((cardHeld ? 1 : 0) - hold) * k(8);
+      const bobbed = time - bobFrom;
+      const bob = bobbed < 6 ? Math.sin(bobbed * 2 * Math.PI / 6) * lerp(12, 6, intro) * motion * (1 - hold) : 0;
       const rxA = lerp(lerp(12, 6, intro), 0, open) - tilt.y * 14 * float * motion;
       const ryA = lerp(-22, 0, intro) + tilt.x * 22 * float * motion;
       const rzA = lerp(-7, 0, intro);
@@ -1176,8 +1186,8 @@ export default function start() {
       if (scanState !== 'done' || pp < 1) {
         setIf(qrCard, '--shift', `${shift.toFixed(1)}px`);
         setIf(qrCard, '--bob', `${(bob * .6).toFixed(2)}px`);
-        setIf(qrCard, '--trx', `${(-tilt.y * 10 * motion).toFixed(2)}deg`);
-        setIf(qrCard, '--try', `${(tilt.x * 14 * motion).toFixed(2)}deg`);
+        setIf(qrCard, '--trx', `${(-tilt.y * 10 * motion * (1 - hold)).toFixed(2)}deg`);
+        setIf(qrCard, '--try', `${(tilt.x * 14 * motion * (1 - hold)).toFixed(2)}deg`);
       }
 
       if (opened) {

@@ -32,7 +32,7 @@ export default function HowItWorks() {
           <li className="hiw-card rise-in" style={{ '--i': '1' } as CSSProperties}>
             <button type="button" className="panel hiw-btn" data-i="1">
               <span className="hiw-art art-code" aria-hidden="true">
-                <span className="art-qr"><svg id="qrStep" viewBox="0 0 25 25" shapeRendering="crispEdges"></svg><span className="art-scan"></span></span>
+                <span className="art-qr"><svg id="qrStep" viewBox="0 0 29 29" shapeRendering="crispEdges"></svg><span className="art-scan"></span></span>
                 <span className="art-side">
                   <small>Or type the code</small>
                   <span className="art-letters"><i style={{ '--k': '0' } as CSSProperties}>R</i><i style={{ '--k': '1' } as CSSProperties}>F</i><i style={{ '--k': '2' } as CSSProperties}>T</i><b className="art-dash">-</b><i style={{ '--k': '3' } as CSSProperties}>8</i><i style={{ '--k': '4' } as CSSProperties}>2</i><i style={{ '--k': '5' } as CSSProperties}>9</i><i style={{ '--k': '6' } as CSSProperties}>A</i></span>

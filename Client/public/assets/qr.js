@@ -3,7 +3,7 @@
 //                               link, say), grown out of `from`; the screen stays awake
 // - Momento.qr.scan()       camera scanner; a Momento QR (or a bare code) joins that album
 // - Momento.qr.mount(el, album)  a small QR tile inside el (the "Album created" screen uses it)
-// (The home page's own code holds hexarch.org/?book, which opens the photobook.)
+// (The home page's own code holds momento.hexarch.org/events#join, which opens the code window.)
 // The QR holds the album's invite link (events.html?join=CODE) or a group's (events.html?group=CODE), so a phone's own camera app works too.
 // Libraries are loaded only when needed: qrcode-generator to draw, jsQR to read where the browser
 // has no built-in BarcodeDetector (Firefox, Safari, desktop Chrome on some systems).
@@ -261,6 +261,14 @@
     } catch (e) { return ''; }
   }
 
+  // A link to the code window itself (events#join, on this site or hexarch.org): what the home page's sample code holds
+  function joinLinkFrom(text) {
+    try {
+      const u = new URL(String(text || '').trim());
+      return u.hash === '#join' && /\/events(\.html)?$/.test(u.pathname) && (u.host === location.host || /(^|\.)hexarch\.org$/.test(u.hostname));
+    } catch (e) { return false; }
+  }
+
   // A Momento invite link (any address with ?join=) or a bare 7-character code
   function codeFrom(text) {
     const t = String(text || '').trim();
@@ -367,6 +375,15 @@
         navigator.vibrate?.(40);
         stop();
         setTimeout(() => { d.close(); location.href = book; }, 550);
+        return;
+      }
+      // The home page's sample code (events#join): the code window, as for someone who scanned it with their phone
+      if (joinLinkFrom(text)) {
+        done = true;
+        d.classList.add('is-found');
+        navigator.vibrate?.(40);
+        stop();
+        setTimeout(() => { d.close(); if (Momento.openJoin) Momento.openJoin(); else location.href = new URL('events#join', location.href).href; }, 550);
         return;
       }
       const group = groupCodeFrom(text);
