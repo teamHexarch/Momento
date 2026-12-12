@@ -369,7 +369,7 @@ export default function start() {
       return `${collage}
         <div class="page ${p.type}">
           ${p.no ? `<span class="page-no reveal" style="--i:0">${p.no}</span>` : ''}
-          <h2 class="reveal" style="--i:1">${esc(p.title)}</h2>
+          <div class="page-title reveal" style="--i:1">${esc(p.title)}</div>
           <p class="reveal" style="--i:2">${esc(p.body)}</p>
           ${p.hint ? `<span class="flip-hint reveal" style="--i:3">${esc(p.hint)}</span>` : ''}
           ${p.button ? `<button class="page-cta reveal" type="button" tabindex="-1" style="--i:3" data-href="${esc(p.href)}">${esc(p.button)}</button>` : ''}

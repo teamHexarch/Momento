@@ -9,7 +9,8 @@ export default function AuthDialog() {
   return (
     <>
       <dialog className="auth-dialog" id="authDialog" aria-labelledby="authTitle">
-        <form className="auth-card" id="authForm" data-mode="signup" noValidate>
+        {/* method and action: were the page's script ever not to run, a submit must not put the password in the address (QA MOM-006) */}
+        <form className="auth-card" id="authForm" data-mode="signup" method="post" action="https://api.hexarch.org/api/auth/signup" noValidate>
           <button className="auth-close" type="button" aria-label="Close" data-close="">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>

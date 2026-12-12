@@ -503,9 +503,10 @@
 
     /* Page content */
     .page { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 10cqw 10cqw 9cqw; box-sizing: border-box; }
-    .page-no, .page h2, .page p, .photo figcaption { text-shadow: 0 -.5px 0 rgba(20, 51, 46,.2), 0 1px 0 rgba(255,255,255,.85); }
+    .page-no, .page .page-title, .page p, .photo figcaption { text-shadow: 0 -.5px 0 rgba(20, 51, 46,.2), 0 1px 0 rgba(255,255,255,.85); }
     .page-no { font-size: 3.4cqw; font-weight: 600; color: var(--stone); font-variant-numeric: tabular-nums; }
-    .page h2 { margin: 2.5cqw 0 0; font-size: 8.4cqw; line-height: 1.05; font-weight: 700; letter-spacing: -.03em; color: var(--dusk); }
+    /* (not a heading: the book sits before the page's own title, and was six empty headings to a screen reader, QA MOM-038) */
+    .page .page-title { margin: 2.5cqw 0 0; font-size: 8.4cqw; line-height: 1.05; font-weight: 700; letter-spacing: -.03em; color: var(--dusk); }
     .page p { margin: 3.5cqw 0 0; font-size: 4.1cqw; line-height: 1.55; color: var(--slate); }
     .page-cta {
       align-self: flex-start; margin-top: 6cqw; padding: 3.2cqw 6.4cqw; border: none; border-radius: 100px;

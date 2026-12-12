@@ -40,6 +40,9 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Build the site
+        # (this copy talks to the test server on localhost; the published build doesn't allow it)
+        env:
+          CSP_LOCAL_API: 'on'
         working-directory: Client
         run: |
           npm ci --no-audit --no-fund

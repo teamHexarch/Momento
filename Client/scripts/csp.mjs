@@ -12,7 +12,8 @@
 import crypto from 'node:crypto';
 
 // Where the API is: the live one, and this computer (the local preview and the smoke test use :4000)
-const API = ['https://api.hexarch.org', 'http://localhost:4000'];
+// (localhost: the API while developing; the published site has no use for it, QA MOM-002)
+const API = ['https://api.hexarch.org', ...(process.env.CSP_LOCAL_API === 'on' ? ['http://localhost:4000'] : [])];
 // Photos and downloads: the API sends signed links to the photo storage (Amazon S3, or a CloudFront domain)
 const PHOTO_STORAGE = ['https://*.amazonaws.com', 'https://*.cloudfront.net', 'https://*.hexarch.org'];
 // Google: sign-in and reCAPTCHA only (audit 17). The live server has no Maps key, so no Maps domains are allowed;
