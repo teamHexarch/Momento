@@ -299,10 +299,35 @@ for (const type of ['pageswap', 'pagereveal']) {
   const shared = new Map();
   const ONCE = new Set(['/api/auth/me', '/api/config']);
   const send = (path, opts) => fetch(window.MOMENTO_API + path, { credentials: 'include', ...opts });
+  // ---- Signed out (QA MOM-055/056) ----
+  // Logging out or deleting the account wipes what this browser kept for that account (groups, bell, drafts…); what
+  // belongs to the device stays (theme, motion, language, pointer, range). Other open tabs are told and reload signed out;
+  // a tab also checks when it comes back into view, and any call answered "not signed in" does the same
+  const KEEP = /^momento([-.](settings|theme|lang|dev|dev-state|lite|pointer|scan-range|night|camera|camera-asked|hero-prints|swiped|intro.*|flash|pt|notify-nearby|nearby-seen|photo-sort|social-tab))$/;
+  const forget = () => {
+    for (const store of [localStorage, sessionStorage]) {
+      try { Object.keys(store).filter((k) => /^momento[-.:]/.test(k) && !KEEP.test(k.split(':')[0])).forEach((k) => store.removeItem(k)); } catch (e) {}
+    }
+  };
+  const signedInHere = () => { try { return !!sessionStorage.getItem('momento-account'); } catch (e) { return false; } };
+  const nowOut = () => { if (!signedInHere()) return; forget(); location.reload(); };
+  const channel = 'BroadcastChannel' in window ? new BroadcastChannel('momento-auth') : null;
+  if (channel) channel.onmessage = (e) => { if (e.data === 'out') nowOut(); };
+  let checkedAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || !signedInHere() || Date.now() - checkedAt < 30000) return;
+    checkedAt = Date.now();
+    window.momentoFetch('/api/auth/me', { fresh: true }).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && !d.user) nowOut(); }).catch(() => {});
+  });
+  const after = (path, method, answer) => answer.then((r) => {
+    if (r.ok && ((method === 'POST' && path === '/api/auth/logout') || (method === 'DELETE' && path === '/api/auth/me'))) { forget(); channel?.postMessage('out'); }
+    else if (r.status === 401 && !path.startsWith('/api/auth/')) nowOut();
+    return r;
+  });
   window.momentoFetch = (path, opts = {}) => {
     const method = String(opts.method || 'GET').toUpperCase();
     if (method !== 'GET' && path.startsWith('/api/auth/')) shared.delete('/api/auth/me');
-    if (method !== 'GET' || !ONCE.has(path) || opts.body || opts.signal) return send(path, opts);
+    if (method !== 'GET' || !ONCE.has(path) || opts.body || opts.signal) return after(path, method, send(path, opts));
     const { fresh, ...rest } = opts;
     let answer = fresh ? null : shared.get(path);
     if (!answer) {
