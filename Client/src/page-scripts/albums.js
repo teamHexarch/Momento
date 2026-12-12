@@ -3844,8 +3844,6 @@ export default function start() {
             <h2 id="liveTitle">Your albums will live here</h2>
             <p>Join an album with its code or QR code, find a public event near you, or create one for your own event. You’ll log in or sign up when you’re ready.</p>
             <div class="guest-acts">
-              <a class="btn btn-dark" href="events#join">Join with a code</a>
-              <button class="btn btn-light" type="button" data-create>Create an album</button>
               <a class="btn btn-light" href="events#events">Events near you</a>
             </div>
           </div>`;
