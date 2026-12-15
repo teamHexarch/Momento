@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { PixelRatio, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { useFocusEffect, useIsFocused } from 'expo-router';
-import { Canvas, Fill, Shader, Skia } from '@shopify/react-native-skia';
-import { makeMutable, useAnimatedScrollHandler, useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { Canvas, Fill, Shader, Skia, type SkImage, type SkSurface } from '@shopify/react-native-skia';
+import Animated, { makeMutable, measure, runOnUI, useAnimatedRef, useAnimatedScrollHandler, useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useTheme } from '@/theme/ThemeProvider';
 import { rgba } from './glass/material';
 import { WATER, WATER_PALETTE } from './glass/shaders';
@@ -19,8 +19,19 @@ const effect = Skia.RuntimeEffect.Make(WATER);
 const POINTS = 90000;
 const FPS = 60;
 const SPEED = 0.6;
+/** the glass sees the water move every this many of its frames (10 a second: it frosts slow water, and a long list of glass cards stays smooth) */
+const GLASS_EVERY = 6;
 /** one clock for every page, so the water carries on where it was when screens change */
 const clock = makeMutable(20);
+
+/**
+ * The water the glass looks through: the page in front draws it again, small, each time it moves, and says where on
+ * the screen it lies. Glass bends this, where it stands (see GlassSurface). Half the size of the water on screen in
+ * each direction: glass frosts what it shows, and a smaller picture is already soft.
+ */
+export type WaterTexture = { image: SkImage | null; x: number; y: number; scale: number; w: number; h: number };
+export const waterTex = makeMutable<WaterTexture>({ image: null, x: 0, y: 0, scale: 1, w: 1, h: 1 });
+const texSurface = makeMutable<SkSurface | null>(null);
 
 /**
  * A page on the website's water, opaque, so one screen never shows through another as they slide. The root layout wraps
@@ -70,8 +81,35 @@ function Water({ width, height, scroll }: { width: number; height: number; scrol
     leakA: palette.leakA, leakB: palette.leakB, causticAmt: palette.causticAmt, moon: palette.moon,
   };
 
+  // the same water, small, for the glass
+  const at = useAnimatedRef<Animated.View>();
+  const tw = Math.max(1, Math.round(width * shrink * 0.5));
+  const th = Math.max(1, Math.round(height * shrink * 0.5));
+  const colours = [palette.cPaper, palette.cTray, palette.cLight, palette.cLeakA, palette.cLeakB].flatMap(rgb);
+  const tail = [palette.leakA, palette.leakB, palette.causticAmt, palette.moon];
+  const paint = (tt: number) => {
+    'worklet';
+    let surface = texSurface.value;
+    if (!surface || surface.width() !== tw || surface.height() !== th) {
+      surface?.dispose();
+      surface = Skia.Surface.MakeOffscreen(tw, th);
+      texSurface.value = surface;
+    }
+    if (!surface || !effect) return;
+    const brush = Skia.Paint();
+    brush.setShader(effect.makeShader([tw, th, tt, 1, ...colours, ...tail]));
+    surface.getCanvas().drawPaint(brush);
+    surface.flush();
+    const image = surface.makeImageSnapshot();
+    const where = measure(at);
+    const old = waterTex.value.image;
+    waterTex.value = { image, x: where?.pageX ?? 0, y: where?.pageY ?? 0, scale: tw / width, w: tw, h: th };
+    old?.dispose();
+  };
+
   const t = useSharedValue(clock.value);
   const waited = useSharedValue(0);
+  const ticks = useSharedValue(0);
   const { moved } = scroll;
   const frame = useFrameCallback((info) => {
     // the frames go to the scrolling while a page moves
@@ -81,15 +119,26 @@ function Water({ width, height, scroll }: { width: number; height: number; scrol
     clock.value += (Math.min(waited.value, 100) / 1000) * SPEED;
     waited.value = 0;
     t.value = clock.value;
+    // the glass frosts the water, so it needn't follow every frame of it
+    ticks.value = (ticks.value + 1) % GLASS_EVERY;
+    if (ticks.value === 0) paint(clock.value);
   }, false);
   useEffect(() => { frame.setActive(focused && !still); }, [frame, focused, still]);
+  // still water (or a page just come to the front) is drawn for the glass once, as it stands
+  useEffect(() => {
+    if (!focused) return;
+    const id = setTimeout(() => runOnUI(paint)(clock.value), 50);
+    return () => clearTimeout(id);
+  }, [focused, c.scheme, tw, th]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const uniforms = useDerivedValue(() => ({ ...fixed, t: t.value }));
+
+
   // The small canvas is pinned to the top left and scaled up from there. Right to left (Arabic, Urdu) React Native
   // turns `left` into `right`, which put it at the right edge, growing off the screen: the water vanished (Audit #1,
   // Issue 5). The wrapper keeps this one view left to right in every language.
   return (
-    <View pointerEvents="none" style={styles.ltr}>
+    <Animated.View ref={at} collapsable={false} pointerEvents="none" style={styles.ltr}>
       <Canvas
         pointerEvents="none" opaque colorSpace="srgb" android={{ surfaceType: 'TextureView' }}
         style={[styles.canvas, { width: w, height: h, transform: [{ scale }] }]}
@@ -98,7 +147,7 @@ function Water({ width, height, scroll }: { width: number; height: number; scrol
           <Shader source={effect!} uniforms={uniforms} />
         </Fill>
       </Canvas>
-    </View>
+    </Animated.View>
   );
 }
 

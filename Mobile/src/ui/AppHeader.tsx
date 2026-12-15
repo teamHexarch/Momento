@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { router } from 'expo-router';
-import { useTheme, type ThemeChoice } from '@/theme/ThemeProvider';
+import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radius, space } from '@/theme/tokens';
 import { useAccount } from '@/auth/AccountProvider';
 import { useUnread } from '@/notify/UnreadProvider';
@@ -26,7 +26,7 @@ const FADE = 24;
  * page has scrolled, a soft veil of its colour comes in so what passes underneath fades away.
  */
 export function AppHeader({ home }: { home?: boolean }) {
-  const { c, choice, setChoice } = useTheme();
+  const { c } = useTheme();
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const { user, logout } = useAccount();
@@ -40,25 +40,15 @@ export function AppHeader({ home }: { home?: boolean }) {
     if (!(await confirm({ title: t('Log out?'), ok: t('Log out') }))) return;
     try { await logout(); toast(t('You’re logged out'), t('Log back in any time')); } catch (e) { fail(e, t('Could not log out')); }
   };
-  const look = (value: ThemeChoice, label: string): MenuEntry => ({ label, selected: choice === value, keepOpen: true, onPress: () => setChoice(value) });
+  // Only what has no home of its own: the tabs already go to Home, Albums, Social and Settings, and Settings holds
+  // Reviews, About, Terms and the light or dark choice
   const items: MenuEntry[] = [
-    { icon: 'home', label: t('Home'), onPress: () => router.navigate('/') },
-    { icon: 'stack', label: t('My albums'), onPress: () => router.navigate('/albums') },
-    { icon: 'social', label: t('Social'), onPress: () => router.navigate('/events') },
-    { icon: 'sliders', label: t('Settings'), onPress: () => router.navigate('/settings') },
-    { icon: 'social', label: t('Reviews'), onPress: () => router.push('/reviews') },
-    signedOut && 'separator',
     signedOut && { icon: 'enter', label: t('Log in'), onPress: () => router.push('/login') },
     signedOut && { icon: 'userPlus', label: t('Sign up'), onPress: () => router.push('/signup') },
-    'separator',
-    { heading: t('Appearance') },
-    look('light', t('Light')),
-    look('dark', t('Dark')),
-    look('system', t('System')),
-    'separator',
+    signedOut && 'separator',
     { icon: 'info', label: t('How it works'), onPress: () => router.push('/how-it-works') },
     { icon: 'help', label: t('Help and support'), onPress: () => router.push('/support') },
-    { icon: 'info', label: t('About'), onPress: () => router.push('/about') },
+    !!user && 'separator',
     !!user && { icon: 'logout', label: t('Log out'), danger: true, onPress: logOut },
   ];
 

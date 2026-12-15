@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { View } from 'react-native';
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider as NavigationTheme, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
@@ -9,6 +10,8 @@ import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 import { I18nProvider, takeResume } from '@/i18n';
 import { AccountProvider } from '@/auth/AccountProvider';
 import { FeedbackProvider } from '@/ui/Feedback';
+import { PickerHost } from '@/ui/DatePicker';
+import { appRoot } from '@/ui/glass/Liquid';
 import { Page } from '@/ui/Backdrop';
 import { UnreadProvider } from '@/notify/UnreadProvider';
 import { NearbyWatch } from '@/settings/NearbyWatch';
@@ -33,8 +36,12 @@ export default function RootLayout() {
               <AccountProvider>
                 <UnreadProvider>
                   <UploadProvider>
-                    <Navigator />
+                    {/* what a pop-up's liquid glass looks through */}
+                    <View ref={appRoot} collapsable={false} style={{ flex: 1 }}>
+                      <Navigator />
+                    </View>
                     <NearbyWatch />
+                    <PickerHost />
                   </UploadProvider>
                 </UnreadProvider>
               </AccountProvider>

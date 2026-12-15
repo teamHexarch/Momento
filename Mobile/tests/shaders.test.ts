@@ -39,8 +39,10 @@ test('the water shader compiles and gets every value', () => {
 test('the glass shader compiles, and every kind of glass fills it', () => {
   const effect = compile(GLASS);
   for (const c of [shore, moonlight]) {
-    for (const variant of ['clear', 'primary', 'tinted', 'danger', 'menu', 'bar'] as const) {
-      check(effect, glassUniforms({ variant, c, surface: c.ground, width: 160, height: 44, radius: 999, px: 1 / 3 }).shader);
+    for (const variant of ['clear', 'primary', 'tinted', 'danger', 'menu', 'bar', 'card'] as const) {
+      // what it looks through, and where, is given as the pane stands (GlassSurface)
+      const seen = { uScene: 1, uOrigin: [12, 300], uTexScale: 0.2, uTexSize: [80, 170] };
+      check(effect, { ...glassUniforms({ variant, c, surface: c.ground, width: 160, height: 44, radius: 999, px: 1 / 3 }).shader, ...seen });
     }
   }
 });

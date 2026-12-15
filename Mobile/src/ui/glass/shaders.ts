@@ -107,149 +107,125 @@ export const WATER_PALETTE = {
   dark: { cPaper: '#0B2430', cTray: '#020A0F', cLight: '#8FB4C2', cLeakA: '#EAF2FF', cLeakB: '#03121A', leakA: 0.22, leakB: 0.6, causticAmt: 0.8, moon: 1 },
 };
 
-/** One rounded pane of glass. Lengths are in points; uUnit is one design unit (the lens is designed 120 units tall) */
+/**
+ * One rounded pane of glass, after ybouane/liquidglass (github.com/ybouane/liquidglass, MIT License, the same terms as
+ * above): a slab with a rounded, pill-shaped bevel that bends what lies behind it in toward its middle, splits it a
+ * little into its colours at the rim, catches a Fresnel sheen at grazing angles and has a fine inner stroke, bright at
+ * the top. What lies behind is `scene`: the page's water (or a picture of the screen, under a pop-up), sampled where
+ * the pane stands. Lengths are in points.
+ */
 export const GLASS = `
+uniform shader scene;
+uniform float uScene;        // 1: there is a scene to look through; 0: the pane lies on uUnder
+uniform float2 uOrigin;      // the pane's top left in the scene, in points
+uniform float uTexScale;     // scene pixels per point
+uniform float2 uTexSize;
 uniform float2 uSize;
 uniform float uRadius;
+uniform float uZ;            // bevel depth
 uniform float uPx;
-uniform float uUnit;
-uniform float uBevel;
-uniform float4 uSurface;
-uniform float4 uColor;
-uniform float uTinted;
-uniform float4 uBorder;
-uniform float uBorderW;
-uniform float4 uOutline;
-uniform float uOutlineW;
-uniform float uIris;
-uniform float uNight;
-uniform float uSheen;
+uniform float uRefract;
+uniform float uChroma;
+uniform float uEdge;
+uniform float uFresnel;
+uniform float uSat;
+uniform float uBright;
+uniform float uBlur;
+uniform float4 uUnder;
+uniform float4 uColor;       // the glass's own colour, and how much of it
+uniform float uStroke;
 uniform float2 uTouch;
-uniform float uLean;
 uniform float uLight;
 uniform float uLightR;
 uniform float uGlow;
 uniform float uGlowR;
 
-float sdf(float2 p) {
-  float2 q = abs(p) - uSize * 0.5 + uRadius;
-  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uRadius;
+float rr(float2 p, float2 b, float r) {
+  float2 q = abs(p) - b + float2(r);
+  return min(max(q.x, q.y), 0.0) + length(max(q, float2(0.0))) - r;
 }
-float bevelHeight(float d) {
-  float t = pow(clamp(-d / uBevel, 0.0, 1.0), 1.0 / 1.4);
-  return sqrt(max(1.0 - (1.0 - t) * (1.0 - t), 0.0));
+float bevel(float d, float z) {
+  if (d <= 0.0) return 0.0;
+  if (d >= z) return z;
+  return sqrt(d * (2.0 * z - d));
 }
-float dim1(float k) { return pow(clamp(k, 0.0, 1.0), 1.0 / 2.2); }
-float3 dim3(float3 k) { return pow(clamp(k, 0.0, 1.0), float3(1.0 / 2.2)); }
-
-// design.css --iris: conic-gradient(from 215deg, ...), premultiplied
-float4 stop(float3 rgb, float day, float night) {
-  float a = mix(day, night, uNight);
-  return float4(rgb * a, a);
+half3 look(float2 p) {
+  if (uScene < 0.5) return half3(uUnder.rgb);
+  float2 q = clamp((uOrigin + p) * uTexScale, float2(0.5), uTexSize - 0.5);
+  return scene.eval(q).rgb;
 }
-float4 iris(float t) {
-  float3 white = float3(1.0);
-  float3 pink = float3(1.0, 0.627, 0.784);
-  float3 gold = float3(1.0, 0.871, 0.51);
-  float3 mint = float3(0.51, 0.933, 0.843);
-  float3 blue = float3(0.49, 0.725, 1.0);
-  float3 violet = float3(0.804, 0.627, 1.0);
-  float4 faint = stop(white, 0.35, 0.12);
-  if (t < 22.0) return mix(stop(white, 0.98, 0.7), stop(pink, 0.9, 0.6), t / 22.0);
-  if (t < 42.0) return mix(stop(pink, 0.9, 0.6), stop(gold, 0.85, 0.55), (t - 22.0) / 20.0);
-  if (t < 80.0) return mix(stop(gold, 0.85, 0.55), faint, (t - 42.0) / 38.0);
-  if (t < 150.0) return faint;
-  if (t < 182.0) return mix(faint, stop(mint, 0.85, 0.55), (t - 150.0) / 32.0);
-  if (t < 202.0) return mix(stop(mint, 0.85, 0.55), stop(blue, 0.9, 0.6), (t - 182.0) / 20.0);
-  if (t < 222.0) return mix(stop(blue, 0.9, 0.6), stop(violet, 0.9, 0.6), (t - 202.0) / 20.0);
-  if (t < 244.0) return mix(stop(violet, 0.9, 0.6), stop(white, 0.95, 0.65), (t - 222.0) / 22.0);
-  if (t < 290.0) return mix(stop(white, 0.95, 0.65), faint, (t - 244.0) / 46.0);
-  if (t < 335.0) return faint;
-  return mix(faint, stop(white, 0.98, 0.7), (t - 335.0) / 25.0);
+half3 frost(float2 p) {
+  if (uBlur <= 0.0) return look(p);
+  float b = uBlur;
+  return (look(p) * 2.0 + look(p + float2(b, 0.0)) + look(p - float2(b, 0.0)) + look(p + float2(0.0, b)) + look(p - float2(0.0, b))) / 6.0;
 }
 
 half4 main(float2 xy) {
-  float2 local = xy - uSize * 0.5;
-  float d = sdf(local);
-  float mask = clamp(0.5 - d / uPx, 0.0, 1.0);
+  float2 half_ = uSize * 0.5;
+  float2 local = xy - half_;
+  float r = min(uRadius, min(half_.x, half_.y));
+  float sdf = rr(local, half_, r);
+  float mask = 1.0 - smoothstep(-uPx * 1.5, uPx * 0.5, sdf);
   if (mask <= 0.0) return half4(0.0);
 
-  float e = 1.25 * uUnit;
-  float dx = sdf(local + float2(e, 0.0));
-  float dy = sdf(local + float2(0.0, e));
-  float2 dir = normalize(float2(dx - d, dy - d) + 0.000001);
-  float h = bevelHeight(d);
-  float2 grad = float2(bevelHeight(dx) - h, bevelHeight(dy) - h) / 1.25;
-  float3 normal = normalize(float3(-grad * 42.0, 1.0));
-  float depth = clamp(1.0 - h, 0.0, 1.0);
-  float edge = 1.0 - smoothstep(0.0, uBevel * 0.35, -d);
+  float maxD = min(half_.x, half_.y);
+  float inside = -sdf;
+  float edge = smoothstep(maxD * 0.35, 0.0, inside);
 
-  float3 glass = uTinted > 0.5 ? mix(uSurface.rgb, uColor.rgb, 1.0 - edge * 0.2) : uSurface.rgb;
+  // the bevel's slope, and the surface's normal
+  float z = uZ;
+  float e = 1.0;
+  float hC = bevel(inside, z);
+  float hR = bevel(-rr(local + float2(e, 0.0), half_, r), z);
+  float hL = bevel(-rr(local - float2(e, 0.0), half_, r), z);
+  float hU = bevel(-rr(local + float2(0.0, e), half_, r), z);
+  float hD = bevel(-rr(local - float2(0.0, e), half_, r), z);
+  float2 grad = float2(hR - hL, hU - hD) / (2.0 * e);
+  float3 N = normalize(float3(-grad, 1.0));
+  float depth = smoothstep(0.0, z, inside);
 
-  float ny = local.y / (uSize.y * 0.5);
-  float nx = local.x / (uSize.x * 0.5);
-  float top = (1.0 - smoothstep(-0.05, 0.75, ny)) * (1.0 - nx * 0.12) * 0.18 + 0.02;
-  glass *= dim3(1.0 - float3(1.0, 1.0, 0.72) * top);
-  if (uTinted < 0.5) glass = mix(glass, uColor.rgb, uColor.a);
+  // light through both faces of a biconvex slab (index 1.5)
+  float pow_ = 1.0 - 1.0 / 1.5;
+  float thick = hC * 2.0 / max(z * 2.0, 1.0);
+  float2 bend = (grad * pow_ * 2.0 + grad * pow_ * thick * 0.5) * uRefract * 30.0;
+  bend += (-local / max(half_, float2(1.0))) * uRefract * 4.0 * depth;
 
-  float up = clamp(-dir.y, 0.0, 1.0);
-  float right = clamp(dir.x, 0.0, 1.0);
-  float left = clamp(-dir.x, 0.0, 1.0);
-  float down = clamp(dir.y, 0.0, 1.0);
-  float innerBand = smoothstep(uBevel * -0.19, uBevel * -0.024, d);
-  glass *= dim1(1.0 - innerBand * (up + left * 0.6 + right * 0.3 + down * 0.15) * 0.22);
-  float deepBand = smoothstep(uBevel * -0.73, uBevel * -0.13, d);
-  glass *= dim1(1.0 - deepBand * left * 0.2);
-  float hx = (d + uBevel * 0.45) / (uBevel * 0.26);
-  glass *= dim1(1.0 - exp(-hx * hx) * (right * 0.9 + up * 0.5 + left * 0.4 + down * 0.3) * 0.15);
+  // the colours part at the rim
+  float ca = uChroma * 18.0 * (edge * 0.7 + 0.3) * 2.0;
+  float2 cd = N.xy * ca;
+  float2 at = xy + bend;
+  half3 col = half3(frost(at + cd).r, frost(at).g, frost(at - cd).b);
 
-  float fresnel = pow(clamp(1.0 - normal.z, 0.0, 1.0), 6.0);
-  float rimW = max(uPx * 1.1, uUnit);
-  float rimLine = 1.0 - smoothstep(0.0, rimW * 1.6, abs(d + rimW * 1.8));
-  float f = local.y / (30.0 * uUnit);
-  float studio = right * right * exp(-f * f) * 0.9 + down * down * 0.2 + left * left * 0.55;
-  float2 toLight = normalize(uTouch - uSize * 0.5 + float2(0.0, -0.001));
-  float facing = clamp(dot(dir, toLight), 0.0, 1.0);
-  float away = clamp(-dot(dir, toLight), 0.0, 1.0);
-  float rimDir = mix(studio, facing * facing * 0.9 + away * away * 0.55, uLean);
-  float front = mix(right, facing, uLean);
-  float back = mix(left, away, uLean);
-  float3 bounce = uSurface.rgb / max(max(uSurface.r, max(uSurface.g, uSurface.b)), 0.5);
-  float3 rimColor = mix(float3(1.0), bounce, down * 0.6);
-  rimColor = mix(rimColor, bounce * 0.6, back * 0.85);
-  glass += rimColor * (rimLine * rimDir * 0.55 + fresnel * front * 0.02);
+  col *= half(1.0 + uBright);
+  half lum = dot(col, half3(0.299, 0.587, 0.114));
+  col = mix(half3(lum), col, half(1.0 + uSat));
+  col *= half(1.0 + 0.06 * depth);
+  // the glass's own colour: a wash on clear glass, nearly all of it on the orange and green beads
+  col = mix(col, half3(uColor.rgb), half(uColor.a * (1.0 - edge * 0.25)));
 
+  float fres = pow(1.0 - abs(N.z), 4.0) * uFresnel;
+  float bw = 1.5;
+  float stroke = smoothstep(-bw - 1.0, -bw, sdf) * (1.0 - smoothstep(-1.0, 0.0, sdf));
+  stroke *= 0.4 + 0.6 * (0.5 + 0.5 * (-local.y / half_.y));
+  float rim = edge * uEdge * 0.22;
+  float glow = smoothstep(5.0, 0.0, inside) * uEdge * 0.15;
+  float env = (-N.y * 0.5 + 0.5) * fres * 0.08;
+
+  half3 fin = col;
+  fin += half3(rim + glow + env);
+  fin += half3(stroke * uStroke);
+  fin = mix(fin, half3(1.0), half(fres * 0.2));
+
+  // a finger on it: a light where it presses, and the glass brightening around it
   if (uGlow > 0.0) {
     float2 g = (xy - uTouch) / max(uGlowR, 1.0);
-    float lum = max(dot(glass, float3(0.2126, 0.7152, 0.0722)), 0.0001);
-    glass *= pow(lum, 1.0 / (1.0 + uGlow * exp(-dot(g, g)))) / lum;
+    fin *= half(1.0 + uGlow * 0.12 * exp(-dot(g, g)));
   }
-  if (uLight > 0.0) glass = mix(glass, float3(1.0), min(uLight * max(1.0 - length(xy - uTouch) / uLightR, 0.0), 1.0));
+  if (uLight > 0.0) fin = mix(fin, half3(1.0), half(min(uLight * max(1.0 - length(xy - uTouch) / uLightR, 0.0), 1.0)));
 
-  glass += float3(1.0, 0.92, 0.86) * smoothstep(0.72, 0.98, depth) * down * 0.08;
-
-  if (uSheen > 0.0) {
-    float a = length((xy - float2(0.28, 0.0) * uSize) / (float2(0.9, 0.55) * uSize));
-    float b = length((xy - float2(0.85, 1.0) * uSize) / (float2(0.6, 0.45) * uSize));
-    glass = mix(glass, float3(1.0), uSheen * 0.55 * clamp(1.0 - a / 0.7, 0.0, 1.0));
-    glass = mix(glass, float3(1.0), uSheen * 0.22 * clamp(1.0 - b / 0.7, 0.0, 1.0));
-  }
-
-  float line = smoothstep(-uBorderW - uPx, -uBorderW + uPx, d) * uBorder.a * step(0.001, uBorderW);
-  glass = mix(glass, uBorder.rgb, line);
-  glass = mix(glass, uOutline.rgb, smoothstep(-uOutlineW - uPx, -uOutlineW + uPx, d) * uOutline.a * step(0.001, uOutlineW));
-
-  float ring = 0.0;
-  if (uIris > 0.0) {
-    ring = clamp((d + 1.5) / uPx + 0.5, 0.0, 1.0) * uIris;
-    float angle = mod(atan(local.x, -local.y) * 57.29578 - 215.0, 360.0);
-    float4 color = iris(angle) * ring;
-    glass = clamp(glass, 0.0, 1.0) * (1.0 - color.a) + color.rgb;
-    ring = color.a;
-  }
-
-  // see-through glass (over a photo or the camera) is only as solid as what it sits on, and its edges
-  float alpha = max(uSurface.a, max(line, ring)) * mask;
-  return half4(half3(clamp(glass, 0.0, 1.0) * alpha), half(alpha));
+  // over a photo (a see-through under colour) the pane is only as solid as its edges and colour
+  float alpha = uScene > 0.5 ? 1.0 : max(uUnder.a, max(stroke * uStroke, uColor.a));
+  alpha *= mask;
+  return half4(clamp(fin, 0.0, 1.0) * half(alpha), half(alpha));
 }
 `;

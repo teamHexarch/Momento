@@ -25,7 +25,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const night = c.scheme === 'dark';
   const tabs: { name: string; icon: IconName; label: string }[] = [
-    { name: 'index', icon: 'home', label: t('Home') },
+    { name: 'index', icon: 'plus', label: t('Create') },
     { name: 'albums', icon: 'stack', label: t('Albums') },
     { name: 'scan', icon: 'scan', label: t('Scan') },
     { name: 'events', icon: 'social', label: t('Social') },

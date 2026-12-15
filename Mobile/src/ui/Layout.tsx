@@ -110,7 +110,8 @@ export function Field({ label, hint, error, ok, right, inputRef, style, onFocus,
   return (
     <View style={{ gap: 6 }}>
       {!!label && <Text style={[styles.fieldLabel, { color: c.ink2 }]}>{label}</Text>}
-      <View style={[styles.well, { backgroundColor: c.input, boxShadow: fieldRim(c, focus, !!error) }, off && styles.faded]}>
+      {/* a slab of the same liquid glass, its rim lit blue while typing in it, red when it needs fixing */}
+      <GlassSurface variant="card" radius={radius.group} shadow={false} style={[styles.well, off && styles.faded]}>
         <TextInput
           ref={inputRef}
           placeholderTextColor={c.ink3}
@@ -123,7 +124,8 @@ export function Field({ label, hint, error, ok, right, inputRef, style, onFocus,
           style={[styles.input, { color: c.ink }, input.multiline && styles.multiline, style]}
         />
         {right}
-      </View>
+        {(focus || !!error) && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius.group, boxShadow: fieldRim(c, focus, !!error) }]} />}
+      </GlassSurface>
       {error ? <Message kind="error" text={error} /> : ok ? <Message kind="ok" text={ok} /> : !!hint && <Text variant="caption" tone="ink3">{hint}</Text>}
     </View>
   );
@@ -131,8 +133,7 @@ export function Field({ label, hint, error, ok, right, inputRef, style, onFocus,
 
 function fieldRim(c: Palette, focus: boolean, error: boolean) {
   if (error) return `inset 0px 0px 0px 2px ${c.msgErr}`;
-  if (focus) return `inset 0px 0px 0px 2px ${c.focus}, 0px 0px 0px 4px ${c.focusHalo}`;
-  return `inset 0px 1.5px 1px rgba(255,255,255,${c.scheme === 'dark' ? 0.22 : 0.9}), inset 0px 0px 0px 1px ${c.inputBorder}`;
+  return `inset 0px 0px 0px 2px ${c.focus}, 0px 0px 0px 4px ${c.focusHalo}`;
 }
 
 /** The hairline between rows */

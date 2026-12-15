@@ -3,15 +3,19 @@ import {
   PixelRatio, Pressable, StyleSheet, View,
   type GestureResponderEvent, type LayoutChangeEvent, type PressableProps, type StyleProp, type ViewStyle,
 } from 'react-native';
-import { Canvas, Fill, Shader, Skia } from '@shopify/react-native-skia';
-import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import { Canvas, FilterMode, Fill, ImageShader, MipmapMode, Shader, Skia, type SkImage } from '@shopify/react-native-skia';
+import Animated, { measure, useAnimatedRef, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useTheme } from '@/theme/ThemeProvider';
 import { motion, radius as radii } from '@/theme/tokens';
 import { glassColor, glassUniforms, rgba, type GlassVariant } from './material';
 import { GLASS } from './shaders';
+import { usePageScrollY, waterTex } from '../Backdrop';
 
 const effect = Skia.RuntimeEffect.Make(GLASS);
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+/** what glass looks through before the water is drawn: nothing */
+const blank: SkImage | null = (() => { const s = Skia.Surface.Make(1, 1); return s ? s.makeImageSnapshot() : null; })();
+const sampling = { filter: FilterMode.Linear, mipmap: MipmapMode.None };
 
 /** The colour glass lies on, as the website's surfaceColorOf: the page's ground, or the card or pane around it */
 const Under = createContext<string | null>(null);
@@ -45,31 +49,49 @@ export type GlassSurfaceProps = Omit<PressableProps, 'style' | 'children'> & {
  * is a button: it swells, lights where the finger is and springs back. The shader draws once at rest.
  */
 export function GlassSurface(props: GlassSurfaceProps) {
-  return props.variant === 'card' ? <Card {...props} /> : <Pane {...props} />;
+  const { c } = useTheme();
+  const around = useContext(Under);
+  // a card straight on the water is liquid glass; a card on a sheet or another card stays a plain, solid card
+  if (props.variant !== 'card') return <Pane {...props} />;
+  return onWater(props, around, c.lg.bar) ? <Pane radius={radii.card} swell={false} {...props} /> : <Card {...props} />;
+}
+
+/** Glass straight on the page's water (or on the dock, which shows it) bends it; glass on a card or a sheet bends that */
+function onWater({ surface }: GlassSurfaceProps, around: string | null, bar: string) {
+  return surface === undefined && (!around || around === bar);
 }
 
 function Pane({
-  variant = 'clear', radius, surface, color, iris, sheen, swell = true, shadow = true, style, children,
+  variant = 'clear', radius, surface, color, iris: _iris, sheen: _sheen, swell = true, shadow = true, style, children,
   onPress, onLongPress, onPressIn, onPressMove, onPressOut, onLayout, disabled, ...rest
 }: GlassSurfaceProps) {
   const { c, still } = useTheme();
   const around = useContext(Under);
   const [size, setSize] = useState({ width: 0, height: 0 });
-  const base = surface ?? (variant === 'bar' ? c.lg.bar : around ?? c.ground);
-  // over the water, clear glass that lies on the page (not on a card) lets it through, as the website's does; glass on
-  // a card or a menu goes by that one's colour
-  const through = variant === 'clear' && surface === undefined && (!around || around === c.lg.bar) ? c.lg.see.clear : 0;
-  const [red, green, blue] = rgba(base);
-  const under = through ? `rgba(${Math.round(red * 255)},${Math.round(green * 255)},${Math.round(blue * 255)},${through})` : base;
-  const r = radius ?? (variant === 'menu' ? radii.menu : radii.pill);
-  // glass on top of this one, and its words, still go by the solid colour
-  const fill = glassColor({ variant, c, surface: through ? base : under, color });
+  const through = onWater({ surface }, around, c.lg.bar);
+  const under = surface ?? (variant === 'bar' ? c.lg.bar : around ?? c.ground);
+  const r = radius ?? (variant === 'menu' ? radii.menu : variant === 'card' ? radii.card : radii.pill);
+  // glass on top of this one, and its words, go by the colour it comes to over the page
+  const fill = glassColor({ variant, c, surface: through ? c.ground : under, color });
   const pressable = !!(onPress || onLongPress);
 
   const material = useMemo(
-    () => glassUniforms({ variant, c, surface: under, color, iris, sheen, radius: r, px: 1 / PixelRatio.get(), ...size }),
-    [variant, c, under, color, iris, sheen, r, size],
+    () => glassUniforms({ variant, c, surface: under, color, radius: r, px: 1 / PixelRatio.get(), ...size }),
+    [variant, c, under, color, r, size],
   );
+
+  // where on the screen the pane stands, each time the water moves or the page scrolls, so it bends what's behind it
+  const at = useAnimatedRef<Animated.View>();
+  const scrolled = usePageScrollY();
+  const seen = useDerivedValue(() => {
+    const tex = waterTex.value;
+    if (scrolled) void scrolled.value;
+    if (!through || !tex.image) return { uScene: 0, uOrigin: [0, 0], uTexScale: 1, uTexSize: [1, 1] };
+    const m = measure(at);
+    if (!m) return { uScene: 0, uOrigin: [0, 0], uTexScale: 1, uTexSize: [1, 1] };
+    return { uScene: 1, uOrigin: [m.pageX - tex.x, m.pageY - tex.y], uTexScale: tex.scale, uTexSize: [tex.w, tex.h] };
+  });
+  const image = useDerivedValue(() => (through ? waterTex.value.image : null) ?? blank);
 
   const swollen = useSharedValue(0);
   const light = useSharedValue(0);
@@ -81,11 +103,11 @@ function Pane({
 
   const uniforms = useDerivedValue(() => {
     const lit = light.value;
-    if (lit <= 0.001 && glow.value <= 0.001) return material.shader;
+    if (lit <= 0.001 && glow.value <= 0.001) return { ...material.shader, ...seen.value };
     return {
       ...material.shader,
+      ...seen.value,
       uTouch: [x.value, y.value],
-      uLean: 0.4 * Math.min(lit, 1),
       uLight: Math.max(lit, 0) * material.light,
       uGlow: Math.max(glow.value, 0) * motion.glow.amount,
       uGlowR: material.glowReach + material.glowSpread * spread.value,
@@ -131,7 +153,8 @@ function Pane({
   const box: StyleProp<ViewStyle> = [
     { borderRadius: r },
     solid && !through && { backgroundColor: fill },
-    shadow && solid && { boxShadow: c.scheme === 'dark' ? '0px 6px 16px -4px rgba(0,0,0,0.5)' : '0px 6px 16px -4px rgba(10,40,38,0.24)' },
+    // liquidglass's soft drop shadow: a wide falloff and a close contact shade
+    shadow && solid && { boxShadow: variant === 'card' ? c.css.cardGlassShadow : c.scheme === 'dark' ? '0px 1px 10px 0px rgba(0,0,0,0.45), 0px 1px 2px 0px rgba(0,0,0,0.3)' : '0px 1px 10px 0px rgba(10,40,38,0.22), 0px 1px 2px 0px rgba(10,40,38,0.14)' },
     disabled && styles.off,
     style,
   ];
@@ -140,7 +163,9 @@ function Pane({
       {effect && size.width > 0 && (
         <Canvas pointerEvents="none" colorSpace="srgb" style={[styles.canvas, size]}>
           <Fill>
-            <Shader source={effect} uniforms={pressable ? uniforms : material.shader} />
+            <Shader source={effect} uniforms={uniforms}>
+              <ImageShader image={image} sampling={sampling} />
+            </Shader>
           </Fill>
         </Canvas>
       )}
@@ -148,10 +173,10 @@ function Pane({
     </>
   );
 
-  if (!pressable) return <View {...(rest as object)} style={box} onLayout={measured}>{body}</View>;
+  if (!pressable) return <Animated.View ref={at} {...(rest as object)} style={box} onLayout={measured}>{body}</Animated.View>;
   return (
     <AnimatedPressable
-      accessibilityRole="button" unstable_pressDelay={40} {...rest} disabled={disabled}
+      ref={at} accessibilityRole="button" unstable_pressDelay={40} {...rest} disabled={disabled}
       onPress={onPress} onLongPress={onLongPress} onPressIn={down} onPressMove={move} onPressOut={up} onLayout={measured}
       style={[box, scale]}
     >

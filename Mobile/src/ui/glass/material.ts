@@ -33,7 +33,6 @@ export type GlassSpec = {
   /** tinted and primary: the glass's colour; clear: the wash's colour */
   color?: string;
   width: number; height: number; radius: number; px: number;
-  iris?: number; sheen?: number;
 };
 
 /** The pane's colour in its middle: what the view shows before the shader draws, and what glass on top of it sits on */
@@ -50,15 +49,24 @@ function tintOf(variant: GlassVariant, c: Palette, color?: string) {
   return color ?? (variant === 'primary' ? c.lg.accent : variant === 'danger' ? c.lg.danger : c.lg.deep);
 }
 
-export function glassUniforms({ variant, c, surface, color, width, height, radius, px, iris, sheen }: GlassSpec) {
+/**
+ * How much of its own colour each kind of glass carries over what it bends. Clear glass is nearly all see-through, as
+ * liquidglass's; the dock and menus hold more (words sit on them); the orange and green beads are mostly their colour
+ */
+export function glassWash(variant: GlassVariant, c: Palette, color?: string): Rgba {
   const night = c.scheme === 'dark';
-  const tinted = variant === 'primary' || variant === 'tinted' || variant === 'danger';
+  if (variant === 'primary' || variant === 'tinted' || variant === 'danger') return withAlpha(tintOf(variant, c, color), 0.9);
+  if (variant === 'menu') return withAlpha(color ?? c.lg.menu, c.lg.menuCover);
+  if (variant === 'bar') return withAlpha(color ?? c.lg.bar, night ? 0.6 : 0.5);
+  if (variant === 'card') return withAlpha(color ?? c.lg.card, night ? 0.45 : 0.34);
+  return withAlpha(color ?? c.lg.tint, night ? 0.06 : 0.16);
+}
+
+export function glassUniforms({ variant, c, surface, color, width, height, radius, px }: GlassSpec) {
   const under = rgba(surface);
   const r = Math.max(0, Math.min(radius, width / 2, height / 2));
-  // large panes keep the rim of a smaller one, so a long menu doesn't get a rim as thick as a finger
-  const shade = Math.min(height, 160);
-  const pill = r >= Math.min(width, height) / 2;
-  const outline = !tinted && c.lg.outline > 0 ? 1 : 0;
+  const short = Math.min(width, height) / 2;
+  const card = variant === 'card' || variant === 'menu';
   const lum = 0.2126 * under[0] + 0.7152 * under[1] + 0.0722 * under[2];
   const t = Math.min(Math.max((lum - 0.25) / 0.35, 0), 1);
   const small = width / Math.max(height, 1) <= 2.2;
@@ -66,21 +74,20 @@ export function glassUniforms({ variant, c, surface, color, width, height, radiu
     shader: {
       uSize: [width, height],
       uRadius: r,
+      // liquidglass's pill: a bevel 40 deep, or all the way in on a small button; a card's is shallower
+      uZ: Math.max(2, card ? Math.min(28, short) : Math.min(40, short)),
       uPx: px,
-      uUnit: shade / 120,
-      uBevel: Math.max(pill ? 0.42 * shade : Math.min(0.42 * shade, 1.2 * r), 2),
-      uSurface: under,
-      uColor: tinted ? rgba(tintOf(variant, c, color)) : withAlpha(color ?? (variant === 'menu' ? c.lg.menu : c.lg.tint), variant === 'menu' ? c.lg.menuCover : c.lg.cover),
-      uTinted: tinted ? 1 : 0,
-      uBorder: [1, 1, 1, tinted ? 0 : c.lg.border],
-      uBorderW: tinted ? 0 : 1 + outline,
-      uOutline: withAlpha(c.lg.outlineColor, c.lg.outline),
-      uOutlineW: outline,
-      uIris: iris ?? (tinted ? c.lg.iris * 0.8 : c.lg.iris),
-      uNight: night ? 1 : 0,
-      uSheen: sheen ?? (tinted ? 0.12 : night ? 0.12 : 0.3),
+      uRefract: card ? 0.9 : 1,
+      uChroma: 0.15,
+      uEdge: 0.2,
+      uFresnel: 1,
+      uSat: 0.12,
+      uBright: 0,
+      uBlur: 2,
+      uUnder: under,
+      uColor: glassWash(variant, c, color),
+      uStroke: c.scheme === 'dark' ? 0.08 : 0.14,
       uTouch: [width / 2, 0],
-      uLean: 0,
       uLight: 0,
       uLightR: Math.min(Math.max(0.9 * Math.max(width, height), 36), 180),
       uGlow: 0,
