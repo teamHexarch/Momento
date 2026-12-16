@@ -1,3 +1,4 @@
+import { useEffect, useReducer } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
@@ -5,6 +6,7 @@ import { router } from 'expo-router';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radius, space } from '@/theme/tokens';
 import { useAccount } from '@/auth/AccountProvider';
+import { devMode } from '@/dev/devMode';
 import { useUnread } from '@/notify/UnreadProvider';
 import { useI18n } from '@/i18n';
 import { AlbumGlyph } from './Icon';
@@ -35,6 +37,27 @@ export function AppHeader({ home }: { home?: boolean }) {
   const signedOut = user === null;
   const y = usePageScrollY();
   const veil = useAnimatedStyle(() => ({ opacity: y ? Math.min(Math.max(y.value / 40, 0), 1) : 0 }));
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => devMode.subscribe(redraw), []);
+  const dev = devMode.on();
+
+  const enterDev = () => {
+    devMode.enter();
+    router.navigate('/');
+    toast(t('Dev mode'), t('A demo account with demo albums. Nothing is sent to Momento.'));
+  };
+  const leaveDev = async () => {
+    if (!(await confirm({ title: t('Leave dev mode?'), body: t('You go back to your own account, or to logged out.'), ok: t('Leave dev mode') }))) return;
+    devMode.leave();
+    router.navigate('/');
+  };
+  // held for three seconds, the Momento button puts Dev mode in the menu (it's always there in a development build)
+  const unlockDev = () => {
+    if (devMode.offered()) return;
+    tick();
+    devMode.unlock();
+    toast(t('Dev mode'), t('It’s in the menu now.'));
+  };
 
   const logOut = async () => {
     if (!(await confirm({ title: t('Log out?'), ok: t('Log out') }))) return;
@@ -48,15 +71,18 @@ export function AppHeader({ home }: { home?: boolean }) {
     signedOut && 'separator',
     { icon: 'info', label: t('How it works'), onPress: () => router.push('/how-it-works') },
     { icon: 'help', label: t('Help and support'), onPress: () => router.push('/support') },
+    !dev && devMode.offered() && 'separator',
+    !dev && devMode.offered() && { icon: 'zap', label: t('Dev mode'), onPress: enterDev },
     !!user && 'separator',
-    !!user && { icon: 'logout', label: t('Log out'), danger: true, onPress: logOut },
+    !!user && dev && { icon: 'zap', label: t('Leave dev mode'), danger: true, onPress: leaveDev },
+    !!user && !dev && { icon: 'logout', label: t('Log out'), danger: true, onPress: logOut },
   ];
 
   return (
     <View pointerEvents="box-none" style={[styles.bar, { paddingTop: insets.top + space[2] }]}>
       <Animated.View pointerEvents="none" style={[styles.fade, { backgroundImage: `linear-gradient(to bottom, ${c.ground}F2 0%, ${c.ground}EB 52%, ${c.ground}9E 72%, ${c.ground}40 88%, ${c.ground}00 100%)` }, veil]} />
       <GlassBackground color={c.lg.bar}>
-        <GlassSurface accessibilityLabel={t('Momento, home')} onPress={() => { tick(); if (home) homeTop.current?.(); else router.navigate('/'); }} style={styles.round}>
+        <GlassSurface accessibilityLabel={t('Momento, home')} onPress={() => { tick(); if (home) homeTop.current?.(); else router.navigate('/'); }} onLongPress={unlockDev} delayLongPress={3000} style={styles.round}>
           <AlbumGlyph size={24} />
         </GlassSurface>
         {home && signedOut && (
@@ -71,7 +97,14 @@ export function AppHeader({ home }: { home?: boolean }) {
             </GlassSurface>
           </View>
         )}
-        <View style={styles.space} />
+        <View style={styles.space}>
+          {dev && (
+            // always in sight while the app shows demo data; tap to leave
+            <GlassSurface variant="tinted" accessibilityLabel={t('Leave dev mode')} onPress={leaveDev} style={styles.dev}>
+              <Text numberOfLines={1} style={[styles.devWord, { color: '#FFFFFF' }]}>{t('Dev mode')}</Text>
+            </GlassSurface>
+          )}
+        </View>
         {!!user && <IconButton name="bell" label={t('Notifications')} badge={unread} diameter={BUTTON} onPress={() => router.push('/notifications')} />}
         <Menu label={t('Menu')} items={items} trigger={(open) => <IconButton name="menu" label={t('Menu')} diameter={BUTTON} onPress={open} />} />
       </GlassBackground>
@@ -86,5 +119,7 @@ const styles = StyleSheet.create({
   auth: { flexDirection: 'row', flexShrink: 1, gap: space[2] },
   enter: { flexShrink: 1, height: BUTTON, justifyContent: 'center', paddingHorizontal: 16, borderRadius: radius.pill },
   word: { fontFamily: fonts.bodySemibold, fontSize: 14, lineHeight: 18 },
-  space: { flex: 1 },
+  space: { flex: 1, alignItems: 'center' },
+  dev: { height: 30, justifyContent: 'center', paddingHorizontal: 12, borderRadius: radius.pill },
+  devWord: { fontFamily: fonts.bodySemibold, fontSize: 12, lineHeight: 16 },
 });

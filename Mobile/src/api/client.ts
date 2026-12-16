@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
+import { demoResponse, devMode } from '@/dev/devMode';
 
 /**
  * How the app talks to the Momento server.
@@ -47,6 +48,8 @@ export function onSignedOut(fn: () => void): () => void {
 
 /** The raw call: the Response, after the network part. Throws ApiError(status 0) when offline */
 export async function rawRequest(path: string, init: RequestOptions = {}): Promise<Response> {
+  // dev mode: answered on the phone from demo data; nothing goes to the server
+  if (devMode.on() && (!/^https?:/i.test(path) || path.startsWith(API_BASE))) return demoResponse(path, init);
   const { timeoutMs = 30000, headers, signal, ...rest } = init;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);

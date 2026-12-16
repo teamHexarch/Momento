@@ -216,10 +216,11 @@ function Choice({ icon, title, detail, chosen, onPress }: {
   icon: 'events' | 'stack'; title: string; detail: string; chosen: boolean; onPress: () => void;
 }) {
   const { c } = useTheme();
-  const ink = chosen ? glassInk('tinted', c) : c.ink;
+  // the chosen one is the app's own bead colour: orange by day, white at night, as the main buttons
+  const ink = chosen ? glassInk('primary', c) : c.ink;
   return (
     <GlassSurface
-      variant={chosen ? 'tinted' : 'clear'} radius={radius.card} accessibilityRole="radio" accessibilityState={{ selected: chosen }}
+      variant={chosen ? 'primary' : 'clear'} radius={radius.card} accessibilityRole="radio" accessibilityState={{ selected: chosen }}
       accessibilityLabel={`${title}. ${detail}`} onPress={() => { tick(); onPress(); }} style={styles.choice}
     >
       <Icon name={icon} size={28} color={ink} />

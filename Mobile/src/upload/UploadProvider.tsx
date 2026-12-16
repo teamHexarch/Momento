@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState, type
 import * as ImagePicker from 'expo-image-picker';
 import { File, UploadType } from 'expo-file-system';
 import { api, API_BASE, ApiError, USER_AGENT, SITE, enc } from '@/api';
+import { devMode } from '@/dev/devMode';
 import { useAccount } from '@/auth/AccountProvider';
 import { t } from '@/i18n';
 import { useFeedback } from '@/ui/Feedback';
@@ -73,6 +74,12 @@ export function UploadProvider({ children }: { children: ReactNode }) {
     const albumId = batch[0].albumId;
     const keys = batch.map((b) => b.key);
     patch(keys, { state: 'sending', sent: 0, error: undefined });
+    // dev mode: the photos look sent, and stay on the phone
+    if (devMode.on()) {
+      await new Promise((done) => setTimeout(done, 600));
+      batch.forEach((b) => patch([b.key], { state: 'done', sent: b.size }));
+      return;
+    }
     // A cheap call first through the app's own connection: if the login is due to rotate, it happens here,
     // where the new cookie is saved for sure, not in the middle of an upload
     await api.notifications.unread().catch(() => {});

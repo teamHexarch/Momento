@@ -108,11 +108,13 @@ export const WATER_PALETTE = {
 };
 
 /**
- * One rounded pane of glass, after ybouane/liquidglass (github.com/ybouane/liquidglass, MIT License, the same terms as
- * above): a slab with a rounded, pill-shaped bevel that bends what lies behind it in toward its middle, splits it a
- * little into its colours at the rim, catches a Fresnel sheen at grazing angles and has a fine inner stroke, bright at
- * the top. What lies behind is `scene`: the page's water (or a picture of the screen, under a pop-up), sampled where
- * the pane stands. Lengths are in points.
+ * One rounded pane of glass, as the website draws its glass (Client/src/components/liquid-glass: GlassCard and its
+ * buttons), with the optics of ybouane/liquidglass (github.com/ybouane/liquidglass, MIT License, the same terms as
+ * above). What lies behind, `scene` (the page's water, or a picture of the screen under a pop-up), is bent in toward
+ * the middle in a narrow band at the rim, the bend falling off steeply so the face stays flat and clear; the face is
+ * lightly frosted, a little richer in colour and washed with the glass's own tint, the same all the way to the edge.
+ * The edge is crisp: a 1.5 point white line just inside it, brightest at the top and bottom (the website's rim), a
+ * hairline outline on its very edge, and a soft inner light. Lengths are in points.
  */
 export const GLASS = `
 uniform shader scene;
@@ -122,18 +124,21 @@ uniform float uTexScale;     // scene pixels per point
 uniform float2 uTexSize;
 uniform float2 uSize;
 uniform float uRadius;
-uniform float uZ;            // bevel depth
-uniform float uPx;
-uniform float uRefract;
-uniform float uChroma;
-uniform float uEdge;
-uniform float uFresnel;
+uniform float uPx;           // one screen pixel, in points
+uniform float uBand;         // how far in from the edge the glass bends
+uniform float uCurve;        // how steeply the bend falls off
+uniform float uRefract;      // how far the edge pulls in, in points
+uniform float uChroma;       // colour split at the edge
 uniform float uSat;
-uniform float uBright;
 uniform float uBlur;
 uniform float4 uUnder;
 uniform float4 uColor;       // the glass's own colour, and how much of it
-uniform float uStroke;
+uniform float3 uRim;         // the rim line's strength at the top, the sides and the bottom
+uniform float uRimW;
+uniform float4 uOutline;
+uniform float uOutlineW;
+uniform float uSheen;
+uniform float uGloss;       // the shine of a curved slab: highlights, top gloss, a deeper bottom edge
 uniform float2 uTouch;
 uniform float uLight;
 uniform float uLightR;
@@ -143,11 +148,6 @@ uniform float uGlowR;
 float rr(float2 p, float2 b, float r) {
   float2 q = abs(p) - b + float2(r);
   return min(max(q.x, q.y), 0.0) + length(max(q, float2(0.0))) - r;
-}
-float bevel(float d, float z) {
-  if (d <= 0.0) return 0.0;
-  if (d >= z) return z;
-  return sqrt(d * (2.0 * z - d));
 }
 half3 look(float2 p) {
   if (uScene < 0.5) return half3(uUnder.rgb);
@@ -165,67 +165,176 @@ half4 main(float2 xy) {
   float2 local = xy - half_;
   float r = min(uRadius, min(half_.x, half_.y));
   float sdf = rr(local, half_, r);
-  float mask = 1.0 - smoothstep(-uPx * 1.5, uPx * 0.5, sdf);
+  // anti-aliased over one screen pixel: a sharp edge
+  float mask = clamp(0.5 - sdf / uPx, 0.0, 1.0);
   if (mask <= 0.0) return half4(0.0);
-
-  float maxD = min(half_.x, half_.y);
   float inside = -sdf;
-  float edge = smoothstep(maxD * 0.35, 0.0, inside);
+  float maxD = min(half_.x, half_.y);
 
-  // the bevel's slope, and the surface's normal
-  float z = uZ;
-  float e = 1.0;
-  float hC = bevel(inside, z);
-  float hR = bevel(-rr(local + float2(e, 0.0), half_, r), z);
-  float hL = bevel(-rr(local - float2(e, 0.0), half_, r), z);
-  float hU = bevel(-rr(local + float2(0.0, e), half_, r), z);
-  float hD = bevel(-rr(local - float2(0.0, e), half_, r), z);
-  float2 grad = float2(hR - hL, hU - hD) / (2.0 * e);
-  float3 N = normalize(float3(-grad, 1.0));
-  float depth = smoothstep(0.0, z, inside);
+  // inward, from the slope of the rounded box
+  float2 g = float2(rr(local + float2(0.5, 0.0), half_, r) - rr(local - float2(0.5, 0.0), half_, r),
+                    rr(local + float2(0.0, 0.5), half_, r) - rr(local - float2(0.0, 0.5), half_, r));
+  float2 inward = length(g) > 0.0001 ? -normalize(g) : float2(0.0);
+  float k = pow(clamp(1.0 - inside / max(uBand, 1.0), 0.0, 1.0), uCurve);
+  float2 bend = inward * uRefract * k;
 
-  // light through both faces of a biconvex slab (index 1.5)
-  float pow_ = 1.0 - 1.0 / 1.5;
-  float thick = hC * 2.0 / max(z * 2.0, 1.0);
-  float2 bend = (grad * pow_ * 2.0 + grad * pow_ * thick * 0.5) * uRefract * 30.0;
-  bend += (-local / max(half_, float2(1.0))) * uRefract * 4.0 * depth;
-
-  // the colours part at the rim
-  float ca = uChroma * 18.0 * (edge * 0.7 + 0.3) * 2.0;
-  float2 cd = N.xy * ca;
-  float2 at = xy + bend;
-  half3 col = half3(frost(at + cd).r, frost(at).g, frost(at - cd).b);
-
-  col *= half(1.0 + uBright);
+  half3 col;
+  if (uChroma > 0.0 && k > 0.002) {
+    col = half3(frost(xy + bend * (1.0 - uChroma)).r, frost(xy + bend).g, frost(xy + bend * (1.0 + uChroma)).b);
+  } else {
+    col = frost(xy + bend);
+  }
   half lum = dot(col, half3(0.299, 0.587, 0.114));
-  col = mix(half3(lum), col, half(1.0 + uSat));
-  col *= half(1.0 + 0.06 * depth);
-  // the glass's own colour: a wash on clear glass, nearly all of it on the orange and green beads
-  col = mix(col, half3(uColor.rgb), half(uColor.a * (1.0 - edge * 0.25)));
+  col = clamp(mix(half3(lum), col, half(1.0 + uSat)), 0.0, 1.0);
+  col = mix(col, half3(uColor.rgb), half(uColor.a));
 
-  float fres = pow(1.0 - abs(N.z), 4.0) * uFresnel;
-  float bw = 1.5;
-  float stroke = smoothstep(-bw - 1.0, -bw, sdf) * (1.0 - smoothstep(-1.0, 0.0, sdf));
-  stroke *= 0.4 + 0.6 * (0.5 + 0.5 * (-local.y / half_.y));
-  float rim = edge * uEdge * 0.22;
-  float glow = smoothstep(5.0, 0.0, inside) * uEdge * 0.15;
-  float env = (-N.y * 0.5 + 0.5) * fres * 0.08;
+  // gloss (liquidglass's lighting, on a hard edge): the slab's edge is a narrow rounded bevel, lit from the top left
+  // and, more weakly, the bottom right, so it glints in thin bright crescents right at the rim; the top of the face
+  // carries a glossy reflection; and light that has come through the glass gathers along the inside of the bottom
+  // edge, a brighter version of the glass's own colour
+  if (uGloss > 0.0) {
+    float z = clamp(maxD * 0.5, 4.0, 12.0);
+    float hC = inside >= z ? z : sqrt(max(inside * (2.0 * z - inside), 0.0));
+    float2 hg = inward * (inside < z ? (z - inside) / max(hC, 0.35) : 0.0);
+    float3 N = normalize(float3(-hg, 1.0));
+    float3 V = float3(0.0, 0.0, 1.0);
+    float s1 = pow(max(dot(N, normalize(normalize(float3(-0.45, -0.8, 0.55)) + V)), 0.0), 36.0);
+    float s2 = pow(max(dot(N, normalize(normalize(float3(0.5, 0.75, 0.6)) + V)), 0.0), 28.0) * 0.5;
+    float fres = pow(1.0 - N.z, 4.0) * 0.35;
+    // the reflection over the top: strongest at the top edge, gone by a little under halfway down
+    float down = (local.y + half_.y) / max(uSize.y, 1.0);
+    float refl = (1.0 - smoothstep(0.30, 0.44, down)) * mix(0.34, 0.12, smoothstep(0.0, 0.44, down)) * smoothstep(1.5, 7.0, inside);
+    // light gathered along the bottom edge, inside the glass
+    float bottom = smoothstep(0.55, 1.0, down) * exp(-inside / 9.0);
+    // a richer, deeper body under the highlights, as coloured glass is
+    col = mix(col, col * half3(uColor.rgb) * 1.25, half(0.25 * uGloss * uColor.a));
+    half3 lit = mix(half3(uColor.rgb), half3(1.0), 0.55);
+    col = mix(col, lit, half(clamp(bottom * 0.75 * uGloss, 0.0, 1.0)));
+    col = mix(col, half3(1.0), half(clamp(uGloss * (refl + s1 + s2 + fres), 0.0, 1.0)));
+  }
 
-  half3 fin = col;
-  fin += half3(rim + glow + env);
-  fin += half3(stroke * uStroke);
-  fin = mix(fin, half3(1.0), half(fres * 0.2));
+  // a soft light inside the rim, stronger at the top (the website's inset highlights)
+  float top = clamp(-local.y / max(half_.y, 1.0), -1.0, 1.0);
+  float glowIn = exp(-inside / 7.0) * (0.55 + 0.45 * top);
+  col = mix(col, half3(1.0), half(clamp(glowIn * uSheen, 0.0, 1.0)));
+
+  // the rim: a crisp white line just inside the edge, brightest at the top and the bottom
+  float line = clamp((sdf + uRimW) / uPx + 0.5, 0.0, 1.0);
+  float t = local.y / max(half_.y, 1.0);
+  float rimA = t < 0.0 ? mix(uRim.y, uRim.x, smoothstep(0.15, 1.0, -t)) : mix(uRim.y, uRim.z, smoothstep(0.3, 1.0, t));
+  col = mix(col, half3(1.0), half(line * rimA));
+  float outer = clamp((sdf + uOutlineW) / uPx + 0.5, 0.0, 1.0);
+  col = mix(col, half3(uOutline.rgb), half(outer * uOutline.a));
 
   // a finger on it: a light where it presses, and the glass brightening around it
   if (uGlow > 0.0) {
-    float2 g = (xy - uTouch) / max(uGlowR, 1.0);
-    fin *= half(1.0 + uGlow * 0.12 * exp(-dot(g, g)));
+    float2 gg = (xy - uTouch) / max(uGlowR, 1.0);
+    col *= half(1.0 + uGlow * 0.12 * exp(-dot(gg, gg)));
   }
-  if (uLight > 0.0) fin = mix(fin, half3(1.0), half(min(uLight * max(1.0 - length(xy - uTouch) / uLightR, 0.0), 1.0)));
+  if (uLight > 0.0) col = mix(col, half3(1.0), half(min(uLight * max(1.0 - length(xy - uTouch) / uLightR, 0.0), 1.0)));
 
-  // over a photo (a see-through under colour) the pane is only as solid as its edges and colour
-  float alpha = uScene > 0.5 ? 1.0 : max(uUnder.a, max(stroke * uStroke, uColor.a));
+  // over a photo (a see-through under colour) the pane is only as solid as its rim and colour
+  float alpha = uScene > 0.5 ? 1.0 : max(uUnder.a, max(line * rimA, uColor.a));
   alpha *= mask;
-  return half4(clamp(fin, 0.0, 1.0) * half(alpha), half(alpha));
+  return half4(clamp(col, 0.0, 1.0) * half(alpha), half(alpha));
+}
+`;
+
+/**
+ * The website's tab lens (GlassLens): a drop of clear glass the size of a tab that swells when pressed and glides with
+ * the finger. It magnifies the tabs' icons and words under it, bends them and the water at its rim with a little
+ * rainbow, and catches the light along its edge. Drawn on a canvas a little bigger than the tab row, in points.
+ */
+export const LENS = `
+uniform shader water;
+uniform shader labels;
+uniform float uWater;         // 1 when the water is drawn
+uniform float2 uOrigin;       // the canvas's top left in the water picture, in points
+uniform float uTexScale;      // water pixels per point
+uniform float2 uTexSize;
+uniform float2 uRow;          // the tab row's top left on the canvas
+uniform float uLabelScale;    // pixels of the tabs' picture per point
+uniform float2 uCenter;       // the lens's middle on the canvas
+uniform float2 uHalf;         // half its width and height
+uniform float uOpen;          // 0 at rest (hidden), 1 while held or gliding
+uniform float uMag;           // how much it magnifies
+uniform float uRefract;       // how far the rim bends, in points
+uniform float uChroma;        // the rainbow at the rim
+uniform float4 uTrack;        // the dock's colour, and how much it covers the water
+uniform float4 uBody;         // the lens's own faint colour
+uniform float uRimA;          // how bright the rim's line is
+uniform float uShadowA;
+uniform float uPx;            // one pixel, in points
+
+float box(float2 p, float2 b, float r) {
+  float2 q = abs(p) - b + r;
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+
+half3 back(float2 xy) {
+  if (uWater < 0.5) return half3(uTrack.rgb);
+  float2 q = clamp((uOrigin + xy) * uTexScale, float2(0.5), uTexSize - 0.5);
+  return mix(water.eval(q).rgb, half3(uTrack.rgb), half(uTrack.a));
+}
+
+half4 word(float2 xy) { return labels.eval((xy - uRow) * uLabelScale); }
+
+half4 main(float2 xy) {
+  if (uOpen < 0.002) return half4(0.0);
+  float r = min(uHalf.x, uHalf.y);
+  float2 p = xy - uCenter;
+  float d = box(p, uHalf, r);
+  float show = smoothstep(0.0, 0.35, uOpen);
+
+  // the soft shadow it casts on the dock
+  float ds = box(p - float2(0.0, 5.0), uHalf - 2.0, r - 2.0);
+  float shadow = uShadowA * show * (1.0 - smoothstep(-6.0, 16.0, ds));
+  float mask = clamp(0.5 - d / uPx, 0.0, 1.0);
+  if (mask <= 0.0) return half4(0.04, 0.16, 0.15, 1.0) * half(shadow);
+
+  float inside = -d;
+  // the way out of the glass, from the shape's slope
+  float e = 0.75;
+  float2 g = float2(box(p + float2(e, 0.0), uHalf, r) - box(p - float2(e, 0.0), uHalf, r),
+                    box(p + float2(0.0, e), uHalf, r) - box(p - float2(0.0, e), uHalf, r));
+  g = length(g) > 1e-4 ? normalize(g) : float2(0.0, -1.0);
+
+  // the rim curves down: there it shows what lies just past its edge, squeezed in and bent the most, so the
+  // magnified middle runs on into the tabs outside it without a seam
+  float band = r * 0.55;
+  float k = pow(clamp(1.0 - inside / band, 0.0, 1.0), 2.2);
+  float2 at = uCenter + p / uMag + g * k * uRefract * uOpen;
+  float2 split = g * k * uChroma * uOpen;
+
+  half3 under = back(at);
+  under = mix(under, half3(uBody.rgb), half(uBody.a));
+  half4 wr = word(at + split);
+  half4 wg = word(at);
+  half4 wb = word(at - split);
+  half a = max(wg.a, max(wr.a, wb.a));
+  half3 ink = half3(wr.r, wg.g, wb.b);
+  half3 col = under * (1.0 - a) + ink;
+  // a touch of rainbow in the bent water too
+  col.r = mix(col.r, back(at + split * 2.0).r * (1.0 - a) + ink.r, half(k * 0.6));
+  col.b = mix(col.b, back(at - split * 2.0).b * (1.0 - a) + ink.b, half(k * 0.6));
+
+  // light: from the top left, caught where the rim faces it, and on the far side through the glass
+  float2 L = normalize(float2(-0.55, -0.85));
+  float facing = dot(g, L);
+  float line = 1.0 - smoothstep(0.0, 1.6, inside);
+  float glint = pow(max(facing, 0.0), 3.0) + 0.7 * pow(max(-facing, 0.0), 4.0);
+  float edgeLight = k * (0.10 + 0.35 * glint);
+  col = mix(col, half3(1.0), half(clamp(line * uRimA * (0.45 + 0.55 * glint) + edgeLight, 0.0, 1.0)));
+  // the rim's outer, darker side, that sets it off from a light dock
+  col *= half(1.0 - 0.10 * (1.0 - smoothstep(0.0, 3.0, inside)) * (1.0 - glint));
+  // a soft reflection across the top
+  float down = (p.y + uHalf.y) / (2.0 * uHalf.y);
+  float refl = (1.0 - smoothstep(0.18, 0.42, down)) * smoothstep(2.0, 6.0, inside) * 0.16;
+  col = mix(col, half3(1.0), half(refl));
+
+  float alpha = mask * show;
+  half4 lens = half4(clamp(col, 0.0, 1.0) * half(alpha), half(alpha));
+  half sh = half(shadow * (1.0 - alpha));
+  return lens + half4(0.04, 0.16, 0.15, 1.0) * sh;
 }
 `;

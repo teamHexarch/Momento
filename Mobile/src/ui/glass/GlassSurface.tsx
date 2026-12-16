@@ -153,8 +153,8 @@ function Pane({
   const box: StyleProp<ViewStyle> = [
     { borderRadius: r },
     solid && !through && { backgroundColor: fill },
-    // liquidglass's soft drop shadow: a wide falloff and a close contact shade
-    shadow && solid && { boxShadow: variant === 'card' ? c.css.cardGlassShadow : c.scheme === 'dark' ? '0px 1px 10px 0px rgba(0,0,0,0.45), 0px 1px 2px 0px rgba(0,0,0,0.3)' : '0px 1px 10px 0px rgba(10,40,38,0.22), 0px 1px 2px 0px rgba(10,40,38,0.14)' },
+    // the website's soft drop shadow: below the pane, never a dark haze round its edge
+    shadow && solid && { boxShadow: dropShadow(variant, c.scheme === 'dark') },
     disabled && styles.off,
     style,
   ];
@@ -216,6 +216,12 @@ function Card({ radius = radii.card, surface, color, shadow = true, style, child
       {body}
     </Pressable>
   );
+}
+
+function dropShadow(variant: string, night: boolean) {
+  const ink = night ? '0,0,0' : '10,40,38';
+  if (variant === 'card' || variant === 'menu') return `0px 16px 36px -10px rgba(${ink},${night ? 0.5 : 0.12}), 0px 26px 56px -20px rgba(${ink},${night ? 0.45 : 0.1})`;
+  return `0px 6px 14px -6px rgba(${ink},${night ? 0.55 : 0.22}), 0px 1px 2px rgba(${ink},${night ? 0.3 : 0.08})`;
 }
 
 const styles = StyleSheet.create({

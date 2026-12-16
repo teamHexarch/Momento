@@ -13,7 +13,8 @@ const TASK = 'momento-check-notifications';
 TaskManager.defineTask(TASK, async () => {
   try {
     await store.load();
-    await announceNew();
+    // dev mode's demo notifications aren't announced on the phone
+    if (store.get('dev-mode') !== '1') await announceNew();
     return BackgroundTask.BackgroundTaskResult.Success;
   } catch {
     return BackgroundTask.BackgroundTaskResult.Failed;

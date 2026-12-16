@@ -238,9 +238,9 @@ const styles = StyleSheet.create({
   year: { width: '30%', height: 40 },
   yearFace: { flex: 1, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   timeBox: { gap: space[2] },
-  // the strip runs to the card's edges, so a time scrolling past isn't cut off inside it
-  timeStrip: { marginHorizontal: -space[5] },
-  times: { gap: space[2], paddingVertical: 4, paddingHorizontal: space[5] },
+  // the strip stays inside the card's padding: the times scroll within it and never cross the card's edge
+  timeStrip: { borderRadius: radius.pill, overflow: 'hidden' },
+  times: { gap: space[2], paddingVertical: 4 },
   timeCell: {},
   time: { minWidth: 84, height: 38, paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   actions: { flexDirection: 'row', gap: space[3], marginTop: space[1] },

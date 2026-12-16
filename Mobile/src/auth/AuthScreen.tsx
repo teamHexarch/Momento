@@ -18,6 +18,7 @@ import { isoDay, pickBirthday } from '@/ui/pickers';
 import { Text } from '@/ui/Text';
 import { useAccount } from './AccountProvider';
 import { afterLogin } from './afterLogin';
+import { devMode } from '@/dev/devMode';
 import { googleTicket, type GoogleTicket } from './googleSignIn';
 import { RobotCheck } from './RobotCheck';
 import { ageOf, checkSignup, needsGuardian, type SignupProblem } from './signupRules';
@@ -120,12 +121,15 @@ export function AuthScreen({ initial }: { initial: AuthMode }) {
     } finally { setBusy(false); }
   };
 
-  const submit = () => { if (!busy && !googleBusy) (signup ? startSignup : logIn)(); };
+  // a real login or sign-up always goes to Momento: leave dev mode first, or the demo would answer it
+  const real = () => { if (devMode.on()) devMode.leave(); };
+  const submit = () => { if (!busy && !googleBusy) { real(); (signup ? startSignup : logIn)(); } };
 
   // Continue with Google: the browser trip (or the ticket kept from the last one), then sign in. As on the site, the
   // date of birth goes along when it's filled in; a new account without it is asked for it, then presses Google again.
   const withGoogle = async () => {
     if (busy || googleBusy) return;
+    real();
     Keyboard.dismiss();
     let age: { birthDate?: string; guardianOk?: boolean } = {};
     if (signup && birthDate) {

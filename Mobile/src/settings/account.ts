@@ -1,4 +1,5 @@
 import { File, UploadType } from 'expo-file-system';
+import { devMode } from '@/dev/devMode';
 import { api, API_BASE, ApiError, rawRequest, USER_AGENT, type User } from '@/api';
 import { useAccount } from '@/auth/AccountProvider';
 import { t } from '@/i18n';
@@ -25,6 +26,8 @@ export function usePasswordCall() {
 
 /** POST /api/auth/avatar, through the native file client (which needs the login sent by hand) */
 export async function uploadAvatar(uri: string, mimeType: string): Promise<User> {
+  // dev mode: the demo account takes the picture on the phone; nothing is sent
+  if (devMode.on()) return { ...(await api.auth.me()).user!, avatarUrl: uri, hasAvatar: true };
   await api.notifications.unread().catch(() => {}); // let a due login rotation happen on the app's own connection
   const out = await new File(uri).upload(`${API_BASE}/api/auth/avatar`, {
     httpMethod: 'POST', uploadType: UploadType.MULTIPART, fieldName: 'avatar', mimeType,
