@@ -631,7 +631,7 @@ export default function start() {
       if (innerWidth > 900) { ['--hero-top', '--qr-top', '--qr-ty', '--qr-fit'].forEach((p) => stage.style.removeProperty(p)); return; }
       const card = document.getElementById('qrCard');
       const live = card.querySelector('.qr-live'), lip = live ? live.offsetHeight / 2 + 6 : 0;   // the "Live" tag stands half above the card
-      const h1 = heroLeft.offsetHeight, h2 = card.offsetHeight, gap = 24 + lip, tall = stage.clientHeight;
+      const h1 = heroLeft.offsetHeight, h2 = card.offsetHeight, gap = 24 + lip, tall = stage.clientHeight - (innerWidth <= 640 ? 76 : 0);   // (phones: the navigation bar along the foot)
       let start = heroLeft.offsetTop;
       if (innerWidth <= 600) {
         // The header's layout box, not where it is drawn: measured while the header was still easing in on its entrance, the

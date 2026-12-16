@@ -57,6 +57,9 @@ const PLACES = '#evSearch';
 // The FAQ's plus stays live (it answers the pointer anywhere on its question), and so do the header's buttons
 // windows over the page: in light mode their surface is near white, so the glass on it is white too
 const WINDOWS = '.auth-card, .modal-card, .acct-card, .vgate-card';
+// The main button of a view (Create an album, Sign up, Create account, a form's send button) is denser glass with a brighter edge,
+// the same label colour as every other button (QA MOM-025/026: three levels, told apart by the glass alone)
+const MAIN = '.btn-dark, .header .auth-out .btn-pearl, .auth-submit, .vgate-primary, .btn-main';
 const ALWAYS = '.qa i, .header .inbox-btn, .header .acct-btn, .header .nl-login, .header .auth-out .btn';
 const OVERLAID = '.nav-caret, .acct-btn, #langBtn';
 // tab bars, and the rows of choices that work like one (how far to look; the help page's switcher)
@@ -896,6 +899,7 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
   // Clear everywhere: enough tint to read as glass on a flat window. Frost (blur) only where words must stay readable
   const tint = dark ? 0.15 : 0.2;
   const optics = useMemo(() => ({ borderColor: '#ffffff', borderAlpha: dark ? 0.34 : 0.9, outlineColor: '#0b2a2e', outlineAlpha: dark ? 0 : 0.14, mirror: 0, dispersion: 0, saturation: 1.35, bendDepth: 0.85, reflection: dark ? 2.2 : 1, fresnel: dark ? 2.2 : 1, rim: dark ? 1.5 : 1, rimWidth: 1.4, inner: 0.3, caustic: dark ? 2.6 : 1.4, bevel: dark ? 1.25 : 1, light: 0.8 }), [dark]);
+  const mainOptics = useMemo(() => ({ ...optics, borderAlpha: dark ? 0.62 : 1, outlineAlpha: dark ? 0 : 0.22, rim: dark ? 2 : 1.4, bevel: dark ? 1.5 : 1.25 }), [optics, dark]);
   const cardOptics = useMemo(() => ({ borderColor: '#ffffff', borderAlpha: dark ? 0.24 : 0.95, outlineColor: '#0b2a2e', outlineAlpha: dark ? 0.12 : 0.08, cursorLight: true, mirror: 0, dispersion: 0, reflection: 1, saturation: 1.35, bendDepth: 0.85 }), [dark]);
   // lists and the notifications card: the same calm glass as the dropdown menus, with a thin edge (the buttons' deep bevel made a thick frame)
   const menuOptics = useMemo(() => ({ borderColor: '#ffffff', borderAlpha: dark ? 0.3 : 0.85, outlineColor: '#0b2a2e', outlineAlpha: dark ? 0 : 0.1, mirror: 0, dispersion: 0, saturation: 1.5, bendDepth: 0.45, reflection: 1.2, fresnel: 0.8, rim: 0.9, rimWidth: 1, inner: 0.2, caustic: 0.8, bevel: 0.35, light: 1 }), [dark]);
@@ -909,7 +913,7 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
           </Keep>
         );
         const piece =
-          m.kind === 'button' ? (m.el.matches(lite || cardsOnly ? '.qa i' : ALWAYS) ? glass(m.el.matches('.acct-btn') ? { pull: false } : {}) : <Live id={m.id} store={awakeStore}>{glass({ ...(m.el.matches('.acct-btn') ? { pull: false } : {}), ...(!dark && m.el.closest(WINDOWS) ? { tint: 0.62 } : {}) })}</Live>) :
+          m.kind === 'button' ? (m.el.matches(lite || cardsOnly ? '.qa i' : ALWAYS) ? glass({ ...(m.el.matches('.acct-btn') ? { pull: false } : {}), ...(m.el.matches(MAIN) ? { tint: dark ? 0.5 : 0.55, optics: mainOptics } : {}) }) : <Live id={m.id} store={awakeStore}>{glass({ ...(m.el.matches('.acct-btn') ? { pull: false } : {}), ...(m.el.matches(MAIN) ? { tint: dark ? 0.5 : 0.55, optics: mainOptics } : {}), ...(!dark && m.el.closest(WINDOWS) ? { tint: 0.62 } : {}) })}</Live>) :
           m.kind === 'card' ? glass({ swell: false, pull: false, tint: 0.05, blur: 1, optics: cardOptics }) :
           m.kind === 'sheet' ? glass({ swell: false, pull: false, tint: 0.05, blur: 1, optics: cardOptics }) :
           m.kind === 'pick' ? <Pick trigger={m.el} host={m.host} /> :

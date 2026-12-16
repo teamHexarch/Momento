@@ -11,7 +11,7 @@ const FIT_HERO = `
   const left = document.getElementById('heroLeft'), header = document.getElementById('header');
   if (!stage || !card || !left || !header) return;
   const live = card.querySelector('.qr-live'), lip = live ? live.offsetHeight / 2 + 6 : 0;
-  const h1 = left.offsetHeight, h2 = card.offsetHeight, gap = 24 + lip, tall = stage.clientHeight;
+  const h1 = left.offsetHeight, h2 = card.offsetHeight, gap = 24 + lip, tall = stage.clientHeight - (innerWidth <= 640 ? 76 : 0);   // (phones: the navigation bar along the foot)
   let start = left.offsetTop;
   if (innerWidth <= 600) {
     const head = header.offsetTop + header.offsetHeight + 8;   // (its layout box: not moved by its entrance animation)

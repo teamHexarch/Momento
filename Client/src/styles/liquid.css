@@ -691,17 +691,18 @@ html:root:root:root:root:root:root:root:root:root:root .kit-themes .kit-track [r
 }
 @media (max-width: 380px) {
   html:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]):not(.has-account) .header:has(.auth-out:not([hidden])) glass-nav [role="radio"] { padding-inline: .5rem; }
-  :root:root:root .auth-out .auth-login { min-height: 2.3rem; padding: 0 .7rem; font-size: .8rem; }
+  :root:root:root .auth-out .auth-login { min-height: 44px; padding: 0 .7rem; font-size: .8rem; }
 }
 
-/* ---------- Phones: every place in the navigation is named under its icon (QA MOM-036) ----------
-   Four unnamed icons had to be guessed. Names don't fit beside the logo and Log in, so on phones the navigation has a
-   row of its own under them, each place an icon with its name below (#header: the signed-out header's own layout in
-   design.css is written through an id, which classes can't outrank) */
+/* ---------- Phones: the navigation is a bar along the bottom, each place named under its icon (QA MOM-036) ----------
+   Four unnamed icons had to be guessed, and names don't fit beside the logo and Log in. As on a phone's own apps, the
+   places sit in a bar at the foot of the screen where a thumb reaches them, each an icon with its name below; the top
+   keeps the logo and the account. (#header: the signed-out header's own layout in design.css is written through an id,
+   which classes can't outrank.) */
 @media (max-width: 640px) {
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header { display: flex !important; flex-wrap: wrap; justify-content: space-between; align-items: center; row-gap: .4rem !important; padding-top: .55rem !important; padding-bottom: .35rem !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header { display: flex !important; justify-content: space-between; align-items: center; padding-top: .55rem !important; padding-bottom: .55rem !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .me-slot { margin-left: auto; }
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .nav-wrap { order: 5; flex: 0 0 100%; display: flex; justify-content: center; min-width: 0; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .nav-wrap { position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); top: auto; z-index: 100; flex: none; order: 0; display: flex; justify-content: center; min-width: 0; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .nav-wrap > :is(.nav, glass-nav) { flex: 1 1 auto; max-width: 27rem; min-width: 0; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .nav-wrap > .nav { display: flex; align-items: stretch; padding: 3px; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .nav-wrap > .nav > :is(.nav-split, .nav-item) { flex: 1 1 0; min-width: 0; display: flex; }
@@ -709,11 +710,29 @@ html:root:root:root:root:root:root:root:root:root:root .kit-themes .kit-track [r
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .nav :is(.nav-item, .nav-home) { flex-direction: column; justify-content: center; align-items: center; gap: .15rem !important; padding: .3rem .15rem !important; min-height: 48px; font-size: .68rem !important; line-height: 1.2; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .nav :is(.nav-item, .nav-home) svg { display: block !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .nav .nav-caret { display: none !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header glass-nav .kit-track { display: flex; width: 100%; height: 54px !important; box-sizing: border-box; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header glass-nav .kit-track { display: flex; width: 100%; height: 56px !important; box-sizing: border-box; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header glass-nav [role="radio"] { flex: 1 1 0; min-width: 0; height: 100%; flex-direction: column; justify-content: center; gap: .15rem !important; padding: 0 .15rem !important; font-size: .68rem !important; line-height: 1.2; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header glass-nav .kit-tab { flex-direction: column; gap: .15rem; min-width: 0; max-width: 100%; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header :is(.nav, glass-nav) .nav-label { display: block !important; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header glass-nav :is(.kit-caret, glass-menu) { display: none !important; }
-  /* the page starts below the second row */
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body > :is(main, .page-wrap), html:root:root:root:root:root:root:root:root:root:root:root:root:root:root .page-wrap > main { padding-top: 2rem; }
+  /* frosted, so the page can be read passing under it */
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .nav-wrap > :is(.nav, glass-nav) { border-radius: 999px; background: rgba(255, 255, 255, .58); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] #header .nav-wrap > :is(.nav, glass-nav) { background: rgba(12, 28, 34, .6); }
+  /* the page ends above the bar, and the page's own fixed things keep clear of it */
+  :root:root .mq-ask { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root :is(main.page, .page-wrap > main):has(.site-foot) { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
+
+/* ---------- Buttons: three sizes, every one at least 44 px to touch (QA MOM-025/026) ----------
+   Large 52 (the one main action), regular 44, small 36 (inside rows; 44 under a finger: touch.css). The few that were
+   a pixel or two short of their size are brought to it. */
+:root:root :is(.sf-top, .s-delete-btn, .mq-btn) { min-height: var(--btn); }
+.kit-themes [role="radio"] { min-height: 36px; }
+
+/* ---------- Three levels, told apart by the glass alone (QA MOM-025/026, MOM-035) ----------
+   Main (Create an album, Sign up, Create account, a form's send button): denser, brighter glass and edge.
+   Second: the glass as it is. Quiet: no glass (.btn-quiet). The label colour is the same on all three. A button at rest
+   is drawn by the page's styles; GlassKit gives the same buttons denser liquid glass while they are touched. */
+html:root:root:root:root:root:root:root:root:root:root:root:root:root :is(.btn-dark, .header .auth-out .btn-pearl, .auth-submit, .vgate-primary, .btn-main):not(.qr-card .btn, :disabled, [aria-disabled="true"]) { background-color: rgba(255, 255, 255, .5) !important; border-color: rgba(255, 255, 255, .95) !important; }
+html:root:root:root:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] :is(.btn-dark, .header .auth-out .btn-pearl, .auth-submit, .vgate-primary, .btn-main):not(.qr-card .btn, :disabled, [aria-disabled="true"]) { background-color: rgba(255, 255, 255, .16) !important; border-color: rgba(255, 255, 255, .6) !important; }
+html:root:root:root:root:root:root:root:root:root:root:root:root:root .btn-quiet { background: none !important; border-color: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }

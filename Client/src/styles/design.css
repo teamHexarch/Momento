@@ -28,7 +28,7 @@
   --edge: max(var(--margin), calc((100vw - var(--content-max)) / 2));
 
   /* Controls */
-  --tap: 44px; --btn-sm: 32px; --btn: 44px; --btn-lg: 52px;
+  --tap: 44px; --btn-sm: 36px; --btn: 44px; --btn-lg: 52px;
 
   /* Corners: concentric, inner = outer - inset (PDF p. 19) */
   --r-pill: 999px; --r-card: 28px; --r-menu: 22px; --r-pop: 22px; --r-row: calc(var(--r-card) - var(--space-2)); --r-chip: 10px; --r-print: 2px;
@@ -363,7 +363,7 @@
 
 /* =====================================================================================================================
    Step 6: buttons (PDF p. 14). Capsules in three sizes: 52 (large: the one main action on Home and empty states),
-   44 (regular, the default everywhere and the minimum on touch), 32 (small: inside rows, pointer only; 44 on touch).
+   44 (regular, the default everywhere and the minimum on touch), 36 (small: inside rows, pointer only; 44 on touch).
    12 between buttons. Labels semibold. One prominent action per view, two at most
    ===================================================================================================================== */
 :root:root .btn {

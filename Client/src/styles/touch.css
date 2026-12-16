@@ -34,7 +34,7 @@
   .ab-icon { position: relative; }   /* .acct-x and .pw-eye are already positioned (absolute) */
   :is(.acct-x, .pw-eye, .ab-icon)::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; }
   /* Text buttons and inbox actions: a full 44px row for a thumb */
-  :is(.s-change, .s-cancel, .gri-acts .btn, .inbox-act, .inbox-link) { min-height: 44px; }
+  :is(.s-change, .s-cancel, .gri-acts .btn, .inbox-act, .inbox-link, .mq-btn, .auth-login, .kit-themes [role="radio"]) { min-height: 44px; }
   .vw-film { gap: 4px; padding-inline: calc(50% - 1rem); }
   .vw-film button { width: 2rem; height: 2.75rem; }   /* the viewer's strip pictures */
   .auth-forgot { min-height: 44px; box-sizing: border-box; padding-block: 12px; margin-block: -12px calc(.4rem - 12px); }
