@@ -750,13 +750,17 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
   // Every half second (a second in lite) each piece in view is asked to look again; not while the page scrolls, when the
   // library repaints by itself, and not in a hidden tab
   useEffect(() => {
-    let scrolling = 0, timer = 0;
+    let scrolling = 0, timer = 0, settled = false;
     const onScroll = () => { clearTimeout(scrolling); scrolling = window.setTimeout(() => { scrolling = 0; }, 200); };
     addEventListener('scroll', onScroll, { passive: true });
     const look = () => {
       timer = window.setTimeout(look, document.documentElement.classList.contains('perf-lite') ? 1000 : 500);
-      // (still: the water doesn't drift, so there is nothing new to copy)
-      if (document.hidden || scrolling || document.documentElement.classList.contains('motion-still') || !document.getElementById('bg')?.classList.contains('is-drawn')) return;
+      const still = document.documentElement.classList.contains('motion-still');
+      if (!still) settled = false;
+      // (still: the water doesn't drift, so there is nothing new to copy: once the still water is drawn, every piece looks one last
+      // time, so a copy taken later by anything (a field being focused, a screenshot) is the same picture and nothing seems to move)
+      if (document.hidden || scrolling || (still && settled) || !document.getElementById('bg')?.classList.contains('is-drawn')) return;
+      if (still) settled = true;
       const vh = innerHeight, vw = innerWidth;
       for (const host of document.querySelectorAll<HTMLElement>('[data-glass-host][data-glass-ready]')) {
         if (host.closest('dialog[open], [data-glass-popup]')) continue;
