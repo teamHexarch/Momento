@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import fs from 'node:fs';
 import express from 'express';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
@@ -125,7 +126,10 @@ app.use('/api', (req, res, next) => next(new HttpError(404, 'Not found.')));
 // Share links (https://momento.hexarch.org/s/CODE for an album, /g/CODE for a group; the website's web server hands them to this
 // API, and the older https://api.hexarch.org/s/CODE keeps working): a small page with the album's or group's own link preview
 // card for chat apps, which then sends the person on to the site. 120 a 10 minutes per address.
-const shareLimit = rateLimit({ windowMs: 10 * 60000, limit: 120, keyGenerator: (req) => `ip:${ipKeyGenerator(req.ip)}`, standardHeaders: 'draft-8', legacyHeaders: false });
+// Counted by the visitor's own address: the website's web server sets X-Real-Client-IP for these links (also behind the content delivery
+// network, whose servers would otherwise all look like one visitor) and removes it from anything sent to the API's own address.
+const visitorIp = (req) => { const real = req.get('x-real-client-ip'); return real && isIP(real) ? real : req.ip; };
+const shareLimit = rateLimit({ windowMs: 10 * 60000, limit: 120, keyGenerator: (req) => `ip:${ipKeyGenerator(visitorIp(req))}`, standardHeaders: 'draft-8', legacyHeaders: false });
 app.get('/s/:code', shareLimit, sharePage);
 app.get('/g/:code', shareLimit, sharePage);
 app.get('/s/:code/:tag.jpg', shareLimit, shareImage);

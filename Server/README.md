@@ -591,33 +591,36 @@ builds and tests the website on every push and keeps a copy on the `site` branch
 **To go back to GitHub Pages:** in GoDaddy delete the `momento` A record and add the CNAME again
 (value `teamhexarch.github.io`). Nothing else needs changing.
 
-### Faraway visitors: a content delivery network (optional)
+### Faraway visitors: a content delivery network (done 2026-12-16)
 
-The server is in Sydney, so for visitors on the other side of the world every request travels a long way (a page and its
-files can take a few seconds the first time). A content delivery network keeps copies of the website's files in
-many cities and answers from the nearest one. Lightsail has one built in (a "distribution", which is Amazon CloudFront):
-no new company, and the first year is free for new Lightsail accounts (50 GB a month; check the price after that on the
-Lightsail pricing page). The API (`api.hexarch.org`) stays as it is.
+The server is in Sydney, so for visitors on the other side of the world every request travels a long way. A content delivery
+network keeps copies of the website's files in many cities and answers from the nearest one. Lightsail has one built in (a
+"distribution", which is Amazon CloudFront): no new company, US$2.50 a month for 50 GB (new AWS accounts may have free
+credits). The API (`api.hexarch.org`) stays as it is. The web server answers the network's plain-http fetches (the `http://`
+block in `Caddyfile`).
 
-The web server is ready for it (the `http://` block in `Caddyfile`: the network fetches over plain http under the server's
-own name). The steps, in the Lightsail console:
-
-1. **Networking > Distributions > Create distribution.** Origin: the instance `momento-api`. Origin protocol policy:
-   **HTTP only**. Default behaviour: **Cache static files** (pictures, scripts, styles; the pages themselves are always
-   fetched fresh, as `Cache-Control: no-cache` asks). Add an override for `/s/*` and `/g/*` (invite links): **Don't cache**.
-   Pick the 50 GB plan and create it. It gets an address like `xxxxxxxx.cloudfront.net`: open it to check the website shows.
-2. On the distribution: **Custom domains > Create certificate** for `momento.hexarch.org`. Add the one **CNAME** record it
-   shows in GoDaddy (this proves the domain is yours), wait until it says valid, then **attach** it.
-3. In GoDaddy: delete the `momento` **A** record (13.55.151.140) and add a **CNAME** named `momento` pointing at the
-   distribution's address (`xxxxxxxx.cloudfront.net`).
-4. Open https://momento.hexarch.org from a phone on mobile data (not your Wi-Fi) and check it loads.
+What was made, in the Lightsail console (Networking > Create distribution):
+1. Origin: the instance `momento-api-4gb`, **HTTP only**. Name: `momento-site`. Plan: 50 GB.
+2. Caching: default behaviour **Cache nothing** (Lightsail's default keeps everything for a day, which would show old pages and
+   scripts after an update). **Cache** only these directories, which hold files that change their name when they change, or
+   hardly ever change: `_next/static/*`, `assets/fonts/*`, `assets/photos/*`, `assets/globe/*`. Allowed requests: GET, HEAD,
+   OPTIONS. Invite links (`/s/`, `/g/`) are never kept.
+3. Distribution > Domains > Custom domain > **Create certificate** for `momento.hexarch.org`; add the one CNAME it shows at
+   GoDaddy (`_xxxx.momento` pointing at `_xxxx.….acm-validations.aws`), wait until it is valid, then **Attach certificate**.
+4. GoDaddy: delete the `momento` **A** record (13.55.151.140) and add a **CNAME** `momento` pointing at the distribution's default
+   domain (`xxxxxxxx.cloudfront.net`).
 
 **To go back:** delete the `momento` CNAME and add the A record `13.55.151.140` again.
 
-Good to know: the network shows the server one address for many visitors, so the invite-link pages (`/s/`, `/g/`, 120 views
-a 10 minutes per address) count them together. If that ever blocks real people, tell the server to trust the network's
-addresses (`trusted_proxies` in Caddy) or raise `shareLimit` in `app.js`. The server's certificate for `momento.hexarch.org`
-can no longer renew once the name points at the network; that is fine (the network has its own), and Caddy just logs it.
+Good to know:
+- The server sees Amazon's servers, not the visitors. For the invite-link pages (120 views a 10 minutes per visitor) Caddy takes the
+  visitor's address from Amazon's own address list (the block at the top of `Caddyfile`) and passes it to the API as
+  `X-Real-Client-IP`. Amazon changes that list a few times a year: run `bash Server/deploy/cloudfront-ips.sh`, paste its output over
+  the block, push. A forgotten update breaks nothing; those visitors are just counted together until it is done.
+- When a page of the website changes it shows at once (pages are never kept); the cached directories only hold files whose names
+  change with their content.
+- The server's own certificate for `momento.hexarch.org` can no longer renew once the name points at the network; that is fine
+  (the network has its own), and Caddy just logs it.
 
 ### Protecting the `site` branch (GitHub)
 
