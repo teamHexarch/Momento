@@ -645,10 +645,14 @@ To replace the key (if it leaks): delete the deploy key, make a new pair, add th
 secret (the key was replaced once already, on 2026-12-17, when the secret moved into the environment).
 Never paste a private key into a chat or a command's output.
 
-Anyone who can change the publishing workflow on `main` can still change the website, so the second half is the same kind
-of rule for `main`: another ruleset (target `main`) with **Require a pull request before merging** (1 approval) and
-**Require review from Code Owners** for the `.github/` folder. That changes how the team works (no more pushing straight to
-`main`), so it is a decision for the team.
+Anyone who can change the publishing workflow on `main` can still change the website, so `main` has a rule too (done
+2026-12-17): the ruleset `Protect main` (target `main`) blocks deleting the branch and force pushes, and has **Require a pull
+request before merging**. Nothing is pushed straight to `main` any more: push a branch, open a pull request, wait for the
+checks, merge it. **Required approvals is 0** because the repository has no collaborators (an approval would have to come
+from somebody other than the author, so 1 would lock the owner out). Once a second person has access: raise it to **1**,
+and add **Require review from Code Owners** for the `.github/` folder (with a `CODEOWNERS` file), which is what stops one
+person from changing the publishing workflow alone. Until then this rule is a safety net against mistakes (a wrong push,
+a deleted branch), not against a stolen login.
 
 ## 0. Budget alert ✅
 
