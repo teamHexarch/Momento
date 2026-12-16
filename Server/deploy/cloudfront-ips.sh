@@ -15,6 +15,7 @@ print("# servers of Amazon are believed about it (ip-ranges.amazonaws.com, CLOUD
 print("{")
 print("\tservers {")
 print("\t\ttrusted_proxies static " + " ".join(ips))
+print("\t\ttrusted_proxies_strict")
 print("\t}")
 print("}")
 '

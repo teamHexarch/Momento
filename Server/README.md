@@ -614,7 +614,7 @@ What was made, in the Lightsail console (Networking > Create distribution):
 
 Good to know:
 - The server sees Amazon's servers, not the visitors. For the invite-link pages (120 views a 10 minutes per visitor) Caddy takes the
-  visitor's address from Amazon's own address list (the block at the top of `Caddyfile`) and passes it to the API as
+  visitor's address from Amazon's own address list (the block at the top of `Caddyfile`; `trusted_proxies_strict` reads the forwarded list from the right, so a visitor cannot invent an address) and passes it to the API as
   `X-Real-Client-IP`. Amazon changes that list a few times a year: run `bash Server/deploy/cloudfront-ips.sh`, paste its output over
   the block, push. A forgotten update breaks nothing; those visitors are just counted together until it is done.
 - When a page of the website changes it shows at once (pages are never kept); the cached directories only hold files whose names
