@@ -87,18 +87,23 @@ jobs:
 
   # A copy of the built site on the "site" branch, for the server that can serve it instead of GitHub Pages
   # (Server/deploy/site-update.sh). Its own job: the only one that may write to the repository, and it installs and runs
-  # nothing from outside; it takes what the publish job built. One commit, replaced each time: the branch never grows
+  # nothing from outside; it takes what the publish job built. One commit, replaced each time: the branch never grows.
+  # It writes the branch with a deploy key (secret SITE_DEPLOY_KEY, the repository's "Publish site" deploy key), not with the
+  # workflow's own token: a GitHub ruleset on "site" lets only that deploy key change the branch (Server/README.md,
+  # "Protecting the site branch"), and the workflow's token can't be put on a ruleset's bypass list.
   server-copy:
     needs: publish
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
       actions: read
     steps:
       - name: Keep a copy of the built site for the AWS server
         env:
           GH_TOKEN: ${{ github.token }}
+          SITE_DEPLOY_KEY: ${{ secrets.SITE_DEPLOY_KEY }}
         run: |
+          test -n "$SITE_DEPLOY_KEY" || { echo "::error::The secret SITE_DEPLOY_KEY is missing (Server/README.md, Protecting the site branch)"; exit 1; }
           gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n github-pages -D download
           mkdir site
           tar -xf download/artifact.tar -C site
@@ -108,4 +113,8 @@ jobs:
           git init -q -b site
           git add -A
           git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Site built from ${GITHUB_SHA}"
-          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" site
+          key="$RUNNER_TEMP/site-deploy-key"
+          (umask 077; printf '%s\n' "$SITE_DEPLOY_KEY" > "$key")
+          GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts" \
+            git push -qf "git@github.com:${GITHUB_REPOSITORY}.git" site
+          rm -f "$key"

@@ -627,11 +627,19 @@ Good to know:
 ### Protecting the `site` branch (GitHub)
 
 The server trusts whatever is on the `site` branch, so only GitHub's publishing job should be able to write to it.
-In GitHub, on the repository: **Settings > Rules > Rulesets > New ruleset > New branch ruleset**.
-- Name: `Protect site`. Enforcement: **Active**.
-- Target branches: **Add target > Include by pattern** > `site`.
-- Rules to tick: **Restrict updates**, **Restrict deletions**, **Block force pushes**.
-- **Bypass list**: add only **GitHub Actions** (the publishing job pushes the site as that). Add no people and no roles.
+GitHub does not let the workflow's own token be put on a ruleset's bypass list, so the publishing job (`server-copy` in
+`.github/workflows/pages.yml`) writes the branch with a **deploy key** instead. Set up (done 2026-12-17):
+1. A key pair with no passphrase: `ssh-keygen -t ed25519 -N "" -C momento-site-publish -f k`.
+2. **Settings > Deploy keys > Add deploy key**: title `Publish site (writes the site branch)`, the public key (`k.pub`),
+   **Allow write access** ticked.
+3. **Settings > Secrets and variables > Actions > New repository secret**: name `SITE_DEPLOY_KEY`, value the private key
+   (`k`). Then delete both key files from the computer.
+4. **Settings > Rules > Rulesets > New ruleset > New branch ruleset**: name `Protect site`, enforcement **Active**, target
+   branches **Include by pattern** `site`, rules **Restrict updates**, **Restrict deletions**, **Block force pushes**.
+   **Bypass list**: only **Deploy keys**. No people, roles or apps.
+
+To replace the key (if it leaks): delete the deploy key, make a new pair, add the new public key, overwrite the secret.
+Never paste a private key into a chat or a command's output.
 
 Anyone who can change the publishing workflow on `main` can still change the website, so the second half is the same kind
 of rule for `main`: another ruleset (target `main`) with **Require a pull request before merging** (1 approval) and
