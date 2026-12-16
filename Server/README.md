@@ -597,7 +597,9 @@ The server is in Sydney, so for visitors on the other side of the world every re
 network keeps copies of the website's files in many cities and answers from the nearest one. Lightsail has one built in (a
 "distribution", which is Amazon CloudFront): no new company, US$2.50 a month for 50 GB (new AWS accounts may have free
 credits). The API (`api.hexarch.org`) stays as it is. The web server answers the network's plain-http fetches (the `http://`
-block in `Caddyfile`).
+block in `Caddyfile`), also under the real name `momento.hexarch.org` (that is why Caddy's automatic http-to-https redirect is
+off: the network sends the visitor's `Host` on and would be sent round in circles; visitors' own http is turned to https by
+the network itself).
 
 What was made, in the Lightsail console (Networking > Create distribution):
 1. Origin: the instance `momento-api-4gb`, **HTTP only**. Name: `momento-site`. Plan: 50 GB.

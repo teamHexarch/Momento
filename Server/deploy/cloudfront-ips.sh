@@ -17,5 +17,8 @@ print("\tservers {")
 print("\t\ttrusted_proxies static " + " ".join(ips))
 print("\t\ttrusted_proxies_strict")
 print("\t}")
+print("\t# The network fetches pages over plain http under the real name (momento.hexarch.org) too; Caddy must answer that, not send it")
+print("\t# back to https (which the network would fetch again, forever). Visitors still get https from the network itself.")
+print("\tauto_https disable_redirects")
 print("}")
 '

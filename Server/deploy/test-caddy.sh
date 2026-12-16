@@ -59,5 +59,12 @@ expect /g/ABCDEFGH12         502 "x-frame-options: SAMEORIGIN"
 # the content delivery network fetches over plain http under the server's own name: the same website, with its headers
 head="$(curl -s -o /dev/null -D - -H 'Host: ec2-1-2-3-4.ap-southeast-2.compute.example' http://localhost:8083/albums | tr -d '\r')"
 if grep -q '^HTTP/[0-9.]* 200' <<< "$head" && grep -qi 'x-frame-options: SAMEORIGIN' <<< "$head"; then echo "ok   the network's plain-http fetch gets the website"; else echo "::error::FAIL the network's plain-http fetch"; echo "$head"; fail=1; fi
+# ... and under the real name (a named site, not just "any name"): answered with the website, not sent back to https
+docker run -d --name momento-caddy-name -p 8084:80 -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" -v "$d/www:/srv/www:ro" \
+  -e SITE_DOMAIN=site.test -e API_DOMAINS=http://:8082 $img > /dev/null
+trap 'docker logs momento-caddy-name 2>&1 | tail -20; docker rm -f momento-caddy-name > /dev/null 2>&1; docker logs momento-caddy-test 2>&1 | tail -20; docker rm -f momento-caddy-test > /dev/null' EXIT
+for _ in $(seq 1 30); do curl -s -o /dev/null -H 'Host: site.test' http://localhost:8084/ && break; sleep 1; done
+head="$(curl -s -o /dev/null -D - -H 'Host: site.test' http://localhost:8084/albums | tr -d '\r')"
+if grep -q '^HTTP/[0-9.]* 200' <<< "$head"; then echo "ok   plain http under the real name gets the website (no redirect)"; else echo "::error::FAIL plain http under the real name"; echo "$head"; fail=1; fi
 [ "$(curl -s http://localhost:8081/nothing-here)" = gone ] && echo "ok   the 404 page is the site's" || { echo "::error::FAIL the 404 page"; fail=1; }
 exit $fail
