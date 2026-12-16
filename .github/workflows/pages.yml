@@ -91,9 +91,12 @@ jobs:
   # It writes the branch with a deploy key (secret SITE_DEPLOY_KEY, the repository's "Publish site" deploy key), not with the
   # workflow's own token: a GitHub ruleset on "site" lets only that deploy key change the branch (Server/README.md,
   # "Protecting the site branch"), and the workflow's token can't be put on a ruleset's bypass list.
+  # The secret lives in the environment "site-branch", which only runs for the branch main: a workflow on any other branch
+  # (written by anyone who can push one) can't read it.
   server-copy:
     needs: publish
     runs-on: ubuntu-latest
+    environment: site-branch
     permissions:
       contents: read
       actions: read

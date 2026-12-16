@@ -632,13 +632,17 @@ GitHub does not let the workflow's own token be put on a ruleset's bypass list, 
 1. A key pair with no passphrase: `ssh-keygen -t ed25519 -N "" -C momento-site-publish -f k`.
 2. **Settings > Deploy keys > Add deploy key**: title `Publish site (writes the site branch)`, the public key (`k.pub`),
    **Allow write access** ticked.
-3. **Settings > Secrets and variables > Actions > New repository secret**: name `SITE_DEPLOY_KEY`, value the private key
-   (`k`). Then delete both key files from the computer.
+3. **Settings > Environments > New environment**: name `site-branch`; **Deployment branches and tags** > **Selected branches
+   and tags** > add the branch rule `main`. Then, in that environment, **Add environment secret**: name `SITE_DEPLOY_KEY`,
+   value the private key (`k`). Then delete both key files from the computer. (An environment secret, not a repository
+   secret: a workflow on any other branch can read a repository secret, but not this one. The job `server-copy` says
+   `environment: site-branch`.)
 4. **Settings > Rules > Rulesets > New ruleset > New branch ruleset**: name `Protect site`, enforcement **Active**, target
    branches **Include by pattern** `site`, rules **Restrict updates**, **Restrict deletions**, **Block force pushes**.
    **Bypass list**: only **Deploy keys**. No people, roles or apps.
 
-To replace the key (if it leaks): delete the deploy key, make a new pair, add the new public key, overwrite the secret.
+To replace the key (if it leaks): delete the deploy key, make a new pair, add the new public key, overwrite the environment
+secret (the key was replaced once already, on 2026-12-17, when the secret moved into the environment).
 Never paste a private key into a chat or a command's output.
 
 Anyone who can change the publishing workflow on `main` can still change the website, so the second half is the same kind
