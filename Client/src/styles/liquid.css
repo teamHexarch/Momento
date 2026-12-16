@@ -736,3 +736,7 @@ html:root:root:root:root:root:root:root:root:root:root .kit-themes .kit-track [r
 html:root:root:root:root:root:root:root:root:root:root:root:root:root :is(.btn-dark, .header .auth-out .btn-pearl, .auth-submit, .vgate-primary, .btn-main):not(.qr-card .btn, :disabled, [aria-disabled="true"]) { background-color: rgba(255, 255, 255, .5) !important; border-color: rgba(255, 255, 255, .95) !important; }
 html:root:root:root:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] :is(.btn-dark, .header .auth-out .btn-pearl, .auth-submit, .vgate-primary, .btn-main):not(.qr-card .btn, :disabled, [aria-disabled="true"]) { background-color: rgba(255, 255, 255, .16) !important; border-color: rgba(255, 255, 255, .6) !important; }
 html:root:root:root:root:root:root:root:root:root:root:root:root:root .btn-quiet { background: none !important; border-color: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+
+/* The header's Log in is a regular 44 everywhere (it was 36 to 40 on phones); rating stars and the filter chips are 44 under a finger */
+html:root:root:root:root:root:root:root:root:root:root:root:root:root .auth-out .auth-login { height: var(--btn) !important; min-height: var(--btn) !important; }
+@media (pointer: coarse) { :root:root :is(.rv-pick-star, .rv-chip) { min-height: 44px; min-width: 44px; } }
