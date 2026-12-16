@@ -647,7 +647,7 @@
       opacity: 0; pointer-events: none; transition: opacity .4s ease;
     }
     .stage.is-reading .page-arrows { opacity: 1; pointer-events: auto; }
-    .pa { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; padding: 0; border: none; color: var(--dusk); cursor: pointer; transition: scale .3s var(--spring); }
+    .pa { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: none; color: var(--dusk); cursor: pointer; transition: scale .3s var(--spring); }
     .pa svg { position: relative; z-index: 3; }
     @media (hover: hover) { .pa:hover { scale: 1.08; } }
     .pa:active { scale: .94; }
@@ -902,11 +902,15 @@
     .guest {
       position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; translate: var(--gx) var(--gy);
       border-radius: 50%; background: center / cover; box-shadow: 0 0 0 2.5px #fff, 0 6px 14px -4px rgba(20, 51, 46,.4);
-      filter: grayscale(1); opacity: .5; scale: .88;
-      transition: filter .4s ease, opacity .4s ease, scale .45s var(--spring), box-shadow .4s ease;
+      filter: grayscale(1); scale: .88;
+      transition: filter .4s ease, scale .45s var(--spring), box-shadow .4s ease;
     }
-    .guest.is-in { filter: none; opacity: 1; scale: 1; box-shadow: 0 0 0 2.5px #fff, 0 0 0 5px var(--copper), 0 6px 14px -4px rgba(20, 51, 46,.4); }
+    /* A guest outside the zone is faded by a veil over its photo, not by making the whole dot see-through: that faded its distance label
+       too, to 2.26:1 (QA MOM-030) */
+    .guest::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--fog); opacity: .5; transition: opacity .4s ease; }
+    .guest.is-in { filter: none; scale: 1; box-shadow: 0 0 0 2.5px #fff, 0 0 0 5px var(--copper), 0 6px 14px -4px rgba(20, 51, 46,.4); }
     .guest small { position: absolute; left: 50%; top: calc(100% + 6px); translate: -50% 0; padding: 1px 6px; border-radius: 7px; background: #fff; font-size: 10px; font-weight: 700; white-space: nowrap; color: var(--copper); opacity: 0; transition: opacity .3s ease; }
+    .guest.is-in::before { opacity: 0; }
     .guest:not(.is-in) small { opacity: 1; }
 
     .feat-list { display: grid; grid-template-columns: repeat(3, 1fr); width: min(1180px, 100%); padding: .5rem; box-sizing: border-box; }
