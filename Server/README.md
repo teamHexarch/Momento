@@ -591,6 +591,48 @@ builds and tests the website on every push and keeps a copy on the `site` branch
 **To go back to GitHub Pages:** in GoDaddy delete the `momento` A record and add the CNAME again
 (value `teamhexarch.github.io`). Nothing else needs changing.
 
+### Faraway visitors: a content delivery network (optional)
+
+The server is in Sydney, so for visitors on the other side of the world every request travels a long way (a page and its
+files can take a few seconds the first time). A content delivery network keeps copies of the website's files in
+many cities and answers from the nearest one. Lightsail has one built in (a "distribution", which is Amazon CloudFront):
+no new company, and the first year is free for new Lightsail accounts (50 GB a month; check the price after that on the
+Lightsail pricing page). The API (`api.hexarch.org`) stays as it is.
+
+The web server is ready for it (the `http://` block in `Caddyfile`: the network fetches over plain http under the server's
+own name). The steps, in the Lightsail console:
+
+1. **Networking > Distributions > Create distribution.** Origin: the instance `momento-api`. Origin protocol policy:
+   **HTTP only**. Default behaviour: **Cache static files** (pictures, scripts, styles; the pages themselves are always
+   fetched fresh, as `Cache-Control: no-cache` asks). Add an override for `/s/*` and `/g/*` (invite links): **Don't cache**.
+   Pick the 50 GB plan and create it. It gets an address like `xxxxxxxx.cloudfront.net`: open it to check the website shows.
+2. On the distribution: **Custom domains > Create certificate** for `momento.hexarch.org`. Add the one **CNAME** record it
+   shows in GoDaddy (this proves the domain is yours), wait until it says valid, then **attach** it.
+3. In GoDaddy: delete the `momento` **A** record (13.55.151.140) and add a **CNAME** named `momento` pointing at the
+   distribution's address (`xxxxxxxx.cloudfront.net`).
+4. Open https://momento.hexarch.org from a phone on mobile data (not your Wi-Fi) and check it loads.
+
+**To go back:** delete the `momento` CNAME and add the A record `13.55.151.140` again.
+
+Good to know: the network shows the server one address for many visitors, so the invite-link pages (`/s/`, `/g/`, 120 views
+a 10 minutes per address) count them together. If that ever blocks real people, tell the server to trust the network's
+addresses (`trusted_proxies` in Caddy) or raise `shareLimit` in `app.js`. The server's certificate for `momento.hexarch.org`
+can no longer renew once the name points at the network; that is fine (the network has its own), and Caddy just logs it.
+
+### Protecting the `site` branch (GitHub)
+
+The server trusts whatever is on the `site` branch, so only GitHub's publishing job should be able to write to it.
+In GitHub, on the repository: **Settings > Rules > Rulesets > New ruleset > New branch ruleset**.
+- Name: `Protect site`. Enforcement: **Active**.
+- Target branches: **Add target > Include by pattern** > `site`.
+- Rules to tick: **Restrict updates**, **Restrict deletions**, **Block force pushes**.
+- **Bypass list**: add only **GitHub Actions** (the publishing job pushes the site as that). Add no people and no roles.
+
+Anyone who can change the publishing workflow on `main` can still change the website, so the second half is the same kind
+of rule for `main`: another ruleset (target `main`) with **Require a pull request before merging** (1 approval) and
+**Require review from Code Owners** for the `.github/` folder. That changes how the team works (no more pushing straight to
+`main`), so it is a decision for the team.
+
 ## 0. Budget alert ✅
 
 Billing and Cost Management > **Budgets** > *Monthly cost budget*, e.g. US$60, with your email.

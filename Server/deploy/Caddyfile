@@ -28,7 +28,8 @@
 # ---- The website (momento.hexarch.org), served by this server instead of GitHub Pages (QA MOM-001, MOM-042) ----
 # Only when /opt/momento-config/site-domain names it (deploy/update.sh passes it in as SITE_DOMAIN); until then this block
 # answers a name nobody can reach. The files are the built site, fetched by deploy/site-update.sh into /srv/www/current.
-{$SITE_DOMAIN:http://site.invalid} {
+# The website itself (its pages, its files, and the invite links handed on to the API), written once and used by each address below
+(website) {
 	root * /srv/www/current
 	encode gzip zstd
 
@@ -70,4 +71,15 @@
 		rewrite * /404.html
 		file_server
 	}
+}
+
+{$SITE_DOMAIN:http://site.invalid} {
+	import website
+}
+
+# A content delivery network in front of the website (README: "Faraway visitors") fetches pages from this server over plain
+# HTTP, under the server's own name rather than momento.hexarch.org: any other name that reaches port 80 gets the same website.
+# (Everything here is public; visitors still use https, which the network answers itself.)
+http:// {
+	import website
 }
