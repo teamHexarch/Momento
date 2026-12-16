@@ -24,7 +24,7 @@
   // QR codes keep the old-style in-app link (the scanner below reads ?join= / ?group=); "Copy link" uses the share link
   const linkFor = (code) => new URL('events?join=' + encodeURIComponent(code), location.href).href;
   const groupLinkFor = (code) => new URL('events?group=' + encodeURIComponent(code), location.href).href;
-  const shareLinkFor = (code) => (Momento.inviteLink ? Momento.inviteLink(code) : 'https://api.hexarch.org/s/' + encodeURIComponent(code));
+  const shareLinkFor = (code) => (Momento.inviteLink ? Momento.inviteLink(code) : (window.MOMENTO_SHARE || 'https://api.hexarch.org') + '/s/' + encodeURIComponent(code));
   const toast = (t, b) => (Momento.toast ? Momento.toast(t, b) : null);
   const isPhone = () => (navigator.userAgentData?.mobile ?? /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) && matchMedia('(pointer: coarse)').matches;
   const svgIcon = (inner, size = 20) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;

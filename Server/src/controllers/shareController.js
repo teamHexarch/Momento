@@ -94,12 +94,16 @@ async function cardImage(album) {
   return { tag: source.tag, jpg: await making.get(file) };
 }
 
-// GET /s/:code  The card page (albums and groups)
+// GET /s/:code (an album's link; a group's longer code also works here, as it always has) and GET /g/:code (a group's link)
 export async function sharePage(req, res) {
   const raw = String(req.params.code || '');
-  const code = normaliseCode(raw);
+  const forGroup = req.path.startsWith('/g/');
+  const code = forGroup ? '' : normaliseCode(raw);
   const groupCode = raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
-  const self = `${config.publicUrl}/s/${encodeURIComponent(raw)}`;
+  // The link keeps the address it was opened at: the website's own (the web server passes it through) or the API's
+  const siteHost = (() => { try { return new URL(config.frontendUrl).hostname; } catch { return ''; } })();
+  const origin = siteHost && req.hostname === siteHost ? config.frontendUrl : config.publicUrl;
+  const self = `${origin}/${forGroup ? 'g' : 's'}/${encodeURIComponent(raw)}`;
   let card = { ...GENERIC }, target = `${config.frontendUrl}/events`;
   try {
     if (code.length === 7) {

@@ -1241,8 +1241,8 @@ export default function start() {
       };
 
       // The link (and so the QR code) that lets people into a group; a native share sheet only where there is one
-      const linkOf = (g) => (Momento.groupLink ? Momento.groupLink(g.inviteCode) : 'https://api.hexarch.org/s/' + encodeURIComponent(g.inviteCode));
-      // The QR keeps the old-style link: the in-app scanner reads ?group= (a /s/ code can't say album or group)
+      const linkOf = (g) => (Momento.groupLink ? Momento.groupLink(g.inviteCode) : (window.MOMENTO_SHARE || 'https://api.hexarch.org') + '/g/' + encodeURIComponent(g.inviteCode));
+      // The QR keeps the old-style link: the in-app scanner reads ?group=
       const qrLinkOf = (g) => new URL('events?group=' + encodeURIComponent(g.inviteCode), location.href).href;
       const canShare = !!navigator.share && matchMedia('(pointer: coarse)').matches;
       const cleanCode = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');

@@ -279,6 +279,9 @@ for (const type of ['pageswap', 'pagereveal']) {
   // albums.html shows the sample albums
   const local = location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
   window.MOMENTO_API = !local ? 'https://api.hexarch.org' : location.port === '4000' ? '' : 'http://localhost:4000';
+  // Where invite links are made (/s/CODE for an album, /g/CODE for a group): the website's own address, whose web server hands them to the
+  // API (QA MOM-058); anywhere else (a local copy, the old host) the API's own address, which has always answered them too
+  window.MOMENTO_SHARE = location.hostname === 'momento.hexarch.org' ? location.origin : window.MOMENTO_API;
   // The Terms and Privacy Policy version people agree to (the Privacy Policy's "Last updated" date): sign-up and Google
   // send it (components/home/authLogic.ts), and agreeing to upload to an album is remembered against it (assets/event.js)
   window.MOMENTO_TERMS_VERSION = '2026-11-20';

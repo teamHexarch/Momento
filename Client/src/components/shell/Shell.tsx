@@ -70,7 +70,7 @@ export default function Shell({ trailFromMainLoop = false, choose = false }: {
     M.createAlbum = (from: HTMLElement | null, opts?: CreateOpts) => { shell.returnTo = from; need('create'); create.current!.open(opts); };
 
     // The link a host sends guests: opening it asks them to log in or sign up first, then offers to join
-    M.inviteLink = (code: string) => 'https://api.hexarch.org/s/' + encodeURIComponent(code);
+    M.inviteLink = (code: string) => ((window as unknown as { MOMENTO_SHARE?: string }).MOMENTO_SHARE ?? 'https://api.hexarch.org') + '/s/' + encodeURIComponent(code);
     M.shareInvite = async (album: Album, btn: HTMLElement, label = 'Share link') => {
       const url = M.inviteLink(album.code);
       if (navigator.share && matchMedia('(pointer: coarse)').matches) {

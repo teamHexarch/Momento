@@ -53,5 +53,8 @@ expect /_next/static/a.js    200 "cache-control: public, max-age=31536000, immut
 expect /assets/api.js        200 "cache-control: public, max-age=600"
 expect /assets/icon.png      200 "cache-control: public, max-age=2592000"
 expect /nothing-here         404 "x-frame-options: SAMEORIGIN"
+# invite links go to the API (not found here: there is none in this test, so the answer is a bad gateway, not a file or a 404)
+expect /s/ABC1234            502 "x-frame-options: SAMEORIGIN"
+expect /g/ABCDEFGH12         502 "x-frame-options: SAMEORIGIN"
 [ "$(curl -s http://localhost:8081/nothing-here)" = gone ] && echo "ok   the 404 page is the site's" || { echo "::error::FAIL the 404 page"; fail=1; }
 exit $fail

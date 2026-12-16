@@ -32,27 +32,38 @@
 	root * /srv/www/current
 	encode gzip zstd
 
-	import security_headers
-
-	# Files whose name changes when their content does: kept for a year
-	@built path /_next/static/*
-	header @built Cache-Control "public, max-age=31536000, immutable"
-	# Pictures and fonts: a month. The site's own scripts and styles keep their names when they change: 10 minutes
-	@media path *.webp *.jpg *.jpeg *.png *.svg *.ico *.woff2 *.webmanifest
-	header @media Cache-Control "public, max-age=2592000"
-	@scripts {
-		path /assets/*.js /assets/*.css /sw.js
+	# Invite links are on the website's own address too (QA MOM-058): /s/CODE for an album and /g/CODE for a group are made
+	# by the API, which gives each link its own preview card for chat apps and then sends the person on to the site
+	handle /s/* {
+		reverse_proxy api:8080
 	}
-	header @scripts Cache-Control "public, max-age=600, must-revalidate"
-	# Pages: always checked for a newer copy
-	@pages {
-		not path /_next/static/* /assets/* *.webp *.jpg *.jpeg *.png *.svg *.ico *.woff2 *.webmanifest /sw.js
+	handle /g/* {
+		reverse_proxy api:8080
 	}
-	header @pages Cache-Control "no-cache"
 
-	# /albums is albums.html, as on GitHub Pages
-	try_files {path} {path}.html {path}/index.html
-	file_server
+	handle {
+		import security_headers
+
+		# Files whose name changes when their content does: kept for a year
+		@built path /_next/static/*
+		header @built Cache-Control "public, max-age=31536000, immutable"
+		# Pictures and fonts: a month. The site's own scripts and styles keep their names when they change: 10 minutes
+		@media path *.webp *.jpg *.jpeg *.png *.svg *.ico *.woff2 *.webmanifest
+		header @media Cache-Control "public, max-age=2592000"
+		@scripts {
+			path /assets/*.js /assets/*.css /sw.js
+		}
+		header @scripts Cache-Control "public, max-age=600, must-revalidate"
+		# Pages: always checked for a newer copy
+		@pages {
+			not path /_next/static/* /assets/* *.webp *.jpg *.jpeg *.png *.svg *.ico *.woff2 *.webmanifest /sw.js
+		}
+		header @pages Cache-Control "no-cache"
+
+		# /albums is albums.html, as on GitHub Pages
+		try_files {path} {path}.html {path}/index.html
+		file_server
+	}
 
 	handle_errors {
 		import security_headers

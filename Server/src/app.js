@@ -122,10 +122,12 @@ app.use('/api/places', placeRoutes);
 app.use('/api', trashRoutes);   // /api/trash and /api/hidden
 app.use('/api', (req, res, next) => next(new HttpError(404, 'Not found.')));
 
-// Share links (https://api.hexarch.org/s/CODE): a small page with the album's or group's own link preview
+// Share links (https://momento.hexarch.org/s/CODE for an album, /g/CODE for a group; the website's web server hands them to this
+// API, and the older https://api.hexarch.org/s/CODE keeps working): a small page with the album's or group's own link preview
 // card for chat apps, which then sends the person on to the site. 120 a 10 minutes per address.
 const shareLimit = rateLimit({ windowMs: 10 * 60000, limit: 120, keyGenerator: (req) => `ip:${ipKeyGenerator(req.ip)}`, standardHeaders: 'draft-8', legacyHeaders: false });
 app.get('/s/:code', shareLimit, sharePage);
+app.get('/g/:code', shareLimit, sharePage);
 app.get('/s/:code/:tag.jpg', shareLimit, shareImage);
 
 // Locally, the site itself comes from the Client folder too, so one address does everything.

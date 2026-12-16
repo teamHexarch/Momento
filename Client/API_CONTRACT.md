@@ -378,3 +378,14 @@ Reactions: `{ emoji }` sets or switches yours; `{ emoji: null }` or `{ emoji: ""
   locality, city, state, country }, geometry: { coordinates: [lon, lat] } }] }` (Photon's shape, at most 6). No sign-in.
   Answers within 5 s (`502 places-unavailable` otherwise); repeated searches are cached for a day; 60 a minute per address.
 
+## Invite links on the website's own address (QA MOM-058)
+- An album's link is `https://momento.hexarch.org/s/CODE` and a group's is `https://momento.hexarch.org/g/CODE`
+  (`window.MOMENTO_SHARE` in `assets/api.js` is the address to build them on: the website's own on the live site, the API's
+  anywhere else). The website's web server (Caddy, `Server/deploy/Caddyfile`) hands `/s/*` and `/g/*` to the API, which answers
+  with the small page that gives chat apps the link's own preview card and then sends the person on to `/events?join=CODE` or
+  `/events?group=CODE`.
+- The older `https://api.hexarch.org/s/CODE` (album or group) keeps working, so links already shared don't break. `/g/CODE`
+  only ever means a group (it never shows an album), and the page's own address (`og:url`) is the one it was opened at.
+- If the website is ever served from somewhere that cannot hand these paths to the API (GitHub Pages), build links on the
+  API's address again (`MOMENTO_SHARE`).
+
