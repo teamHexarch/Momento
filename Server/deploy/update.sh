@@ -90,8 +90,15 @@ export SITE_DOMAIN
 docker compose run --rm --no-deps -T caddy caddy validate --config /etc/caddy/Caddyfile > /dev/null
 
 docker compose up -d --build --remove-orphans
-# (an edited Caddyfile is read again, without dropping requests in progress)
-docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile > /dev/null 2>&1 || docker compose restart caddy > /dev/null
+# The Caddyfile is mounted into the container as a single file. When git replaces it with a newer one (a new file on disk),
+# the running Caddy keeps seeing the old one and a "reload" re-reads that, so an edited Caddyfile needs a fresh container
+# (a second or two; the certificates are kept in a volume). Unchanged: it is just read again, without dropping requests.
+if [ "$(docker compose exec -T caddy sha256sum /etc/caddy/Caddyfile 2>/dev/null | cut -d' ' -f1)" != "$(sha256sum Caddyfile | cut -d' ' -f1)" ]; then
+  echo "The web server's settings changed: starting it again."
+  docker compose up -d --force-recreate --no-deps caddy > /dev/null
+else
+  docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile > /dev/null 2>&1 || docker compose restart caddy > /dev/null
+fi
 docker image prune -f > /dev/null
 
 echo "Waiting for the API to start..."
