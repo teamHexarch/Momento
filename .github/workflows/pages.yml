@@ -98,23 +98,34 @@ jobs:
       contents: read
       actions: read
     steps:
-      - name: Keep a copy of the built site for the AWS server
+      # Step 1 handles what the build produced, and has no secret
+      - name: Unpack the built site and commit it
         env:
           GH_TOKEN: ${{ github.token }}
-          SITE_DEPLOY_KEY: ${{ secrets.SITE_DEPLOY_KEY }}
         run: |
-          test -n "$SITE_DEPLOY_KEY" || { echo "::error::The secret SITE_DEPLOY_KEY is missing (Server/README.md, Protecting the site branch)"; exit 1; }
           gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n github-pages -D download
           mkdir site
           tar -xf download/artifact.tar -C site
           test -f site/index.html
+          # a built site has no git folder and no links; refuse anything that does, whatever put it there
+          test -z "$(find site \( -name .git -o -type l \) -print -quit)" || { echo "::error::The built site contains a .git entry or a link"; exit 1; }
+          touch site/.nojekyll
+          # a fresh git folder outside the site's files, and no hooks
+          git -c core.hooksPath=/dev/null init -q -b site --separate-git-dir "$RUNNER_TEMP/sitegit" site
           cd site
-          touch .nojekyll
-          git init -q -b site
-          git add -A
-          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Site built from ${GITHUB_SHA}"
+          git -c core.hooksPath=/dev/null add -A
+          git -c core.hooksPath=/dev/null -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Site built from ${GITHUB_SHA}"
+      # Step 2 has the secret and only pushes
+      - name: Write the site branch (deploy key)
+        env:
+          SITE_DEPLOY_KEY: ${{ secrets.SITE_DEPLOY_KEY }}
+        run: |
+          test -n "$SITE_DEPLOY_KEY" || { echo "::error::The secret SITE_DEPLOY_KEY is missing (Server/README.md, Protecting the site branch)"; exit 1; }
           key="$RUNNER_TEMP/site-deploy-key"
+          trap 'rm -f "$key"' EXIT
           (umask 077; printf '%s\n' "$SITE_DEPLOY_KEY" > "$key")
-          GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts" \
-            git push -qf "git@github.com:${GITHUB_REPOSITORY}.git" site
-          rm -f "$key"
+          # GitHub's own host key (https://api.github.com/meta, ssh_keys), so nothing can pose as github.com
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$RUNNER_TEMP/known_hosts"
+          cd site
+          GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts" \
+            git -c core.hooksPath=/dev/null push -qf "git@github.com:${GITHUB_REPOSITORY}.git" site
