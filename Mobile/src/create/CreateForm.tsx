@@ -10,18 +10,17 @@ import { currentLocation, LocationError } from '@/join/location';
 import { searchPlaces, type Place } from '@/join/places';
 import { Accordion } from '@/ui/Accordion';
 import { Button } from '@/ui/Button';
-import { GlassSurface } from '@/ui/glass';
-import { glassInk } from '@/ui/glass/material';
 import { Icon } from '@/ui/Icon';
-import { Card, Field, Row, SwitchRow } from '@/ui/Layout';
+import { Card, Field, required, Row, Star, SwitchRow } from '@/ui/Layout';
+import { Menu } from '@/ui/Menu';
+import { Segmented } from '@/ui/Segmented';
 import { Text } from '@/ui/Text';
 import { useFeedback } from '@/ui/Feedback';
-import { tick } from '@/ui/haptics';
 import { formatDate, formatDateTime } from '@/ui/format';
 import { isoDay, pick, pickDateTime } from '@/ui/pickers';
+import { isPreset, leadFor, LEADS, openingRange, opensAt } from './lead';
 
 type Kind = 'album' | 'event';
-const LEADS = [0, 30, 60, 120, 1440];
 const ZONES = [1000, 2000];
 
 /**
@@ -122,8 +121,19 @@ export function CreateForm() {
     );
   }
 
-  const leadText = lead === 0 ? t('When it starts') : lead < 60 ? t('%1 minutes before', lead) : lead === 1440 ? t('A day before') : lead === 60 ? t('An hour before') : t('%1 hours before', lead / 60);
+  const leadLabel = (l: number) => l === 0 ? t('When it starts') : l < 60 ? t('%1 minutes before', l) : l === 1440 ? t('A day before') : l === 60 ? t('An hour before') : t('%1 hours before', l / 60);
+  // a time of the host's own shows as that time; it moves with the start, as the server keeps minutes before it
+  const leadText = isPreset(lead) ? leadLabel(lead) : formatDateTime(opensAt(startsAt, lead).toISOString());
+  const pickOpening = async () => {
+    const { min, max } = openingRange(startsAt);
+    const d = await pickDateTime(opensAt(startsAt, lead), min, max);
+    if (d) setLead(leadFor(startsAt, d));
+  };
   const group = groups.find((g) => g.id === groupId);
+  const kinds = [
+    { value: 'event' as const, label: t('Event'), icon: 'events' as const, detail: t('Live, with a venue and times') },
+    { value: 'album' as const, label: t('Album'), icon: 'stack' as const, detail: t('Photos from any day') },
+  ];
   const nextGroup = () => setGroupId((cur) => { const i = groups.findIndex((g) => g.id === cur); return i + 1 < groups.length ? groups[i + 1].id : null; });
 
   // What waits under More options
@@ -136,7 +146,17 @@ export function CreateForm() {
         !groupId && <View style={styles.inset}><Field label={t('Place (optional)')} value={place} onChangeText={setPlace} maxLength={120} /></View>
       ) : (
         <>
-          <Row icon="upload" title={t('Uploads open')} detail={leadText} onPress={() => setLead((l) => LEADS[(LEADS.indexOf(l) + 1) % LEADS.length])} />
+          {/* a list of the choices, not a tap that steps through them, and a time of your own (Audit #2, Issue 7) */}
+          <Menu
+            label={t('Uploads open')} align="start"
+            header={<Text variant="small" tone="ink2" style={styles.menuNote}>{t('Choose when uploads open, up to 24 hours before the event.')}</Text>}
+            items={[
+              ...LEADS.map((l) => ({ label: leadLabel(l), selected: lead === l, onPress: () => setLead(l) })),
+              'separator',
+              { label: t('Custom time'), icon: 'events', detail: isPreset(lead) ? undefined : leadText, selected: !isPreset(lead), onPress: pickOpening },
+            ]}
+            trigger={(open) => <Row icon="upload" title={t('Uploads open')} detail={leadText} onPress={open} right={<Icon name="down" size={18} color={c.ink3} />} />}
+          />
           <View style={[styles.inset, styles.zones]}>
             {ZONES.map((z) => (
               <Pressable key={z} accessibilityRole="radio" accessibilityState={{ selected: radiusM === z }} onPress={() => setRadiusM(z)}
@@ -155,13 +175,19 @@ export function CreateForm() {
 
   return (
     <View style={styles.form}>
-      <View style={styles.kinds} accessibilityRole="radiogroup">
-        <Choice icon="events" title={t('Event')} detail={t('Live, with a venue and times')} chosen={kind === 'event'} onPress={() => setKind('event')} />
-        <Choice icon="stack" title={t('Album')} detail={t('Photos from any day')} chosen={kind === 'album'} onPress={() => setKind('album')} />
+      {/* one or the other, so the app's own slider rather than two cards (Audit #2, Issue 2) */}
+      <View style={styles.kinds}>
+        <Segmented<Kind>
+          label={t('Event or album')} value={kind} onChange={setKind}
+          options={kinds.map((k) => ({ value: k.value, label: k.label, icon: k.icon, accessibilityLabel: `${k.label}. ${k.detail}` }))}
+        />
+        <Text variant="small" tone="ink2" style={styles.center} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          {kinds.find((k) => k.value === kind)!.detail}
+        </Text>
       </View>
 
-      <Field label={t('Name')} value={name} onChangeText={setName} maxLength={60}
-        placeholder={kind === 'event' ? t('Rooftop Birthday') : t('Summer in Lisbon')} />
+      <Field required label={t('Name')} value={name} onChangeText={setName} maxLength={60}
+        placeholder={kind === 'event' ? t('e.g. Rooftop Birthday') : t('e.g. Summer in Lisbon')} />
 
       {kind === 'album' || groupId ? (
         <Card style={styles.rows}>
@@ -177,7 +203,7 @@ export function CreateForm() {
             <Row icon="events" title={t('Ends')} detail={formatDateTime(endsAt.toISOString())} onPress={async () => { const d = await pickDateTime(endsAt, startsAt); if (d) setEndsAt(d); }} />
           </Card>
           <View style={styles.venue}>
-            <Text variant="label" tone="ink3">{t('Venue')}</Text>
+            <Text variant="label" tone="ink3" accessibilityLabel={required(t('Venue'))}>{t('Venue')}<Star /></Text>
             {venue ? (
               <Card style={styles.rows}>
                 <Row icon="location" title={venue.name || venue.address} detail={venue.name ? venue.address : undefined}
@@ -205,40 +231,23 @@ export function CreateForm() {
         <Accordion variant="rows" items={[{ key: 'more', title: t('More options'), content: more }]} />
       </Card>
 
+      {/* each starred name says "required" to screen readers itself */}
+      <Text variant="small" tone="ink3" importantForAccessibility="no" accessibilityElementsHidden>{t('* Required')}</Text>
       {!!error && <Text tone="danger">{error}</Text>}
       <Button big icon="plus" title={kind === 'event' ? t('Create event') : t('Create album')} busy={busy} onPress={submit} />
     </View>
   );
 }
 
-/** One of the two big choices at the top: deep green glass when chosen */
-function Choice({ icon, title, detail, chosen, onPress }: {
-  icon: 'events' | 'stack'; title: string; detail: string; chosen: boolean; onPress: () => void;
-}) {
-  const { c } = useTheme();
-  // the chosen one is the app's own bead colour: orange by day, white at night, as the main buttons
-  const ink = chosen ? glassInk('primary', c) : c.ink;
-  return (
-    <GlassSurface
-      variant={chosen ? 'primary' : 'clear'} radius={radius.card} accessibilityRole="radio" accessibilityState={{ selected: chosen }}
-      accessibilityLabel={`${title}. ${detail}`} onPress={() => { tick(); onPress(); }} style={styles.choice}
-    >
-      <Icon name={icon} size={28} color={ink} />
-      <Text variant="heading" style={{ color: ink }}>{title}</Text>
-      <Text variant="small" style={{ color: ink, opacity: 0.8 }}>{detail}</Text>
-    </GlassSurface>
-  );
-}
-
 const styles = StyleSheet.create({
   form: { gap: space[4] },
-  kinds: { flexDirection: 'row', gap: space[3] },
-  choice: { flex: 1, padding: space[4], gap: space[1], minHeight: 132 },
+  kinds: { gap: space[2] },
   rows: { paddingHorizontal: 0, paddingVertical: space[1] },
   venue: { gap: space[2] },
   more: { gap: space[1], paddingBottom: space[2] },
   inset: { paddingHorizontal: space[4] },
   zones: { flexDirection: 'row', gap: space[2], paddingVertical: space[2] },
+  menuNote: { paddingHorizontal: space[3], paddingTop: space[1], paddingBottom: space[2] },
   chip: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 14, height: 36, justifyContent: 'center' },
   made: { alignItems: 'stretch', gap: space[3], paddingVertical: space[6] },
   madeIcon: { alignSelf: 'center', width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
