@@ -44,7 +44,7 @@ export function NearbySection({ onJoin, hidden }: { onJoin: (ev: NearbyEvent, fr
       <PlaceSearch near={scan.at ?? undefined} lang={lang} onChoose={(p) => scan.lookAt({ lat: p.lat, lng: p.lng }, p.name)} />
 
       <View style={{ flexDirection: 'row', gap: space[2], alignItems: 'center' }}>
-        <Segmented label={t('How far to look')} hug value={String(scan.rangeM)} style={{ flex: 1 }}
+        <Segmented label={t('How far to look')} value={String(scan.rangeM)} style={{ flex: 1 }}
           options={RANGES.map((m) => ({ value: String(m), label: fmtRange(m) }))}
           onChange={(v) => scan.changeRange(Number(v))} />
       </View>
