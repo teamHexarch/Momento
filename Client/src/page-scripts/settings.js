@@ -367,7 +367,7 @@ export default function start() {
       const syncSeg = () => {
         segBtns.forEach((b, i) => { const on = b.dataset.theme === M.theme.pref; b.setAttribute('aria-checked', on); if (on) seg.style.setProperty('--i', i); });
         const say = document.querySelector('.s-seg-help');
-        if (say) say.textContent = SAY[M.theme.pref] || 'System: follows your device’s own setting (now ' + (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') + ').';
+        if (say) say.textContent = SAY[M.theme.pref] || (matchMedia('(prefers-color-scheme: dark)').matches ? 'System: follows your device’s own setting (now dark).' : 'System: follows your device’s own setting (now light).');
       };
       segBtns.forEach((b) => b.addEventListener('click', () => { M.theme.set(b.dataset.theme); toast('Appearance', b.textContent.trim()); }));
       M.theme.onChange(syncSeg); syncSeg();
