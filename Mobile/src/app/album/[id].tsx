@@ -87,7 +87,7 @@ function AlbumScreen() {
         { value: 'save', label: album.saved ? t('Remove bookmark') : t('Bookmark album') },
         { value: 'download', label: t('Download all') },
         ...(album.games !== false && (album.startsAt || album.zone) ? [{ value: 'games' as Act, label: t('Games') }] : []),
-        { value: 'bin', label: t('Deleted and hidden') },
+        { value: 'bin', label: t('Deleted and Hidden') },
         ...(host ? [{ value: 'settings' as Act, label: t('Album settings') }, { value: 'delete' as Act, label: t('Delete album'), danger: true }]
           : [{ value: 'leave' as Act, label: t('Leave album'), danger: true }]),
       ],
@@ -126,7 +126,7 @@ function AlbumScreen() {
       if (what === 'hide') {
         await api.albums.hide(id, { photoIds: chosen.map((p) => p.id), hidden: true });
         a.setList((cur) => cur.filter((p) => !selected.has(p.id)));
-        toast(t('%1 photos hidden', chosen.length), t('Only from your view. Show them again from Deleted and hidden.'));
+        toast(t('%1 photos hidden', chosen.length), t('Only from your view. Show them again from Deleted and Hidden.'));
       }
       if (what === 'delete') {
         const ids = chosen.map((p) => p.id);

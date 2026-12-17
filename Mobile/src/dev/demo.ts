@@ -31,7 +31,11 @@ type Demo = {
   groups: Group[];
   notifications: AppNotification[];
   comments: Record<string, Comment[]>;
+  /** photos you hid from your own view, and the bin: photos taken out of their albums for 30 days */
+  hidden: string[];
+  trash: Binned[];
 };
+type Binned = Photo & { albumId: string; deletedAt: string };
 
 function fresh(): Demo {
   const user: User = {
@@ -86,7 +90,11 @@ function fresh(): Demo {
     note({ id: 'n4', type: 'closing', title: 'Uploads close in 3 hours', text: 'Rooftop Birthday', albumId: live.id, albumName: live.name }, 8 * 3600000, true),
     note({ id: 'n5', type: 'game-won', title: 'You won the poll', text: 'Game Night', albumId: past.id, albumName: past.name, gameTitle: 'Best dressed' }, 11 * day, true),
   ];
-  return { user, albums, photos, groups, notifications, comments: {} };
+  // something to see under Deleted and Hidden: others' photos hidden in two albums, and one of yours in the bin
+  const hidden = [photos[trip.id][8].id, photos[trip.id][11].id, photos[live.id][13].id];
+  const [gone] = photos[live.id].splice(4, 1);
+  const trash: Binned[] = [{ ...gone, albumId: live.id, deletedAt: iso(now() - day) }];
+  return { user, albums, photos, groups, notifications, comments: {}, hidden, trash };
 }
 
 let demo = fresh();
@@ -126,6 +134,11 @@ function games(album: string): GamesAnswer {
 
 const album = (id: string) => demo.albums.find((a) => a.id === id);
 const allPhotos = () => Object.values(demo.photos).flat();
+const albumOf = (photoId: string) => Object.keys(demo.photos).find((a) => demo.photos[a].some((p) => p.id === photoId));
+const hiddenIn = (albumId: string) => demo.hidden.filter((id) => demo.photos[albumId]?.some((p) => p.id === id)).length;
+const trashIn = (albumId?: string) => demo.trash.filter((p) => !albumId || p.albumId === albumId);
+/** the bin's photos a restore or purge is for: the ones listed, or all of them (in one album) */
+const binnedFor = (b: Record<string, unknown>) => (b.all ? trashIn(b.album as string | undefined) : demo.trash.filter((p) => ((b.photoIds as string[]) ?? []).includes(p.id)));
 const code = () => Array.from({ length: 7 }, (_, i) => (i < 3 ? 'ABCDEFGHJKLMNPQRSTUVWXYZ' : '0123456789')[Math.floor(Math.random() * (i < 3 ? 24 : 10))]).join('');
 
 /** The demo server's answer to one call: its status and JSON body */
@@ -155,7 +168,7 @@ export function demoAnswer(method: string, url: string, body: unknown): { status
   // albums
   if (path === '/api/albums' && method === 'GET') {
     const list: AlbumList = {
-      albums: demo.albums, trashCount: 1, hiddenCount: 0,
+      albums: demo.albums, trashCount: demo.trash.length, hiddenCount: demo.hidden.length,
       feed: [{ albumId: 'demo-live', by: 'Aisha', n: 4, pics: demo.photos['demo-live'].slice(6, 10).map((p) => p.thumbnailUrl), at: iso(now() - 1800000) }],
       invites: [{ id: 'demo-inv', code: 'BEA3301', name: 'Beach Day', date: iso(now() + 5 * day).slice(0, 10), place: 'St Kilda', by: 'Elif', at: iso(now() - day) }],
     };
@@ -190,7 +203,11 @@ export function demoAnswer(method: string, url: string, body: unknown): { status
   }
   if ((x = m(/^\/api\/albums\/([^/]+)\/games$/))) return method === 'POST' ? ok({ game: poll(x[1]) }) : ok(games(x[1]));
   if ((x = m(/^\/api\/albums\/([^/]+)\/save$/))) { const a = album(x[1]); if (a) a.saved = !!b.saved; return ok({ saved: !!b.saved }); }
-  if ((x = m(/^\/api\/albums\/([^/]+)\/hidden$/))) return ok({ hiddenCount: 0 });
+  if ((x = m(/^\/api\/albums\/([^/]+)\/hidden$/))) {
+    const ids = (b.photoIds as string[]) ?? [];
+    demo.hidden = b.hidden === false ? demo.hidden.filter((id) => !ids.includes(id)) : [...new Set([...demo.hidden, ...ids])];
+    return ok({ hiddenCount: hiddenIn(x[1]) });
+  }
   if ((x = m(/^\/api\/albums\/([^/]+)\/photos\/known$/))) return ok({ known: [] });
   if ((x = m(/^\/api\/albums\/([^/]+)\/uploads$/))) return ok({ uploads: [], skipped: [], tooBig: [], expiresIn: 0 });
   if ((x = m(/^\/api\/albums\/([^/]+)\/checks/))) return ok({ checks: [] });
@@ -201,9 +218,9 @@ export function demoAnswer(method: string, url: string, body: unknown): { status
     if (!a) return missing();
     if (method === 'PATCH') { Object.assign(a, b); return ok({ album: a }); }
     if (method === 'DELETE') { demo.albums = demo.albums.filter((al) => al.id !== a.id); return ok(); }
-    const list = demo.photos[a.id] ?? [];
+    const list = (demo.photos[a.id] ?? []).filter((p) => !demo.hidden.includes(p.id));
     if (q.has('since')) return ok({ photos: [], removed: [], total: list.length, nextSince: now() });
-    const detail: AlbumDetail = { ...a, hiddenCount: 0, trashCount: 0, uploadConsent: { termsVersion: 'demo', at: iso(now()) }, termsVersion: 'demo' };
+    const detail: AlbumDetail = { ...a, hiddenCount: hiddenIn(a.id), trashCount: trashIn(a.id).length, uploadConsent: { termsVersion: 'demo', at: iso(now()) }, termsVersion: 'demo' };
     return ok({ album: detail, photos: list, checks: [], total: list.length, nextBefore: null, nextSince: now() });
   }
 
@@ -237,14 +254,42 @@ export function demoAnswer(method: string, url: string, body: unknown): { status
   if (path.startsWith('/api/photos/')) return ok();
 
   // bin and hidden
+  // as the server: the host deletes any photo in their album, anyone else only the ones they added
   if (path === '/api/trash' && method === 'GET') {
-    const p = demo.photos['demo-trip'][5];
-    return ok({ photos: [{ ...p, albumId: 'demo-trip', albumName: 'Summer in Lisbon', deletedAt: iso(now() - day), purgeAt: iso(now() + 29 * day) }] });
+    return ok({ photos: trashIn(q.get('album') ?? undefined).map((p) => ({
+      ...p, albumName: album(p.albumId)?.name ?? '', host: album(p.albumId)?.role === 'host', deletedBy: 'You',
+      purgeAt: iso(new Date(p.deletedAt).getTime() + 30 * day),
+    })) });
   }
-  if (path === '/api/trash') return ok({ moved: ((b.photoIds as string[]) ?? []).length, skipped: 0 });
-  if (path === '/api/trash/restore') return ok({ restored: 1 });
-  if (path === '/api/trash/purge') return ok({ purged: 1 });
-  if (path === '/api/hidden') return ok({ photos: [] });
+  if (path === '/api/trash') {
+    const ids = (b.photoIds as string[]) ?? [];
+    let moved = 0;
+    for (const id of ids) {
+      const a = albumOf(id);
+      const p = a ? demo.photos[a].find((ph) => ph.id === id) : undefined;
+      if (!a || !p || (!p.mine && album(a)?.role !== 'host')) continue;
+      demo.photos[a] = demo.photos[a].filter((ph) => ph.id !== id);
+      demo.trash.unshift({ ...p, albumId: a, deletedAt: iso(now()) });
+      moved += 1;
+    }
+    if (!moved && ids.length) return { status: 403, data: { error: 'You can delete the photos you added; the host can delete any photo in their album.' } };
+    return ok({ moved, skipped: ids.length - moved });
+  }
+  if (path === '/api/trash/restore' || path === '/api/trash/purge') {
+    const these = binnedFor(b);
+    demo.trash = demo.trash.filter((p) => !these.includes(p));
+    if (path === '/api/trash/purge') return ok({ purged: these.length });
+    for (const { albumId, ...p } of these) demo.photos[albumId] = [p, ...(demo.photos[albumId] ?? [])];
+    return ok({ restored: these.length });
+  }
+  if (path === '/api/hidden') {
+    const only = q.get('album');
+    return ok({ photos: demo.hidden.flatMap((id) => {
+      const a = albumOf(id);
+      const p = a && demo.photos[a].find((ph) => ph.id === id);
+      return p && a && (!only || only === a) ? [{ ...p, albumId: a, albumName: album(a)?.name ?? '', by: p.mine ? 'You' : p.by }] : [];
+    }) });
+  }
 
   // groups
   if (path === '/api/groups' && method === 'GET') return ok({ groups: demo.groups, invites: [] });

@@ -10,7 +10,7 @@ import { Text } from '@/ui/Text';
 import { tick } from '@/ui/haptics';
 import { imageUri } from '@/ui/imageUri';
 import {
-  area, boundsAround, crowded, extend, fmtRange, homeLng, metersPerPixel, nightness, pinScale, sunAlt, sunNow,
+  area, boundsAround, crowded, distanceM, extend, fitZoom, flightMs, fmtRange, homeLng, metersPerPixel, nightness, pinScale, sunAlt, sunNow,
   type AreaFeature, type Bounds, type Spot,
 } from './geo';
 
@@ -42,6 +42,7 @@ const STYLE: StyleSpecification = {
 };
 
 const FLY_MS = 1600, RING_MS = 700;
+const SCAN_PX = 232;   // the box's height inside the padding a scan is fitted to (fit, below)
 const PRINT = 46;   // a print's full size, in points
 const START_ZOOM = 1.3;
 
@@ -102,11 +103,13 @@ export function EventsMap({ at, me, radiusM, scanning, events, selected, onPick,
   const eventPoints = useMemo(() => events.filter((e) => e.zone).map((e) => [e.zone!.lng, e.zone!.lat] as [number, number]), [events]);
   const scanBounds = useCallback(() => (at ? extend(boundsAround(at.lat, at.lng, radiusM), eventPoints) : null), [at, radiusM, eventPoints]);
 
-  // A new scan: fly to it, then the range ring grows out from the centre to its true size
+  // A new scan: fly to it from where the map is, as long as the way there needs and no longer (Audit #2 Issue 17), then
+  // the range ring grows out from the centre to its true size
   useEffect(() => {
     if (!at || !ready) return;
     setLanded(false);
-    fit(boundsAround(at.lat, at.lng, radiusM));
+    const ms = reduceMotion ? 0 : flightMs(distanceM(view, at), fitZoom(at.lat, radiusM, SCAN_PX) - view.zoom);
+    fit(boundsAround(at.lat, at.lng, radiusM), ms);
     const land = setTimeout(() => {
       setLanded(true);
       arrived.current?.();
@@ -119,8 +122,9 @@ export function EventsMap({ at, me, radiusM, scanning, events, selected, onPick,
       };
       setRingK(0);
       frame.current = requestAnimationFrame(step);
-    }, reduceMotion ? 0 : FLY_MS);
+    }, ms);
     return () => { clearTimeout(land); cancelAnimationFrame(frame.current); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- from where the map is when the scan comes, not on every move
   }, [at, radiusM, ready, fit, reduceMotion]);
 
   // Results in: widen the view to take in any event whose zone sits past the scan's edge

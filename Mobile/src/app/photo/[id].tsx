@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { api, API_BASE, type Comment, type Photo } from '@/api';
 import { albumPhotos } from '@/poll/useAlbum';
+import { binActions, binKind, binNotes, type BinAction } from '@/files/bin';
 import { downloadPhotos } from '@/files/download';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -14,7 +15,7 @@ import { IconButton } from '@/ui/Button';
 import { Icon, type IconName } from '@/ui/Icon';
 import { Text } from '@/ui/Text';
 import { useFeedback } from '@/ui/Feedback';
-import { timeAgo } from '@/ui/format';
+import { formatDate, timeAgo } from '@/ui/format';
 import { imageUri } from '@/ui/imageUri';
 import { findTile, fitRect, onScreen, rememberShape, shapeOf, type Rect } from '@/ui/zoom';
 
@@ -29,9 +30,13 @@ const FADE = { duration: 200, easing: Easing.out(Easing.ease) };
 /** The picture flying between its tile and full screen: from `tile` (at 0) to `whole` (at 1) */
 type Fly = { id: string; uri: string; tile: Rect; whole: Rect; closing?: boolean };
 
-/** A photo full size: swipe through the album, react, comment, bookmark, save to the gallery, report */
+/**
+ * A photo full size: swipe through the album, react, comment, bookmark, save to the gallery, report. Opened from Deleted
+ * and Hidden (`from`), it swipes through those instead, with what can be done to them there (Audit #2 Issue 10).
+ */
 export default function PhotoViewer() {
-  const params = useLocalSearchParams<{ id: string; album?: string; index?: string; list?: string }>();
+  const params = useLocalSearchParams<{ id: string; album?: string; index?: string; list?: string; from?: string }>();
+  const bin = binKind(params.from);
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { t } = useI18n();
@@ -164,21 +169,57 @@ export default function PhotoViewer() {
       if (!reason) return;
       try { await api.photos.report(photo.id, reason); toast(t('Thanks for telling us'), t('Our team will look at it.')); } catch (e) { fail(e); }
     }
-    if (act === 'delete' && await confirm({ title: t('Delete this photo?'), body: t('It goes to Recently deleted for 30 days.'), ok: t('Delete'), danger: true })) {
-      try {
-        await api.trash.move([photo.id]);
-        const rest = photos.filter((p) => p.id !== photo.id);
-        if (key) albumPhotos.set(key, rest);
-        // its tile is going too: the viewer fades rather than flying into it
-        if (!rest.length) { fadeOut.current = true; router.back(); return; }
-        setPhotos(rest);
-        setIndex((i) => Math.min(i, rest.length - 1));
-        toast(t('Photo deleted'));
-      } catch (e) { fail(e); }
-    }
+    if (act === 'delete') await remove();
+  };
+
+  /** A photo gone from this list (deleted; or, from Deleted and Hidden, shown again, restored or deleted for good) */
+  const drop = (id: string, done: string) => {
+    const rest = photos.filter((p) => p.id !== id);
+    if (key) albumPhotos.set(key, rest);
+    // its tile is going too: the viewer fades rather than flying into it
+    if (!rest.length) fadeOut.current = true;
+    toast(done);
+    if (!rest.length) { router.back(); return; }
+    setPhotos(rest);
+    setIndex((i) => Math.min(i, rest.length - 1));
+  };
+
+  const remove = async () => {
+    if (!photo || !await confirm({ title: t('Delete this photo?'), body: t('It goes to Recently deleted for 30 days.'), ok: t('Delete'), danger: true })) return;
+    try { await api.trash.move([photo.id]); drop(photo.id, t('Photo deleted')); } catch (e) { fail(e); }
+  };
+
+  // Deleted and Hidden: shown again in its album, back from the bin, or gone for good
+  const unhide = async () => {
+    const albumId = photo && binNotes.get(photo.id)?.albumId;
+    if (!photo || !albumId) return;
+    try { await api.albums.hide(albumId, { photoIds: [photo.id], hidden: false }); drop(photo.id, t('Photo shown again')); } catch (e) { fail(e); }
+  };
+  const restore = async () => {
+    if (!photo) return;
+    try {
+      const r = await api.trash.restore({ photoIds: [photo.id] });
+      // one hidden after reports stays in the bin until the team has looked at it
+      if (!r.restored) { toast(t('This photo can’t be restored'), t('It was reported and is waiting for our team.'), { danger: true }); return; }
+      drop(photo.id, t('Photo restored'));
+    } catch (e) { fail(e); }
+  };
+  const purge = async () => {
+    if (!photo || !await confirm({ title: t('Delete this photo for good?'), body: t('This can’t be undone.'), ok: t('Delete'), danger: true })) return;
+    try { await api.trash.purge({ photoIds: [photo.id] }); drop(photo.id, t('Photo deleted for good')); } catch (e) { fail(e); }
   };
 
   const reactions = useMemo(() => Object.entries(photo?.reactions ?? {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]), [photo]);
+  const note = photo ? binNotes.get(photo.id) : undefined;
+  const binAction = (a: BinAction) => {
+    if (!photo) return null;
+    if (a === 'unhide') return <Action key={a} icon="eye" label={t('Unhide')} onPress={unhide} />;
+    if (a === 'bookmark') return <Action key={a} icon="bookmark" label={photo.bookmarked ? t('Saved') : t('Bookmark')} onPress={bookmark} on={photo.bookmarked} />;
+    if (a === 'save') return <Action key={a} icon="download" label={t('Save')} onPress={save} />;
+    if (a === 'delete') return <Action key={a} icon="trash" label={t('Delete')} onPress={remove} />;
+    if (a === 'restore') return <Action key={a} icon="refresh" label={t('Restore')} onPress={restore} />;
+    return <Action key={a} icon="trash" label={t('Delete for good')} onPress={purge} />;
+  };
 
   const black = useAnimatedStyle(() => ({ opacity: dim.value }));
   const pager = useAnimatedStyle(() => ({ opacity: shown.value }));
@@ -202,7 +243,7 @@ export default function PhotoViewer() {
           onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
           windowSize={3}
           renderItem={({ item }) => (
-            <Pressable onPress={() => setChrome((v) => !v)} style={{ width, height, justifyContent: 'center' }} accessibilityLabel={t('Photo by $1', item.by)}>
+            <Pressable onPress={() => setChrome((v) => !v)} style={{ width, height, justifyContent: 'center' }} accessibilityLabel={item.by ? t('Photo by $1', item.by) : binNotes.get(item.id)?.albumName ?? t('Photo')}>
               <Image source={{ uri: imageUri(item.url) }} defaultSource={undefined} style={{ width, height }} resizeMode="contain"
                 onLoad={(e) => { rememberShape(item.id, e.nativeEvent.source.width, e.nativeEvent.source.height); setLoaded((l) => (l[item.id] ? l : { ...l, [item.id]: true })); }} />
             </Pressable>
@@ -215,24 +256,28 @@ export default function PhotoViewer() {
           <View style={[styles.top, { paddingTop: insets.top + 4 }]}>
             <IconButton name="back" label={t('Back')} color="#fff" onPress={() => router.back()} />
             <View style={{ flex: 1 }}>
-              <Text variant="bodyStrong" style={{ color: '#fff' }} numberOfLines={1}>{photo.by}</Text>
-              {!!photo.at && <Text variant="caption" style={{ color: '#C3D2D1' }}>{timeAgo(photo.at)}</Text>}
+              <Text variant="bodyStrong" style={{ color: '#fff' }} numberOfLines={1}>{photo.by || note?.albumName}</Text>
+              {bin ? (
+                <Text variant="caption" style={{ color: '#C3D2D1' }} numberOfLines={1}>
+                  {note?.purgeAt ? t('Until $1', formatDate(note.purgeAt)) : photo.by ? note?.albumName : ''}
+                </Text>
+              ) : !!photo.at && <Text variant="caption" style={{ color: '#C3D2D1' }}>{timeAgo(photo.at)}</Text>}
             </View>
             <Text variant="caption" style={{ color: '#C3D2D1' }}>{index + 1} / {photos.length}</Text>
-            <IconButton name="more" label={t('More')} color="#fff" onPress={more} />
+            {!bin && <IconButton name="more" label={t('More')} color="#fff" onPress={more} />}
           </View>
           <View style={[styles.bottom, { paddingBottom: insets.bottom + space[3] }]}>
-            {reactions.length > 0 && (
+            {!bin && reactions.length > 0 && (
               <View style={styles.counts}>
                 {reactions.slice(0, 6).map(([e, n]) => <Text key={e} style={{ color: '#fff' }}>{e} {n}</Text>)}
               </View>
             )}
-            <View style={styles.actions}>
+            {bin ? <View style={styles.actions}>{binActions(bin, note?.canDelete).map(binAction)}</View> : <View style={styles.actions}>
               <Action icon="smile" label={photo.reaction ? photo.reaction : t('React')} onPress={() => setPanel('react')} emoji={photo.reaction ?? undefined} />
               <Action icon="comment" label={photo.commentCount ? String(photo.commentCount) : t('Comment')} onPress={() => setPanel('comments')} />
               <Action icon="bookmark" label={photo.bookmarked ? t('Saved') : t('Bookmark')} onPress={bookmark} on={photo.bookmarked} />
               <Action icon="download" label={t('Save')} onPress={save} />
-            </View>
+            </View>}
           </View>
         </Animated.View>
       )}

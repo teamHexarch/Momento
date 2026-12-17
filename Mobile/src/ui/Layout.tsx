@@ -3,8 +3,9 @@ import {
   ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text as RNText, TextInput, useWindowDimensions, View,
   type StyleProp, type TextInputProps, type ViewStyle,
 } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { useAnimatedProps, useAnimatedReaction, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, margin, radius, space, type Palette } from '@/theme/tokens';
 import { t } from '@/i18n';
@@ -20,6 +21,14 @@ import { Text } from './Text';
 /** inside a Screen's side margins, so an Empty doesn't add its own */
 const Padded = createContext(false);
 
+/**
+ * Holding the page still: something on a Screen that a finger works directly (the Events globe and map) sets this to 1
+ * while a finger is on it, and back to 0, so the page neither scrolls nor pulls to refresh under it (Audit #2 Issue 16).
+ * Set on the UI thread, it stops the page before its own scrolling can take the touch. Null outside a scrolling Screen.
+ */
+const Hold = createContext<SharedValue<number> | null>(null);
+export const usePageHold = () => useContext(Hold);
+
 /** A screen's contents on the page's ground (Page, in Backdrop.tsx): scrolling, pull to refresh */
 export function Screen({ children, refreshing, onRefresh, scroll = true, padded = true, style }: {
   children: ReactNode; refreshing?: boolean; onRefresh?: () => void; scroll?: boolean; padded?: boolean; style?: StyleProp<ViewStyle>;
@@ -28,6 +37,10 @@ export function Screen({ children, refreshing, onRefresh, scroll = true, padded 
   const { width } = useWindowDimensions();
   const backdrop = useBackdropScroll();
   const bars = useBarSpace();
+  const held = useSharedValue(0);
+  const [holding, setHolding] = useState(false);
+  useAnimatedReaction(() => held.value > 0, (now, before) => { if (before !== null && now !== before) scheduleOnRN(setHolding, now); });
+  const still = useAnimatedProps(() => ({ scrollEnabled: held.value === 0 }));
   const pad = {
     paddingHorizontal: padded ? margin(width) : 0,
     paddingTop: bars.top + (padded ? space[4] : 0),
@@ -41,9 +54,10 @@ export function Screen({ children, refreshing, onRefresh, scroll = true, padded 
       style={{ flex: 1 }}
       contentContainerStyle={[pad, { gap: space[4] }, style]}
       keyboardShouldPersistTaps="handled"
-      refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.ink3} colors={[c.tide]} progressBackgroundColor={c.print} progressViewOffset={bars.top} /> : undefined}
+      animatedProps={still} scrollEnabled={!holding}
+      refreshControl={onRefresh ? <RefreshControl enabled={!holding} refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.ink3} colors={[c.tide]} progressBackgroundColor={c.print} progressViewOffset={bars.top} /> : undefined}
     >
-      {inside}
+      <Hold.Provider value={held}>{inside}</Hold.Provider>
     </Animated.ScrollView>
   );
 }

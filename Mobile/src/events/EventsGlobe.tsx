@@ -1,19 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
+import { GestureDetector, useManualGesture } from 'react-native-gesture-handler';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useI18n } from '@/i18n';
 import { radius as R, space } from '@/theme/tokens';
 import { Icon } from '@/ui/Icon';
+import { usePageHold } from '@/ui/Layout';
 import { Text } from '@/ui/Text';
 import { tick } from '@/ui/haptics';
 import { EventsMap, MapButton, Stack, type EventsMapProps, type MapHandle } from './EventsMap';
-import { distanceM, homeLng, type Spot } from './geo';
+import { homeLng, type Spot } from './geo';
 import { Globe, GlobeMark, type GlobeCamera } from './globe/Globe';
-import { globeSizes, limit, radiusForZoom, turn, zoomForRadius } from './globe/math';
+import { flightPlan, globeSizes, LAT_MAX, limit, radiusForZoom, turn, zoomForRadius } from './globe/math';
 
-const TURN_MS = 1100, DIVE_MS = 800, REST_MS = 5000;
+const REST_MS = 5000;
 
 type Props = Omit<EventsMapProps, 'handle' | 'start' | 'onSettle' | 'onLanded' | 'onGlobe'> & {
   /** gone back out to the globe */
@@ -71,44 +73,52 @@ export function EventsGlobe({ at, me, radiusM, scanning, events, selected, onPic
   const toGlobe = useCallback((view?: { lat: number; lng: number; zoom: number }) => {
     const from = view ?? (mapAt ? { ...mapAt, zoom: 0 } : null);
     if (from) {
-      camera.lat.value = limit(from.lat, -80, 80);
-      camera.lng.value = from.lng;
-      camera.radius.value = view ? limit(radiusForZoom(view.zoom, view.lat), sizes.rest, sizes.handoff * 0.8) : sizes.handoff * 0.8;
+      camera.lat.set(limit(from.lat, -LAT_MAX, LAT_MAX));
+      camera.lng.set(from.lng);
+      camera.radius.set(view ? limit(radiusForZoom(view.zoom, view.lat), sizes.rest, sizes.handoff * 0.8) : sizes.handoff * 0.8);
     }
     camera.radius.value = withTiming(sizes.rest * 1.1, { duration: reduceMotion ? 0 : 700, easing: Easing.out(Easing.cubic) });
     setMode('globe');
     onLeaveMap?.();   // so choosing the same event again brings the map back
   }, [mapAt, sizes.rest, sizes.handoff, reduceMotion, onLeaveMap]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** The scan's flight: turn the globe to face the place, then dive in */
+  /**
+   * The scan's flight: the globe turns to face the place and dives in at the same time, straight from the view as it is
+   * (no going back out to the whole planet first), then the map takes over (Audit #2 Issue 17)
+   */
   const fly = useCallback((spot: Spot) => {
     clearTimers();
     setHolding(true);
     setFlying(spot);
     setMapAt(null);   // handed over again on arrival, so the map flies in even to a spot it has shown before
     setMode('globe');
-    const lat = limit(spot.lat, -80, 80);
-    // the map loads behind the globe while it turns
+    const lat = limit(spot.lat, -LAT_MAX, LAT_MAX);
+    // the map loads, out of sight, while the globe turns
     setStart((s) => s ?? { lat, lng: spot.lng, zoom: zoomForRadius(sizes.handoff, lat) });
-    const move = { duration: TURN_MS, easing: Easing.inOut(Easing.cubic) };
+    const plan = flightPlan({ lat: camera.lat.get(), lng: camera.lng.get(), radius: camera.radius.get() }, { lat, lng: spot.lng }, sizes);
+    const move = { duration: plan.ms, easing: Easing.inOut(Easing.cubic) };
+    cancelAnimation(camera.lat);
     cancelAnimation(camera.lng);
-    camera.lat.value = withTiming(lat, move);
-    camera.lng.value = withTiming(camera.lng.value + turn(camera.lng.value, spot.lng), move);
-    camera.radius.value = withTiming(sizes.rest, { duration: TURN_MS / 2 });
-    later(() => { camera.radius.value = withTiming(sizes.handoff, { duration: DIVE_MS, easing: Easing.in(Easing.cubic) }); }, TURN_MS);
-    later(() => { handOver({ lat, lng: spot.lng }, zoomForRadius(sizes.handoff, lat)); setMapAt(spot); setFlying(null); }, TURN_MS + DIVE_MS);
-    later(() => setHolding(false), TURN_MS + DIVE_MS + 5000);   // in case the map never reports in
+    cancelAnimation(camera.radius);
+    camera.lat.set(withTiming(lat, move));
+    camera.lng.set(withTiming(camera.lng.get() + turn(camera.lng.get(), spot.lng), move));
+    const plunge = (duration: number) => withTiming(sizes.handoff, { duration, easing: Easing.in(Easing.cubic) });
+    camera.radius.set(plan.dip
+      ? withSequence(withTiming(plan.dip, { duration: plan.ms * 0.45, easing: Easing.out(Easing.quad) }), plunge(plan.ms * 0.55))
+      : plunge(plan.ms));
+    later(() => { handOver({ lat, lng: spot.lng }, zoomForRadius(sizes.handoff, lat)); setMapAt(spot); setFlying(null); }, plan.ms);
+    later(() => setHolding(false), plan.ms + 5000);   // in case the map never reports in
   }, [sizes.rest, sizes.handoff, handOver]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // A new scan. Nearby and already on the map, the map just moves; otherwise it goes by way of the globe.
-  // A quiet one (following you) never pulls you off the globe.
+  // A new scan. Already on the map, the map moves straight there from where it is (Follow me, a place, a range), never
+  // by way of the whole planet (Audit #2 Issue 17); from the globe it flies in. A quiet one (following you) never pulls
+  // you off the globe.
   useEffect(() => {
     if (!at || !size.width) return;
     const last = seen.current;
     if (last && last.at === at && last.radiusM === radiusM) return;
     seen.current = { at, radiusM };
-    const close = mode === 'map' && !!last && distanceM(last.at, at) < Math.max(radiusM, last.radiusM) * 4;
-    if (!scanning || close) { setMapAt(at); return; }
+    if (!scanning || mode === 'map') { setMapAt(at); return; }
     if (reduceMotion) { handOver(at, zoomForRadius(sizes.handoff, at.lat)); setMapAt(at); return; }
     fly(at);
   }, [at, radiusM, scanning, size.width]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -149,47 +159,65 @@ export function EventsGlobe({ at, me, radiusM, scanning, events, selected, onPic
   };
 
   const globeStyle = useAnimatedStyle(() => ({ opacity: 1 - fadeOut.value }));
+  // The map shows only as the map: round the globe there is only the page, never the map where it was last (Audit #2
+  // Issue 16: after zooming in and back out to the globe, the map's last view stayed behind it)
+  const mapStyle = useAnimatedStyle(() => ({ opacity: fadeOut.value }));
+
+  // A finger on the globe or the map holds the page still, so up and down move them rather than scroll the page
+  // (Audit #2 Issue 16). Set as the finger lands, on the UI thread: the map is native and the page would take the
+  // touch from it otherwise. This never takes the touch itself, so the globe's own gestures, the map and the buttons
+  // all work as they did.
+  const page = usePageHold();
+  const hold = useManualGesture({
+    onTouchesDown: () => { 'worklet'; page?.set(1); },
+    onTouchesUp: (e) => { 'worklet'; if (e.numberOfTouches === 0) page?.set(0); },
+    onTouchesCancel: () => { 'worklet'; page?.set(0); },
+    onFinalize: () => { 'worklet'; page?.set(0); },
+  });
+  useEffect(() => () => page?.set(0), [page]);
   const mine = me && !me.approx ? me : null;
   const spinning = mode === 'globe' && focused && !touched && !flying && !at && !reduceMotion;
 
   return (
-    <View onLayout={onLayout} style={[styles.box, style]} accessibilityLabel={t('Globe showing events near you')}>
-      {start ? (
-        <View style={StyleSheet.absoluteFill} pointerEvents={mode === 'map' ? 'auto' : 'none'}>
-          <EventsMap
-            handle={map} start={start} style={styles.fill}
-            at={mapAt} me={me} radiusM={radiusM} scanning={scanning || holding} events={events} selected={selected} onPick={onPick}
-            reduceMotion={reduceMotion} onLanded={onLanded} onSettle={onSettle}
-            onGlobe={mode === 'map' ? () => toGlobe(mapView.current) : undefined}
-          />
-        </View>
-      ) : null}
+    <GestureDetector gesture={hold}>
+      <View onLayout={onLayout} style={[styles.box, style]} accessibilityLabel={t('Globe showing events near you')}>
+        {start ? (
+          <Animated.View style={[StyleSheet.absoluteFill, mapStyle]} pointerEvents={mode === 'map' ? 'auto' : 'none'}>
+            <EventsMap
+              handle={map} start={start} style={styles.fill}
+              at={mapAt} me={me} radiusM={radiusM} scanning={scanning || holding} events={events} selected={selected} onPick={onPick}
+              reduceMotion={reduceMotion} onLanded={onLanded} onSettle={onSettle}
+              onGlobe={mode === 'map' ? () => toGlobe(mapView.current) : undefined}
+            />
+          </Animated.View>
+        ) : null}
 
-      {size.width ? (
-        <Animated.View style={[StyleSheet.absoluteFill, globeStyle]} pointerEvents={mode === 'globe' ? 'auto' : 'none'}>
-          <Globe camera={camera} width={size.width} height={size.height} sizes={sizes} spinning={spinning} onTouch={onTouch} onZoomedIn={dive}>
-            {flying ? <GlobeMark at={flying} camera={camera} width={size.width} height={size.height}><Ping /></GlobeMark> : null}
-            {mine ? <GlobeMark at={mine} camera={camera} width={size.width} height={size.height}><View style={styles.me} /></GlobeMark> : null}
-            {at && !flying && !scanning && !holding && events.length ? (
-              <GlobeMark at={at} camera={camera} width={size.width} height={size.height}>
-                <Pressable accessibilityRole="button" accessibilityLabel={t('Zoom in to see the events')}
-                  onPress={() => { tick(); fly(at); setHolding(false); }}>
-                  <Stack events={events} label={t(events.length === 1 ? '%1 album' : '%1 albums', events.length)} />
-                </Pressable>
-              </GlobeMark>
-            ) : null}
-          </Globe>
-          <View style={styles.controls} pointerEvents="box-none">
-            <MapButton label={t('Zoom in')} onPress={() => zoomGlobe(1.7)}><Text style={styles.btnText}>+</Text></MapButton>
-            <MapButton label={t('Zoom out')} onPress={() => zoomGlobe(1 / 1.7)}><Text style={styles.btnText}>−</Text></MapButton>
-            {at ? <MapButton label={t('Back to your scan')} onPress={() => fly(at)}><Icon name="radar" size={18} color="#fff" /></MapButton> : null}
-          </View>
-          <Text variant="caption" tone="ink3" style={styles.credit}>{t('Earth imagery: NASA')}</Text>
-        </Animated.View>
-      ) : null}
+        {size.width ? (
+          <Animated.View style={[StyleSheet.absoluteFill, globeStyle]} pointerEvents={mode === 'globe' ? 'auto' : 'none'}>
+            <Globe camera={camera} width={size.width} height={size.height} sizes={sizes} spinning={spinning} onTouch={onTouch} onZoomedIn={dive}>
+              {flying ? <GlobeMark at={flying} camera={camera} width={size.width} height={size.height}><Ping /></GlobeMark> : null}
+              {mine ? <GlobeMark at={mine} camera={camera} width={size.width} height={size.height}><View style={styles.me} /></GlobeMark> : null}
+              {at && !flying && !scanning && !holding && events.length ? (
+                <GlobeMark at={at} camera={camera} width={size.width} height={size.height}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t('Zoom in to see the events')}
+                    onPress={() => { tick(); fly(at); setHolding(false); }}>
+                    <Stack events={events} label={t(events.length === 1 ? '%1 album' : '%1 albums', events.length)} />
+                  </Pressable>
+                </GlobeMark>
+              ) : null}
+            </Globe>
+            <View style={styles.controls} pointerEvents="box-none">
+              <MapButton label={t('Zoom in')} onPress={() => zoomGlobe(1.7)}><Text style={styles.btnText}>+</Text></MapButton>
+              <MapButton label={t('Zoom out')} onPress={() => zoomGlobe(1 / 1.7)}><Text style={styles.btnText}>−</Text></MapButton>
+              {at ? <MapButton label={t('Back to your scan')} onPress={() => fly(at)}><Icon name="radar" size={18} color="#fff" /></MapButton> : null}
+            </View>
+            <Text variant="caption" tone="ink3" style={styles.credit}>{t('Earth imagery: NASA')}</Text>
+          </Animated.View>
+        ) : null}
 
-      {footer ? <View style={styles.footer} pointerEvents="box-none">{footer}</View> : null}
-    </View>
+        {footer ? <View style={styles.footer} pointerEvents="box-none">{footer}</View> : null}
+      </View>
+    </GestureDetector>
   );
 }
 

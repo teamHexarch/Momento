@@ -92,3 +92,16 @@ export const nightness = (alt: number) => smooth(4, -10, alt);
 
 /** Far out, face your own side of the world (from the phone's time zone) */
 export const homeLng = (offsetMin = new Date().getTimezoneOffset()) => clamp(-offsetMin / 4, -180, 180);
+
+/** The map's zoom at which a circle of `m` metres fills `px` points of the screen */
+export const fitZoom = (lat: number, m: number, px: number) => Math.log2((40075016.686 * Math.cos(lat * rad) * px) / (512 * 2 * Math.max(1, m)));
+
+/**
+ * How long the map takes to move to a new scan (Follow me, a place, a nearer one): short across a town, longer across
+ * the world or far in or out, never more than about a second and a half (Audit #2 Issue 17).
+ */
+export function flightMs(m: number, zoomChange = 0): number {
+  const far = clamp(Math.log10(Math.max(1, m / 1000)) / Math.log10(5000), 0, 1);   // 1 km .. 5000 km
+  const deep = clamp(Math.abs(zoomChange) / 16, 0, 1);
+  return Math.round(450 + 900 * Math.max(far, deep));
+}
