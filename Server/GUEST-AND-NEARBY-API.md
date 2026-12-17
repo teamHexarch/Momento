@@ -51,10 +51,11 @@ Errors: 400 (not a 7-character code), 404 (no album has it).
 
 `GET /api/events/nearby?lat=<lat>&lng=<lng>&radius=<metres>`
 
-- Two sizes only: `radius=1000` (1 km, the default) or `radius=5000` (5 km). Anything bigger is treated as 5 km,
-  anything smaller as 1 km. The older `km=` works the same way.
-- Lists **public** events that haven't ended, within the radius, plus any event whose sharing zone the
-  person is standing in even if its venue is further away. Live events first, then nearest.
+- `radius` is the distance picked on the page, in metres, kept between 100 m and 10 km (1 km when left out).
+  The older `km=` works the same way.
+- Lists **public** events that haven't ended whose venue is within the radius **and** whose own zone the person is
+  standing in (Audit #2, Issue 4). The host's zone decides how far away an event can be found: a 10 km scan
+  doesn't show an event with a 2 km zone to someone 5 km away. Live events first, then nearest.
 - Free: the position comes from the phone through the browser (`navigator.geolocation`), and the
   distances are worked out on our server from MongoDB. No AWS Location or Google lookups are made.
   (The Google Maps key is only for drawing a map, if the page shows one.)
@@ -75,10 +76,10 @@ Errors: 400 (not a 7-character code), 404 (no album has it).
 For a radar-style scan view:
 - `distanceM` and `bearing` (degrees clockwise from north) place each event around the person.
 - `direction` gives a word: `north`, `north-east` … or `here` within 30 m.
-- `inScan`: within the scan radius.
-- `inside`: within the event's own zone, so they can join right away.
+- `inScan` and `inside` (within the event's own zone) are both true for every listed event now; they stay for
+  older pages that read them.
 - `scan.count` is how many events are within the radius.
 
 Photos (`pics`) are only included for events the person has joined.
 
-Tested by `npm run test:guest` (scripts/testGuest.js).
+Tested by `node scripts/testNearbyZone.js`.
