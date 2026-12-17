@@ -193,10 +193,10 @@
   --lg-float: linear-gradient(180deg, rgba(255,255,255,.86), rgba(255,255,255,.70));
   /* Content: solid print, lifted with soft cool shadows */
   --card-shadow: 0 1px 2px color-mix(in srgb, var(--shade) 8%, transparent), 0 14px 34px -18px color-mix(in srgb, var(--shade) 40%, transparent);
-  /* The prominent action: a bead of sunlight */
-  --bead: radial-gradient(120% 90% at 50% 0%, #FFD08A 0%, #F8A54C 45%, #EE8628 100%);
-  --bead-ink: #2A1606;
-  --bead-shadow: inset 0 1.5px .5px rgba(255,255,255,.85), inset 0 -3px 8px rgba(190,90,10,.45), inset 0 8px 14px -8px rgba(255,255,255,.7), 0 12px 26px -12px rgba(238,134,40,.9);
+  /* The prominent action: a bead of white glass (no colour: emphasis is the glass alone) */
+  --bead: radial-gradient(120% 90% at 50% 0%, #FFFFFF 0%, #F2F8F6 55%, #DCE9E5 100%);
+  --bead-ink: #0B1D22;
+  --bead-shadow: inset 0 1.5px .5px rgba(255,255,255,.85), inset 0 -3px 8px rgba(110,150,146,.35), inset 0 8px 14px -8px rgba(255,255,255,.7), 0 12px 26px -12px rgba(14,42,40,.45);
 }
 :root:root[data-theme="dark"] {
   --iris: conic-gradient(from 215deg,
@@ -744,7 +744,7 @@ html:root:root:root:root:root:root:root:root:root :is(.auth-out .btn, .auth-out 
 html:not([data-glass]):root:root:root:root:root:root :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost):not(.hero-cta .btn, .qr-card .btn) {
   --gb-clear-shadow: var(--lg-rim-in), 0 6px 14px -10px rgba(8, 30, 28, .5);
   --gb-pearl-shadow: var(--lg-rim-in), 0 6px 14px -10px rgba(8, 30, 28, .5);
-  --bead-shadow: inset 0 1.5px .5px rgba(255,255,255,.85), inset 0 -3px 8px rgba(190,90,10,.45), inset 0 8px 14px -8px rgba(255,255,255,.7), 0 7px 14px -10px rgba(238,134,40,.9);
+  --bead-shadow: inset 0 1.5px .5px rgba(255,255,255,.85), inset 0 -3px 8px rgba(110,150,146,.35), inset 0 8px 14px -8px rgba(255,255,255,.7), 0 7px 14px -10px rgba(14,42,40,.45);
   --gb-smoke-shadow: var(--bead-shadow);
 }
 html:not([data-glass]):root:root:root:root:root:root[data-theme="dark"] :is(main, dialog) :is(.btn, .todo-act, .s-change, .s-cancel, .s-delete-btn, .ab-btn, .ab-icon, .ab-act, .ea-chip, .ev-link, .as-save, .as-ghost, .m-copy, .auth-alt, .acct-primary, .acct-ghost):not(.hero-cta .btn, .qr-card .btn) {

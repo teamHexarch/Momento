@@ -573,6 +573,9 @@ html:root:root:root:root:root:root:root:root:root[data-theme="dark"] :is(.panel,
 
 /* lite (assets/api.js saw this computer missing frames): nothing is blurred behind */
 html:root.perf-lite *, html:root.perf-lite *::before, html:root.perf-lite *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+/* ...so the bars that stick while the page scrolls under them need a denser fill, or the headings passing underneath show through the words */
+html:root:root:root:root:root:root:root:root:root:root.perf-lite :is(.tools, .ab-bar):not(.modal-card) { background: linear-gradient(180deg, rgba(246, 251, 249, .9), rgba(236, 246, 243, .86)) !important; }
+html:root:root:root:root:root:root:root:root:root:root.perf-lite[data-theme="dark"] :is(.tools, .ab-bar):not(.modal-card) { background: linear-gradient(180deg, rgba(22, 52, 60, .92), rgba(12, 34, 42, .9)) !important; }
 
 /* ---------- The page never moves sideways on a phone ----------
    Nothing may make the page wider than the screen: the page itself is held to the screen's width (it can't be dragged left
