@@ -11,7 +11,7 @@ import { searchPlaces, type Place } from '@/join/places';
 import { Accordion } from '@/ui/Accordion';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
-import { Card, Field, Row, SwitchRow } from '@/ui/Layout';
+import { Card, Field, required, Row, Star, SwitchRow } from '@/ui/Layout';
 import { Segmented } from '@/ui/Segmented';
 import { Text } from '@/ui/Text';
 import { useFeedback } from '@/ui/Feedback';
@@ -168,7 +168,7 @@ export function CreateForm() {
         </Text>
       </View>
 
-      <Field label={t('Name')} value={name} onChangeText={setName} maxLength={60}
+      <Field required label={t('Name')} value={name} onChangeText={setName} maxLength={60}
         placeholder={kind === 'event' ? t('e.g. Rooftop Birthday') : t('e.g. Summer in Lisbon')} />
 
       {kind === 'album' || groupId ? (
@@ -185,7 +185,7 @@ export function CreateForm() {
             <Row icon="events" title={t('Ends')} detail={formatDateTime(endsAt.toISOString())} onPress={async () => { const d = await pickDateTime(endsAt, startsAt); if (d) setEndsAt(d); }} />
           </Card>
           <View style={styles.venue}>
-            <Text variant="label" tone="ink3">{t('Venue')}</Text>
+            <Text variant="label" tone="ink3" accessibilityLabel={required(t('Venue'))}>{t('Venue')}<Star /></Text>
             {venue ? (
               <Card style={styles.rows}>
                 <Row icon="location" title={venue.name || venue.address} detail={venue.name ? venue.address : undefined}
@@ -213,6 +213,8 @@ export function CreateForm() {
         <Accordion variant="rows" items={[{ key: 'more', title: t('More options'), content: more }]} />
       </Card>
 
+      {/* each starred name says "required" to screen readers itself */}
+      <Text variant="small" tone="ink3" importantForAccessibility="no" accessibilityElementsHidden>{t('* Required')}</Text>
       {!!error && <Text tone="danger">{error}</Text>}
       <Button big icon="plus" title={kind === 'event' ? t('Create event') : t('Create album')} busy={busy} onPress={submit} />
     </View>

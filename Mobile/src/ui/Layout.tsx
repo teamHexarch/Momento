@@ -1,6 +1,6 @@
 import { Children, createContext, useContext, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import {
-  ActivityIndicator, Pressable, RefreshControl, StyleSheet, TextInput, useWindowDimensions, View,
+  ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text as RNText, TextInput, useWindowDimensions, View,
   type StyleProp, type TextInputProps, type ViewStyle,
 } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -99,17 +99,30 @@ export function Message({ kind, text }: { kind: 'ok' | 'error'; text: string }) 
   );
 }
 
+/**
+ * The star after a required field's name, inside the Text that holds the name (Audit #2, Issue 4). Give that Text
+ * `accessibilityLabel={required(name)}`, so screen readers say "required" rather than "star"
+ */
+export function Star() {
+  const { c } = useTheme();
+  return <RNText style={{ color: c.danger }}>{' *'}</RNText>;
+}
+export const required = (label: string) => t('$1, required', label);
+
 /** A labelled text field: the website's glass well, with the focus ring and messages. `style` is the input's */
-export function Field({ label, hint, error, ok, right, inputRef, style, onFocus, onBlur, ...input }: TextInputProps & {
+export function Field({ label, hint, error, ok, right, inputRef, style, onFocus, onBlur, required: must, ...input }: TextInputProps & {
   /** leave out only where the title above already names the field (then give accessibilityLabel) */
   label?: string; hint?: string; error?: string | null; ok?: string | null; right?: ReactNode; inputRef?: Ref<ComponentRef<typeof TextInput>>;
+  /** a star after the label, and "required" for screen readers */
+  required?: boolean;
 }) {
   const { c } = useTheme();
   const [focus, setFocus] = useState(false);
   const off = input.editable === false;
+  const said = label && must ? required(label) : label;
   return (
     <View style={{ gap: 6 }}>
-      {!!label && <Text style={[styles.fieldLabel, { color: c.ink2 }]}>{label}</Text>}
+      {!!label && <Text accessibilityLabel={said} style={[styles.fieldLabel, { color: c.ink2 }]}>{label}{must && <Star />}</Text>}
       {/* a slab of the same liquid glass, its rim lit blue while typing in it, red when it needs fixing */}
       <GlassSurface variant="card" radius={radius.group} shadow={false} style={[styles.well, off && styles.faded]}>
         <TextInput
@@ -117,7 +130,7 @@ export function Field({ label, hint, error, ok, right, inputRef, style, onFocus,
           // fainter than what's typed, so an example isn't taken for a value (Audit #2, Issue 3); still 4.5:1 on the well
           placeholderTextColor={c.disabledInk}
           selectionColor={c.focus}
-          accessibilityLabel={label}
+          accessibilityLabel={said}
           accessibilityHint={error ?? hint}
           {...input}
           onFocus={(e) => { setFocus(true); onFocus?.(e); }}
