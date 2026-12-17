@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { File, Paths } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
@@ -7,11 +7,15 @@ import * as Sharing from 'expo-sharing';
 import { api } from '@/api';
 import { useAccount } from '@/auth/AccountProvider';
 import { useI18n } from '@/i18n';
-import { space } from '@/theme/tokens';
+import { useTheme } from '@/theme/ThemeProvider';
+import { radius, space } from '@/theme/tokens';
 import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
 import { useFeedback } from '@/ui/Feedback';
+import { tick } from '@/ui/haptics';
+import { Icon } from '@/ui/Icon';
 import { Field, Row, Section } from '@/ui/Layout';
+import { Menu } from '@/ui/Menu';
 import { Text } from '@/ui/Text';
 import { message, uploadAvatar, usePasswordCall } from './account';
 import { PasswordForm } from './Password';
@@ -57,9 +61,13 @@ export function Details({ onPasswordChanged }: { onPasswordChanged: () => void }
   );
 }
 
-/** Uploaded to the account, shown everywhere your name is */
+/**
+ * Uploaded to the account, shown everywhere your name is. The photo is a button: it opens a small menu to change or
+ * remove it (with no photo yet, it goes straight to choosing one), so those choices aren't always out (Audit #2 Issue 21).
+ */
 function Photo() {
   const { t } = useI18n();
+  const { c } = useTheme();
   const { user, setUser } = useAccount();
   const { toast, fail, confirm } = useFeedback();
   const [busy, setBusy] = useState(false);
@@ -84,20 +92,45 @@ function Photo() {
     try { setUser((await api.auth.removeAvatar()).user); toast(t('Profile photo removed')); } catch (e) { fail(e, t('Couldn’t remove your photo')); } finally { setBusy(false); }
   };
 
+  const has = !!user?.avatarUrl;
+  const press = (open: () => void) => {
+    tick();
+    if (!user) { router.push('/login'); return; }
+    if (has) open(); else pick();
+  };
+
   return (
-    <View style={[styles.body, { flexDirection: 'row' }]}>
-      <Avatar name={user?.name || user?.email || t('You')} uri={user?.avatarUrl} size={48} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={styles.title}>{t('Profile Photo')}</Text>
-        <Text tone="ink2" style={styles.detail}>{t('Shown beside your name in groups and albums')}</Text>
-        <View style={[styles.actions, { marginTop: space[2] }]}>
-          <Button kind="glass" title={user?.avatarUrl ? t('Change') : t('Add photo')} busy={busy} disabled={user === undefined} onPress={pick} />
-          {!!user?.avatarUrl && <Button kind="dangerGlass" title={t('Remove')} disabled={busy} onPress={remove} />}
+    <Menu label={t('Profile Photo')} align="start" items={[
+      { label: t('Change Photo'), icon: 'image', onPress: pick },
+      { label: t('Remove Photo'), icon: 'trash', danger: true, onPress: remove },
+    ]} trigger={(open) => (
+      <Pressable
+        accessibilityRole="button" accessibilityLabel={t('Profile Photo')}
+        accessibilityHint={has ? t('Change or remove your profile photo') : t('Add Photo')}
+        accessibilityState={{ busy, disabled: busy || user === undefined }} disabled={busy || user === undefined}
+        onPress={() => press(open)} unstable_pressDelay={60}
+        style={({ pressed }) => [styles.body, tile.row, pressed && { backgroundColor: c.track }]}
+      >
+        <View>
+          <Avatar name={user?.name || user?.email || t('You')} uri={user?.avatarUrl} size={48} />
+          {/* says the photo can be pressed; a spinner while it uploads */}
+          <View style={[tile.badge, { backgroundColor: c.print, borderColor: c.rule }]}>
+            {busy ? <ActivityIndicator size={12} color={c.ink2} /> : <Icon name="camera" size={12} color={c.ink} strokeWidth={2.2} />}
+          </View>
         </View>
-      </View>
-    </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={styles.title}>{t('Profile Photo')}</Text>
+          <Text tone="ink2" style={styles.detail}>{t('Shown beside your name in groups and albums')}</Text>
+        </View>
+      </Pressable>
+    )} />
   );
 }
+
+const tile = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.menu },
+  badge: { position: 'absolute', right: -3, bottom: -3, width: 22, height: 22, borderRadius: 11, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+});
 
 function NameForm({ close }: { close: () => void }) {
   const { t } = useI18n();
