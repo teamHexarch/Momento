@@ -12,6 +12,8 @@ import { backoff, PARALLEL, planBatches, retryable, TRIES, tooBig } from './batc
 export type UploadItem = {
   key: string; albumId: string; uri: string; name: string; size: number; mimeType: string;
   state: 'waiting' | 'sending' | 'done' | 'skipped' | 'failed'; error?: string; sent: number;
+  /** the account that chose the photo: it's only ever sent as that account (Audit #2, Issue 6, several accounts) */
+  owner?: string;
 };
 type Uploads = {
   items: UploadItem[];
@@ -34,7 +36,10 @@ const header = (h: Record<string, string>, name: string) => h[name] ?? h[name.to
  * POST /api/albums/:id/photos (field "photos"), which sends a Content-Length as the server requires.
  */
 export function UploadProvider({ children }: { children: ReactNode }) {
-  const { config } = useAccount();
+  const { config, user } = useAccount();
+  // who is using the app right now; a photo queued by someone else is never sent (they logged out or switched)
+  const who = useRef<string | undefined>(undefined);
+  who.current = user?.id;
   const { toast, confirm } = useFeedback();
   const [items, setItems] = useState<UploadItem[]>([]);
   const queue = useRef<UploadItem[][]>([]);
@@ -134,6 +139,10 @@ export function UploadProvider({ children }: { children: ReactNode }) {
         for (let attempt = 1; attempt <= TRIES; attempt++) {
           try {
             const left = unfinished(batch);
+            if (left.some((b) => b.owner !== who.current)) {
+              patch(left.map((b) => b.key), { state: 'failed', error: t('Not uploaded: you changed account') });
+              return;
+            }
             if (left.length) await sendBatch(left);
             listeners.current.forEach((fn) => fn(albumId));
             return;
@@ -171,7 +180,7 @@ export function UploadProvider({ children }: { children: ReactNode }) {
       const name = a.fileName || a.uri.split('/').pop() || 'photo.jpg';
       const size = a.fileSize ?? new File(a.uri).size ?? 0;
       if (tooBig(name, size, config?.uploads)) { big.push(name); continue; }
-      fresh.push({ key: `${Date.now()}-${Math.random().toString(36).slice(2)}`, albumId, uri: a.uri, name, size, mimeType: a.mimeType || 'image/jpeg', state: 'waiting', sent: 0 });
+      fresh.push({ key: `${Date.now()}-${Math.random().toString(36).slice(2)}`, albumId, uri: a.uri, name, size, mimeType: a.mimeType || 'image/jpeg', state: 'waiting', sent: 0, owner: who.current });
     }
     if (big.length) toast(t('%1 photos are too big', big.length), t('Photos can be up to %1 MB each.', config?.uploads?.maxPhotoMB ?? 50), { danger: true });
     if (!fresh.length) return;
@@ -193,7 +202,8 @@ export function UploadProvider({ children }: { children: ReactNode }) {
   }, [enqueue, toast]);
 
   const retryFailed = useCallback((albumId: string) => {
-    const failed = items.filter((i) => i.albumId === albumId && i.state === 'failed');
+    // only the account in use's own photos: another account's stay failed
+    const failed = items.filter((i) => i.albumId === albumId && i.state === 'failed' && i.owner === who.current);
     if (!failed.length) return;
     patch(failed.map((f) => f.key), { state: 'waiting', error: undefined, sent: 0 });
     queue.current.push(...planBatches(failed.map((f) => ({ ...f, state: 'waiting' as const }))));
