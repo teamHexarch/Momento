@@ -68,7 +68,7 @@ function Albums() {
       />
       <View style={styles.links}>
         <Button small kind="glass" title={t('Bookmarked photos')} onPress={() => router.push('/bookmarks')} />
-        {(data.trashCount > 0 || data.hiddenCount > 0) && <Button small kind="glass" title={t('Deleted and hidden')} onPress={() => router.push('/bin')} />}
+        {(data.trashCount > 0 || data.hiddenCount > 0) && <Button small kind="glass" title={t('Deleted and Hidden')} onPress={() => router.push('/bin')} />}
       </View>
 
       {years.length === 0 ? (
