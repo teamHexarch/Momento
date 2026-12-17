@@ -114,7 +114,8 @@ export function Field({ label, hint, error, ok, right, inputRef, style, onFocus,
       <GlassSurface variant="card" radius={radius.group} shadow={false} style={[styles.well, off && styles.faded]}>
         <TextInput
           ref={inputRef}
-          placeholderTextColor={c.ink3}
+          // fainter than what's typed, so an example isn't taken for a value (Audit #2, Issue 3); still 4.5:1 on the well
+          placeholderTextColor={c.disabledInk}
           selectionColor={c.focus}
           accessibilityLabel={label}
           accessibilityHint={error ?? hint}

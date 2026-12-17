@@ -169,7 +169,7 @@ export function CreateForm() {
       </View>
 
       <Field label={t('Name')} value={name} onChangeText={setName} maxLength={60}
-        placeholder={kind === 'event' ? t('Rooftop Birthday') : t('Summer in Lisbon')} />
+        placeholder={kind === 'event' ? t('e.g. Rooftop Birthday') : t('e.g. Summer in Lisbon')} />
 
       {kind === 'album' || groupId ? (
         <Card style={styles.rows}>
