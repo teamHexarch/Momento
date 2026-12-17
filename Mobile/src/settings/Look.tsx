@@ -20,9 +20,9 @@ export function Appearance() {
     { value: 'system' as const, label: t('System'), icon: 'phone' as const },
   ];
   return (
-    <Section title={t('Light or dark')}>
+    <Section title={t('Light or Dark')}>
       <View style={styles.body}>
-        <Segmented<ThemeChoice> label={t('Light or dark')} options={options} value={choice}
+        <Segmented<ThemeChoice> label={t('Light or Dark')} options={options} value={choice}
           onChange={(v) => {
             setChoice(v);
             // after the cross-fade, so the toast doesn't redraw while the colours are changing (Issue 3)
@@ -41,9 +41,9 @@ export function Motion() {
   const { toast } = useFeedback();
   return (
     <Section title={t('Motion')}>
-      <SwitchRow title={t('Reduce motion')} value={still} disabled={stillByPhone}
+      <SwitchRow title={t('Reduce Motion')} value={still} disabled={stillByPhone}
         detail={stillByPhone ? t('On because your phone asks for less motion') : t('Stops the animations across the app')}
-        onChange={(v) => { setStill(v); toast(t('Reduce motion'), v ? t('On') : t('Off')); }} />
+        onChange={(v) => { setStill(v); toast(t('Reduce Motion'), v ? t('On') : t('Off')); }} />
     </Section>
   );
 }

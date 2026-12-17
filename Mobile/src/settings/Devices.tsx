@@ -31,14 +31,14 @@ export function Devices({ round }: { round: number }) {
   };
 
   return (
-    <Section title={t('Logged in on')}>
+    <Section title={t('Logged In On')}>
       {!devices && <Row icon="phone" title={error || t('Checking…')} onPress={error ? load : undefined} />}
       {devices?.map((d) => (
-        <Row key={d.id} icon="phone" title={d.name + (d.current ? ` · ${t('This phone')}` : '')}
+        <Row key={d.id} icon="phone" title={d.name + (d.current ? ` · ${t('This Phone')}` : '')}
           detail={t('Last active $1', timeAgo(d.lastActiveAt || d.loggedInAt))}
           right={d.current ? undefined : <Button small kind="glass" title={t('Sign out')} accessibilityLabel={`${t('Sign out')}: ${d.name}`} onPress={() => signOut(d)} />} />
       ))}
-      {!!devices && devices.length > 1 && <Row icon="logout" danger title={t('Sign out everywhere else')} onPress={signOutOthers} />}
+      {!!devices && devices.length > 1 && <Row icon="logout" danger title={t('Sign Out Everywhere Else')} onPress={signOutOthers} />}
     </Section>
   );
 }

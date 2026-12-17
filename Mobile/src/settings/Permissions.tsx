@@ -66,7 +66,7 @@ export function PermissionList({ perms }: { perms: Permissions }) {
 
   return (
     <View style={{ gap: space[3] }}>
-      <Section title={t('Permissions on this device')} note={t('Momento only asks when a feature needs it. To turn one off again, use your phone’s settings.')}>
+      <Section title={t('Permissions on This Device')} note={t('Momento only asks when a feature needs it. To turn one off again, use your phone’s settings.')}>
         {rows.map(([kind, icon, name, what]) => {
           const p = perms.state[kind];
           const words = !p ? t('Checking…') : p.granted ? t('Allowed') : p.status === 'undetermined' ? t('Not asked yet') : p.canAskAgain ? t('Not allowed yet') : t('Blocked');

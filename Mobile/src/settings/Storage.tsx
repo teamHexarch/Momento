@@ -39,7 +39,7 @@ export function Storage() {
           : t('%1 bytes used by Momento', bytes);
 
   return (
-    <Section title={t('Space on this device')}>
+    <Section title={t('Space on This Device')}>
       <View style={styles.body}>
         <View style={{ gap: 2 }}>
           <Text variant="title2">{used}</Text>

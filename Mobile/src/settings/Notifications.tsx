@@ -45,18 +45,18 @@ export function Notifications({ perms }: { perms: Permissions }) {
 
   return (
     <Section title={t('Notifications')} note={t('Event alerts are saved on this device. Activity follows your account.')}>
-      <SwitchRow title={t('Public events near me')} detail={t('Tells me when I’m inside a public event’s zone. Needs location')} value={nearby}
-        onChange={(v) => onDevice('nearby', setNearby, t('Public events near me'), v, 'location', t('Off: location isn’t allowed'))} />
-      <SwitchRow title={t('Activity on my public albums')} detail={t('A small dot when someone joins or adds photos. Never a pop-up')}
+      <SwitchRow title={t('Public Events Near Me')} detail={t('Tells me when I’m inside a public event’s zone. Needs location')} value={nearby}
+        onChange={(v) => onDevice('nearby', setNearby, t('Public Events Near Me'), v, 'location', t('Off: location isn’t allowed'))} />
+      <SwitchRow title={t('Activity on My Public Albums')} detail={t('A small dot when someone joins or adds photos. Never a pop-up')}
         value={user ? user.notify?.activity ?? true : localActivity}
         onChange={(v) => {
-          if (user) return save('activity', t('Activity on my public albums'), v);
+          if (user) return save('activity', t('Activity on My Public Albums'), v);
           store.set('activity', v ? '1' : '0');
           setLocalActivity(v);
-          toast(t('Activity on my public albums'), v ? t('On') : t('Off'));
+          toast(t('Activity on My Public Albums'), v ? t('On') : t('Off'));
         }} />
-      <SwitchRow title={t('Phone notifications')} detail={t('New photos, join requests and more, checked about every 15 minutes')} value={alerts && allowed}
-        onChange={(v) => onDevice('alerts', setAlerts, t('Phone notifications'), v, 'notifications', t('Off: notifications aren’t allowed'))} />
+      <SwitchRow title={t('Phone Notifications')} detail={t('New photos, join requests and more, checked about every 15 minutes')} value={alerts && allowed}
+        onChange={(v) => onDevice('alerts', setAlerts, t('Phone Notifications'), v, 'notifications', t('Off: notifications aren’t allowed'))} />
     </Section>
   );
 }
@@ -68,13 +68,13 @@ export function Emails() {
   const save = useAccountSwitch();
   if (!user) return null;
   const rows: [keyof Notify, string, string, string, boolean][] = [
-    ['photos', t('Someone adds photos'), t('to an album I’m in'), t('Someone adds photos to an album I’m in'), true],
-    ['closing', t('An album is about to close'), t('so I can download my photos in time'), t('An album is about to close'), true],
-    ['recap', t('Weekly recap'), t('the best new photos from my albums'), t('Weekly recap'), false],
-    ['feedback', t('How did your event go?'), t('one email the day after an event I host'), t('How did your event go?'), true],
+    ['photos', t('Someone Adds Photos'), t('to an album I’m in'), t('Someone adds photos to an album I’m in'), true],
+    ['closing', t('An Album Is About to Close'), t('so I can download my photos in time'), t('An Album Is About to Close'), true],
+    ['recap', t('Weekly Recap'), t('the best new photos from my albums'), t('Weekly Recap'), false],
+    ['feedback', t('How Did Your Event Go?'), t('one email the day after an event I host'), t('How Did Your Event Go?'), true],
   ];
   return (
-    <Section title={t('Email me when')}>
+    <Section title={t('Email Me When')}>
       {rows.map(([key, title, detail, label, unset]) => (
         <SwitchRow key={key} title={title} detail={detail} value={user.notify?.[key] ?? unset} onChange={(v) => save(key, label, v)} />
       ))}
