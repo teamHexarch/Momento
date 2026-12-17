@@ -78,7 +78,8 @@ function Navigator() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="login" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="signup" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="photo/[id]" options={{ animation: 'fade', contentStyle: { backgroundColor: '#000' } }} />
+        {/* see-through, with no animation of its own: the photo zooms out of its grid tile and back (Audit #2, Issue 12) */}
+        <Stack.Screen name="photo/[id]" options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }} />
         {/* a pop-up over whatever screen opened it, which shows through, darkened */}
         <Stack.Screen name="how-it-works" options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
       </Stack>

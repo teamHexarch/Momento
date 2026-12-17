@@ -22,6 +22,7 @@ import { useFeedback } from '@/ui/Feedback';
 import { RequireLogin } from '@/ui/RequireLogin';
 import { formatDate } from '@/ui/format';
 import { imageUri } from '@/ui/imageUri';
+import { zoomTile } from '@/ui/zoom';
 
 export default function AlbumRoute() {
   return <RequireLogin><AlbumScreen /></RequireLogin>;
@@ -212,8 +213,11 @@ function AlbumScreen() {
         ListEmptyComponent={<Empty icon="image" title={t('No photos yet')} detail={t('Add the first ones from your gallery or camera.')} />}
         renderItem={({ item: p, index }) => {
           const on = selected.has(p.id);
+          // the photo opens out of its tile, and goes back into it (see src/ui/zoom.ts)
+          const zoom = zoomTile(p.id);
           return (
             <Pressable
+              ref={zoom.ref}
               accessibilityRole="imagebutton"
               accessibilityLabel={t('Photo by $1', p.by)}
               accessibilityState={selecting ? { selected: on } : undefined}
@@ -221,7 +225,7 @@ function AlbumScreen() {
               onLongPress={() => { if (!selecting) setSelecting(true); toggle(p); }}
               style={{ width: tile, height: tile }}
             >
-              <Image source={{ uri: imageUri(p.miniUrl || p.thumbnailUrl) }} style={[styles.thumb, { backgroundColor: c.paper2 }]} />
+              <Image source={{ uri: imageUri(p.miniUrl || p.thumbnailUrl) }} onLoad={zoom.onLoad} style={[styles.thumb, { backgroundColor: c.paper2 }]} />
               {selecting && (
                 <View style={[styles.tick, { backgroundColor: on ? c.tide : 'rgba(0,0,0,0.25)', borderColor: '#fff' }]}>
                   {on && <Icon name="check" size={16} color="#fff" strokeWidth={2.6} />}

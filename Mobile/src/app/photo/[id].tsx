@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 import { api, API_BASE, type Comment, type Photo } from '@/api';
 import { albumPhotos } from '@/poll/useAlbum';
 import { downloadPhotos } from '@/files/download';
@@ -14,9 +16,18 @@ import { Text } from '@/ui/Text';
 import { useFeedback } from '@/ui/Feedback';
 import { timeAgo } from '@/ui/format';
 import { imageUri } from '@/ui/imageUri';
+import { findTile, fitRect, onScreen, rememberShape, shapeOf, type Rect } from '@/ui/zoom';
 
 /** The quick reactions; any single emoji works on the server, these are the ones offered first */
 const QUICK = ['❤️', '😂', '😍', '🔥', '👏', '😮', '🥹', '🎉'];
+
+/** The zoom between a grid tile and the photo: quick to open, a little quicker to close; a fade with no tile to go to */
+const OPEN = { duration: 320, easing: Easing.bezier(0.2, 0, 0, 1) };
+const CLOSE = { duration: 260, easing: Easing.bezier(0.3, 0, 0.2, 1) };
+const FADE = { duration: 200, easing: Easing.out(Easing.ease) };
+
+/** The picture flying between its tile and full screen: from `tile` (at 0) to `whole` (at 1) */
+type Fly = { id: string; uri: string; tile: Rect; whole: Rect; closing?: boolean };
 
 /** A photo full size: swipe through the album, react, comment, bookmark, save to the gallery, report */
 export default function PhotoViewer() {
@@ -24,6 +35,7 @@ export default function PhotoViewer() {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { t } = useI18n();
+  const { still } = useTheme();
   const { toast, fail, choose, confirm } = useFeedback();
   const key = params.album ?? params.list ?? '';
   const [photos, setPhotos] = useState<Photo[]>(() => albumPhotos.get(key) ?? []);
@@ -33,6 +45,72 @@ export default function PhotoViewer() {
   const [panel, setPanel] = useState<'react' | 'comments' | null>(null);
   const list = useRef<FlatList<Photo>>(null);
   const photo = photos[index];
+
+  /*
+   * Opening and closing (Audit #2, Issue 12). The screen is see-through and has no animation of its own: the album
+   * stays behind it while the tapped tile grows into the photo, shown whole, and the black fades in; closing, the photo
+   * shrinks back into its tile. With no tile on screen to go to (opened from a notification, or swiped to a photo
+   * scrolled out of the grid) it fades. Less motion: it just opens and closes.
+   */
+  const dim = useSharedValue(still ? 1 : 0);
+  const shown = useSharedValue(still ? 1 : 0);
+  const k = useSharedValue(0);
+  const [fly, setFly] = useState<Fly | null>(null);
+  const [loaded, setLoaded] = useState<Record<string, true>>({});
+  const [gone, setGone] = useState(still);
+  const [landed, setLanded] = useState(false);
+  const closing = useRef(false);
+  const fadeOut = useRef(false);
+  /** carries on with the back (or other way out) that was held while the photo flew home */
+  const go = useRef(() => {});
+
+  useEffect(() => {
+    if (still) return;
+    const first = photos[start];
+    const uri = first && imageUri(first.miniUrl || first.thumbnailUrl);
+    findTile(params.id, (tile) => {
+      if (first && uri && tile && onScreen(tile, width, height)) {
+        setFly({ id: first.id, uri, tile, whole: fitRect(shapeOf(first.id), width, height) });
+        k.set(withTiming(1, OPEN, (done) => { 'worklet'; if (done) { shown.set(1); scheduleOnRN(setLanded, true); } }));
+        dim.set(withTiming(1, OPEN));
+      } else {
+        dim.set(withTiming(1, FADE));
+        shown.set(withTiming(1, FADE));
+      }
+    });
+    // once, as the screen opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  usePreventRemove(!gone, ({ repeat }) => {
+    if (closing.current) return;
+    closing.current = true;
+    go.current = repeat;
+    const leave = () => { setGone(true); repeat(); };
+    const fade = () => {
+      setFly(null);
+      dim.set(withTiming(0, FADE));
+      // done or cut short, it leaves: a back must never be lost
+      shown.set(withTiming(0, FADE, () => { 'worklet'; scheduleOnRN(leave); }));
+    };
+    if (!photo || fadeOut.current) { fade(); return; }
+    const uri = imageUri(loaded[photo.id] ? photo.url : photo.miniUrl || photo.thumbnailUrl);
+    findTile(photo.id, (tile) => {
+      if (!uri || !tile || !onScreen(tile, width, height)) { fade(); return; }
+      // from where it is: full size, or still on its way out of the tile
+      if (!fly) k.set(1);
+      setFly({ id: photo.id, uri, tile, whole: fitRect(shapeOf(photo.id), width, height), closing: true });
+    });
+  });
+
+  // the flying picture is on screen: the photo itself makes way, and it shrinks into its tile
+  useEffect(() => {
+    if (!fly?.closing) return;
+    const leave = () => { setGone(true); go.current(); };
+    shown.set(0);
+    dim.set(withTiming(0, CLOSE));
+    k.set(withTiming(0, CLOSE, () => { 'worklet'; scheduleOnRN(leave); }));
+  }, [fly, shown, dim, k]);
 
   // Opened from a notification or link without the album loaded: just this photo
   useEffect(() => {
@@ -91,7 +169,8 @@ export default function PhotoViewer() {
         await api.trash.move([photo.id]);
         const rest = photos.filter((p) => p.id !== photo.id);
         if (key) albumPhotos.set(key, rest);
-        if (!rest.length) { router.back(); return; }
+        // its tile is going too: the viewer fades rather than flying into it
+        if (!rest.length) { fadeOut.current = true; router.back(); return; }
         setPhotos(rest);
         setIndex((i) => Math.min(i, rest.length - 1));
         toast(t('Photo deleted'));
@@ -101,28 +180,38 @@ export default function PhotoViewer() {
 
   const reactions = useMemo(() => Object.entries(photo?.reactions ?? {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]), [photo]);
 
+  const black = useAnimatedStyle(() => ({ opacity: dim.value }));
+  const pager = useAnimatedStyle(() => ({ opacity: shown.value }));
+  // the picture that flew in stays under the photo until the full-size one has loaded over it
+  const flying = fly && (fly.closing || !landed || shownBelow(fly, photo, loaded));
+
   return (
-    <View style={{ flex: 1, backgroundColor: '#000' }}>
-      <FlatList
-        ref={list}
-        data={photos}
-        horizontal
-        pagingEnabled
-        initialScrollIndex={start}
-        getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
-        keyExtractor={(p) => p.id}
-        showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
-        windowSize={3}
-        renderItem={({ item }) => (
-          <Pressable onPress={() => setChrome((v) => !v)} style={{ width, height, justifyContent: 'center' }} accessibilityLabel={t('Photo by $1', item.by)}>
-            <Image source={{ uri: imageUri(item.url) }} defaultSource={undefined} style={{ width, height }} resizeMode="contain" />
-          </Pressable>
-        )}
-      />
+    <View style={{ flex: 1 }}>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#000' }, black]} />
+      {flying && <Flyer fly={fly} k={k} />}
+      <Animated.View style={[{ flex: 1 }, pager]}>
+        <FlatList
+          ref={list}
+          data={photos}
+          horizontal
+          pagingEnabled
+          initialScrollIndex={start}
+          getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
+          keyExtractor={(p) => p.id}
+          showsHorizontalScrollIndicator={false}
+          onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
+          windowSize={3}
+          renderItem={({ item }) => (
+            <Pressable onPress={() => setChrome((v) => !v)} style={{ width, height, justifyContent: 'center' }} accessibilityLabel={t('Photo by $1', item.by)}>
+              <Image source={{ uri: imageUri(item.url) }} defaultSource={undefined} style={{ width, height }} resizeMode="contain"
+                onLoad={(e) => { rememberShape(item.id, e.nativeEvent.source.width, e.nativeEvent.source.height); setLoaded((l) => (l[item.id] ? l : { ...l, [item.id]: true })); }} />
+            </Pressable>
+          )}
+        />
+      </Animated.View>
 
       {chrome && photo && (
-        <>
+        <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, black]}>
           <View style={[styles.top, { paddingTop: insets.top + 4 }]}>
             <IconButton name="back" label={t('Back')} color="#fff" onPress={() => router.back()} />
             <View style={{ flex: 1 }}>
@@ -145,7 +234,7 @@ export default function PhotoViewer() {
               <Action icon="download" label={t('Save')} onPress={save} />
             </View>
           </View>
-        </>
+        </Animated.View>
       )}
 
       <Modal visible={panel === 'react'} transparent animationType="fade" onRequestClose={() => setPanel(null)}>
@@ -164,6 +253,31 @@ export default function PhotoViewer() {
         <Comments photo={photo} onClose={() => setPanel(null)} onCount={(n) => update(photo.id, { commentCount: n })} />
       )}
     </View>
+  );
+}
+
+/** Whether the picture that flew in still shows under the photo: until its full size has loaded, or it's swiped away */
+function shownBelow(fly: Fly, photo: Photo | undefined, loaded: Record<string, true>) {
+  return photo?.id === fly.id && !loaded[fly.id];
+}
+
+/**
+ * The picture flying between its tile and the photo: a box growing from the tile to where the photo sits whole, the
+ * picture covering it, so the tile's square crop opens out into the whole photo (and closes back into it)
+ */
+function Flyer({ fly, k }: { fly: Fly; k: SharedValue<number> }) {
+  const { tile: a, whole: b } = fly;
+  const box = useAnimatedStyle(() => ({
+    left: a.x + (b.x - a.x) * k.value,
+    top: a.y + (b.y - a.y) * k.value,
+    width: a.width + (b.width - a.width) * k.value,
+    height: a.height + (b.height - a.height) * k.value,
+    borderRadius: 4 * (1 - k.value),
+  }));
+  return (
+    <Animated.View pointerEvents="none" style={[styles.flyer, box]}>
+      <Image source={{ uri: fly.uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+    </Animated.View>
   );
 }
 
@@ -252,6 +366,7 @@ function Comments({ photo, onClose, onCount }: { photo: Photo; onClose: () => vo
 }
 
 const styles = StyleSheet.create({
+  flyer: { position: 'absolute', overflow: 'hidden' },
   top: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[2], paddingBottom: space[2], backgroundColor: 'rgba(0,0,0,0.45)' },
   bottom: { position: 'absolute', bottom: 0, left: 0, right: 0, paddingTop: space[3], backgroundColor: 'rgba(0,0,0,0.45)', gap: space[2] },
   counts: { flexDirection: 'row', gap: space[3], justifyContent: 'center' },
