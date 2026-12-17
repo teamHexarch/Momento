@@ -7,6 +7,7 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomTabBarProps } from 'expo-router/tabs';
+import { useAccount } from '@/auth/AccountProvider';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, motion, radius, space } from '@/theme/tokens';
 import { useI18n } from '@/i18n';
@@ -38,15 +39,26 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const night = c.scheme === 'dark';
-  const tabs: { name: string; icon: IconName; label: string }[] = [
-    { name: 'index', icon: 'plus', label: t('Create') },
-    { name: 'albums', icon: 'stack', label: t('Albums') },
+  const { user } = useAccount();
+  // Signed in, the app opens on your albums (the first tab, index) and Create has its own tab (Audit #2, Issue 1).
+  // Signed out, the first tab is the welcome. While the account check runs it's the signed-in dock, as most who open
+  // the app are.
+  const signedOut = user === null || user?.emailVerified === false;
+  const tabs: { name: string; also?: string; icon: IconName; label: string }[] = [
+    ...(signedOut ? [
+      { name: 'index', icon: 'home' as const, label: t('Home') },
+      { name: 'albums', icon: 'stack' as const, label: t('Albums') },
+    ] : [
+      // the albums route shows the same page (after logging in, or from a link), so it lights this tab as well
+      { name: 'index', also: 'albums', icon: 'stack' as const, label: t('Albums') },
+      { name: 'new', icon: 'plus' as const, label: t('Create') },
+    ]),
     { name: 'scan', icon: 'scan', label: t('Scan') },
     { name: 'events', icon: 'social', label: t('Social') },
     { name: 'settings', icon: 'sliders', label: t('Settings') },
   ];
   const current = state.routes[state.index]?.name;
-  const at = tabs.findIndex((x) => x.name === current);
+  const at = tabs.findIndex((x) => x.name === current || x.also === current);
 
   const [width, setWidth] = useState(0);
   const slot = width / tabs.length;
@@ -145,7 +157,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   });
 
   // a picture of the tabs' icons and words, for the lens to magnify; taken again when they change
-  const { ref: inkRef, picture } = usePicture(width, [current, c, t]);
+  const { ref: inkRef, picture } = usePicture(width, [current, c, t, signedOut]);
   const { ref: markRef, picture: mark } = usePicture(slot > 0 ? MARK : 0, [c]);
   const place = useDerivedValue(() => {
     const grow = Math.max(open.value, 0);
@@ -172,7 +184,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
             )}
             <View ref={inkRef} collapsable={false} style={styles.ink}>
             {tabs.map((tab) => {
-              const focused = tab.name === current;
+              const focused = tab.name === current || tab.also === current;
               const ink = focused ? c.ink : c.ink3;
               // Scan's button is the one above; its word down here only widens what can be touched
               const scan = tab.name === 'scan';

@@ -7,7 +7,7 @@ import { AppHeader } from '@/ui/AppHeader';
 import { TabBar } from '@/ui/TabBar';
 import { BarSpace, barSpace } from '@/ui/bars';
 
-/** Home (index) is the tab the app opens on */
+/** The tab the app opens on (index): your albums when signed in, the welcome when not */
 export const unstable_settings = { anchor: 'index' };
 
 /** The dock's five tabs, cross-fading as the website's pages do, under one header that stays put */
@@ -27,6 +27,7 @@ export default function TabsLayout() {
         }}
       >
         <Tabs.Screen name="index" />
+        <Tabs.Screen name="new" />
         <Tabs.Screen name="albums" />
         <Tabs.Screen name="scan" />
         <Tabs.Screen name="events" />

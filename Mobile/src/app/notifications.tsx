@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { api, USER_AGENT, type AppNotification } from '@/api';
 import { useI18n } from '@/i18n';
 import { afterClear, groupNotifications, iconOf, wordsOf, type Group, type Level } from '@/notify/groups';
+import { targetOf } from '@/notify/target';
 import { useUnread } from '@/notify/UnreadProvider';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radius, space, type Palette } from '@/theme/tokens';
@@ -78,8 +79,10 @@ export default function NotificationsScreen() {
   };
 
   const open = (n: AppNotification) => {
-    if (n.albumId) router.push({ pathname: '/album/[id]', params: { id: n.albumId } });
-    else if (n.type === 'invite') router.navigate('/events');
+    const to = targetOf(n);
+    if (!to) return;
+    if (to.pathname === '/events') router.navigate(to);
+    else router.push(to);
   };
 
   // Up to the newest one showing, so one that arrives meanwhile stays. Undo puts the list back as it was

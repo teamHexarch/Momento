@@ -5,7 +5,7 @@ import { Screen } from '@/ui/Layout';
 import { Text } from '@/ui/Text';
 import { CreateForm } from './CreateForm';
 
-/** The first tab, signed in: making a new event or album, right where the app opens */
+/** The Create tab, signed in: making a new event or album in a few taps */
 export function CreateTab() {
   const { t } = useI18n();
   return (
