@@ -74,8 +74,8 @@ export function EventsGlobe({ at, me, radiusM, scanning, events, selected, onPic
     const from = view ?? (mapAt ? { ...mapAt, zoom: 0 } : null);
     if (from) {
       camera.lat.set(limit(from.lat, -LAT_MAX, LAT_MAX));
-      camera.lng.value = from.lng;
-      camera.radius.value = view ? limit(radiusForZoom(view.zoom, view.lat), sizes.rest, sizes.handoff * 0.8) : sizes.handoff * 0.8;
+      camera.lng.set(from.lng);
+      camera.radius.set(view ? limit(radiusForZoom(view.zoom, view.lat), sizes.rest, sizes.handoff * 0.8) : sizes.handoff * 0.8);
     }
     camera.radius.value = withTiming(sizes.rest * 1.1, { duration: reduceMotion ? 0 : 700, easing: Easing.out(Easing.cubic) });
     setMode('globe');
@@ -102,10 +102,10 @@ export function EventsGlobe({ at, me, radiusM, scanning, events, selected, onPic
     cancelAnimation(camera.radius);
     camera.lat.set(withTiming(lat, move));
     camera.lng.set(withTiming(camera.lng.get() + turn(camera.lng.get(), spot.lng), move));
-    const dive = (duration: number) => withTiming(sizes.handoff, { duration, easing: Easing.in(Easing.cubic) });
+    const plunge = (duration: number) => withTiming(sizes.handoff, { duration, easing: Easing.in(Easing.cubic) });
     camera.radius.set(plan.dip
-      ? withSequence(withTiming(plan.dip, { duration: plan.ms * 0.45, easing: Easing.out(Easing.quad) }), dive(plan.ms * 0.55))
-      : dive(plan.ms));
+      ? withSequence(withTiming(plan.dip, { duration: plan.ms * 0.45, easing: Easing.out(Easing.quad) }), plunge(plan.ms * 0.55))
+      : plunge(plan.ms));
     later(() => { handOver({ lat, lng: spot.lng }, zoomForRadius(sizes.handoff, lat)); setMapAt(spot); setFlying(null); }, plan.ms);
     later(() => setHolding(false), plan.ms + 5000);   // in case the map never reports in
   }, [sizes.rest, sizes.handoff, handOver]); // eslint-disable-line react-hooks/exhaustive-deps
