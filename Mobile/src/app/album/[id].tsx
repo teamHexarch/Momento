@@ -312,12 +312,12 @@ function Tile({ photo: p, size, selecting, on, picking, onPress, onLongPress }: 
   const { t } = useI18n();
   // the photo opens out of its tile, and goes back into it (see src/ui/zoom.ts). The tile itself never changes size,
   // so the viewer still finds it; only the picture inside draws in
-  const zoom = zoomTile(p.id);
+  const { ref: mark, onLoad: shape } = zoomTile(p.id);
   const inset = useAnimatedStyle(() => ({ transform: [{ scale: 1 - 0.07 * picking.value }] }));
   const circle = useAnimatedStyle(() => ({ opacity: picking.value, transform: [{ scale: 0.5 + 0.5 * picking.value }] }));
   return (
     <Pressable
-      ref={zoom.ref}
+      ref={mark}
       accessibilityRole="imagebutton"
       accessibilityLabel={t('Photo by $1', p.by)}
       accessibilityState={selecting ? { selected: on } : undefined}
@@ -326,7 +326,7 @@ function Tile({ photo: p, size, selecting, on, picking, onPress, onLongPress }: 
       style={{ width: size, height: size }}
     >
       <Animated.View style={[styles.tileInside, inset]}>
-        <Image source={{ uri: imageUri(p.miniUrl || p.thumbnailUrl) }} onLoad={zoom.onLoad} style={[styles.thumb, { backgroundColor: c.paper2 }, on && styles.picked]} />
+        <Image source={{ uri: imageUri(p.miniUrl || p.thumbnailUrl) }} onLoad={shape} style={[styles.thumb, { backgroundColor: c.paper2 }, on && styles.picked]} />
         {!!p.reaction && <Text style={styles.emoji}>{p.reaction}</Text>}
       </Animated.View>
       {selecting && (
