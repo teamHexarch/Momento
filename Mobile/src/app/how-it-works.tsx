@@ -114,7 +114,7 @@ export default function HowItWorksIsland() {
               ))}
             </View>
             <View style={[styles.side, styles.end]}>
-              {page < last && <Button small icon={rtl ? 'back' : 'forward'} title={t('Next')} onPress={() => go(page + 1)} />}
+              {page < last && <Button small icon="forward" title={t('Next')} onPress={() => go(page + 1)} />}
             </View>
           </View>
         </GlassSurface>
@@ -126,7 +126,7 @@ export default function HowItWorksIsland() {
 const styles = StyleSheet.create({
   fill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   island: { paddingTop: space[3], paddingBottom: space[4], overflow: 'hidden' },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: space[5], paddingRight: space[3], marginBottom: space[2] },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingStart: space[5], paddingEnd: space[3], marginBottom: space[2] },
   page: { paddingHorizontal: space[5], gap: space[3] },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], marginTop: space[1] },
   no: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },

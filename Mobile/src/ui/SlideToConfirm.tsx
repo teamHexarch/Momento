@@ -163,8 +163,9 @@ export function SlideToConfirm({ label, onConfirm, color, ink = '#FFFFFF', disab
           {state === 'done' && <View style={[StyleSheet.absoluteFill, round, { backgroundColor: fill }]} />}
           {state === 'idle' && (
             <Animated.View style={arrow}>
-              <View style={dir < 0 && styles.mirror}><Icon name="forward" size={20} color="#171717" strokeWidth={2.25} /></View>
-              <Animated.View style={[styles.over, dir < 0 && styles.mirror, clear]}><Icon name="forward" size={20} color={ink} strokeWidth={2.25} /></Animated.View>
+              {/* the arrow points the way to slide: Icon turns it round right to left */}
+              <View><Icon name="forward" size={20} color="#171717" strokeWidth={2.25} /></View>
+              <Animated.View style={[styles.over, clear]}><Icon name="forward" size={20} color={ink} strokeWidth={2.25} /></Animated.View>
             </Animated.View>
           )}
           {state === 'pending' && <ActivityIndicator color="#171717" />}
@@ -184,5 +185,4 @@ const styles = StyleSheet.create({
   knob: { position: 'absolute', start: PAD, top: PAD, alignItems: 'center', justifyContent: 'center' },
   disc: { backgroundColor: '#FFFFFF', boxShadow: '0px 3px 8px rgba(0,0,0,0.14)' },
   over: { position: 'absolute' },
-  mirror: { transform: [{ scaleX: -1 }] },
 });

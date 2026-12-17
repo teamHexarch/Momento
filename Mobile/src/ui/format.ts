@@ -1,18 +1,18 @@
-import { t } from '@/i18n';
+import { dateLocale, t } from '@/i18n';
 
-/** "12 Dec 2026", in the phone's own date style */
+/** "12 Dec 2026", in the app's language and the phone's own date style */
 export function formatDate(value?: string | null): string {
   if (!value) return '';
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  return d.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 export function formatDateTime(value?: string | null): string {
   if (!value) return '';
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  return d.toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 }
 
 /** "Just now", "5 min ago", "3 h ago", "2 days ago", then the date */

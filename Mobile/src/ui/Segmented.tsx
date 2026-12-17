@@ -183,7 +183,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, h
 const styles = StyleSheet.create({
   track: { flexDirection: 'row', padding: PAD, borderRadius: radius.pill },
   ink: { flexDirection: 'row', gap: space[1], flexGrow: 1, flexShrink: 1 },
-  over: { left: PAD - OUT, top: PAD - OUT },
+  over: { start: PAD - OUT, top: PAD - OUT },
   hug: { alignSelf: 'center' },
   lens: { position: 'absolute', top: space[1], bottom: space[1] },
   round: { borderRadius: radius.pill },

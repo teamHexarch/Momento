@@ -113,7 +113,7 @@ export function GlassLens({ width, height, out, place, open, shown, reach, groun
 
   if (!effect) return null;
   return (
-    <Animated.View ref={at} pointerEvents="none" style={[styles.lens, { left: -out, top: -out, width: width + out * 2, height: height + out * 2 }, style]}>
+    <Animated.View ref={at} pointerEvents="none" style={[styles.lens, { start: -out, top: -out, width: width + out * 2, height: height + out * 2 }, style]}>
       <Canvas pointerEvents="none" colorSpace="srgb" style={StyleSheet.absoluteFill}>
         <Fill>
           <Shader source={effect} uniforms={uniforms}>

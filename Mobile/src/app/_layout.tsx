@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { I18nManager, View } from 'react-native';
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider as NavigationTheme, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
@@ -72,9 +72,10 @@ function Navigator() {
   return (
     <NavigationTheme value={{ ...base, colors: { ...base.colors, background: c.ground, card: c.ground, text: c.ink } }}>
       <StatusBar style={c.scheme === 'dark' ? 'light' : 'dark'} />
-      {/* every screen stands on its own opaque ground, so two never show through each other as they slide */}
+      {/* every screen stands on its own opaque ground, so two never show through each other as they slide. A new
+          screen comes in from the side you read towards: the left in Arabic and Urdu (Audit #2 Issue 23) */}
       <Stack
-        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.ground }, animation: 'slide_from_right' }}
+        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.ground }, animation: I18nManager.isRTL ? 'slide_from_left' : 'slide_from_right' }}
         screenLayout={({ route, children }) => (route.name === 'photo/[id]' || route.name === 'how-it-works' ? children : <Page>{children}</Page>)}
       >
         <Stack.Screen name="(tabs)" />

@@ -1,5 +1,7 @@
+import { I18nManager } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { useTheme } from '@/theme/ThemeProvider';
+import { MIRRORED_ICONS } from './direction';
 
 /**
  * Line icons on a 24-point grid, drawn with a round 1.8 stroke like the sketch's pen. Kept here (not an icon
@@ -64,11 +66,15 @@ const P: Record<string, (string | { c: [number, number, number] } | { r: [number
 
 export type IconName = keyof typeof P;
 
+/** Right to left, the arrows turn round to point the way you read (back points right); see direction.ts */
+const MIRROR = I18nManager.isRTL ? { transform: [{ scaleX: -1 }] } : undefined;
+
 export function Icon({ name, size = 24, color, strokeWidth = 1.8 }: { name: IconName; size?: number; color?: string; strokeWidth?: number }) {
   const { c } = useTheme();
   const ink = color ?? c.ink;
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={ink} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={ink} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"
+      style={MIRRORED_ICONS.has(name) ? MIRROR : undefined}>
       {P[name].map((d, i) => {
         if (typeof d === 'string') return <Path key={i} d={d} />;
         if ('c' in d) return <Circle key={i} cx={d.c[0]} cy={d.c[1]} r={d.c[2]} />;

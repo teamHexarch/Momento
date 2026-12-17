@@ -86,7 +86,7 @@ function PrintCard({ phase, live }: { phase: Phase; live: boolean }) {
       {gutter >= 40 && PRINTS.map((p) => (
         <Entrance key={p.photo} phase={phase} delay={900} rise={0} style={{
           position: 'absolute', width: W, height: H,
-          left: p.right ? gutter + cardW + shows - W : gutter - shows,
+          start: p.right ? gutter + cardW + shows - W : gutter - shows,
           top: (p.lower ? lower : upper) + (p.right ? 0 : 14) - H / 2,
         }}>
           <Animated.View
@@ -171,10 +171,10 @@ function CodeFrame({ size, phase, live }: { size: number; phase: Phase; live: bo
 }
 
 const CORNERS = [
-  { top: 0, left: 0, borderTopWidth: 3, borderLeftWidth: 3 },
-  { top: 0, right: 0, borderTopWidth: 3, borderRightWidth: 3 },
-  { bottom: 0, left: 0, borderBottomWidth: 3, borderLeftWidth: 3 },
-  { bottom: 0, right: 0, borderBottomWidth: 3, borderRightWidth: 3 },
+  { top: 0, start: 0, borderTopWidth: 3, borderStartWidth: 3 },
+  { top: 0, end: 0, borderTopWidth: 3, borderEndWidth: 3 },
+  { bottom: 0, start: 0, borderBottomWidth: 3, borderStartWidth: 3 },
+  { bottom: 0, end: 0, borderBottomWidth: 3, borderEndWidth: 3 },
 ];
 
 const styles = StyleSheet.create({

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { api, ApiError, type Device } from '@/api';
-import { useI18n } from '@/i18n';
+import { dateLocale, useI18n } from '@/i18n';
 import { store } from '@/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, size, space } from '@/theme/tokens';
@@ -240,7 +240,7 @@ export function AuthScreen({ initial, switchedFrom }: {
             <Pressable accessibilityRole="button" accessibilityLabel={t('Date of birth')}
               onPress={async () => { Keyboard.dismiss(); const d = await pickBirthday(birthday); if (d) setBirthday(d); }}>
               <View pointerEvents="none">
-                <Field label={t('Date of birth')} value={birthday ? birthday.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : ''}
+                <Field label={t('Date of birth')} value={birthday ? birthday.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long', year: 'numeric' }) : ''}
                   placeholder={t('Choose a date')} editable={false} />
               </View>
             </Pressable>

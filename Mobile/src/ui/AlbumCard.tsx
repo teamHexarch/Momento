@@ -42,6 +42,6 @@ export function AlbumCard({ album, onPress }: { album: AlbumSummary; onPress: ()
 
 const styles = StyleSheet.create({
   card: { padding: 0, flexDirection: 'row' },
-  cover: { paddingLeft: space[4], paddingVertical: space[4], alignItems: 'center', justifyContent: 'center' },
+  cover: { paddingStart: space[4], paddingVertical: space[4], alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, padding: space[4], gap: 3, justifyContent: 'center' },
 });

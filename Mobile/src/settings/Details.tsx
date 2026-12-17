@@ -129,7 +129,7 @@ function Photo() {
 
 const tile = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.menu },
-  badge: { position: 'absolute', right: -3, bottom: -3, width: 22, height: 22, borderRadius: 11, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', end: -3, bottom: -3, width: 22, height: 22, borderRadius: 11, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });
 
 function NameForm({ close }: { close: () => void }) {

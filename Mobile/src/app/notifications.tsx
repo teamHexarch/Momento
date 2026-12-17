@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
   hint: { paddingHorizontal: space[1], marginTop: -space[1] },
   card: { paddingHorizontal: 0, paddingVertical: space[1], overflow: 'hidden' },
   row: { flexDirection: 'row', gap: space[3], paddingHorizontal: space[4], paddingVertical: space[3], alignItems: 'flex-start' },
-  badge: { position: 'absolute', right: -3, bottom: -3, width: 20, height: 20, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', end: -3, bottom: -3, width: 20, height: 20, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   when: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
   newDot: { width: 8, height: 8, borderRadius: 4 },
   answer: { flexDirection: 'row', gap: space[2], marginTop: space[2] },

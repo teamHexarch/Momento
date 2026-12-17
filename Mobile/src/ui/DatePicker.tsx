@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { I18nManager, Modal, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { Easing, FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useI18n } from '@/i18n';
+import { dateLocale, useI18n } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radius, space } from '@/theme/tokens';
 import { Button, IconButton } from './Button';
@@ -11,6 +11,7 @@ import { LiquidPane, snapApp, type Snapshot } from './glass/Liquid';
 import { Text } from './Text';
 import { tick } from './haptics';
 import { allowed, dayOf, monthGrid, onDay, sameDay, shiftMonth } from './calendar';
+import { scrollFor } from './direction';
 
 export type PickerMode = 'date' | 'time' | 'datetime';
 type Request = { mode: PickerMode; value: Date; min?: Date; max?: Date; years?: boolean; done: (d: Date | null) => void };
@@ -60,8 +61,8 @@ function Sheet({ req, finish }: { req: Shown; finish: (d: Date | null) => void }
   const hasTime = req.mode !== 'date';
 
   const grid = useMemo(() => monthGrid(view.year, view.month), [view]);
-  const weekdays = useMemo(() => Array.from({ length: 7 }, (_, i) => new Date(2026, 10, 29 + i).toLocaleDateString(undefined, { weekday: 'narrow' })), []);
-  const monthTitle = new Date(view.year, view.month, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  const weekdays = useMemo(() => Array.from({ length: 7 }, (_, i) => new Date(2026, 10, 29 + i).toLocaleDateString(dateLocale(), { weekday: 'narrow' })), []);
+  const monthTitle = new Date(view.year, view.month, 1).toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' });
   const prev = shiftMonth(view.year, view.month, -1);
   const next = shiftMonth(view.year, view.month, 1);
   const canPrev = !req.min || new Date(prev.year, prev.month + 1, 0) >= dayOf(req.min);
@@ -74,11 +75,15 @@ function Sheet({ req, finish }: { req: Shown; finish: (d: Date | null) => void }
   }), [value, req.min, req.max]);
   const timeRow = useRef<ComponentRef<typeof ScrollView>>(null);
   const chosenTime = Math.floor((value.getHours() * 60 + value.getMinutes()) / STEP);
-  useEffect(() => {
-    if (!hasTime) return;
-    const id = setTimeout(() => timeRow.current?.scrollTo({ x: Math.max(0, chosenTime * 92 - 120), animated: false }), 0);
-    return () => clearTimeout(id);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // opens with the chosen time in sight. Right to left the earliest time is at the right end, and a scroll position is
+  // counted from the left, so it waits for the strip's sizes (Audit #2 Issue 23)
+  const strip = useRef({ view: 0, content: 0, placed: false });
+  const placeTimes = (size: { view?: number; content?: number }) => {
+    const m = Object.assign(strip.current, size);
+    if (!hasTime || m.placed || !m.view || !m.content) return;
+    m.placed = true;
+    timeRow.current?.scrollTo({ x: scrollFor(chosenTime * 92 - 120, m.content, m.view, I18nManager.isRTL), animated: false });
+  };
 
   const firstYear = req.min ? req.min.getFullYear() : today.getFullYear() - 100;
   const lastYear = req.max ? req.max.getFullYear() : today.getFullYear() + 10;
@@ -90,8 +95,8 @@ function Sheet({ req, finish }: { req: Shown; finish: (d: Date | null) => void }
     setValue(req.min && moved < req.min ? new Date(req.min) : moved);
   };
 
-  const heading = hasDate ? value.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : '';
-  const clock = value.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const heading = hasDate ? value.toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+  const clock = value.toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' });
   const night = c.scheme === 'dark';
   // through the glass the screen shows, frosted; without a picture of it, the solid card
   const snap = req.snap;
@@ -157,7 +162,7 @@ function Sheet({ req, finish }: { req: Shown; finish: (d: Date | null) => void }
                             <Pressable
                               key={date.getTime()} disabled={!ok} onPress={() => { if (!inMonth) setView({ year: date.getFullYear(), month: date.getMonth() }); pickDay(date); }}
                               accessibilityRole="button" accessibilityState={{ selected: on, disabled: !ok }}
-                              accessibilityLabel={date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
+                              accessibilityLabel={date.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}
                               style={styles.cell}
                             >
                               <Bead on={on} style={[styles.day, now && !on && { borderWidth: 1.5, borderColor: c.tide }]}>
@@ -179,7 +184,8 @@ function Sheet({ req, finish }: { req: Shown; finish: (d: Date | null) => void }
             {hasTime && (
               <View style={styles.timeBox}>
                 <Text variant="label" tone="ink3">{t('Time')}</Text>
-                <ScrollView ref={timeRow} horizontal showsHorizontalScrollIndicator={false} style={styles.timeStrip} contentContainerStyle={styles.times}>
+                <ScrollView ref={timeRow} horizontal showsHorizontalScrollIndicator={false} style={styles.timeStrip} contentContainerStyle={styles.times}
+                  onLayout={(e) => placeTimes({ view: e.nativeEvent.layout.width })} onContentSizeChange={(w) => placeTimes({ content: w })}>
                   {times.map(({ d, off }, i) => {
                     const on = i === chosenTime;
                     return (
@@ -188,7 +194,7 @@ function Sheet({ req, finish }: { req: Shown; finish: (d: Date | null) => void }
                         style={styles.timeCell}>
                         <Bead on={on} style={[styles.time, { borderColor: on ? 'transparent' : c.rule }]}>
                         <Text variant="small" style={[{ color: on ? c.lg.accentInk : c.ink, fontFamily: on ? fonts.bodySemibold : fonts.body }, off && styles.off]}>
-                          {d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
+                          {d.toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' })}
                         </Text>
                         </Bead>
                       </Pressable>
