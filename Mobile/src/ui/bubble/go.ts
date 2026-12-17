@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
 import type { GestureResponderEvent } from 'react-native';
-import type { Snapshot } from '../glass/Liquid';
+import { snapApp, type Snapshot } from '../glass/Liquid';
 import { free, isBubbleHref, pointRect, type Lock, type Rect } from './rules';
 
 type Measurable = { measureInWindow: (done: (x: number, y: number, w: number, h: number) => void) => void };
@@ -15,7 +15,7 @@ export type Origin = { rect: Rect; node?: Measurable };
  * Handed from go() to the bubble that opens next. `open` (a page that replaced itself) says it is open already, and
  * brings that page's picture of the screen, so the new page takes its place without growing.
  */
-type Next = { origin: Origin | null; at: number; open?: boolean; snap?: Snapshot | null };
+type Next = { origin: Origin | null; at: number; open?: boolean; snap?: Snapshot | null; pending?: Promise<Snapshot | null> };
 let next: Next | null = null;
 let lock: Lock = null;
 
@@ -32,9 +32,12 @@ export function go(href: Href, from?: From): boolean {
   const bubble = isBubbleHref(href as string | { pathname?: string });
   lock = { at: now, waiting: bubble };
   if (!bubble) { router.push(href); return true; }
+  // the picture of the screen behind is started now, at the tap, before the page is there: the bubble doesn't wait
+  // for it (taking and frosting it can hold the JS thread for a while on a slow phone); its glass fades in when it comes
+  const pending = snapApp();
   originOf(from, (origin) => {
     drop();
-    next = { origin, at: Date.now() };
+    next = { origin, at: Date.now(), pending };
     router.push(href);
   });
   return true;

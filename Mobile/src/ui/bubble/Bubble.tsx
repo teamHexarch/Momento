@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { usePreventRemove } from 'expo-router';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useI18n } from '@/i18n';
@@ -24,7 +24,6 @@ const OPEN = spring(18, 0.78);
 const CLOSE = { duration: 210, easing: Easing.in(Easing.cubic) };
 const FADE = { duration: 200, easing: Easing.out(Easing.ease) };
 /** how long the picture of the screen behind is waited for before the card opens on its solid glass */
-const SNAP_WAIT = 300;
 
 type Nav = { goBack: () => void; isFocused: () => boolean };
 type Action = { type: string; payload?: { name?: string } };
@@ -56,7 +55,7 @@ export function Bubble({ navigation, children }: { navigation: Nav; children: Re
 
   const [handed] = useState(takeNext);
   const origin = useRef<Origin | null>(handed?.origin ?? null);
-  const [snap, setSnap] = useState<Snapshot | null | undefined>(handed?.open ? handed.snap ?? null : undefined);
+  const [snap, setSnap] = useState<Snapshot | null>(handed?.open ? handed.snap ?? null : null);
   const snapRef = useRef<Snapshot | null>(null);
   useEffect(() => { snapRef.current = snap ?? null; }, [snap]);
   const kept = useRef(true);
@@ -77,16 +76,15 @@ export function Bubble({ navigation, children }: { navigation: Nav; children: Re
 
   // a picture of the screen behind, once, as it opens (the card isn't in it yet: it can't be seen)
   useEffect(() => {
-    if (snap !== undefined) return;
+    if (handed?.open) return;
     let live = true;
-    const late = setTimeout(() => { if (live) setSnap(null); }, SNAP_WAIT);
-    snapApp().then((s) => {
-      clearTimeout(late);
-      // late, it is still the screen as it was: the glass comes on as the card grows
+    // started by go() at the tap; opened another way (a link), taken now, while the card can't be seen yet.
+    // The card opens at once on its solid glass; the liquid glass fades in when the picture comes
+    (handed?.pending ?? snapApp()).then((s) => {
       if (!live) { s?.image.dispose(); return; }
       setSnap(s);
     });
-    return () => { live = false; clearTimeout(late); };
+    return () => { live = false; };
     // once, as it opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -102,7 +100,7 @@ export function Bubble({ navigation, children }: { navigation: Nav; children: Re
   // opens once it knows where it goes and has its picture (or has waited long enough for it)
   const settled = useCallback(() => opened(), []);
   useEffect(() => {
-    if (started.current || !place || snap === undefined) return;
+    if (started.current || !place) return;
     started.current = true;
     if (handed?.open) { p.set(1); opened(); return; }
     const from = origin.current?.rect;
@@ -112,7 +110,7 @@ export function Bubble({ navigation, children }: { navigation: Nav; children: Re
     p.set(still
       ? withTiming(1, FADE, (done) => { 'worklet'; if (done) scheduleOnRN(settled); })
       : withSpring(1, OPEN, (done) => { 'worklet'; if (done) { p.set(1); scheduleOnRN(settled); } }));
-  }, [place, snap, still, window.width, window.height, handed, g, fade, p, settled]);
+  }, [place, still, window.width, window.height, handed, g, fade, p, settled]);
 
   /** Shrinks back into what was tapped (where it is now, if it can be measured), then `done` */
   const shrink = (done: () => void) => {
@@ -187,8 +185,12 @@ export function Bubble({ navigation, children }: { navigation: Nav; children: Re
           accessibilityViewIsModal onLayout={onBox}
           style={[styles.card, { top: insets.top + END, bottom: insets.bottom + END, start: (window.width - wide) / 2, width: wide }, grow]}
         >
-          <GlassSurface variant="card" radius={BUBBLE_RADIUS} surface={snap ? 'rgba(255,255,255,0)' : c.ground} style={styles.fill}>
-            {snap && <LiquidPane snap={snap} radius={BUBBLE_RADIUS} tint={tint} place={place} />}
+          <GlassSurface variant="card" radius={BUBBLE_RADIUS} surface={c.ground} style={styles.fill}>
+            {snap && (
+              <Animated.View entering={still ? undefined : FadeIn.duration(220)} style={StyleSheet.absoluteFill} pointerEvents="none">
+                <LiquidPane snap={snap} radius={BUBBLE_RADIUS} tint={tint} place={place} />
+              </Animated.View>
+            )}
             <GlassBackground color={c.lg.card}>
               <Animated.View style={[styles.page, inside]}>{children}</Animated.View>
             </GlassBackground>
