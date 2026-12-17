@@ -77,8 +77,8 @@ export function MapArt({ live }: ArtProps) {
         </Animated.View>
       </View>
       <View style={styles.pin}><Pin size={26} /></View>
-      <Chip text={t('Rooftop Birthday')} style={{ left: 10, top: 10 }} />
-      <Chip text={t('%1 m zone', 150)} style={{ right: 10, bottom: 10 }} />
+      <Chip text={t('Rooftop Birthday')} style={{ start: 10, top: 10 }} />
+      <Chip text={t('%1 m zone', 150)} style={{ end: 10, bottom: 10 }} />
     </Art>
   );
 }
@@ -108,8 +108,8 @@ export function CodeArt({ live }: ArtProps) {
           ))}
         </View>
         <View style={styles.faces}>
-          {([1027, 1062, 1025] as const).map((id, i) => <Image key={id} source={photos[id]} style={[styles.face, i > 0 && { marginLeft: -6 }]} />)}
-          <T size={10} color={shore.ink2} style={{ marginLeft: 6 }}>{t('{0} joined').replace('{0}', '48')}</T>
+          {([1027, 1062, 1025] as const).map((id, i) => <Image key={id} source={photos[id]} style={[styles.face, i > 0 && { marginStart: -6 }]} />)}
+          <T size={10} color={shore.ink2} style={{ marginStart: 6 }}>{t('{0} joined').replace('{0}', '48')}</T>
         </View>
       </View>
     </Art>
@@ -128,7 +128,7 @@ export function AlbumArt({ live }: ArtProps) {
   return (
     <Art>
       {WINDOWS.map((w) => (
-        <Animated.View key={w.camera} style={[styles.win, { left: w.left, top: w.top, transform: [{ rotate: w.rot }] }, loop({
+        <Animated.View key={w.camera} style={[styles.win, { start: w.left, top: w.top, transform: [{ rotate: w.rot }] }, loop({
           from: { transform: [{ translateY: 0 }, { rotate: w.rot }] }, to: { transform: [{ translateY: -5 }, { rotate: w.rot }] },
         }, 4500, { animationDelay: w.delay, animationDirection: 'alternate', animationTimingFunction: 'ease-in-out' })]}>
           <View style={styles.pics}>
@@ -155,8 +155,8 @@ const styles = StyleSheet.create({
   // centred across, and (with a negative top margin of half its height) 56% down
   middle: { position: 'absolute', left: 0, right: 0, top: '56%', alignItems: 'center' },
   round: { borderRadius: 999 },
-  handle: { position: 'absolute', right: -6, top: '50%', marginTop: -6, width: 12, height: 12, borderRadius: 6, backgroundColor: '#fff' },
-  pin: { position: 'absolute', left: '50%', top: '56%', marginLeft: -13, marginTop: -23 },
+  handle: { position: 'absolute', end: -6, top: '50%', marginTop: -6, width: 12, height: 12, borderRadius: 6, backgroundColor: '#fff' },
+  pin: { position: 'absolute', start: '50%', top: '56%', marginStart: -13, marginTop: -23 },
   codeArt: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14, paddingHorizontal: 12 },
   qrBox: { width: 116, height: 116, borderRadius: 18, backgroundColor: '#fff', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', boxShadow: '0px 14px 26px -14px rgba(20,51,46,0.45)' },
   scan: { position: 'absolute', left: 8, right: 8, top: 9, height: 2, borderRadius: 2, backgroundColor: '#6F9896', boxShadow: '0px 0px 12px 3px rgba(111,152,150,0.5)' },

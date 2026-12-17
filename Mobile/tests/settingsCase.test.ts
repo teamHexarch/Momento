@@ -31,6 +31,8 @@ function settingsLabels(): string[] {
     new RegExp(String.raw`accessibilityRole="header">\{${s}\}`, 'g'),
     new RegExp(String.raw`styles\.title\}>\{${s}\}`, 'g'),
     new RegExp(String.raw`\blabel: ${s}`, 'g'),
+    // the Settings pages' names (Pages.tsx: account: { title: t('Account Details'), … })
+    new RegExp(String.raw`\btitle: ${s}, icon:`, 'g'),
     // [key, (icon,) title, …] rows
     new RegExp(String.raw`\[\s*'\w+',\s*(?:'\w+',\s*)?${s}`, 'g'),
   ];
@@ -51,7 +53,8 @@ test('the rule matches the audit’s examples', () => {
 test('every Settings heading and label is in title case', () => {
   const labels = settingsLabels();
   assert.ok(labels.length > 20, `found only ${labels.length} labels: is the scan still finding them?`);
-  for (const l of ['Your Details', 'Logged In On', 'Email Me When', 'Permissions on This Device', 'Light or Dark', 'Space on This Device'])
+  for (const l of ['Your Details', 'Logged In On', 'Email Me When', 'Permissions on This Device', 'Light or Dark', 'Space on This Device',
+    'Account Details', 'Accessibility', 'Switch Account', 'Log Out'])
     assert.ok(labels.includes(l), `${l} not found`);
   const wrong = labels.filter((l) => badWords(l).length).map((l) => `${l} (${badWords(l).join(', ')})`);
   assert.deepEqual(wrong, []);

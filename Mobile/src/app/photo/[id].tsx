@@ -11,6 +11,7 @@ import { downloadPhotos } from '@/files/download';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radius, space } from '@/theme/tokens';
+import { pageOf, SCREEN_LEFT } from '@/ui/rtl';
 import { IconButton } from '@/ui/Button';
 import { Icon, type IconName } from '@/ui/Icon';
 import { Text } from '@/ui/Text';
@@ -268,7 +269,8 @@ export default function PhotoViewer() {
           getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
           keyExtractor={(p) => p.id}
           showsHorizontalScrollIndicator={false}
-          onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
+          // right to left the first photo is at the right end: count from there (Audit #2 Issue 23)
+          onMomentumScrollEnd={(e) => setIndex(pageOf(e, width))}
           windowSize={3}
           renderItem={({ item }) => (
             <Pressable onPress={() => setChrome((v) => !v)} style={{ width, height, justifyContent: 'center' }} accessibilityLabel={item.by ? t('Photo by $1', item.by) : binNotes.get(item.id)?.albumName ?? t('Photo')}>
@@ -341,7 +343,8 @@ function shownBelow(fly: Fly, photo: Photo | undefined, loaded: Record<string, t
 function Flyer({ fly, k }: { fly: Fly; k: SharedValue<number> }) {
   const { tile: a, whole: b } = fly;
   const box = useAnimatedStyle(() => ({
-    left: a.x + (b.x - a.x) * k.value,
+    // tile and photo are measured from the screen's left, also right to left
+    [SCREEN_LEFT]: a.x + (b.x - a.x) * k.value,
     top: a.y + (b.y - a.y) * k.value,
     width: a.width + (b.width - a.width) * k.value,
     height: a.height + (b.height - a.height) * k.value,

@@ -3,6 +3,7 @@ import { I18nManager } from 'react-native';
 import { getLocales } from 'expo-localization';
 import { reloadAppAsync } from 'expo';
 import { store } from '@/store';
+import { dateLocale as localeFor } from './locale';
 import zh from './generated/zh.json';
 import hi from './generated/hi.json';
 import es from './generated/es.json';
@@ -63,6 +64,12 @@ export function fill(text: string, values: (string | number)[]): string {
 }
 
 let current: Lang = 'en';
+let phoneTags: string[] | null = null;
+/** The locale dates and times are written in: the app's language, the phone's regional style (see locale.ts) */
+export function dateLocale(): string {
+  phoneTags ??= getLocales().map((l) => l.languageTag || '').filter(Boolean);
+  return localeFor(current, phoneTags);
+}
 /** Translate an English phrase (the website's phrase list is the key). Usable outside components too */
 export function t(en: string, ...values: (string | number)[]): string {
   const dict = current === 'en' ? null : DICTS[current];

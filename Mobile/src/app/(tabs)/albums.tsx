@@ -66,9 +66,11 @@ function Albums() {
         label={t('My albums')} value={filter} onChange={setFilter}
         options={[{ value: 'all', label: t('All') }, { value: 'hosting', label: t('Hosting') }, { value: 'saved', label: t('Bookmarked') }]}
       />
+      {/* three places of their own, each a tap away (Audit #2 Issue 9): the photos you bookmarked, then the bin's two lists */}
       <View style={styles.links}>
-        <Button small kind="glass" title={t('Bookmarked photos')} onPress={() => router.push('/bookmarks')} />
-        {(data.trashCount > 0 || data.hiddenCount > 0) && <Button small kind="glass" title={t('Deleted and Hidden')} onPress={() => router.push('/bin')} />}
+        <Button small kind="glass" icon="bookmark" title={t('Saved')} onPress={() => router.push('/bookmarks')} />
+        <Button small kind="glass" icon="trash" title={t('Deleted')} onPress={() => router.push({ pathname: '/bin', params: { tab: 'deleted' } })} />
+        <Button small kind="glass" icon="eyeOff" title={t('Hidden')} onPress={() => router.push({ pathname: '/bin', params: { tab: 'hidden' } })} />
       </View>
 
       {years.length === 0 ? (

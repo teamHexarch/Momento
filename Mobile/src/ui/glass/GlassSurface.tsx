@@ -239,7 +239,7 @@ function dropShadow(variant: string, night: boolean) {
 }
 
 const styles = StyleSheet.create({
-  canvas: { position: 'absolute', left: 0, top: 0 },
+  canvas: { position: 'absolute', start: 0, top: 0 },
   off: { opacity: 0.45 },
   pressed: { transform: [{ scale: 0.985 }] },
 });

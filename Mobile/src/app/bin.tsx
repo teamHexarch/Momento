@@ -26,6 +26,7 @@ type Tab = BinKind;
  * and every photo then shows its circle.
  */
 export default function Bin() {
+  // tab=hidden opens on the hidden photos (the Albums page's Hidden, Audit #2 Issue 9)
   const { album, tab: first } = useLocalSearchParams<{ album?: string; tab?: string }>();
   const { c } = useTheme();
   const { t } = useI18n();

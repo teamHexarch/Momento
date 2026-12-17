@@ -117,6 +117,6 @@ const styles = StyleSheet.create({
   faded: { opacity: 0.45 },
   chosen: { borderWidth: 1.5, opacity: 0.9 },
   edge: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: radius.pill, borderWidth: 1, opacity: 0.6 },
-  badge: { position: 'absolute', top: -1, right: -1, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', top: -1, end: -1, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
   badgeText: { color: '#FFFFFF', fontSize: 10, lineHeight: 13 },
 });

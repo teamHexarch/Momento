@@ -121,10 +121,10 @@ function Corners({ color }: { color: string }) {
   const s = { borderColor: color, position: 'absolute' as const, width: 46, height: 46 };
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <View style={[s, { top: 14, left: 14, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 18 }]} />
-      <View style={[s, { top: 14, right: 14, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 18 }]} />
-      <View style={[s, { bottom: 14, left: 14, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 18 }]} />
-      <View style={[s, { bottom: 14, right: 14, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 18 }]} />
+      <View style={[s, { top: 14, start: 14, borderTopWidth: 4, borderStartWidth: 4, borderTopStartRadius: 18 }]} />
+      <View style={[s, { top: 14, end: 14, borderTopWidth: 4, borderEndWidth: 4, borderTopEndRadius: 18 }]} />
+      <View style={[s, { bottom: 14, start: 14, borderBottomWidth: 4, borderStartWidth: 4, borderBottomStartRadius: 18 }]} />
+      <View style={[s, { bottom: 14, end: 14, borderBottomWidth: 4, borderEndWidth: 4, borderBottomEndRadius: 18 }]} />
     </View>
   );
 }

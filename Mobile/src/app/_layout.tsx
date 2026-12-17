@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { I18nManager, View } from 'react-native';
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider as NavigationTheme, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
@@ -16,6 +16,7 @@ import { Page } from '@/ui/Backdrop';
 import { UnreadProvider } from '@/notify/UnreadProvider';
 import { useNotificationTaps } from '@/notify/taps';
 import { NearbyWatch } from '@/settings/NearbyWatch';
+import { resumeSteps } from '@/settings/sections';
 import { UploadProvider } from '@/upload/UploadProvider';
 
 /** A screen that fails while drawing shows a way out instead of closing the app (see ErrorScreen) */
@@ -64,7 +65,8 @@ function Navigator() {
     const resume = takeResume();
     if (!resume) { SplashScreen.hideAsync().catch(() => {}); return; }
     const frame = requestAnimationFrame(() => {
-      try { router.navigate(resume as Href); } catch { /* not a screen any more: stay on Home */ }
+      // a Settings page opens over the Settings tab, so Back goes there (Audit #2 Issue 19)
+      try { resumeSteps(resume).forEach((to, i) => (i ? router.push(to as Href) : router.navigate(to as Href))); } catch { /* not a screen any more: stay on Home */ }
       setTimeout(() => SplashScreen.hideAsync().catch(() => {}), 120);
     });
     return () => cancelAnimationFrame(frame);
@@ -73,9 +75,10 @@ function Navigator() {
   return (
     <NavigationTheme value={{ ...base, colors: { ...base.colors, background: c.ground, card: c.ground, text: c.ink } }}>
       <StatusBar style={c.scheme === 'dark' ? 'light' : 'dark'} />
-      {/* every screen stands on its own opaque ground, so two never show through each other as they slide */}
+      {/* every screen stands on its own opaque ground, so two never show through each other as they slide. A new
+          screen comes in from the side you read towards: the left in Arabic and Urdu (Audit #2 Issue 23) */}
       <Stack
-        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.ground }, animation: 'slide_from_right' }}
+        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.ground }, animation: I18nManager.isRTL ? 'slide_from_left' : 'slide_from_right' }}
         screenLayout={({ route, children }) => (route.name === 'photo/[id]' || route.name === 'how-it-works' ? children : <Page>{children}</Page>)}
       >
         <Stack.Screen name="(tabs)" />

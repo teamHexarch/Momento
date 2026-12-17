@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { api, ApiError, type Device } from '@/api';
-import { useI18n } from '@/i18n';
+import { dateLocale, useI18n } from '@/i18n';
 import { store } from '@/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, size, space } from '@/theme/tokens';
@@ -42,7 +42,11 @@ function pendingAlbum(): string | undefined {
  * "Continue with Google" (Issue 7) is the small glass button beside the main one: as on the site, it needs no robot box
  * (Google has already checked the person), and only a new account is asked for the date of birth (see googleSignIn.ts).
  */
-export function AuthScreen({ initial }: { initial: AuthMode }) {
+export function AuthScreen({ initial, switchedFrom }: {
+  initial: AuthMode;
+  /** the account Switch Account has just logged out, to say so */
+  switchedFrom?: string;
+}) {
   const { t } = useI18n();
   const { c } = useTheme();
   const { config, setUser } = useAccount();
@@ -211,7 +215,7 @@ export function AuthScreen({ initial }: { initial: AuthMode }) {
 
   const title = joinCode
     ? (signup ? t('Sign up to join the album') : t('Log in to join the album'))
-    : (signup ? t('Create your account') : t('Welcome back'));
+    : (signup ? t('Create your account') : switchedFrom ? t('Log in with another account') : t('Welcome back'));
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -219,7 +223,10 @@ export function AuthScreen({ initial }: { initial: AuthMode }) {
       <Screen>
         <View style={{ gap: space[1] }}>
           <Text variant="display">{title}</Text>
-          <Text tone="ink2">{signup ? t('Keep every album you join, and add your photos in one tap.') : t('Log in to see your albums.')}</Text>
+          <Text tone="ink2">
+            {signup ? t('Keep every album you join, and add your photos in one tap.')
+              : switchedFrom ? t('You’re logged out of $1. Log in with the account you want to use.', switchedFrom) : t('Log in to see your albums.')}
+          </Text>
         </View>
         {/* Two separate, equal buttons (Audit #1, Issue 1): a sliding toggle read as on/off, as if one were switched off */}
         <View style={styles.choose} accessibilityRole="tablist" accessibilityLabel={t('Sign up or log in')}>
@@ -233,7 +240,7 @@ export function AuthScreen({ initial }: { initial: AuthMode }) {
             <Pressable accessibilityRole="button" accessibilityLabel={t('Date of birth')}
               onPress={async () => { Keyboard.dismiss(); const d = await pickBirthday(birthday); if (d) setBirthday(d); }}>
               <View pointerEvents="none">
-                <Field label={t('Date of birth')} value={birthday ? birthday.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : ''}
+                <Field label={t('Date of birth')} value={birthday ? birthday.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long', year: 'numeric' }) : ''}
                   placeholder={t('Choose a date')} editable={false} />
               </View>
             </Pressable>

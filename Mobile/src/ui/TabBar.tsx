@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
   pill: { position: 'absolute', top: 0, bottom: 0, start: 0, borderRadius: radius.pill },
   ink: { flex: 1, flexDirection: 'row' },
   item: { flex: 1, height: ITEM, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: radius.pill },
-  lens: { left: PAD - OUT, top: RAISE + PAD - OUT },
+  lens: { start: PAD - OUT, top: RAISE + PAD - OUT },
   hole: { height: 20 },
   label: { fontFamily: fonts.bodySemibold, fontSize: 11, lineHeight: 14 },
   middle: { position: 'absolute', left: 0, right: 0, top: 0, alignItems: 'center' },

@@ -80,7 +80,10 @@ export function Menu({ trigger, items, header, children, width = 240, align, lab
   let max = window.height - insets.top - insets.bottom - EDGE * 2;
   const wide = Math.min(width, window.width - EDGE * 2);
   if (from) {
-    const side = align ?? (from.x + from.w / 2 > window.width / 2 ? 'end' : 'start');
+    // start and end are the reading direction's (the right is the start in Arabic and Urdu); measured on the screen
+    // here, so they become its left or right
+    const side = align ? (I18nManager.isRTL && align !== 'center' ? (align === 'start' ? 'end' : 'start') : align)
+      : (from.x + from.w / 2 > window.width / 2 ? 'end' : 'start');
     const left = side === 'end' ? from.x + from.w - wide : side === 'start' ? from.x : from.x + (from.w - wide) / 2;
     const below = window.height - insets.bottom - EDGE - (from.y + from.h + GAP);
     const above = from.y - GAP - insets.top - EDGE;

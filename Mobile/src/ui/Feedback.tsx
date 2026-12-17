@@ -11,6 +11,7 @@ import { Button, IconButton } from './Button';
 import { GlassSurface } from './glass';
 import { Icon } from './Icon';
 import { Card, Field } from './Layout';
+import { SCREEN_LEFT, SCREEN_RIGHT } from './rtl';
 import { SlideToConfirm } from './SlideToConfirm';
 import { Text } from './Text';
 
@@ -148,7 +149,7 @@ function ToastView({ item, onDone, onAction }: { item: ToastItem; onDone: (id: n
     : { bg: c.ink, ink: c.paper };
 
   return (
-    <Animated.View pointerEvents="box-none" style={[styles.toastWrap, { bottom: insets.bottom + 92, left: insets.left + side, right: insets.right + side }, move]}>
+    <Animated.View pointerEvents="box-none" style={[styles.toastWrap, { bottom: insets.bottom + 92, [SCREEN_LEFT]: insets.left + side, [SCREEN_RIGHT]: insets.right + side }, move]}>
       <View
         accessibilityLiveRegion="polite" style={most}
         onTouchStart={() => { clearTimeout(timer.current); opacity.value = 1; y.value = 0; }}
