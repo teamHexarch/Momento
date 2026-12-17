@@ -1,27 +1,29 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { api, type AlbumSummary, type Group } from '@/api';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 import { displayCode } from '@/join/code';
 import { currentLocation, LocationError } from '@/join/location';
-import { searchPlaces, type Place } from '@/join/places';
+import { type Place } from '@/join/places';
 import { Accordion } from '@/ui/Accordion';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Card, Field, required, Row, Star, SwitchRow } from '@/ui/Layout';
 import { Menu } from '@/ui/Menu';
 import { Segmented } from '@/ui/Segmented';
+import { Slider } from '@/ui/Slider';
 import { Text } from '@/ui/Text';
 import { useFeedback } from '@/ui/Feedback';
 import { formatDate, formatDateTime } from '@/ui/format';
 import { isoDay, pick, pickDateTime } from '@/ui/pickers';
 import { isPreset, leadFor, LEADS, openingRange, opensAt } from './lead';
+import { VenueSearch } from './VenueSearch';
+import { DEFAULT_ZONE_M, ZONE_KM, zoneMetres } from './zone';
 
 type Kind = 'album' | 'event';
-const ZONES = [1000, 2000];
 
 /**
  * New album or event, kept short: pick which, give it a name, then only what that one needs (a date; or when and
@@ -30,7 +32,7 @@ const ZONES = [1000, 2000];
  */
 export function CreateForm() {
   const { c } = useTheme();
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const { fail, toast } = useFeedback();
   const [kind, setKind] = useState<Kind>('event');
   const [name, setName] = useState('');
@@ -42,8 +44,7 @@ export function CreateForm() {
   const [lead, setLead] = useState(60);
   const [venue, setVenue] = useState<Place | null>(null);
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<Place[]>([]);
-  const [radiusM, setRadiusM] = useState(1000);
+  const [radiusM, setRadiusM] = useState(DEFAULT_ZONE_M);
   const [checkLocation, setCheckLocation] = useState(false);
   const [publicEvent, setPublicEvent] = useState(false);
   const [games, setGames] = useState(true);
@@ -54,19 +55,12 @@ export function CreateForm() {
   const [made, setMade] = useState<AlbumSummary | null>(null);
 
   useEffect(() => { api.groups.list().then((r) => setGroups(r.groups)).catch(() => {}); }, []);
-  useEffect(() => {
-    const q = query.trim();
-    if (q.length < 3 || (venue && q === venue.name)) { setResults([]); return; }
-    const timer = setTimeout(() => { searchPlaces(q, venue ?? undefined, lang).then(setResults).catch(() => setResults([])); }, 350);
-    return () => clearTimeout(timer);
-  }, [query, venue, lang]);
 
   const here = async () => {
     try {
       const loc = await currentLocation();
       setVenue({ name: '', address: t('Where you are now'), lat: loc.lat, lng: loc.lng, placeId: '' });
       setQuery('');
-      setResults([]);
     } catch (e) { toast(e instanceof LocationError ? e.message : t('Couldn’t find where you are.'), undefined, { danger: true }); }
   };
 
@@ -136,6 +130,24 @@ export function CreateForm() {
   ];
   const nextGroup = () => setGroupId((cur) => { const i = groups.findIndex((g) => g.id === cur); return i + 1 < groups.length ? groups[i + 1].id : null; });
 
+  // How close to the venue people must be to join: from Social for a public event, with the code for a venue check
+  const km = radiusM / 1000;
+  const zone = (
+    <View style={[styles.inset, styles.zone]}>
+      <View style={styles.zoneHead}>
+        <Text variant="bodyStrong" style={styles.grow}>{t('Sharing zone')}</Text>
+        <Text variant="bodyStrong" tone="link">{t('%1 km', km)}</Text>
+      </View>
+      <Slider label={t('Sharing zone')} value={km} min={ZONE_KM.min} max={ZONE_KM.max} step={ZONE_KM.step}
+        valueText={km === 1 ? t('%1 kilometre', km) : t('%1 kilometres', km)} onChange={(k) => setRadiusM(zoneMetres(k))} />
+      <Text variant="small" tone="ink2">
+        {publicEvent
+          ? t('It shows on Social to people up to 10 km away. They can join from there once they’re this close to the venue.')
+          : t('Guests must be this close to the venue to join. Anyone further away waits for you to let them in.')}
+      </Text>
+    </View>
+  );
+
   // What waits under More options
   const more = (
     <View style={styles.more}>
@@ -157,16 +169,12 @@ export function CreateForm() {
             ]}
             trigger={(open) => <Row icon="upload" title={t('Uploads open')} detail={leadText} onPress={open} right={<Icon name="down" size={18} color={c.ink3} />} />}
           />
-          <View style={[styles.inset, styles.zones]}>
-            {ZONES.map((z) => (
-              <Pressable key={z} accessibilityRole="radio" accessibilityState={{ selected: radiusM === z }} onPress={() => setRadiusM(z)}
-                style={[styles.chip, { backgroundColor: radiusM === z ? c.ink : 'transparent', borderColor: radiusM === z ? c.ink : c.rule }]}>
-                <Text variant="small" style={{ color: radiusM === z ? c.paper : c.ink2 }}>{t('%1 km zone', z / 1000)}</Text>
-              </Pressable>
-            ))}
-          </View>
+          {/* the zone sits under the switch it belongs to, only while that's on (Audit #2, Issue 8). A public event lets
+              anyone with the code in from anywhere, so then it's only about Social; otherwise only the venue check uses it */}
+          <SwitchRow title={t('Public event')} detail={t('People nearby can find it on Social')} value={publicEvent} onChange={setPublicEvent} />
+          {publicEvent && zone}
           <SwitchRow title={t('Venue check')} detail={t('Guests can join only while they’re at the venue')} value={checkLocation} onChange={setCheckLocation} />
-          <SwitchRow title={t('Public event')} detail={t('People nearby can find it on Events')} value={publicEvent} onChange={setPublicEvent} />
+          {!publicEvent && checkLocation && zone}
           <SwitchRow title={t('Games')} detail={t('Polls, trivia and photo battles during the event')} value={games} onChange={setGames} />
         </>
       )}
@@ -212,15 +220,7 @@ export function CreateForm() {
             ) : (
               <>
                 <Button kind="glass" icon="location" title={t('Use where I am now')} onPress={here} />
-                <Field label={t('Or search for the venue')} value={query} onChangeText={setQuery} placeholder={t('Name or address')} />
-                {results.length > 0 && (
-                  <Card style={styles.rows}>
-                    {results.map((r) => (
-                      <Row key={`${r.lat},${r.lng}`} icon="location" title={r.name} detail={r.address}
-                        onPress={() => { setVenue(r); setQuery(r.name); setResults([]); }} />
-                    ))}
-                  </Card>
-                )}
+                <VenueSearch query={query} onQuery={setQuery} onChoose={(r) => { setVenue(r); setQuery(r.name); }} />
               </>
             )}
           </View>
@@ -246,9 +246,10 @@ const styles = StyleSheet.create({
   venue: { gap: space[2] },
   more: { gap: space[1], paddingBottom: space[2] },
   inset: { paddingHorizontal: space[4] },
-  zones: { flexDirection: 'row', gap: space[2], paddingVertical: space[2] },
+  zone: { gap: space[1], paddingTop: space[1], paddingBottom: space[3] },
+  zoneHead: { flexDirection: 'row', alignItems: 'baseline', gap: space[2] },
+  grow: { flex: 1 },
   menuNote: { paddingHorizontal: space[3], paddingTop: space[1], paddingBottom: space[2] },
-  chip: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 14, height: 36, justifyContent: 'center' },
   made: { alignItems: 'stretch', gap: space[3], paddingVertical: space[6] },
   madeIcon: { alignSelf: 'center', width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   center: { textAlign: 'center' },

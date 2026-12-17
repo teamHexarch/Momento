@@ -1,6 +1,7 @@
 import type {
   AlbumDetail, AlbumList, AlbumSummary, AppNotification, Comment, Config, Device, GameRound, GamesAnswer, Group, Photo, User,
 } from '@/api/types';
+import type { Place } from '@/join/places';
 
 /**
  * Dev mode's pretend server: a demo account with albums, photos, groups, games and notifications, kept in memory.
@@ -162,10 +163,14 @@ export function demoAnswer(method: string, url: string, body: unknown): { status
     return ok(list);
   }
   if (path === '/api/albums' && method === 'POST') {
+    // the server's rule for an event's zone (albumController.js readEventFields)
+    const radiusM = Number((b.zone as { radiusM?: number } | undefined)?.radiusM);
+    if (b.kind === 'event' && !(Number.isInteger(radiusM) && radiusM >= 1000 && radiusM <= 10000)) return { status: 400, data: { error: 'Choose a zone between 1 km and 10 km.' } };
     const made: AlbumSummary = {
       id: `demo-${now()}`, name: String(b.name ?? 'New album'), date: String(b.date ?? iso(now()).slice(0, 10)), place: b.place as string | undefined,
       saved: false, role: 'host', status: 'open', live: true, open: true, anytimeUploads: !b.startsAt, code: code(),
       startsAt: b.startsAt as string | undefined, endsAt: b.endsAt as string | undefined, venue: b.venue as AlbumSummary['venue'],
+      zone: b.zone as AlbumSummary['zone'],
       photos: 0, mine: 0, guests: 0, pics: [], hostName: demo.user.name, hostIsYou: true, visibility: (b.visibility as string) ?? 'invite',
     };
     demo.albums.unshift(made);
@@ -292,4 +297,20 @@ export function demoAnswer(method: string, url: string, body: unknown): { status
 
   if (path === '/api/support') return ok();
   return method === 'GET' ? missing() : ok();
+}
+
+/**
+ * Venues for the Create page's search when the real place search (Photon, not Momento) can't be reached in dev mode:
+ * the ones whose name or address has every word typed
+ */
+const PLACES: Place[] = [
+  { name: 'Sky Bar', address: '12 Collins Street, Melbourne, Victoria, Australia', lat: -37.8136, lng: 144.9631, placeId: 'demo:skybar' },
+  { name: 'Federation Square', address: 'Swanston Street, Melbourne, Victoria, Australia', lat: -37.818, lng: 144.9691, placeId: 'demo:fedsquare' },
+  { name: 'Queen Victoria Market', address: 'Queen Street, Melbourne, Victoria, Australia', lat: -37.8076, lng: 144.9568, placeId: 'demo:qvm' },
+  { name: 'St Kilda Beach', address: 'Jacka Boulevard, St Kilda, Victoria, Australia', lat: -37.8679, lng: 144.9740, placeId: 'demo:stkilda' },
+  { name: 'Time Out Market Lisboa', address: 'Avenida 24 de Julho, Cais do Sodré, Lisbon, Portugal', lat: 38.7071, lng: -9.1459, placeId: 'demo:timeout' },
+];
+export function demoPlaces(query: string): Place[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return PLACES.filter((p) => words.every((w) => `${p.name} ${p.address}`.toLowerCase().includes(w)));
 }
