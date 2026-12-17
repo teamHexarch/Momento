@@ -35,7 +35,7 @@
     .cursor { position: fixed; left: 0; top: 0; z-index: 2147483647; pointer-events: none; opacity: 0; will-change: transform; }
     .has-cursor.cursor-seen:not(.cursor-off):not(.has-dialog) .cursor { opacity: 1; }
     .cursor span {
-      position: absolute; left: 0; top: 0; width: 12px; height: 12px; translate: -50% -50%; border-radius: 50%;
+      position: absolute; left: 0; top: 0; width: 8px; height: 8px; translate: -50% -50%; border-radius: 50%;
       background: var(--dusk);
       box-shadow: 0 0 0 2px rgba(255,255,255,.5), 0 0 7px 1px rgba(130, 190, 180,.4);
       transition: width .4s var(--spring), height .4s var(--spring), box-shadow .3s ease;

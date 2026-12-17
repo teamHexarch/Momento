@@ -35,10 +35,10 @@ export const HelpDialog = forwardRef<OpenHandle, { onSupportPage: boolean }>(fun
 });
 
 const SWITCHES = [
-  { key: 'photos', title: 'Someone adds photos', sub: 'to an album I’m in', label: 'Someone adds photos to an album I’m in' },
-  { key: 'closing', title: 'An album is about to close', sub: 'so I can download my photos in time', label: 'An album is about to close' },
-  { key: 'recap', title: 'Weekly recap', sub: 'the best new photos from my albums', label: 'Weekly recap' },
-  { key: 'feedback', title: 'How did your event go?', sub: 'one email the day after an event I host', label: 'How did your event go?' },
+  { key: 'photos', title: 'New photos in my albums', sub: 'When someone adds photos to an album you’re in', label: 'New photos in my albums' },
+  { key: 'closing', title: 'Album closing soon', sub: 'A reminder to download your photos before an album closes', label: 'Album closing soon' },
+  { key: 'recap', title: 'Weekly recap', sub: 'The best new photos from your albums, once a week', label: 'Weekly recap' },
+  { key: 'feedback', title: 'After your event', sub: 'One email the day after an event you host', label: 'After your event' },
 ] as const;
 type SwitchKey = (typeof SWITCHES)[number]['key'];
 

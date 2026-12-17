@@ -469,11 +469,11 @@ export default function start() {
       const storeEl = document.getElementById('store'), barEl = document.getElementById('storeBar'), partsEl = document.getElementById('storeParts');
       const size = (b) => b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${(b / 1e6).toFixed(1)} MB` : b >= 1e3 ? `${(b / 1e3).toFixed(1)} KB` : `${Math.round(b)} bytes`;
       const PARTS = [
-        { id: 'cache', name: 'Saved pages and pictures', what: 'Copies the browser keeps so pages and photos open faster', c: '#AFC0F0', clear: 'Clear' },
-        { id: 'alerts', name: 'Notification memory', what: 'Which nearby events you’ve already been told about', c: '#BBD3C9', clear: 'Clear', keys: /^momento-(nearby-seen|camera-asked)$/ },
-        { id: 'shortcuts', name: 'Album shortcuts', what: 'Albums remembered on this device for quick access', c: '#C6DEDA', clear: 'Clear', keys: /^momento-(my-albums|removed|waitlist)/ },
-        { id: 'preview', name: 'Sample albums (local preview)', what: 'The pretend albums used when trying Momento on this computer', c: '#EADCC8', clear: 'Clear', keys: /^momento-dev/ },
-        { id: 'choices', name: 'Your choices', what: 'Light or dark, and the switches on this page', c: '#CBE1D7', keep: 'Kept', keys: /^momento-(settings|theme|notify-nearby)$/ },
+        { id: 'cache', name: 'Cached pages and photos', what: 'Lets pages and photos load faster', c: '#8DB0F2', clear: 'Clear' },
+        { id: 'alerts', name: 'Event alerts', what: 'Remembers which nearby events you’ve been told about', c: '#6CCDB0', clear: 'Clear', keys: /^momento-(nearby-seen|camera-asked)$/ },
+        { id: 'shortcuts', name: 'Recent albums', what: 'Albums you’ve opened on this device', c: '#EDBE6E', clear: 'Clear', keys: /^momento-(my-albums|removed|waitlist)/ },
+        { id: 'preview', name: 'Sample albums (local preview)', what: 'The pretend albums used when trying Momento on this computer', c: '#C7A2EC', clear: 'Clear', keys: /^momento-dev/ },
+        { id: 'choices', name: 'Your settings', what: 'Theme, language and the options on this page', c: '#8CCBD6', keep: 'Kept', keys: /^momento-(settings|theme|notify-nearby)$/ },
       ];
       const lsBytes = (re) => { let t = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (re.test(k)) t += (k.length + (localStorage.getItem(k) || '').length) * 2; } } catch (e) {} return t; };
       const lsClear = (re) => { try { Object.keys(localStorage).filter((k) => re.test(k)).forEach((k) => localStorage.removeItem(k)); } catch (e) {} };
