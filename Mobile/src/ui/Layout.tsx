@@ -144,7 +144,7 @@ export function Divider() {
 
 type RowProps = {
   icon?: IconName; title: string; detail?: string; onPress?: () => void; right?: ReactNode; danger?: boolean;
-  /** the icon chip's colour (the website's coloured chips); a faint wash by default */
+  /** the icon chip's colour (the website's coloured chips); the page's deeper paper by default */
   chip?: string;
   /** one of a set of choices (a radio row); the chosen one gets a tick */
   selected?: boolean;
@@ -180,10 +180,14 @@ export function Row({ icon, title, detail, onPress, right, danger, chip, selecte
   );
 }
 
+/**
+ * The tile behind a row's icon. On paper2, as the empty state's icon: the old faint wash (c.track, 7%) was so light on a
+ * card it looked like a mistake (Audit #2 Issue 24). paper2 is a step deeper than the card by day and by night.
+ */
 function Chip({ icon, chip, danger }: { icon: IconName; chip?: string; danger?: boolean }) {
   const { c } = useTheme();
   return (
-    <View style={[styles.chip, { backgroundColor: chip ?? c.track }]}>
+    <View style={[styles.chip, { backgroundColor: chip ?? c.paper2 }]}>
       <Icon name={icon} size={19} color={danger ? c.danger : chip ? '#31413D' : c.ink} strokeWidth={2} />
     </View>
   );
