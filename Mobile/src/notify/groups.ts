@@ -80,3 +80,14 @@ export function wordsOf(n: Item, t: T): { text: string; body?: string } {
     default: return { text: n.text, body: n.body };
   }
 }
+
+/**
+ * What's left of a list once "Clear all" up to `before` (the newest the inbox showed) is done: only what came after,
+ * as the server keeps it. Without `before` everything goes. Used while the clear waits for its Undo.
+ */
+export function afterClear<T extends { at: string }>(list: T[], before?: string): T[] {
+  if (!before) return [];
+  const cut = Date.parse(before);
+  if (Number.isNaN(cut)) return list;
+  return list.filter((n) => Date.parse(n.at) > cut);
+}

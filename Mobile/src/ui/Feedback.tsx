@@ -16,8 +16,12 @@ import { Text } from './Text';
 
 /* ---------- Toasts: Momento.toast(title, sub, {danger, action}) on the site ---------- */
 
-type ToastOpts = { danger?: boolean; action?: { label: string; onPress: () => void } };
-type ToastItem = { id: number; title: string; sub?: string } & ToastOpts;
+type ToastOpts = {
+  danger?: boolean; action?: { label: string; onPress: () => void };
+  /** once, when the toast goes without its action pressed: it timed out, or another toast took its place (an Undo's commit) */
+  onDismiss?: () => void;
+};
+type ToastItem = { id: number; title: string; sub?: string; settled?: boolean } & ToastOpts;
 type Choice<T extends string> = { value: T; label: string; danger?: boolean; primary?: boolean };
 
 type Feedback = {
@@ -41,11 +45,21 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<ToastItem | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const seq = useRef(0);
+  const shown = useRef<ToastItem | null>(null);
 
+  // a toast settles once: its action was pressed, or it went without (onDismiss)
+  const settle = useCallback((item: ToastItem | null, acted: boolean) => {
+    if (!item || item.settled) return;
+    item.settled = true;
+    if (!acted) item.onDismiss?.();
+  }, []);
   const show = useCallback((title: string, sub?: string, opts: ToastOpts = {}) => {
     seq.current += 1;
-    setToast({ id: seq.current, title, sub, ...opts });
-  }, []);
+    settle(shown.current, false);
+    const item: ToastItem = { id: seq.current, title, sub, ...opts };
+    shown.current = item;
+    setToast(item);
+  }, [settle]);
   const fail = useCallback((err: unknown, title?: string) => {
     const msg = (err instanceof Error ? err.message : String(err ?? '')) || t('Something went wrong');
     if (title) show(title, msg, { danger: true });
@@ -63,12 +77,16 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
 
   // a later question may already have taken this one's place
   const close = useCallback((id: number) => setDialog((d) => (d?.id === id ? null : d)), []);
-  const hide = useCallback((id: number) => setToast((x) => (x?.id === id ? null : x)), []);
+  const hide = useCallback((id: number) => {
+    if (shown.current?.id === id) { settle(shown.current, false); shown.current = null; }
+    setToast((x) => (x?.id === id ? null : x));
+  }, [settle]);
+  const acted = useCallback((item: ToastItem) => settle(item, true), [settle]);
 
   return (
     <Ctx.Provider value={value}>
       {children}
-      {toast && <ToastView key={toast.id} item={toast} onDone={hide} />}
+      {toast && <ToastView key={toast.id} item={toast} onDone={hide} onAction={acted} />}
       {dialog && (
         <Modal transparent visible animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={() => { close(dialog.id); answerNo(dialog); }}>
           <GestureHandlerRootView style={styles.fill}>
@@ -92,7 +110,7 @@ function answerNo(dialog: Dialog) {
 }
 
 /** The site's toast: a pill of thick glass that springs up; touching it holds it */
-function ToastView({ item, onDone }: { item: ToastItem; onDone: (id: number) => void }) {
+function ToastView({ item, onDone, onAction }: { item: ToastItem; onDone: (id: number) => void; onAction: (item: ToastItem) => void }) {
   const { c, still } = useTheme();
   const insets = useSafeAreaInsets();
   const opacity = useSharedValue(still ? 1 : 0);
@@ -139,7 +157,7 @@ function ToastView({ item, onDone }: { item: ToastItem; onDone: (id: number) => 
             <Text style={styles.toastTitle}>{item.title}</Text>
             {!!item.sub && <Text style={[styles.toastSub, { color: c.ink2 }]}>{item.sub}</Text>}
           </View>
-          {item.action && <Button small kind="glass" title={item.action.label} onPress={() => { item.action?.onPress(); leave(); }} />}
+          {item.action && <Button small kind="glass" title={item.action.label} onPress={() => { onAction(item); item.action?.onPress(); leave(); }} />}
         </GlassSurface>
       </View>
     </Animated.View>
