@@ -91,9 +91,11 @@ function fresh(): Demo {
     note({ id: 'n4', type: 'closing', title: 'Uploads close in 3 hours', text: 'Rooftop Birthday', albumId: live.id, albumName: live.name }, 8 * 3600000, true),
     note({ id: 'n5', type: 'game-won', title: 'You won the poll', text: 'Game Night', albumId: past.id, albumName: past.name, gameTitle: 'Best dressed' }, 11 * day, true),
   ];
-  // something to see under Deleted and Hidden: others' photos hidden in two albums, and one of yours in the bin
-  const hidden = [photos[trip.id][8].id, photos[trip.id][11].id, photos[live.id][13].id];
-  const [gone] = photos[live.id].splice(4, 1);
+  // something to see under Deleted and Hidden: others' photos hidden in two albums, and one of yours in the bin. Picked
+  // for bright pictures (the stock photos for some seeds are nearly black, which looked like pictures not loading)
+  const hidden = [photos[trip.id][4].id, photos[trip.id][14].id, photos[live.id][13].id];
+  const [gone] = photos[live.id].splice(1, 1);
+  live.pics = photos[live.id].slice(0, 4).map((p) => p.thumbnailUrl);
   const trash: Binned[] = [{ ...gone, albumId: live.id, deletedAt: iso(now() - day) }];
   return { user, albums, photos, groups, notifications, comments: {}, hidden, trash };
 }
