@@ -18,6 +18,8 @@ import { tick } from './haptics';
 import { Menu, type MenuEntry } from './Menu';
 import { Text } from './Text';
 import { useFeedback } from './Feedback';
+import { useSwitchAccount } from '@/auth/useSwitchAccount';
+import { useUploads } from '@/upload/UploadProvider';
 
 const BUTTON = HEADER.button;
 const FADE = 24;
@@ -31,7 +33,9 @@ export function AppHeader({ home }: { home?: boolean }) {
   const { c } = useTheme();
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
-  const { user, logout } = useAccount();
+  const { user, logout, accounts } = useAccount();
+  const switcher = useSwitchAccount();
+  const { items: uploads } = useUploads();
   const { unread } = useUnread();
   const { toast, fail, confirm } = useFeedback();
   const signedOut = user === null;
@@ -61,7 +65,11 @@ export function AppHeader({ home }: { home?: boolean }) {
 
   const logOut = async () => {
     if (!(await confirm({ title: t('Log out?'), ok: t('Log out') }))) return;
-    try { await logout(); toast(t('You’re logged out'), t('Log back in any time')); } catch (e) { fail(e, t('Could not log out')); }
+    try {
+      // photos still uploading: no other account takes over, so the rest of the queue can't go out as them
+      const next = await logout({ takeOver: !uploads.some((i) => i.state === 'waiting' || i.state === 'sending') });
+      toast(t('You’re logged out'), next ? t('Now using %1', next.name) : t('Log back in any time'));
+    } catch (e) { fail(e, t('Could not log out')); }
   };
   // Only what has no home of its own: the tabs already go to Home, Albums, Social and Settings, and Settings holds
   // Reviews, About, Terms and the light or dark choice
@@ -74,6 +82,8 @@ export function AppHeader({ home }: { home?: boolean }) {
     !dev && devMode.offered() && 'separator',
     !dev && devMode.offered() && { icon: 'zap', label: t('Dev mode'), onPress: enterDev },
     !!user && 'separator',
+    // Switch account (Audit #2, FE#19): signed in, or signed out with accounts still kept here
+    !dev && (!!user || accounts.length > 0) && { icon: 'users', label: t('Switch account'), onPress: switcher.pick },
     !!user && dev && { icon: 'zap', label: t('Leave dev mode'), danger: true, onPress: leaveDev },
     !!user && !dev && { icon: 'logout', label: t('Log out'), danger: true, onPress: logOut },
   ];

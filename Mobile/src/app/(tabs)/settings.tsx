@@ -7,6 +7,7 @@ import { useI18n } from '@/i18n';
 import { space } from '@/theme/tokens';
 import { Row, Screen, Section } from '@/ui/Layout';
 import { Text } from '@/ui/Text';
+import { Accounts } from '@/settings/Accounts';
 import { Details } from '@/settings/Details';
 import { Devices } from '@/settings/Devices';
 import { Leave } from '@/settings/Leave';
@@ -16,7 +17,11 @@ import { Rise } from '@/settings/parts';
 import { PermissionList, usePermissions } from '@/settings/Permissions';
 import { Storage } from '@/settings/Storage';
 
-/** The website's Settings page, with its account window and the app's old Profile screen merged in */
+/**
+ * The website's Settings page, with its account window and the app's old Profile screen merged in. In order (Audit #2,
+ * FE#19): your account (details, the accounts on this phone, devices), what you're told, this phone, how it looks,
+ * help, and leaving.
+ */
 export default function SettingsTab() {
   const { t } = useI18n();
   const { user, setUser } = useAccount();
@@ -42,6 +47,7 @@ export default function SettingsTab() {
             </View>
             <Rise i={0}><Details onPasswordChanged={() => setDevicesRound((n) => n + 1)} /></Rise>
           </View>
+          {user && <Rise i={1}><Accounts /></Rise>}
           {user && <Rise i={1}><Devices round={devicesRound} /></Rise>}
           <Rise i={1}><Notifications perms={perms} /></Rise>
           {user && <Rise i={2}><Emails /></Rise>}
