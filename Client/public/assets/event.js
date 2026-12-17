@@ -539,7 +539,9 @@
       const name = p.name || street || p.city || '';
       const address = [p.name ? street : '', p.district || p.locality, p.city, p.country].filter((v) => v && v !== name)
         .filter((v, i, all) => all.indexOf(v) === i).join(', ');
-      return { name, address, lat: g.coordinates[1], lng: g.coordinates[0] };
+      // the OpenStreetMap ID as the venue's place ID (the server adds it; straight from Photon, it's worked out here)
+      const placeId = p.placeId || (/^[NWR]$/.test(p.osm_type || '') && p.osm_id ? `osm:${p.osm_type}${p.osm_id}` : '');
+      return { name, address, lat: g.coordinates[1], lng: g.coordinates[0], placeId };
     }).filter((s) => s.name && !seen.has(s.name + s.address) && seen.add(s.name + s.address)).slice(0, 5);
   }
 
@@ -858,7 +860,7 @@
       };
       const choose = (s) => {
         input.value = s.name.slice(0, 60);
-        setVenue({ lat: s.lat, lng: s.lng, name: s.name, address: s.address, placeId: '' });
+        setVenue({ lat: s.lat, lng: s.lng, name: s.name, address: s.address, placeId: s.placeId || '' });
         open(false);
       };
       input.addEventListener('input', () => {

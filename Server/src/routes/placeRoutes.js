@@ -2,6 +2,8 @@
 // Asks Photon (photon.komoot.io, free, built on OpenStreetMap) from the server, so a slow or failing service gives a
 // plain answer within 5 seconds, repeated searches are answered from memory for a day, and Photon sees this server, not
 // each visitor's browser. Answers in Photon's own shape ({ features: [...] }), trimmed to what the pages read.
+// osm_type and osm_id stay, so a venue can keep a place ID ("osm:" + type + id, e.g. osm:W27462786; Audit #2, BE#1).
+export const placeIdOf = (p = {}) => (/^[NWR]$/.test(p.osm_type ?? '') && /^\d+$/.test(String(p.osm_id ?? '')) ? `osm:${p.osm_type}${p.osm_id}` : '');
 import { Router } from 'express';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { HttpError } from '../utils/httpError.js';
@@ -32,7 +34,8 @@ placeRoutes.get('/', limit, async (req, res) => {
     if (!r.ok) throw new Error(`answered ${r.status}`);
     const data = await r.json();
     body = { features: (Array.isArray(data?.features) ? data.features : []).slice(0, 6).map(({ properties: p = {}, geometry: g = {} }) => ({
-      properties: { name: p.name, housenumber: p.housenumber, street: p.street, district: p.district, locality: p.locality, city: p.city, state: p.state, country: p.country },
+      properties: { name: p.name, housenumber: p.housenumber, street: p.street, district: p.district, locality: p.locality, city: p.city, state: p.state, country: p.country,
+        osm_type: p.osm_type, osm_id: p.osm_id, placeId: placeIdOf(p) || undefined },
       geometry: { coordinates: g.coordinates },
     })) };
   } catch (err) {
