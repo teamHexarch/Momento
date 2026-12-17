@@ -19,8 +19,11 @@ type Account = {
   offline: boolean;
   refresh: () => Promise<User | null>;
   setUser: (u: User | null) => void;
-  /** Logs out of this account only; another account still logged in on this phone takes over (returned) */
-  logout: () => Promise<SavedAccount | null>;
+  /**
+   * Logs out of this account only; another account still logged in on this phone takes over (returned), unless
+   * `takeOver` is false: while photos are still uploading, the rest of the queue mustn't go out as someone else
+   */
+  logout: (o?: { takeOver?: boolean }) => Promise<SavedAccount | null>;
   /** The accounts kept on this phone (Audit #2, Issue 6), the one in use included */
   accounts: SavedAccount[];
   /** Use another account kept on this phone: 'ok', or 'logged-out' when its login has ended (log in to it again) */
@@ -123,7 +126,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     return () => { clearInterval(timer); sub.remove(); };
   }, [offline, refresh]);
 
-  const logout = useCallback(async (): Promise<SavedAccount | null> => {
+  const logout = useCallback(async ({ takeOver = true }: { takeOver?: boolean } = {}): Promise<SavedAccount | null> => {
     // logging out of the demo account leaves dev mode, and doesn't touch the real login
     if (devMode.on()) { devMode.leave(); return null; }
     const who = current.current;
@@ -135,6 +138,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       put(null);
     }
     // another account still logged in here takes over
+    if (!takeOver) return null;
     for (const next of list.current.filter((a) => a.token)) {
       if ((await switchAccount(next.id)) === 'ok') return next;
     }

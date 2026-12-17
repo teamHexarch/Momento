@@ -19,6 +19,7 @@ import { Menu, type MenuEntry } from './Menu';
 import { Text } from './Text';
 import { useFeedback } from './Feedback';
 import { useSwitchAccount } from '@/auth/useSwitchAccount';
+import { useUploads } from '@/upload/UploadProvider';
 
 const BUTTON = HEADER.button;
 const FADE = 24;
@@ -34,6 +35,7 @@ export function AppHeader({ home }: { home?: boolean }) {
   const insets = useSafeAreaInsets();
   const { user, logout, accounts } = useAccount();
   const switcher = useSwitchAccount();
+  const { items: uploads } = useUploads();
   const { unread } = useUnread();
   const { toast, fail, confirm } = useFeedback();
   const signedOut = user === null;
@@ -64,7 +66,8 @@ export function AppHeader({ home }: { home?: boolean }) {
   const logOut = async () => {
     if (!(await confirm({ title: t('Log out?'), ok: t('Log out') }))) return;
     try {
-      const next = await logout();
+      // photos still uploading: no other account takes over, so the rest of the queue can't go out as them
+      const next = await logout({ takeOver: !uploads.some((i) => i.state === 'waiting' || i.state === 'sending') });
       toast(t('You’re logged out'), next ? t('Now using %1', next.name) : t('Log back in any time'));
     } catch (e) { fail(e, t('Could not log out')); }
   };

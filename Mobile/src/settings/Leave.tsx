@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useAccount } from '@/auth/AccountProvider';
+import { useUploads } from '@/upload/UploadProvider';
 import { useI18n } from '@/i18n';
 import { store } from '@/store';
 import { space } from '@/theme/tokens';
@@ -16,6 +17,8 @@ import { NoteLine, type Note } from './parts';
 export function Leave() {
   const { t } = useI18n();
   const { user, logout, accounts } = useAccount();
+  const { items } = useUploads();
+  const uploading = items.some((i) => i.state === 'waiting' || i.state === 'sending');
   const { toast, confirm } = useFeedback();
   const call = usePasswordCall();
   const [open, setOpen] = useState(false);
@@ -27,7 +30,7 @@ export function Leave() {
   const needsPassword = user.hasPassword !== false;
 
   const gone = async (title: string, sub: string) => {
-    const next = await logout().catch(() => null); // offline, this phone is still logged out
+    const next = await logout({ takeOver: !uploading }).catch(() => null); // offline, this phone is still logged out
     // another account on this phone took over (Audit #2, Issue 6)
     toast(title, next ? t('Now using %1', next.name) : sub);
     router.navigate(next ? '/albums' : '/');
