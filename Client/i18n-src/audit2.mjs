@@ -56,4 +56,11 @@ export default {
   "Search for a town, venue or address": ["搜索城镇、场所或地址","कोई शहर, जगह या पता खोजें","Busca una ciudad, un local o una dirección","ابحث عن بلدة أو مكان أو عنوان","Rechercher une ville, un lieu ou une adresse","শহর, ভেন্যু বা ঠিকানা খুঁজুন","Busque uma cidade, um local ou um endereço","Город, место или адрес","شہر، مقام یا پتا تلاش کریں","搜尋城鎮、場地或者地址","Cari kota, tempat, atau alamat"],
   "Within": ["范围","दायरा","Dentro de","ضمن","Dans un rayon de","মধ্যে","Em até","В радиусе","دائرہ","範圍","Dalam radius"],
   "Tap Use my location whenever you’re ready to share it.": ["准备好分享位置时，点按“使用我的位置”。","जब भी शेयर करने को तैयार हों, ‘मेरा स्थान इस्तेमाल करें’ पर टैप करें।","Toca Usar mi ubicación cuando quieras compartirla.","اضغط «استخدم موقعي» متى كنت مستعدًا لمشاركته.","Touchez Utiliser ma position quand vous êtes prêt à la partager.","শেয়ার করতে প্রস্তুত হলে ‘আমার অবস্থান ব্যবহার করুন’-এ ট্যাপ করুন।","Toque em Usar minha localização quando quiser compartilhar.","Нажмите «Использовать моё местоположение», когда будете готовы.","جب بھی شیئر کرنے کو تیار ہوں، ’میرا مقام استعمال کریں‘ پر ٹیپ کریں۔","準備好分享時，撳「用我嘅位置」。","Ketuk Gunakan lokasi saya kapan pun Anda siap membagikannya."],
+
+  // ---- sizes shown in Settings (Space on this device), and the how-it-works map tag ----
+"%1 m out": ["超出 %1 米", "%1 मी बाहर", "%1 m fuera", "%1 م خارج", "%1 m dehors", "%1 মি বাইরে", "%1 m fora", "%1 м снаружи", "%1 میٹر باہر", "超出 %1 米", "%1 m di luar"],
+  "%1 bytes": ["%1 字节","%1 बाइट","%1 bytes","%1 بايت","%1 octets","%1 বাইট","%1 bytes","%1 байт","%1 بائٹس","%1 字節","%1 byte"],
+  "%1 KB": ["%1 KB","%1 KB","%1 KB","%1 كيلوبايت","%1 Ko","%1 KB","%1 KB","%1 КБ","%1 KB","%1 KB","%1 KB"],
+  "%1 MB": ["%1 MB","%1 MB","%1 MB","%1 ميغابايت","%1 Mo","%1 MB","%1 MB","%1 МБ","%1 MB","%1 MB","%1 MB"],
+  "%1 GB": ["%1 GB","%1 GB","%1 GB","%1 غيغابايت","%1 Go","%1 GB","%1 GB","%1 ГБ","%1 GB","%1 GB","%1 GB"],
 };

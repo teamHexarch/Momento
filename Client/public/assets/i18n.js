@@ -346,7 +346,7 @@
 
   const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'CODE', 'PRE', 'NOSCRIPT']);
   const INLINE = new Set(['B', 'STRONG', 'EM', 'I', 'SPAN', 'A', 'BR', 'SMALL', 'MARK', 'TIME', 'ABBR', 'SUP', 'SUB', 'U', 'S', 'BDI', 'OUTPUT', 'LABEL', 'BUTTON']);
-  const ATTRS = ['aria-label', 'placeholder', 'title', 'data-text'];
+  const ATTRS = ['aria-label', 'placeholder', 'title', 'data-text', 'alt'];
   const skipped = (el) => !el || SKIP.has(el.nodeName) || el.closest?.('[data-no-i18n], [contenteditable="true"]');
   // A sentence broken up by tags: "<b>4</b> of <b>9</b> guests can join" is looked up as "{0} of {1} guests can join"
   function doMixed(el) {
