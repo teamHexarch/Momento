@@ -573,6 +573,9 @@ html:root:root:root:root:root:root:root:root:root[data-theme="dark"] :is(.panel,
 
 /* lite (assets/api.js saw this computer missing frames): nothing is blurred behind */
 html:root.perf-lite *, html:root.perf-lite *::before, html:root.perf-lite *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+/* ...so the bars that stick while the page scrolls under them need a denser fill, or the headings passing underneath show through the words */
+html:root:root:root:root:root:root:root:root:root:root.perf-lite :is(.tools, .ab-bar):not(.modal-card) { background: linear-gradient(180deg, rgba(246, 251, 249, .9), rgba(236, 246, 243, .86)) !important; }
+html:root:root:root:root:root:root:root:root:root:root.perf-lite[data-theme="dark"] :is(.tools, .ab-bar):not(.modal-card) { background: linear-gradient(180deg, rgba(22, 52, 60, .92), rgba(12, 34, 42, .9)) !important; }
 
 /* ---------- The page never moves sideways on a phone ----------
    Nothing may make the page wider than the screen: the page itself is held to the screen's width (it can't be dragged left
@@ -787,12 +790,12 @@ html:root:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] .
 html:root:root:root:root:root:root:root:root:root:root:root:not([data-theme="dark"]) .so-jump-item[aria-current="location"] { color: #10252b; }
 html:root:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] .so-jump-item[aria-current="location"] :is(b, small) { color: #fff; }
 
-/* ---------- MOM-084: the Light / Dark / System switch in Settings is built like the navigation bar ----------
+/* ---------- MOM-084: the Light / Dark / System switch in Settings is built like the navigation bar (and so is the topic switch on the Support page) ----------
    Both are the library's tabs: the same 46 px track in 3 px of padding, the same type size and the same fill; the chosen
    one takes the same teal pill (the shared .kit-pill rules) */
-html:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) .s-seg glass-tabs .kit-track { height: 46px; padding: 3px; background: var(--lg-sheen), rgba(255, 255, 255, .62) !important; box-shadow: var(--lg-edge) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
-html:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards])[data-theme="dark"] .s-seg glass-tabs .kit-track { background: var(--lg-sheen), rgba(6, 24, 30, .72) !important; }
-html:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) .s-seg glass-tabs [role="radio"] { height: 100%; padding-inline: 1rem; font-size: .9rem; }
+html:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) :is(.s-seg, #supportForm) glass-tabs .kit-track { height: 46px; padding: 3px; background: var(--lg-sheen), rgba(255, 255, 255, .62) !important; box-shadow: var(--lg-edge) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards])[data-theme="dark"] :is(.s-seg, #supportForm) glass-tabs .kit-track { background: var(--lg-sheen), rgba(6, 24, 30, .72) !important; }
+html:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) :is(.s-seg, #supportForm) glass-tabs [role="radio"] { height: 100%; padding-inline: 1rem; font-size: .9rem; }
 
 /* ---------- MOM-083: the Social search has one surface ----------
    The library's field sat inside the bar's own pill and drew a second outline and a bright streak along its top. The bar's

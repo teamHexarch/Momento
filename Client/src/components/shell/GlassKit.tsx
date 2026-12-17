@@ -630,7 +630,7 @@ function Toggle({ original, host, dark }: { original: HTMLButtonElement; host: H
     host.hidden = state.hidden;
   });
   return (
-    <Switch checked={state.on} disabled={state.off} label="" size="md" theme={(dark ? 'dark' : 'light') as never} color={dark ? '#3fbfa8' : '#ee8a2e'}
+    <Switch checked={state.on} disabled={state.off} label="" size="md" theme={(dark ? 'dark' : 'light') as never} color={dark ? '#3fbfa8' : '#2fae9a'}
       onChange={(next) => { if (next !== (original.getAttribute('aria-checked') === 'true')) original.click(); }} />
   );
 }

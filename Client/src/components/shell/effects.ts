@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { reducedMotion } from './core';
+import { isStill, onMotion } from '../effects/motion.js';
 import { onLegacyReady } from '@/lib/legacy';
 
 /**
@@ -26,7 +27,9 @@ export function useTrail(mainLoop: boolean) {
     const host = document.querySelector<HTMLElement>('[data-trail]');
     if (!host) return;
     const wrap = host.parentElement!;
-    const reduced = reducedMotion();
+    // Still: the device asks for less motion, or "Pause the moving background" is on in Settings (effects/motion.js). The string is
+    // then drawn in full and does not follow the scroll; it moves again if the setting is turned off while the page is open
+    let reduced = isStill();
     const NS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(NS, 'svg');
     const path = document.createElementNS(NS, 'path');
@@ -162,11 +165,16 @@ export function useTrail(mainLoop: boolean) {
     const kick = mainLoop ? () => {} : () => { if (!raf) raf = requestAnimationFrame(tick); };
 
     const w = window as unknown as { stringTick?: () => void; stringScrolled?: (sy: number) => void };
-    const onScroll = () => { target = aim(); kick(); };
+    const onScroll = () => { if (reduced) return; target = aim(); kick(); };
     if (mainLoop) {
       w.stringTick = () => { if (drawn !== target) step(); };
-      if (!reduced) w.stringScrolled = (sy) => { const t = aim(sy); if (t !== target) { target = t; kick(); } };
-    } else if (!reduced) addEventListener('scroll', onScroll, { passive: true });
+      w.stringScrolled = (sy) => { if (reduced) return; const t = aim(sy); if (t !== target) { target = t; kick(); } };
+    } else addEventListener('scroll', onScroll, { passive: true });
+    const stopMotion = onMotion((still: boolean) => {
+      reduced = still;
+      target = reduced ? len : aim();
+      if (reduced) { drawn = len; write(); } else kick();
+    });
     // Measuring the page is a long task, so it runs when the browser is idle, never in the middle of an animation
     const idle = (fn: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 1000 }) : setTimeout(fn, 0));
     const soon = (ms: number) => { clearTimeout(timer); timer = setTimeout(() => idle(build), ms); };
@@ -187,6 +195,7 @@ export function useTrail(mainLoop: boolean) {
 
     return () => {
       removeEventListener('scroll', onScroll);
+      stopMotion();
       cancelLoad();
       document.removeEventListener('momento:intro-end', onIntroEnd);
       ro.disconnect();
