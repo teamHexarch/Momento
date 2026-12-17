@@ -1,15 +1,20 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { api, API_BASE, ApiError, onSignedOut, type Config, type User } from '@/api';
 import { clearCookies, cookieHeader, storeSetCookie } from '../../modules/momento-cookies';
 import { devMode } from '@/dev/devMode';
-import { store } from '@/store';
-import { forget, loggedOut, noSessionCookie, remember, sessionCookie, tokenFromCookies, type SavedAccount } from './accountList';
+import * as SecureStore from 'expo-secure-store';
+import { forget, ownsSession, loggedOut, noSessionCookie, remember, sessionCookie, tokenFromCookies, type SavedAccount } from './accountList';
 
 const SECURE = API_BASE.startsWith('https:');
-const LIST_KEY = 'accounts';
-/** The login in use right now, as Android's cookie store holds it (it may have been rotated since it was saved) */
-const liveToken = () => tokenFromCookies(cookieHeader(API_BASE));
+const LIST_KEY = 'momento.accounts.v1';
+const options = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
+function loadAccounts(): SavedAccount[] {
+  try {
+    const saved = JSON.parse(SecureStore.getItem(LIST_KEY, options) ?? '[]');
+    return Array.isArray(saved) ? saved : [];
+  } catch { return []; }
+}
 
 type Account = {
   /** undefined while the first check runs, null when signed out */
@@ -38,13 +43,23 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [config, setConfig] = useState<Config | null>(null);
   const [offline, setOffline] = useState(false);
-  const [accounts, setAccounts] = useState<SavedAccount[]>(() => store.getJSON<SavedAccount[]>(LIST_KEY, []));
+  const [accounts, setAccounts] = useState<SavedAccount[]>(loadAccounts);
   const list = useRef(accounts);
-  const saveList = useCallback((next: SavedAccount[]) => { list.current = next; setAccounts(next); store.setJSON(LIST_KEY, next); }, []);
+  const saveList = useCallback((next: SavedAccount[]) => {
+    try {
+      SecureStore.setItem(LIST_KEY, JSON.stringify(next), options);
+    } catch {
+      // Never fall back to plaintext. Drop waiting logins if storage is unavailable.
+      next = next.map(({ id, name, email, avatarUrl, usedAt }) => ({ id, name, email, avatarUrl, usedAt }));
+      void SecureStore.deleteItemAsync(LIST_KEY, options).catch(() => {});
+    }
+    list.current = next;
+    setAccounts(next);
+  }, []);
   // who is in use, updated at once (state only changes on the next render), so a step right after a switch or a
   // log out doesn't put the account just left back on the list
   const current = useRef<User | null | undefined>(undefined);
-  current.current = user;
+  useLayoutEffect(() => { current.current = user; }, [user]);
   const put = useCallback((u: User | null | undefined) => { current.current = u; setUser(u); }, []);
 
   const refresh = useCallback(async () => {
@@ -66,7 +81,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    refresh();
+    void Promise.resolve().then(refresh);
     api.config().then(setConfig).catch(() => {});
     // the login ended (logged out elsewhere, expired): keep the account in the list, to log back in to
     const off = onSignedOut(() => {
@@ -82,13 +97,17 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   // Whoever logs in (or is found logged in) is kept on this phone's list, newest first. Not the demo account.
   useEffect(() => {
     if (!user || devMode.on()) return;
-    saveList(remember(list.current, user, undefined, Date.now()));
+    saveList(remember(loggedOut(list.current, user.id), user, undefined, Date.now()));
   }, [user?.id, user?.name, user?.email, user?.avatarUrl, saveList]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Put the account in use aside with its current login, and take the login out of the cookie store */
   const stash = useCallback(() => {
     const who = current.current;
-    if (who) saveList(remember(list.current, who, liveToken() || undefined, Date.now()));
+    if (who) {
+      const cookies = cookieHeader(API_BASE);
+      const token = ownsSession(who.id, who.id, cookies) ? tokenFromCookies(cookies) : undefined;
+      saveList(remember(loggedOut(list.current, who.id), who, token, Date.now()));
+    }
     storeSetCookie(API_BASE, noSessionCookie(SECURE));
     current.current = null;
   }, [saveList]);

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  forget, loggedOut, MAX_ACCOUNTS, noSessionCookie, others, remember, sessionCookie, tokenExpiry, tokenFromCookies,
+  ownsSession, forget, loggedOut, MAX_ACCOUNTS, noSessionCookie, others, remember, sessionCookie, tokenExpiry, tokenFromCookies,
 } from '../src/auth/accountList.ts';
 
 // Audit #2, Issue 6: several accounts on one phone
@@ -54,4 +54,19 @@ test('a waiting login is put back only while it still has time left', () => {
   assert.equal(sessionCookie(jwt(now / 1000 + 30), now, true), null);
   assert.equal(sessionCookie('not a token', now, true), null);
   assert.match(noSessionCookie(false), /^momento_session=; Max-Age=0;/);
+});
+
+test('queued photos require both the selected account and its live session', () => {
+  const cookies = 'other=1; momento_session=' + jwt(2000000000);
+  assert.equal(ownsSession('a', 'a', cookies), true);
+  assert.equal(ownsSession('a', undefined, cookies), false);
+  assert.equal(ownsSession('a', 'b', cookies), false);
+  assert.equal(ownsSession('b', 'b', cookies), false);
+});
+
+test('missing, malformed or ambiguous session cookies stop uploads', () => {
+  const session = 'momento_session=' + jwt(2000000000);
+  for (const cookie of ['', 'momento_session=invalid', session + '; ' + session]) {
+    assert.equal(ownsSession('a', 'a', cookie), false);
+  }
 });

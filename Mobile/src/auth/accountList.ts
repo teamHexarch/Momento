@@ -56,14 +56,16 @@ export function tokenFromCookies(header: string): string {
 
 /** When a token ends (seconds), from its signed payload; 0 when it can't be read */
 export function tokenExpiry(token: string): number {
+  const exp = claims(token)?.exp;
+  return typeof exp === 'number' ? exp : 0;
+}
+
+function claims(token: string): { sub?: unknown; exp?: unknown } | null {
   try {
     const part = token.split('.')[1] ?? '';
     const json = atob(part.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (part.length % 4)) % 4));
-    const exp = (JSON.parse(json) as { exp?: unknown }).exp;
-    return typeof exp === 'number' ? exp : 0;
-  } catch {
-    return 0;
-  }
+    return JSON.parse(json);
+  } catch { return null; }
 }
 
 /**
@@ -79,4 +81,10 @@ export function sessionCookie(token: string, nowMs: number, secure: boolean): st
 /** The Set-Cookie line that takes the login out of the cookie store (to log in to another account) */
 export function noSessionCookie(secure: boolean): string {
   return `${SESSION_COOKIE}=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`;
+}
+
+// Local consistency check only. The server still validates the signature and session.
+export function ownsSession(owner: string, current: string | undefined, cookies: string): boolean {
+  const sessions = cookies.split(';').filter((part) => part.trim().startsWith(SESSION_COOKIE + '='));
+  return !!owner && owner === current && sessions.length === 1 && claims(tokenFromCookies(cookies))?.sub === owner;
 }
