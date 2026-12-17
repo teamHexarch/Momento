@@ -112,11 +112,37 @@ export default function PhotoViewer() {
     k.set(withTiming(0, CLOSE, () => { 'worklet'; scheduleOnRN(leave); }));
   }, [fly, shown, dim, k]);
 
-  // Opened from a notification or link without the album loaded: just this photo
+  // Opened from a notification or link without the album loaded: this photo straight away, then, given its album,
+  // the album's photos around it, so swiping goes through the album as it does from the grid (Audit #2, Issue 13)
+  const [widened, setWidened] = useState(false);
   useEffect(() => {
-    if (photos.length) return;
+    if (photos.some((p) => p.id === params.id)) return;
     setPhotos([{ id: params.id, url: `${API_BASE}/api/photos/${params.id}`, thumbnailUrl: `${API_BASE}/api/photos/${params.id}?size=thumb`, by: '' }]);
-  }, [photos.length, params.id]);
+    const album = params.album;
+    if (!album) return;
+    let live = true;
+    (async () => {
+      // pages of 200, newest first as the album opens; an older photo is looked for a few pages back
+      let all: Photo[] = [];
+      let before: string | null | undefined;
+      for (let i = 0; i < 5; i++) {
+        const page = await api.albums.page(album, { limit: 200, before });
+        all = [...all, ...page.photos.filter((p) => !all.some((x) => x.id === p.id))];
+        if (all.some((p) => p.id === params.id) || !page.nextBefore) break;
+        before = page.nextBefore;
+      }
+      const at = all.findIndex((p) => p.id === params.id);
+      // gone from the album (deleted, or hidden from you): it stays on its own
+      if (!live || at < 0) return;
+      albumPhotos.set(album, all);
+      setPhotos(all);
+      setIndex(at);
+      setWidened(true);
+    })().catch(() => { /* offline: the one photo is still there */ });
+    return () => { live = false; };
+    // once, as the screen opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const update = useCallback((id: string, p: Partial<Photo>) => {
     setPhotos((cur) => {
@@ -191,6 +217,8 @@ export default function PhotoViewer() {
       {flying && <Flyer fly={fly} k={k} />}
       <Animated.View style={[{ flex: 1 }, pager]}>
         <FlatList
+          // drawn again once the album is in, to open at this photo's place in it
+          key={widened ? 'album' : 'photo'}
           ref={list}
           data={photos}
           horizontal

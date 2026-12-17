@@ -14,6 +14,7 @@ import { PickerHost } from '@/ui/DatePicker';
 import { appRoot } from '@/ui/glass/Liquid';
 import { Page } from '@/ui/Backdrop';
 import { UnreadProvider } from '@/notify/UnreadProvider';
+import { useNotificationTaps } from '@/notify/taps';
 import { NearbyWatch } from '@/settings/NearbyWatch';
 import { UploadProvider } from '@/upload/UploadProvider';
 
@@ -55,6 +56,8 @@ export default function RootLayout() {
 
 function Navigator() {
   const { c } = useTheme();
+  // a tap on one of the app's notifications on the phone opens what it's about
+  useNotificationTaps();
   useEffect(() => {
     // Switching to or from Arabic or Urdu restarts the app to turn the layout round: open Settings again, as every
     // other language change leaves them there (Audit #1, Issue 5). The splash stays up until it's open.
