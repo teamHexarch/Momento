@@ -11,7 +11,7 @@ import { radius, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { useFeedback } from '@/ui/Feedback';
 import { Text } from '@/ui/Text';
-import { GAME_INK, GAME_TYPES, MEDALS, timeLeft } from './common';
+import { GAME_INK, gameColor, MEDALS, timeLeft } from './common';
 import { imageUri } from '@/ui/imageUri';
 
 export type RoundProps<R extends GameRound> = {
@@ -50,9 +50,10 @@ const useAct = (albumId: string, roundId: string, reload: () => void) => {
 };
 
 export function PollView({ albumId, round: r, reload }: RoundProps<PollRound>) {
+  const { c } = useTheme();
   const { t } = useI18n();
   const { busy, act } = useAct(albumId, r.id, reload);
-  const color = GAME_TYPES.poll.color;
+  const color = gameColor('poll', c);
   const show = r.myChoice !== null || r.status === 'ended';
   return (
     <View style={{ gap: space[2] }}>
@@ -75,7 +76,7 @@ export function QuizView({ albumId, round: r, host, now, reload }: RoundProps<Qu
   const { busy, act } = useAct(albumId, r.id, reload);
   const q = r.question;
   const crop = r.type === 'crop';
-  const color = GAME_TYPES[r.type].color;
+  const color = gameColor(r.type, c);
   if (r.status === 'draft') return <Text tone="ink2">{crop ? t('%1 photos to guess. Starts when the host starts it.', r.questionCount) : t('%1 questions. Starts when the host starts it.', r.questionCount)}</Text>;
   if (r.status === 'ended' || !q) return <Text tone="ink2">{t('Your score: %1', r.myScore)}</Text>;
   const left = new Date(q.endsAt).getTime() - now;
@@ -130,7 +131,7 @@ export function BingoView({ albumId, round: r, reload, pickMine }: RoundProps<Bi
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[1] }}>
         {r.tiles.map((tile) => (
           <Pressable key={tile.index} disabled={busy} onPress={() => tap(tile.index)} accessibilityRole="button" accessibilityLabel={tile.prompt}
-            style={{ width: cell, height: cell, borderRadius: 10, overflow: 'hidden', backgroundColor: tile.mine ? GAME_TYPES.bingo.color : c.paper2, borderWidth: 1, borderColor: c.rule }}>
+            style={{ width: cell, height: cell, borderRadius: 10, overflow: 'hidden', backgroundColor: tile.mine ? gameColor('bingo', c) : c.paper2, borderWidth: 1, borderColor: c.rule }}>
             {tile.mine && <Image source={{ uri: imageUri(tile.mine.miniUrl || tile.mine.thumbnailUrl) }} style={StyleSheet.absoluteFill} />}
             <View style={{ flex: 1, padding: 6, justifyContent: 'flex-end', backgroundColor: tile.mine ? 'rgba(0,0,0,0.35)' : 'transparent' }}>
               <Text variant="caption" numberOfLines={3} style={{ color: tile.mine ? '#fff' : c.ink }}>{tile.prompt}</Text>
@@ -329,10 +330,11 @@ export function Board({ rows }: { rows: { key: string; rank: number; name: strin
 
 /** The finished game's podium */
 export function Results({ round }: { round: GameRound }) {
+  const { c } = useTheme();
   const { t } = useI18n();
   if (round.status !== 'ended' || !round.results?.length) return null;
   return (
-    <View style={{ gap: space[2], padding: space[4], borderRadius: radius.row, backgroundColor: GAME_TYPES[round.type].color }}>
+    <View style={{ gap: space[2], padding: space[4], borderRadius: radius.row, backgroundColor: gameColor(round.type, c) }}>
       <Text variant="heading" style={{ color: GAME_INK }}>{round.iWon ? t('You won! 🎉') : t('Winners')}</Text>
       {round.results.map((p, i) => (
         <Text key={i} style={{ color: GAME_INK }}>{MEDALS[p.place] ?? p.place} {p.mine ? t('You') : p.name} · {t('%1 points', p.points)}</Text>

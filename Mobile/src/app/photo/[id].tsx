@@ -168,9 +168,10 @@ export default function PhotoViewer() {
 }
 
 function Action({ icon, label, onPress, on, emoji }: { icon: IconName; label: string; onPress: () => void; on?: boolean; emoji?: string }) {
+  const { c } = useTheme();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.action} hitSlop={6}>
-      {emoji ? <Text style={{ fontSize: 24, lineHeight: 28 }}>{emoji}</Text> : <Icon name={icon} color={on ? '#FFB27A' : '#fff'} size={26} />}
+      {emoji ? <Text style={{ fontSize: 24, lineHeight: 28 }}>{emoji}</Text> : <Icon name={icon} color={on ? (c.scheme === 'dark' ? c.link : '#FFB27A') : '#fff'} size={26} />}
       <Text variant="caption" style={{ color: '#EEF3F2' }} numberOfLines={1}>{emoji ? '' : label}</Text>
     </Pressable>
   );

@@ -248,6 +248,7 @@ half4 main(float2 xy) {
 export const LENS = `
 uniform shader water;
 uniform shader labels;
+uniform shader mark;          // the icon on the dock's raised button
 uniform float uWater;         // 1 when the water is drawn
 uniform float2 uOrigin;       // the canvas's top left in the water picture, in points
 uniform float uTexScale;      // water pixels per point
@@ -265,19 +266,105 @@ uniform float4 uBody;         // the lens's own faint colour
 uniform float uRimA;          // how bright the rim's line is
 uniform float uShadowA;
 uniform float uPx;            // one pixel, in points
+uniform float4 uBar;          // a control's own track on the canvas: x, y, width, height (no width: none)
+uniform float4 uBarColor;
+uniform float4 uFill;         // the coloured part of that track, the same way
+uniform float4 uFillColor;
+uniform float4 uInkOn;        // the words' colour where they lie on the fill (alpha 0: as they are)
+uniform float4 uPane;         // the bar of glass the row lies in: x, y, width, height (no width: none)
+uniform float4 uPaneRim;      // its rim's strength at the top, the sides and the bottom, and its inner light
+uniform float uPaneGloss;
+uniform float uPaneBend;      // how much further than the words the bar bends, so its edge shows in the lens
+uniform float3 uBead;         // the round button raised on it: its middle and radius (no radius: none)
+uniform float4 uBeadColor;
+uniform float uMarkSize;      // its icon's width in points, and the picture's pixels per point
+uniform float uMarkScale;
 
 float box(float2 p, float2 b, float r) {
   float2 q = abs(p) - b + r;
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
 
-half3 back(float2 xy) {
-  if (uWater < 0.5) return half3(uTrack.rgb);
-  float2 q = clamp((uOrigin + xy) * uTexScale, float2(0.5), uTexSize - 0.5);
-  return mix(water.eval(q).rgb, half3(uTrack.rgb), half(uTrack.a));
+// how much of a pill-shaped strip covers a point
+float strip(float2 xy, float4 s) {
+  if (s.z <= 0.0) return 0.0;
+  float2 b = s.zw * 0.5;
+  return clamp(0.5 - box(xy - s.xy - b, b, min(b.x, b.y)) / uPx, 0.0, 1.0);
 }
 
-half4 word(float2 xy) { return labels.eval((xy - uRow) * uLabelScale); }
+half3 wet(float2 xy) {
+  if (uWater < 0.5) return half3(uTrack.rgb);
+  return water.eval(clamp((uOrigin + xy) * uTexScale, float2(0.5), uTexSize - 0.5)).rgb;
+}
+
+// the bar itself, as GLASS draws it: the water past its edge, then its rim, its wash and its shine
+half3 pane(float2 xy) {
+  half3 sea = wet(xy);
+  float2 b = uPane.zw * 0.5;
+  float2 p = xy - uPane.xy - b;
+  float d = box(p, b, min(b.x, b.y));
+  float cover = clamp(0.5 - d / uPx, 0.0, 1.0);
+  if (cover <= 0.0) return sea;
+  float inside = max(-d, 0.0);
+  half lum = dot(sea, half3(0.299, 0.587, 0.114));
+  half3 col = mix(clamp(mix(half3(lum), sea, 1.35), 0.0, 1.0), half3(uTrack.rgb), half(uTrack.a));
+  float t = p.y / b.y;
+  float down = t * 0.5 + 0.5;
+  float refl = (1.0 - smoothstep(0.30, 0.44, down)) * mix(0.34, 0.12, smoothstep(0.0, 0.44, down)) * smoothstep(1.5, 7.0, inside);
+  float glow = exp(-inside / 7.0) * (0.55 - 0.45 * t);
+  col = mix(col, half3(1.0), half(clamp(refl * uPaneGloss + glow * uPaneRim.w, 0.0, 1.0)));
+  float rim = t < 0.0 ? mix(uPaneRim.y, uPaneRim.x, smoothstep(0.15, 1.0, -t)) : mix(uPaneRim.y, uPaneRim.z, smoothstep(0.3, 1.0, t));
+  col = mix(col, half3(1.0), half(rim * clamp((d + 1.5) / uPx + 0.5, 0.0, 1.0)));
+  return mix(sea, col, half(cover));
+}
+
+// the raised button, a glossy bead with its icon, laid over what is under it
+half3 bead(float2 xy, half3 under) {
+  float2 p = xy - uBead.xy;
+  float r = uBead.z;
+  float d = length(p) - r;
+  float cover = clamp(0.5 - d / uPx, 0.0, 1.0);
+  if (cover <= 0.0) return under;
+  float inside = max(-d, 0.0);
+  half3 body = half3(uBeadColor.rgb);
+  half3 col = mix(wet(xy), body, half(uBeadColor.a));
+  float z = clamp(r * 0.5, 4.0, 12.0);
+  float h = inside >= z ? z : sqrt(max(inside * (2.0 * z - inside), 0.0));
+  float2 slope = p / max(length(p), 0.01) * (inside < z ? (z - inside) / max(h, 0.35) : 0.0);
+  float3 N = normalize(float3(slope, 1.0));
+  float3 V = float3(0.0, 0.0, 1.0);
+  float s1 = pow(max(dot(N, normalize(normalize(float3(-0.45, -0.8, 0.55)) + V)), 0.0), 36.0);
+  float s2 = pow(max(dot(N, normalize(normalize(float3(0.5, 0.75, 0.6)) + V)), 0.0), 28.0) * 0.5;
+  float down = p.y / r * 0.5 + 0.5;
+  float refl = (1.0 - smoothstep(0.30, 0.44, down)) * mix(0.34, 0.12, smoothstep(0.0, 0.44, down)) * smoothstep(1.5, 7.0, inside);
+  col = mix(col, col * body * 1.25, half(0.25 * uBeadColor.a));
+  col = mix(col, mix(body, half3(1.0), 0.55), half(clamp(smoothstep(0.55, 1.0, down) * exp(-inside / 9.0) * 0.75, 0.0, 1.0)));
+  col = mix(col, half3(1.0), half(clamp(refl + s1 + s2, 0.0, 1.0)));
+  col = mix(col, half3(1.0), half(clamp((d + 1.5) / uPx + 0.5, 0.0, 1.0) * mix(0.25, 0.8, smoothstep(0.15, 1.0, abs(p.y) / r))));
+  half4 m = mark.eval((p + uMarkSize * 0.5) * uMarkScale);
+  col = col * (1.0 - m.a) + m.rgb;
+  return mix(under, col, half(cover));
+}
+
+half3 back(float2 xy) {
+  half3 col = mix(wet(xy), half3(uTrack.rgb), half(uTrack.a));
+  col = mix(col, half3(uBarColor.rgb), half(uBarColor.a * strip(xy, uBar)));
+  return mix(col, half3(uFillColor.rgb), half(uFillColor.a * strip(xy, uFill)));
+}
+
+half4 word(float2 xy) {
+  half4 w = labels.eval((xy - uRow) * uLabelScale);
+  return mix(w, half4(half3(uInkOn.rgb) * w.a, w.a), half(uInkOn.a * strip(xy, uFill)));
+}
+
+// what lies under the words: a control's track, or the bar of glass, whose edge bends by more than the words do
+half3 base(float2 at, float2 more) {
+  return uPane.z > 0.0 ? pane(at + more) : back(at);
+}
+
+half3 over(float2 at, half3 col) {
+  return uBead.z > 0.0 ? bead(at, col) : col;
+}
 
 half4 main(float2 xy) {
   if (uOpen < 0.002) return half4(0.0);
@@ -306,17 +393,19 @@ half4 main(float2 xy) {
   float2 at = uCenter + p / uMag + g * k * uRefract * uOpen;
   float2 split = g * k * uChroma * uOpen;
 
-  half3 under = back(at);
+  float2 more = g * k * uPaneBend * uOpen;
+
+  half3 under = base(at, more);
   under = mix(under, half3(uBody.rgb), half(uBody.a));
   half4 wr = word(at + split);
   half4 wg = word(at);
   half4 wb = word(at - split);
   half a = max(wg.a, max(wr.a, wb.a));
   half3 ink = half3(wr.r, wg.g, wb.b);
-  half3 col = under * (1.0 - a) + ink;
+  half3 col = over(at, under * (1.0 - a) + ink);
   // a touch of rainbow in the bent water too
-  col.r = mix(col.r, back(at + split * 2.0).r * (1.0 - a) + ink.r, half(k * 0.6));
-  col.b = mix(col.b, back(at - split * 2.0).b * (1.0 - a) + ink.b, half(k * 0.6));
+  col.r = mix(col.r, over(at + split, base(at + split * 2.0, more) * (1.0 - a) + ink).r, half(k * 0.6));
+  col.b = mix(col.b, over(at - split, base(at - split * 2.0, more) * (1.0 - a) + ink).b, half(k * 0.6));
 
   // light: from the top left, caught where the rim faces it, and on the far side through the glass
   float2 L = normalize(float2(-0.55, -0.85));

@@ -21,7 +21,7 @@ import { cookieHeader } from '../../modules/momento-cookies';
 /** Activity can run long: this many show before "Show all" */
 const ACTIVITY_SHOWN = 5;
 
-/** Each part's colour, title and icon: warm for what needs you, tide for news about you, quiet for the rest */
+/** Each part's colour, title and icon: the accent for what needs you, tide for news about you, quiet for the rest */
 function lookOf(level: Level, c: Palette, t: (en: string) => string): { color: string; title: string; icon: IconName; hint?: string } {
   if (level === 'needs') return { color: c.link, title: t('Needs you'), icon: 'zap', hint: t('Only you can answer these') };
   if (level === 'you') return { color: c.tide, title: t('For you'), icon: 'star' };
@@ -144,7 +144,7 @@ function Part({ group, c, t, answered, onAnswer, onOpen, limit, onShowAll }: {
         {group.unread ? <Text variant="caption" style={{ color: look.color, fontFamily: fonts.bodySemibold }}>{group.unread === 1 ? t('1 new') : t('%1 new', group.unread)}</Text> : null}
       </View>
       {look.hint ? <Text variant="small" tone="ink2" style={styles.hint}>{look.hint}</Text> : null}
-      {/* Needs you gets a warm rim, so it stands out from the cards under it */}
+      {/* Needs you gets a coloured rim, so it stands out from the cards under it */}
       <Card style={[styles.card, group.level === 'needs' && { borderWidth: 1.5, borderColor: `${look.color}66` }]}>
         {shown.map((n, i) => (
           <View key={n.id}>

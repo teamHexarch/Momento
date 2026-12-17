@@ -224,7 +224,7 @@ export function EventsMap({ at, me, radiusM, scanning, events, selected, onPick,
         ) : !scanning ? events.filter((e) => e.zone).map((e) => (
           <Marker key={e.id} id={`ev-${e.id}`} lngLat={[e.zone!.lng, e.zone!.lat]} anchor="center" selected={e.id === selected}
             onPress={() => { tick(); onPick(e); }}>
-            <Print ev={e} scale={k} picked={e.id === selected} ring={c.paper} />
+            <Print ev={e} scale={k} picked={e.id === selected} ring={c.paper} mark={c.scheme === 'dark' ? c.link : '#FFD27A'} />
           </Marker>
         )) : null}
       </Map>
@@ -244,12 +244,12 @@ export function EventsMap({ at, me, radiusM, scanning, events, selected, onPick,
 }
 
 /** A print for one album: its cover, or a blank print with a picture mark until it has one */
-function Print({ ev, scale, picked, ring }: { ev: NearbyEvent; scale: number; picked: boolean; ring: string }) {
+function Print({ ev, scale, picked, ring, mark }: { ev: NearbyEvent; scale: number; picked: boolean; ring: string; mark: string }) {
   const cover = imageUri(ev.cover) ?? imageUri(ev.pics?.[0]);
   const s = Math.round(PRINT * scale * (picked ? 1.2 : 1));
   return (
     <View style={{ alignItems: 'center' }}>
-      <View style={[styles.print, { width: s, height: s, borderColor: picked ? '#FFD27A' : ring }]}>
+      <View style={[styles.print, { width: s, height: s, borderColor: picked ? mark : ring }]}>
         {cover ? <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} resizeMode="cover" />
           : <Icon name="image" size={Math.max(12, s * 0.45)} color="#5B6B72" />}
         {ev.live ? <View style={styles.live} /> : null}

@@ -88,19 +88,20 @@ export const shore: Palette = {
   scheme: 'light',
 };
 
+/** No orange at night (the app's own choice, unlike the website): links, ticks and marks are the water's moonlit blue */
 export const moonlight: Palette = {
   paper: '#0A1A1F', paper2: '#061217', print: '#13272D',
   ink: '#EEF3F2', ink2: '#C3D2D1', ink3: '#A9BCBC', rule: '#24393F',
-  sun: '#F4F7F6', link: '#FFB27A', focus: '#6FB2FF', danger: '#FF8A80', cherry: '#FF6B5B', tide: '#8ED3CB',
+  sun: '#F4F7F6', link: '#9AD4F0', focus: '#6FB2FF', danger: '#FF8A9B', cherry: '#E9506B', tide: '#8ED3CB',
   shade: '#000000', glass: 'rgba(19,39,45,0.82)', backdrop: 'rgba(0,0,0,0.5)', disabledInk: '#8CA0A0',
   bead: ['#FFFFFF', '#EEF3F4', '#D3DEE0'], beadInk: '#0B1D22',
   ground: '#0A1A1F',
-  copperSoft: '#FFD2AE', focusHalo: 'rgba(111,178,255,0.22)', msgOk: '#7FD6A2', msgErr: '#FF8A80',
+  copperSoft: '#C2E6F7', focusHalo: 'rgba(111,178,255,0.22)', msgOk: '#7FD6A2', msgErr: '#FF8A9B',
   track: 'rgba(238,243,242,0.07)', input: 'rgba(19,39,45,0.7)', inputBorder: 'rgba(238,243,242,0.22)',
   lg: {
     tint: '#FFFFFF', cover: 0.1, border: 0.34, outline: 0, outlineColor: '#0B2A2E', iris: 0.75,
     accent: '#E6EEEF', accentInk: '#10262B', control: '#3FBFA8',
-    danger: '#B93D32', dangerInk: '#FFFFFF', deep: '#173A32',
+    danger: '#B5324E', dangerInk: '#FFFFFF', deep: '#173A32',
     card: '#14282E', cardBorder: 0.2, cardOutline: 0.12,
     see: { clear: 0.56, card: 0.8 },
     menu: '#12282E', menuCover: 0.86,

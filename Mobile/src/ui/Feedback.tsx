@@ -121,7 +121,7 @@ function ToastView({ item, onDone }: { item: ToastItem; onDone: (id: number) => 
 
   const move = useAnimatedStyle(() => ({ opacity: opacity.value, transform: [{ translateY: y.value }, { scale: scale.value }] }));
   const mark = item.danger
-    ? c.scheme === 'dark' ? { bg: 'rgba(240,163,163,0.18)', ink: '#FF8A80' } : { bg: '#B3261E', ink: '#FFFFFF' }
+    ? c.scheme === 'dark' ? { bg: 'rgba(240,163,163,0.18)', ink: c.msgErr } : { bg: '#B3261E', ink: '#FFFFFF' }
     : { bg: c.ink, ink: c.paper };
 
   return (

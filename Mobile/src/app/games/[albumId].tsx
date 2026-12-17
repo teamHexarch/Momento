@@ -4,7 +4,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, type AlbumDetail, type GameRound, type GameType, type GamesAnswer, type Photo } from '@/api';
 import { useAccount } from '@/auth/AccountProvider';
-import { GAME_INK, GAME_TYPES, LIMIT_MINUTES, TIMED, TYPE_ORDER, clockOf, timeLeft } from '@/games/common';
+import { GAME_INK, GAME_TYPES, gameColor, LIMIT_MINUTES, TIMED, TYPE_ORDER, clockOf, timeLeft } from '@/games/common';
 import { Board, Results, RoundBody } from '@/games/Rounds';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -12,6 +12,7 @@ import { radius, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { useFeedback } from '@/ui/Feedback';
 import { Card, Empty, Field, Loading, Screen, SwitchRow, TopBar } from '@/ui/Layout';
+import { Segmented } from '@/ui/Segmented';
 import { Text } from '@/ui/Text';
 import { imageUri } from '@/ui/imageUri';
 
@@ -103,7 +104,7 @@ function GameList({ data, now, onOpen, onNew, refresh }: { data: GamesAnswer; no
         const clock = clockOf(r, now);
         return (
           <Card key={r.id} onPress={() => onOpen(r.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
-            <View style={[styles.badge, { backgroundColor: type.color }]}><Text style={{ fontSize: 22 }}>{type.icon}</Text></View>
+            <View style={[styles.badge, { backgroundColor: gameColor(r.type, c) }]}><Text style={{ fontSize: 22 }}>{type.icon}</Text></View>
             <View style={{ flex: 1 }}>
               <Text variant="bodyStrong" numberOfLines={1}>{r.title}</Text>
               <Text variant="small" tone="ink2">
@@ -116,10 +117,10 @@ function GameList({ data, now, onOpen, onNew, refresh }: { data: GamesAnswer; no
       })}
       {(data.leaderboard.length > 0 || data.winsBoard.length > 0) && (
         <Card style={{ gap: space[3] }}>
-          <View style={{ flexDirection: 'row', gap: space[2] }}>
-            <Chip label={t('Points')} on={board === 'points'} onPress={() => setBoard('points')} />
-            <Chip label={t('Games won')} on={board === 'wins'} onPress={() => setBoard('wins')} />
-          </View>
+          <Segmented
+            label={t('Games')} value={board} onChange={setBoard}
+            options={[{ value: 'points', label: t('Points') }, { value: 'wins', label: t('Games won') }]}
+          />
           <Text variant="small" tone="ink2">{board === 'points' ? t('You have %1 points', data.myPoints) : t('You’ve won %1 games', data.myWins)}</Text>
           {board === 'points'
             ? <Board rows={data.leaderboard.map((r) => ({ key: r.rank + r.name, rank: r.rank, name: r.name, mine: r.mine, value: t('%1 points', r.points) }))} />
@@ -133,6 +134,7 @@ function GameList({ data, now, onOpen, onNew, refresh }: { data: GamesAnswer; no
 function RoundScreen({ albumId, round: r, host, now, reload, pickMine, onGone }: {
   albumId: string; round: GameRound; host: boolean; now: number; reload: () => void; pickMine: (title: string) => Promise<string | null>; onGone: () => void;
 }) {
+  const { c } = useTheme();
   const { t } = useI18n();
   const { fail, confirm } = useFeedback();
   const [busy, setBusy] = useState<string | null>(null);
@@ -151,7 +153,7 @@ function RoundScreen({ albumId, round: r, host, now, reload, pickMine, onGone }:
   const lastQuestion = quiz && r.question && r.question.index >= r.questionCount - 1;
   return (
     <Screen onRefresh={reload}>
-      <View style={[styles.hero, { backgroundColor: type.color }]}>
+      <View style={[styles.hero, { backgroundColor: gameColor(r.type, c) }]}>
         <Text style={{ fontSize: 28 }}>{type.icon}</Text>
         <View style={{ flex: 1 }}>
           <Text variant="label" style={{ color: GAME_INK }}>{t(type.name)}</Text>
@@ -228,7 +230,7 @@ function NewGame({ albumId, album, onMade }: { albumId: string; album: AlbumDeta
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
         {types.map((x) => (
           <Pressable key={x} accessibilityRole="radio" accessibilityState={{ selected: type === x }} onPress={() => { setType(x); setMaxEntries(1); }}
-            style={[styles.typeChip, { backgroundColor: type === x ? GAME_TYPES[x].color : 'transparent', borderColor: type === x ? GAME_TYPES[x].color : c.rule }]}>
+            style={[styles.typeChip, { backgroundColor: type === x ? gameColor(x, c) : 'transparent', borderColor: type === x ? gameColor(x, c) : c.rule }]}>
             <Text>{GAME_TYPES[x].icon}</Text>
             <Text variant="small" style={{ color: type === x ? GAME_INK : c.ink2 }}>{t(GAME_TYPES[x].name)}</Text>
           </Pressable>

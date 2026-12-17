@@ -1,22 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, I18nManager, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, motion, radius, spring } from '@/theme/tokens';
+import { useGround } from './glass';
+import { GlassLens, hasLens, usePicture, type LensFill } from './glass/GlassLens';
 import { success } from './haptics';
 import { Icon } from './Icon';
 import { Text } from './Text';
 
 const PAD = 4;
+/** the held lens: how far past the thumb it swells on each side, and the room it needs */
+const SWELL = { w: 12, h: 5 };
+const OUT = 24;
 /** as glass-slide-to-confirm.tsx: past this share on release, or half way and flicked (points a second) */
 const THRESHOLD = 0.9;
 const FLICK = { from: 0.5, speed: 600 };
 
 /**
  * The website's slide to confirm: drag the white thumb to the end to run one deliberate action; let go early and it
- * springs back. The end confirms with the finger still down. Return a promise from onConfirm to show a spinner while
+ * springs back. Held, the thumb is the dock's glass lens, bending the words and the colour it pulls along. The end confirms with the finger still down. Return a promise from onConfirm to show a spinner while
  * it runs (a rejection sends the thumb home). Screen readers confirm with a double tap.
  * Inside an RN Modal it needs a GestureHandlerRootView around the Modal's contents.
  */
@@ -106,8 +111,23 @@ export function SlideToConfirm({ label, onConfirm, color, ink = '#FFFFFF', disab
 
   const trail = useAnimatedStyle(() => ({ width: Math.max(x.value, 0) + thumb, opacity: Math.min(Math.max(x.value / 6, held.value), 1) }));
   const knob = useAnimatedStyle(() => ({ transform: [{ translateX: dir * x.value }, { scale: 1 + 0.12 * held.value }] }));
-  const frost = useAnimatedStyle(() => ({ opacity: 1 - 0.85 * Math.min(Math.max(held.value, 0), 1) }));
+  const frost = useAnimatedStyle(() => ({ opacity: 1 - (hasLens ? 1 : 0.85) * Math.min(Math.max(held.value, 0), 1) }));
   const clear = useAnimatedStyle(() => ({ opacity: Math.min(Math.max(held.value, 0), 1) }));
+  // the arrow has said its piece once the slide is under way, and the lens is needed for the words
+  const arrow = useAnimatedStyle(() => ({ opacity: hasLens ? 1 - Math.min(Math.max(x.value / thumb - 0.4, 0) / 0.6, 1) : 1 }));
+
+  const ground = useGround();
+  const { ref: wordsRef, picture } = usePicture(width, [label, c]);
+  const place = useDerivedValue(() => {
+    const grow = Math.max(held.value, 0);
+    const mid = PAD + thumb / 2 + x.value;
+    return { x: dir > 0 ? mid : width - mid, y: height / 2, w: thumb / 2 + SWELL.w * grow, h: thumb / 2 + SWELL.h * grow };
+  });
+  const pulled = useDerivedValue<LensFill>(() => {
+    const w = Math.max(x.value, 0) + thumb;
+    return { box: [dir > 0 ? PAD : width - PAD - w, PAD, w, thumb], alpha: Math.max(x.value / 6, held.value) };
+  });
+  const bare = night ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)';
 
   const words = { width: Math.max(width - thumb - PAD * 3, 0), height };
   const text = (colour: string) => <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.label, { color: colour }]}>{label}</Text>;
@@ -126,21 +146,26 @@ export function SlideToConfirm({ label, onConfirm, color, ink = '#FFFFFF', disab
           x.value = withTiming(travel);
           confirm();
         }}
-        style={[styles.track, { height, backgroundColor: night ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)' }, disabled && styles.off, style]}
+        style={[styles.track, { height, backgroundColor: bare }, disabled && styles.off, style]}
       >
-        <View style={[styles.words, words, { start: thumb + PAD }]}>{text(c.ink2)}</View>
+        <View ref={wordsRef} collapsable={false} style={StyleSheet.absoluteFill}>
+          <View style={[styles.words, words, { start: thumb + PAD }]}>{text(c.ink2)}</View>
+        </View>
         <Animated.View style={[styles.trail, { height: thumb, borderRadius: thumb / 2, backgroundColor: fill }, trail]}>
           <View style={[styles.words, words, { start: thumb, top: -PAD }]}>{text(ink)}</View>
         </Animated.View>
+        {width > 0 && (
+          <GlassLens width={width} height={height} out={OUT} place={place} open={held} picture={picture} reach={28} ground={ground}
+            track={{ box: [0, 0, width, height], color: bare }} fill={pulled} fillColor={fill} inkOn={ink} />
+        )}
         <Animated.View style={[styles.knob, round, knob]}>
           <Animated.View style={[StyleSheet.absoluteFill, round, styles.disc, frost]} />
-          <Animated.View style={[StyleSheet.absoluteFill, round, styles.rim, clear]} />
           {state === 'done' && <View style={[StyleSheet.absoluteFill, round, { backgroundColor: fill }]} />}
           {state === 'idle' && (
-            <>
+            <Animated.View style={arrow}>
               <View style={dir < 0 && styles.mirror}><Icon name="forward" size={20} color="#171717" strokeWidth={2.25} /></View>
               <Animated.View style={[styles.over, dir < 0 && styles.mirror, clear]}><Icon name="forward" size={20} color={ink} strokeWidth={2.25} /></Animated.View>
-            </>
+            </Animated.View>
           )}
           {state === 'pending' && <ActivityIndicator color="#171717" />}
           {state === 'done' && <Icon name="check" size={22} color={ink} strokeWidth={2.25} />}
@@ -156,9 +181,8 @@ const styles = StyleSheet.create({
   words: { position: 'absolute', top: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   label: { fontFamily: fonts.bodySemibold, fontSize: 15, lineHeight: 20 },
   trail: { position: 'absolute', start: PAD, top: PAD, overflow: 'hidden' },
-  knob: { position: 'absolute', start: PAD, top: PAD, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 3px 8px rgba(0,0,0,0.14)' },
-  disc: { backgroundColor: '#FFFFFF' },
-  rim: { boxShadow: 'inset 0px 0px 0px 1px rgba(255,255,255,0.85), inset 0px -4px 8px rgba(255,255,255,0.5)' },
+  knob: { position: 'absolute', start: PAD, top: PAD, alignItems: 'center', justifyContent: 'center' },
+  disc: { backgroundColor: '#FFFFFF', boxShadow: '0px 3px 8px rgba(0,0,0,0.14)' },
   over: { position: 'absolute' },
   mirror: { transform: [{ scaleX: -1 }] },
 });

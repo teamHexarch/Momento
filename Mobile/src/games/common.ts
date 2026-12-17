@@ -1,4 +1,5 @@
 import type { GameRound, GameType } from '@/api';
+import type { Palette } from '@/theme/tokens';
 
 /** Each game's colour and symbol, as on the website (text on these colours is always dark ink) */
 export const GAME_TYPES: Record<GameType, { name: string; blurb: string; color: string; icon: string }> = {
@@ -9,6 +10,8 @@ export const GAME_TYPES: Record<GameType, { name: string; blurb: string; color: 
   crop: { name: 'Mystery crop', blurb: 'Guess the event photo from a close-up.', color: '#2F7F77', icon: '🔍' },
   contest: { name: 'Photo competition', blurb: 'Guests upload entries; you pick the winners.', color: '#FF4FA3', icon: '📸' },
 };
+/** A game's colour in this theme: the quiz's amber is moonlit violet at night, where the app has no orange */
+export const gameColor = (type: GameType, c: Palette) => (type === 'trivia' && c.scheme === 'dark' ? '#B3A6FF' : GAME_TYPES[type].color);
 export const TYPE_ORDER: GameType[] = ['poll', 'trivia', 'battle', 'bingo', 'crop', 'contest'];
 /** Games that can have a time limit (the server's TIMED_TYPES) */
 export const TIMED = new Set<GameType>(['poll', 'battle', 'bingo']);

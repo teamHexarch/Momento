@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { I18nManager, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useTheme } from '@/theme/ThemeProvider';
 import { motion, spring } from '@/theme/tokens';
+import { useGround } from './glass';
+import { GlassLens, hasLens, type LensFill } from './glass/GlassLens';
 import { tick } from './haptics';
 
 // the library's md RangeSlider (controls/RangeSlider.tsx): its design units at 3/8
 const TRACK = 12;
 const REST = { w: 50, h: 26 };
 const LENS = { w: 92, h: 45 };
+const AREA = 44;
+const OUT = 30;
 const LEAD = 8;
 const FOLLOW = spring(30, 1);
 
@@ -23,7 +27,8 @@ function middle(at: number, press: number, length: number) {
 }
 
 /**
- * The website's range slider: a white pill that turns into clear glass while held. A touch on the track jumps there.
+ * The website's range slider: a white pill that swells into the dock's glass lens while held, bending the
+ * track under it. A touch on the track jumps there.
  * `onChange` is called at each step while dragging; `onChangeEnd` once when the finger lifts (save there).
  */
 export function Slider({ value, onChange, onChangeEnd, min = 0, max = 100, step = 1, label, valueText, disabled, style }: {
@@ -32,6 +37,7 @@ export function Slider({ value, onChange, onChangeEnd, min = 0, max = 100, step 
 }) {
   const { c, still } = useTheme();
   const rtl = I18nManager.isRTL;
+  const ground = useGround();
   const [length, setLength] = useState(0);
   const share = (v: number) => (max > min ? Math.min(Math.max((v - min) / (max - min), 0), 1) : 0);
   const snap = (f: number) => Math.min(max, Math.max(min, +(min + Math.round((f * (max - min)) / step) * step).toFixed(6)));
@@ -100,6 +106,8 @@ export function Slider({ value, onChange, onChangeEnd, min = 0, max = 100, step 
   const thumb = useAnimatedStyle(() => {
     const x = middle(pos.value, press.value, length) - REST.w / 2;
     return {
+      // the lens takes the thumb's place while it's out
+      opacity: hasLens ? 1 - Math.min(Math.max(press.value * 2.5, 0), 1) : 1,
       transform: [
         { translateX: rtl ? -x : x },
         { scaleX: 1 + (LENS.w / REST.w - 1) * press.value },
@@ -107,8 +115,16 @@ export function Slider({ value, onChange, onChangeEnd, min = 0, max = 100, step 
       ],
     };
   });
-  const frost = useAnimatedStyle(() => ({ opacity: 1 - 0.88 * Math.min(Math.max(press.value, 0), 1) }));
-  const rim = useAnimatedStyle(() => ({ opacity: Math.min(Math.max(press.value, 0), 1) }));
+  const place = useDerivedValue(() => {
+    const x = middle(pos.value, press.value, length);
+    return { x: rtl ? length - x : x, y: AREA / 2, w: (REST.w + (LENS.w - REST.w) * press.value) / 2, h: (REST.h + (LENS.h - REST.h) * press.value) / 2 };
+  });
+  const top = (AREA - TRACK) / 2;
+  const reached = useDerivedValue<LensFill>(() => {
+    const w = pos.value > 0 ? Math.max(TRACK, pos.value * length) : 0;
+    return { box: [rtl ? length - w : 0, top, w, TRACK], alpha: 1 };
+  });
+  const bare = c.scheme === 'dark' ? '#34353B' : '#C6C5C9';
 
   return (
     <GestureDetector gesture={gesture}>
@@ -120,14 +136,15 @@ export function Slider({ value, onChange, onChangeEnd, min = 0, max = 100, step 
         onAccessibilityAction={(e) => { if (!disabled) nudge(e.nativeEvent.actionName === 'increment' ? step : -step); }}
         style={[styles.area, disabled && styles.off, style]}
       >
-        <View style={[styles.track, { backgroundColor: c.scheme === 'dark' ? '#34353B' : '#C6C5C9' }]}>
+        <View style={[styles.track, { backgroundColor: bare }]}>
           <Animated.View style={[styles.fill, { backgroundColor: c.lg.control }, fill]} />
         </View>
         {length > 0 && (
-          <Animated.View style={[styles.thumb, thumb]}>
-            <Animated.View style={[StyleSheet.absoluteFill, styles.frost, frost]} />
-            <Animated.View style={[StyleSheet.absoluteFill, styles.rim, rim]} />
-          </Animated.View>
+          <>
+            <Animated.View style={[styles.thumb, thumb]} />
+            <GlassLens width={length} height={AREA} out={OUT} place={place} open={press} reach={LENS.h / 2} ground={ground}
+              track={{ box: [0, top, length, TRACK], color: bare }} fill={reached} fillColor={c.lg.control} />
+          </>
         )}
       </View>
     </GestureDetector>
@@ -135,11 +152,9 @@ export function Slider({ value, onChange, onChangeEnd, min = 0, max = 100, step 
 }
 
 const styles = StyleSheet.create({
-  area: { height: 44, justifyContent: 'center' },
+  area: { height: AREA, justifyContent: 'center' },
   off: { opacity: 0.4 },
   track: { height: TRACK, borderRadius: TRACK / 2, overflow: 'hidden' },
   fill: { height: TRACK, borderRadius: TRACK / 2 },
-  thumb: { position: 'absolute', start: 0, top: (44 - REST.h) / 2, width: REST.w, height: REST.h, borderRadius: REST.h / 2, boxShadow: '0px 3px 9px rgba(0,0,0,0.18)' },
-  frost: { borderRadius: REST.h / 2, backgroundColor: '#FBFBFD' },
-  rim: { borderRadius: REST.h / 2, boxShadow: 'inset 0px 0px 0px 1px rgba(255,255,255,0.85), inset 0px -3px 6px rgba(255,255,255,0.55), inset 0px 3px 5px rgba(0,0,0,0.12)' },
+  thumb: { position: 'absolute', start: 0, top: (AREA - REST.h) / 2, width: REST.w, height: REST.h, borderRadius: REST.h / 2, backgroundColor: '#FBFBFD', boxShadow: '0px 3px 9px rgba(0,0,0,0.18)' },
 });

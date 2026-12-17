@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { GLASS, LENS, WATER, WATER_PALETTE } from '../src/ui/glass/shaders.ts';
-import { lensLook } from '../src/ui/glass/lens.ts';
+import { dockLook, lensLook, NO_DOCK, NO_TRACK } from '../src/ui/glass/lens.ts';
 import { glassUniforms, rgba } from '../src/ui/glass/material.ts';
 import { moonlight, shore } from '../src/theme/tokens.ts';
 
@@ -52,10 +52,21 @@ test('the tab lens compiles, and the theme and the bar fill it', () => {
   const effect = compile(LENS);
   for (const c of [shore, moonlight]) {
     // where it is and how open, as the tab bar gives them each frame
-    check(effect, {
-      ...lensLook(c, 1 / 3), uWater: 1, uOrigin: [0, 700], uTexScale: 0.2, uTexSize: [80, 170],
-      uRow: [22, 22], uLabelScale: 3, uCenter: [100, 47], uHalf: [40, 30], uOpen: 1,
+    for (const dock of [NO_DOCK, { ...NO_DOCK, ...dockLook(c, [17, 17, 380, 60], [207, 23, 26], 26) }]) check(effect, {
+      ...dock, ...lensLook(c, 1 / 3), uWater: 1, uOrigin: [0, 700], uTexScale: 0.2, uTexSize: [80, 170],
+      uRow: [22, 22], uLabelScale: 3, uCenter: [100, 47], uHalf: [40, 30], uOpen: 1, ...NO_TRACK,
     });
+  }
+});
+
+test('no warm orange is left in the night colours', () => {
+  const colours = JSON.stringify(moonlight).match(/#[0-9A-F]{6}\b/gi)!;
+  for (const hex of colours) {
+    const [r, g, b] = rgba(hex);
+    const max = Math.max(r, g, b), chroma = max - Math.min(r, g, b);
+    if (chroma < 0.12 || max !== r) continue;
+    const hue = ((60 * (g - b)) / chroma + 360) % 360;
+    assert.ok(hue < 8 || hue > 70, `${hex} is orange (hue ${Math.round(hue)})`);
   }
 });
 

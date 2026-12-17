@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { I18nManager, PixelRatio, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { I18nManager, StyleSheet, View } from 'react-native';
 import Animated, {
-  measure, useAnimatedRef, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withSequence, withSpring, withTiming,
+  useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withSequence, withSpring, withTiming,
 } from 'react-native-reanimated';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
-import { Canvas, FilterMode, Fill, ImageShader, makeImageFromView, MipmapMode, Shader, Skia, type SkImage } from '@shopify/react-native-skia';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -13,29 +12,26 @@ import { fonts, motion, radius, space } from '@/theme/tokens';
 import { useI18n } from '@/i18n';
 import { DOCK, dockBottom } from './bars';
 import { GlassSurface } from './glass';
-import { lensLook } from './glass/lens';
-import { LENS } from './glass/shaders';
-import { waterTex } from './Backdrop';
+import { GlassLens, usePicture } from './glass/GlassLens';
 import { tick } from './haptics';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
 const { item: ITEM, pad: PAD, raise: RAISE } = DOCK;
 const SCAN = 52;
+/** Scan's icon */
+const MARK = 26;
 /** how far the lens may reach past the tab row as it swells, and its shadow */
 const OUT = 22;
 /** the held lens: wider and taller than a tab (the website's +12 % and +35 %, a little more on a phone) */
 const SWELL = { w: 0.32, h: 0.36 };
-const lensEffect = Skia.RuntimeEffect.Make(LENS);
-const blank: SkImage | null = (() => { const s = Skia.Surface.Make(1, 1); return s ? s.makeImageSnapshot() : null; })();
-const sampling = { filter: FilterMode.Linear, mipmap: MipmapMode.None };
 
 /**
  * The website's floating dock (GlassNav.tsx) with Scan raised in its middle. The chosen page lies on a pill that slides
  * to the next with a spring. It floats over the screens, which pad themselves by useBarSpace().
  *
  * Press and hold anywhere on it and the website's glass lens (GlassLens) swells out of the pill: drag and it glides
- * under the finger, magnifying and bending the tabs it passes; let go and it settles on that tab, which opens.
+ * under the finger, magnifying and bending the tabs, the bar's edge and Scan as it passes; let go and it settles on that tab, which opens.
  */
 export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const { c, still } = useTheme();
@@ -149,44 +145,12 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   });
 
   // a picture of the tabs' icons and words, for the lens to magnify; taken again when they change
-  const inkRef = useRef<ComponentRef<typeof View>>(null);
-  const [labels, setLabels] = useState<SkImage | null>(null);
-  const labelScale = useSharedValue(1);
-  useEffect(() => {
-    if (!width) return;
-    let live = true;
-    const timer = setTimeout(() => {
-      makeImageFromView(inkRef as never).then((image) => {
-        if (!live || !image) return;
-        labelScale.value = image.width() / width;
-        setLabels((old) => { old?.dispose(); return image; });
-      }).catch(() => {});
-    }, motion.navFade + 60);
-    return () => { live = false; clearTimeout(timer); };
-  }, [width, current, c, t]);
-
-  const lensRef = useAnimatedRef<Animated.View>();
-  const look = lensLook(c, 1 / PixelRatio.get());
-  const lensUniforms = useDerivedValue(() => {
-    const o = open.value;
-    const tex = waterTex.value;
-    let seen = { uWater: 0, uOrigin: [0, 0], uTexScale: 1, uTexSize: [1, 1] };
-    if (o > 0.002 && tex.image) {
-      const m = measure(lensRef);
-      if (m) seen = { uWater: 1, uOrigin: [m.pageX - tex.x, m.pageY - tex.y], uTexScale: tex.scale, uTexSize: [tex.w, tex.h] };
-    }
-    const grow = Math.max(o, 0);
-    return {
-      ...look, ...seen,
-      uRow: [OUT, OUT],
-      uLabelScale: labelScale.value,
-      uCenter: [OUT + lensX.value, OUT + ITEM / 2],
-      uHalf: [(slot / 2) * (1 + SWELL.w * grow), (ITEM / 2) * (1 + SWELL.h * grow)],
-      uOpen: Math.min(o, 1),
-      uMag: 1 + (look.uMag - 1) * Math.min(grow, 1),
-    };
+  const { ref: inkRef, picture } = usePicture(width, [current, c, t]);
+  const { ref: markRef, picture: mark } = usePicture(slot > 0 ? MARK : 0, [c]);
+  const place = useDerivedValue(() => {
+    const grow = Math.max(open.value, 0);
+    return { x: lensX.value, y: ITEM / 2, w: (slot / 2) * (1 + SWELL.w * grow), h: (ITEM / 2) * (1 + SWELL.h * grow) };
   });
-  const waterImage = useDerivedValue(() => waterTex.value.image ?? blank);
 
   return (
     <View pointerEvents="box-none" style={[styles.bar, { paddingBottom: dockBottom(insets) }]}>
@@ -230,26 +194,24 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
           </View>
           </GestureDetector>
         </GlassSurface>
-        {lensEffect && slot > 0 && (
-          <Animated.View ref={lensRef} pointerEvents="none" style={[styles.lens, { width: width + OUT * 2, height: ITEM + OUT * 2 }]}>
-            <Canvas colorSpace="srgb" style={StyleSheet.absoluteFill}>
-              <Fill>
-                <Shader source={lensEffect} uniforms={lensUniforms}>
-                  <ImageShader image={waterImage} sampling={sampling} />
-                  <ImageShader image={labels ?? blank} tx="decal" ty="decal" sampling={sampling} />
-                </Shader>
-              </Fill>
-            </Canvas>
-          </Animated.View>
-        )}
         <View pointerEvents="box-none" style={styles.middle}>
           <GlassSurface
             variant="primary" onPress={() => go('scan')} style={styles.scan}
             accessibilityRole="tab" accessibilityState={{ selected: current === 'scan' }} accessibilityLabel={t('Scan')}
           >
-            <Icon name="scan" size={26} color={c.lg.accentInk} strokeWidth={2.2} />
+            <View ref={markRef} collapsable={false}><Icon name="scan" size={MARK} color={c.lg.accentInk} strokeWidth={2.2} /></View>
           </GlassSurface>
         </View>
+        {/* over the dock and Scan alike: it bends the bar's own edge and the button as well as the tabs */}
+        {slot > 0 && (
+          <GlassLens
+            width={width} height={ITEM} out={OUT} place={place} open={open} picture={picture} style={styles.lens}
+            dock={{
+              pane: [-PAD, -PAD, width + PAD * 2, ITEM + PAD * 2],
+              bead: [width / 2, SCAN / 2 - RAISE - PAD, SCAN / 2], mark, markSize: MARK,
+            }}
+          />
+        )}
       </View>
     </View>
   );
@@ -263,7 +225,7 @@ const styles = StyleSheet.create({
   pill: { position: 'absolute', top: 0, bottom: 0, start: 0, borderRadius: radius.pill },
   ink: { flex: 1, flexDirection: 'row' },
   item: { flex: 1, height: ITEM, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: radius.pill },
-  lens: { position: 'absolute', left: PAD - OUT, top: RAISE + PAD - OUT },
+  lens: { left: PAD - OUT, top: RAISE + PAD - OUT },
   hole: { height: 20 },
   label: { fontFamily: fonts.bodySemibold, fontSize: 11, lineHeight: 14 },
   middle: { position: 'absolute', left: 0, right: 0, top: 0, alignItems: 'center' },

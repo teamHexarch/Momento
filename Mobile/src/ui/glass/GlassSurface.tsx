@@ -7,7 +7,7 @@ import { Canvas, FilterMode, Fill, ImageShader, MipmapMode, Shader, Skia, type S
 import Animated, { measure, useAnimatedRef, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useTheme } from '@/theme/ThemeProvider';
 import { motion, radius as radii } from '@/theme/tokens';
-import { glassColor, glassUniforms, rgba, type GlassVariant } from './material';
+import { glassColor, glassUniforms, glassWash, rgba, type GlassVariant, type Rgba } from './material';
 import { GLASS } from './shaders';
 import { usePageScrollY, waterTex } from '../Backdrop';
 
@@ -20,7 +20,20 @@ const sampling = { filter: FilterMode.Linear, mipmap: MipmapMode.None };
 /** The colour glass lies on, as the website's surfaceColorOf: the page's ground, or the card or pane around it */
 const Under = createContext<string | null>(null);
 export function GlassBackground({ color, children }: { color: string; children: ReactNode }) {
-  return <Under.Provider value={color}>{children}</Under.Provider>;
+  return <Under.Provider value={color}><Wash.Provider value={null}>{children}</Wash.Provider></Under.Provider>;
+}
+
+/** The wash of the see-through glass around, when the page's water shows through it (null: nothing shows through) */
+const Wash = createContext<Rgba | null>(null);
+/** What a control lies on, for its lens to bend: a colour, and how much of the water behind the page it hides */
+export function useGround(): Rgba {
+  const { c } = useTheme();
+  const around = useContext(Under);
+  const wash = useContext(Wash);
+  return useMemo(() => {
+    const [r, g, b] = rgba(around ?? c.ground);
+    return wash ?? [r, g, b, around ? 1 : 0];
+  }, [around, wash, c]);
 }
 
 export type GlassSurfaceProps = Omit<PressableProps, 'style' | 'children'> & {
@@ -73,6 +86,7 @@ function Pane({
   const r = radius ?? (variant === 'menu' ? radii.menu : variant === 'card' ? radii.card : radii.pill);
   // glass on top of this one, and its words, go by the colour it comes to over the page
   const fill = glassColor({ variant, c, surface: through ? c.ground : under, color });
+  const wash = useMemo(() => (through ? glassWash(variant, c, color) : null), [through, variant, c, color]);
   const pressable = !!(onPress || onLongPress);
 
   const material = useMemo(
@@ -169,7 +183,7 @@ function Pane({
           </Fill>
         </Canvas>
       )}
-      <Under.Provider value={fill}>{children}</Under.Provider>
+      <Under.Provider value={fill}><Wash.Provider value={wash}>{children}</Wash.Provider></Under.Provider>
     </>
   );
 
@@ -209,7 +223,7 @@ function Card({ radius = radii.card, surface, color, shadow = true, style, child
     ...(shadow ? [c.css.cardGlassShadow] : []),
   ].join(', ');
   const box: StyleProp<ViewStyle> = [{ borderRadius: radius, backgroundColor: face, boxShadow: rim }, style];
-  const body = <Under.Provider value={fill}>{children}</Under.Provider>;
+  const body = <Under.Provider value={fill}><Wash.Provider value={null}>{children}</Wash.Provider></Under.Provider>;
   if (!onPress) return <View {...(rest as object)} style={box}>{body}</View>;
   return (
     <Pressable accessibilityRole="button" {...rest} onPress={onPress} style={({ pressed }) => [box, pressed && styles.pressed]}>
