@@ -10,4 +10,8 @@ export default {
   'Change Photo': ['更换照片', 'फ़ोटो बदलें', 'Cambiar foto', 'تغيير الصورة', 'Changer la photo', 'ছবি বদলান', 'Trocar foto', 'Сменить фото', 'تصویر بدلیں', '換相', 'Ganti foto'],
   // what the profile photo's button does, for screen readers
   'Change or remove your profile photo': ['更换或移除你的头像', 'अपनी प्रोफ़ाइल फ़ोटो बदलें या हटाएँ', 'Cambia o quita tu foto de perfil', 'غيّر صورة ملفك الشخصي أو أزلها', 'Changer ou retirer votre photo de profil', 'আপনার প্রোফাইল ছবি বদলান বা সরান', 'Troque ou remova sua foto de perfil', 'Сменить или удалить фото профиля', 'اپنی پروفائل تصویر بدلیں یا ہٹائیں', '換或者移除你嘅頭像', 'Ganti atau hapus foto profil Anda'],
+  'Needs You': ['等你处理', 'आपकी ज़रूरत है', 'Te necesitan', 'بحاجة إليك', 'Vous attend', 'আপনার অপেক্ষায়', 'Precisa de você', 'Ждут вас', 'آپ کی ضرورت ہے', '等緊你', 'Butuh Anda'],
+  // the search at the top of the Social page's Friend Groups
+  'Search your groups': ['搜索你的群组', 'अपने ग्रुप खोजें', 'Buscar en tus grupos', 'ابحث في مجموعاتك', 'Rechercher dans vos groupes', 'আপনার গ্রুপ খুঁজুন', 'Pesquisar seus grupos', 'Поиск по вашим группам', 'اپنے گروپ تلاش کریں', '搵你嘅群組', 'Cari grup Anda'],
+  'No groups match “$1”': ['没有与“$1”匹配的群组', '“$1” से मेल खाता कोई ग्रुप नहीं', 'Ningún grupo coincide con «$1»', 'لا توجد مجموعات تطابق “$1”', 'Aucun groupe ne correspond à « $1 »', '“$1”-এর সঙ্গে মেলে এমন কোনো গ্রুপ নেই', 'Nenhum grupo corresponde a “$1”', 'Нет групп по запросу «$1»', '“$1” سے ملتا کوئی گروپ نہیں', '冇群組啱「$1」', 'Tidak ada grup yang cocok dengan “$1”'],
 };

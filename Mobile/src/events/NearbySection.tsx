@@ -20,8 +20,10 @@ const SHOWN = 3;
 /**
  * Events near you: the website's scan bar (a place search and how far to look), the globe and map, what the scan found,
  * and the list by distance. Joining stays with the Social tab (onJoin), which checks you're at the venue.
+ * `hidden` (the Social page showing Friend Groups) keeps the scan, its results and following you, but lets the globe
+ * and map go, so nothing turns or draws out of sight. They come back as the globe, its button back to the scan there.
  */
-export function NearbySection({ onJoin }: { onJoin: (ev: NearbyEvent) => void }) {
+export function NearbySection({ onJoin, hidden }: { onJoin: (ev: NearbyEvent) => void; hidden?: boolean }) {
   const { t, lang } = useI18n();
   const { still } = useTheme();
   const scan = useScan();
@@ -35,8 +37,8 @@ export function NearbySection({ onJoin }: { onJoin: (ev: NearbyEvent) => void })
   const dist = (m?: number) => (m !== undefined && m < 30 ? t('You’re here') : t('%1 km away', ((m ?? 0) / 1000).toFixed(1)));
 
   return (
-    <View style={{ gap: space[3] }}>
-      <Text variant="title">{t('Events near you')}</Text>
+    <View style={[{ gap: space[3] }, hidden && styles.hidden]}>
+      <Text variant="title" accessibilityRole="header">{t('Events Near You')}</Text>
 
       <PlaceSearch near={scan.at ?? undefined} lang={lang} onChoose={(p) => scan.lookAt({ lat: p.lat, lng: p.lng }, p.name)} />
 
@@ -51,12 +53,14 @@ export function NearbySection({ onJoin }: { onJoin: (ev: NearbyEvent) => void })
         <Button kind="glass" icon="location" title={scan.following ? t('Live') : t('Follow me')} onPress={scan.follow} />
       </View>
 
-      <EventsGlobe
-        at={scan.at} me={scan.me} radiusM={scan.rangeM} scanning={scanning}
-        events={scan.events} selected={picked} onPick={(e) => setPicked(e.id)} reduceMotion={still}
-        onLeaveMap={() => setPicked(null)}
-        footer={pickedEv ? <PickedCard ev={pickedEv} detail={dist(pickedEv.distanceM)} onJoin={() => onJoin(pickedEv)} onClose={() => setPicked(null)} /> : null}
-      />
+      {hidden ? null : (
+        <EventsGlobe
+          at={scan.at} me={scan.me} radiusM={scan.rangeM} scanning={scanning}
+          events={scan.events} selected={picked} onPick={(e) => setPicked(e.id)} reduceMotion={still}
+          onLeaveMap={() => setPicked(null)}
+          footer={pickedEv ? <PickedCard ev={pickedEv} detail={dist(pickedEv.distanceM)} onJoin={() => onJoin(pickedEv)} onClose={() => setPicked(null)} /> : null}
+        />
+      )}
 
       <Status state={scan.state} summary={scan.summary} rangeM={scan.rangeM}
         onRetry={() => scan.useMyLocation()} onApprox={scan.useApproxArea} />
@@ -160,6 +164,7 @@ function PickedCard({ ev, detail, onJoin, onClose }: { ev: NearbyEvent; detail: 
 }
 
 const styles = StyleSheet.create({
+  hidden: { display: 'none' },
   caption: { flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: space[3] },
   picked: {
     flexDirection: 'row', alignItems: 'center', gap: space[2], padding: space[2], borderRadius: R.row,
