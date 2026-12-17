@@ -102,7 +102,7 @@ export function AuthScreen({ initial }: { initial: AuthMode }) {
       });
       setUser(user);
       toast(t('You’re logged in'), t('Please verify your email after signing up.'));
-      afterLogin();
+      afterLogin(user);
     } catch (e) { setError(message(e)); }
     finally { setBusy(false); }
   };
@@ -113,7 +113,7 @@ export function AuthScreen({ initial }: { initial: AuthMode }) {
     try {
       const { user } = await api.auth.login({ email: email.trim(), password });
       setUser(user);
-      afterLogin();
+      afterLogin(user);
     } catch (e) {
       if (e instanceof ApiError && e.code === 'SESSION_LIMIT_REACHED' && typeof e.data.pendingLoginToken === 'string') {
         setLimit({ devices: (e.data.devices as Device[]) ?? [], token: e.data.pendingLoginToken, max: Number(e.data.max) || 3 });
@@ -148,7 +148,7 @@ export function AuthScreen({ initial }: { initial: AuthMode }) {
       const { user } = await api.auth.google({ ticket: pass.ticket, verifier: pass.verifier, acceptTerms: true, termsVersion: config?.termsVersion, ...age });
       setGoogle(null);
       setUser(user);
-      afterLogin();
+      afterLogin(user);
     } catch (e) {
       const code = e instanceof ApiError ? e.code : (e as Error)?.message;
       if (e instanceof ApiError && code === 'SESSION_LIMIT_REACHED' && typeof e.data.pendingLoginToken === 'string') {
@@ -175,7 +175,7 @@ export function AuthScreen({ initial }: { initial: AuthMode }) {
       const { user, signedOut } = await api.auth.takeover(limit.token, pick);
       setUser(user);
       toast(t('You’re logged in'), signedOut?.name ? t('Signed out of $1', signedOut.name) : undefined);
-      afterLogin();
+      afterLogin(user);
     } catch (e) {
       fail(e);
       setLimit(null);
