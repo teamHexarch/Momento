@@ -10,7 +10,7 @@ import { spring } from '@/theme/tokens';
 import { GlassBackground, GlassSurface } from '../glass';
 import { LiquidPane, snapApp, type Snapshot } from '../glass/Liquid';
 import { handOver, measure, opened, takeNext, type Origin } from './go';
-import { grownAt, growth, none, pop, seen, shownAt, type Rect } from './rules';
+import { grownAt, growth, isBubbleRoute, none, pop, seen, shownAt, type Rect } from './rules';
 
 /** The card: this far in from the safe area at the sides, a little more at the top and bottom; at most this wide */
 const SIDE = 10;
@@ -27,7 +27,7 @@ const FADE = { duration: 200, easing: Easing.out(Easing.ease) };
 const SNAP_WAIT = 300;
 
 type Nav = { goBack: () => void; isFocused: () => boolean };
-type Action = { type: string };
+type Action = { type: string; payload?: { name?: string } };
 
 type BubbleApi = {
   /** the TopBar that holds the page while it shrinks away (one at a time: the first) */
@@ -133,7 +133,12 @@ export function Bubble({ navigation, children }: { navigation: Nav; children: Re
     opened();
     const out = () => { setGone(true); repeat(); };
     // replaced (Join opening its album): the new page stands where this one stood, at once
-    if (action.type === 'REPLACE') { kept.current = false; handOver(origin.current, snapRef.current); out(); return; }
+    if (action.type === 'REPLACE' && isBubbleRoute(action.payload?.name ?? '')) {
+      kept.current = false;
+      handOver(origin.current, snapRef.current);
+      out();
+      return;
+    }
     // only the page in front, going back, is seen to go; anything else (back to the start, signing in) goes at once
     if ((action.type !== 'GO_BACK' && action.type !== 'POP') || !navigation.isFocused() || !started.current) { out(); return; }
     shrink(out);
