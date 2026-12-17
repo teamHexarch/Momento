@@ -58,10 +58,11 @@ export default function EventsPage() {
               <div className="ev-scanbar glass is-fresh" role="group" aria-label="Look for events">
                 <label className="ev-search">
                   <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></svg>
-                  <input id="evSearch" type="text" autoComplete="off" spellCheck="false" placeholder="Search a town or place" aria-label="Search a town or place" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="evSuggest" />
+                  <input id="evSearch" type="text" autoComplete="off" spellCheck="false" placeholder="Search for a town, venue or address" aria-label="Search for a town, venue or address" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="evSuggest" />
                   <ul className="ev-suggest" id="evSuggest" role="listbox" aria-label="Places" hidden></ul>
                 </label>
                 <span className="ev-scanbar-sep" aria-hidden="true"></span>
+                <span className="ev-within" id="evWithin">Within</span>
                 <div className="ev-reach" id="evRange" role="radiogroup" aria-label="How far to look">
                   <span className="ev-reach-pill" aria-hidden="true"></span>
                   <button type="button" role="radio" aria-checked="false" data-m="500" tabIndex={-1}>500 m</button>
@@ -70,7 +71,7 @@ export default function EventsPage() {
                   <button type="button" role="radio" aria-checked="false" data-m="5000" tabIndex={-1}>5 km</button>
                   <button type="button" role="radio" aria-checked="false" data-m="10000" tabIndex={-1}>10 km</button>
                 </div>
-                <span className="ev-go-wrap"><button className="btn btn-dark ev-go" type="button" id="evLocate">Scan nearby</button></span>
+                <span className="ev-go-wrap"><button className="btn btn-dark ev-go" type="button" id="evLocate"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><circle cx="12" cy="12" r="7.5" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /></svg>Use my location</button></span>
               </div>
               <div className="ev-body" aria-label="Events on the map and in a list">
                 <div className="ev-mapbox">

@@ -873,14 +873,14 @@ export default function start() {
       function locationHelp(err) {
         moreBtn.hidden = true;
         const blocked = err.kind === 'blocked', declined = err.kind === 'declined';
-        const tip = declined ? 'Tap Scan nearby whenever you’re ready to share it.'
+        const tip = declined ? 'Tap Use my location whenever you’re ready to share it.'
           : blocked ? 'You can allow it again in this browser’s site settings.'
           : isWindows ? 'On a Windows PC, check Settings › Privacy & security › Location: turn on Location services and “Let desktop apps access your location”, and connect to Wi-Fi.'
           : 'Check that Location is on for this device and browser, and that you’re on Wi-Fi or mobile data.';
         listEl.innerHTML = `<div class="ev-empty ev-scan panel is-idle"><h2></h2><p></p><p class="ev-alt">You can also search for a town above.</p>
           <div class="ev-scan-acts">${blocked ? '<button class="btn btn-light" type="button" data-how>How to allow it</button>' : ''}<button class="btn btn-light" type="button" data-again>Try again</button><button class="btn btn-dark" type="button" data-area>Use my approximate area</button></div></div>`;
         listEl.querySelector('h2').textContent = declined ? 'Scan without your location' : blocked ? 'Location is blocked for Momento' : 'Couldn’t find where you are';
-        if (declined) listEl.querySelector('[data-again]').textContent = 'Scan nearby';
+        if (declined) listEl.querySelector('[data-again]').textContent = 'Use my location';
         listEl.querySelector('p').textContent = `${err.message} ${tip}`;
         listEl.querySelector('[data-how]')?.addEventListener('click', (e) => Momento.permission?.request('location', { from: e.currentTarget }).then((ok) => ok && useMyLocation()));
         listEl.querySelector('[data-again]').addEventListener('click', () => useMyLocation());
