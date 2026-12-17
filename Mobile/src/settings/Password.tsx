@@ -112,7 +112,7 @@ export function PasswordForm({ close, onChanged }: { close: () => void; onChange
   }
   return (
     <>
-      <Text variant="title2" accessibilityRole="header">{t('Choose a new password')}</Text>
+      <Text variant="title2" accessibilityRole="header">{t('Choose a New Password')}</Text>
       <Text variant="small" tone="ink2">{t('At least 8 characters, and different from your current password.')}</Text>
       <Field label={t('New password')} value={next} onChangeText={setNext} secureTextEntry autoFocus autoCapitalize="none" autoComplete="new-password" />
       <Field label={t('New password again')} value={again} onChangeText={setAgain} secureTextEntry autoCapitalize="none" autoComplete="new-password"

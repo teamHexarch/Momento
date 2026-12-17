@@ -45,7 +45,7 @@ export function Details({ onPasswordChanged }: { onPasswordChanged: () => void }
   const google = user?.providers?.includes('google') ? ` ${t('(with Google)')}` : '';
 
   return (
-    <Section title={t('Your details')}>
+    <Section title={t('Your Details')}>
       <Photo />
       {line('name', t('Name'), user === undefined ? '…' : user?.name || t('Not set'), <NameForm close={close} />)}
       {line('email', t('Email'), user === undefined ? '…' : user ? user.email + google : t('not logged in'), <EmailForm close={close} />)}
@@ -88,7 +88,7 @@ function Photo() {
     <View style={[styles.body, { flexDirection: 'row' }]}>
       <Avatar name={user?.name || user?.email || t('You')} uri={user?.avatarUrl} size={48} />
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={styles.title}>{t('Profile photo')}</Text>
+        <Text style={styles.title}>{t('Profile Photo')}</Text>
         <Text tone="ink2" style={styles.detail}>{t('Shown beside your name in groups and albums')}</Text>
         <View style={[styles.actions, { marginTop: space[2] }]}>
           <Button kind="glass" title={user?.avatarUrl ? t('Change') : t('Add photo')} busy={busy} disabled={user === undefined} onPress={pick} />
@@ -185,7 +185,7 @@ function YourData() {
   };
 
   return (
-    <Row title={t('Your data')} detail={t('A file with your profile, albums, photo list and choices')}>
+    <Row title={t('Your Data')} detail={t('A file with your profile, albums, photo list and choices')}>
       <Button kind="glass" title={t('Download my data')} busy={busy} disabled={user === undefined} onPress={download} style={{ alignSelf: 'flex-end', marginTop: space[2] }} />
     </Row>
   );

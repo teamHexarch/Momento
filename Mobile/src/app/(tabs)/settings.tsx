@@ -52,7 +52,7 @@ export default function SettingsTab() {
           <Rise i={5}><Storage /></Rise>
           <Rise i={6}>
             <Section title={t('Help')}>
-              <Row icon="comment" title={t('Help and support')} onPress={() => router.push('/support')} />
+              <Row icon="comment" title={t('Help and Support')} onPress={() => router.push('/support')} />
               <Row icon="info" title={t('About')} onPress={() => router.push('/about')} />
               <Row icon="star" title={t('Reviews')} onPress={() => router.push('/reviews')} />
               <Row icon="flag" title={t('Terms')} onPress={() => router.push('/terms')} />
