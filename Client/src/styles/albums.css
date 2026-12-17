@@ -419,6 +419,10 @@
     /* The open button covers the whole card; the bookmark (z-index 3) sits above it */
     .album-hit { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
     .album-hit:focus { outline: none; }
+    /* The frame sits above the open button but lets every click through, except on the bookmark (MOM-081): the
+       bookmark's own z-index only counted inside the frame, which sat under .album-hit, so a click opened the album */
+    .album .frame { position: relative; z-index: 3; pointer-events: none; }
+    .album .frame .bookmark { pointer-events: auto; min-width: 44px; min-height: 44px; }
     .album:has(.album-hit:focus-visible) { outline: 2px solid var(--focus-ring, var(--dusk)); outline-offset: 5px; }
     .frame {
       display: block; box-sizing: border-box; height: 100%; --radius: 28px; padding: 8px 8px 0; opacity: 0; translate: 0 14px;
@@ -828,7 +832,7 @@
 
     /* Save: a bookmark for albums you want close. Saved albums sit with your bookmarked photos, under Bookmarked */
     .bookmark {
-      position: absolute; top: .8rem; right: .8rem; z-index: 3; margin: 0; padding: 0; border: 0; font: inherit; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%;
+      position: absolute; top: .8rem; right: .8rem; z-index: 3; margin: 0; padding: 0; border: 0; font: inherit; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
       background: rgba(255,255,255,.84); color: #14332E; box-shadow: 0 4px 14px -6px rgba(20, 51, 46,.5); cursor: pointer;
       transition: transform .35s var(--spring), background-color .2s ease, color .2s ease;
     }
@@ -1285,7 +1289,7 @@
       .info { padding: .7rem .4rem .85rem; }
       .foot-row { gap: .35rem .5rem; margin-top: .55rem; font-size: .78rem; }
       .tag { top: 8px; left: 8px; box-sizing: border-box; max-width: calc(100% - 3.4rem); overflow: hidden; padding: .22rem .55rem; font-size: .7rem; white-space: nowrap; text-overflow: ellipsis; }
-      .bookmark { top: .45rem; right: .45rem; width: 2.2rem; height: 2.2rem; }
+      .bookmark { top: .3rem; right: .3rem; width: 44px; height: 44px; }
       .pulse .panel { padding: 1.4rem 1.1rem .9rem; }
       .todo-row { grid-template-columns: 3rem minmax(0, 1fr); }
       .todo-act { grid-column: 2; justify-self: start; }
