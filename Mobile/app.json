@@ -2,7 +2,7 @@
   "expo": {
     "name": "Momento",
     "slug": "momento",
-    "version": "0.1.0",
+    "version": "0.3.0",
     "scheme": "momento",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -17,7 +17,7 @@
     },
     "android": {
       "package": "org.hexarch.momento",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-foreground.png",
         "backgroundImage": "./assets/icon-background.png",
