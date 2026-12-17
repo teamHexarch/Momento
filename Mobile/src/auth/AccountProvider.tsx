@@ -1,8 +1,15 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
-import { api, ApiError, onSignedOut, type Config, type User } from '@/api';
-import { clearCookies } from '../../modules/momento-cookies';
+import { api, API_BASE, ApiError, onSignedOut, type Config, type User } from '@/api';
+import { clearCookies, cookieHeader, storeSetCookie } from '../../modules/momento-cookies';
 import { devMode } from '@/dev/devMode';
+import { store } from '@/store';
+import { forget, loggedOut, noSessionCookie, remember, sessionCookie, tokenFromCookies, type SavedAccount } from './accountList';
+
+const SECURE = API_BASE.startsWith('https:');
+const LIST_KEY = 'accounts';
+/** The login in use right now, as Android's cookie store holds it (it may have been rotated since it was saved) */
+const liveToken = () => tokenFromCookies(cookieHeader(API_BASE));
 
 type Account = {
   /** undefined while the first check runs, null when signed out */
@@ -12,7 +19,14 @@ type Account = {
   offline: boolean;
   refresh: () => Promise<User | null>;
   setUser: (u: User | null) => void;
-  logout: () => Promise<void>;
+  /** Logs out of this account only; another account still logged in on this phone takes over (returned) */
+  logout: () => Promise<SavedAccount | null>;
+  /** The accounts kept on this phone (Audit #2, Issue 6), the one in use included */
+  accounts: SavedAccount[];
+  /** Use another account kept on this phone: 'ok', or 'logged-out' when its login has ended (log in to it again) */
+  switchAccount: (id: string) => Promise<'ok' | 'logged-out'>;
+  /** Keep the account in use waiting, and go to the login screen for another one */
+  addAccount: () => void;
 };
 const Ctx = createContext<Account | null>(null);
 
@@ -21,6 +35,14 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [config, setConfig] = useState<Config | null>(null);
   const [offline, setOffline] = useState(false);
+  const [accounts, setAccounts] = useState<SavedAccount[]>(() => store.getJSON<SavedAccount[]>(LIST_KEY, []));
+  const list = useRef(accounts);
+  const saveList = useCallback((next: SavedAccount[]) => { list.current = next; setAccounts(next); store.setJSON(LIST_KEY, next); }, []);
+  // who is in use, updated at once (state only changes on the next render), so a step right after a switch or a
+  // log out doesn't put the account just left back on the list
+  const current = useRef<User | null | undefined>(undefined);
+  current.current = user;
+  const put = useCallback((u: User | null | undefined) => { current.current = u; setUser(u); }, []);
 
   const refresh = useCallback(async () => {
     try {
@@ -43,11 +65,53 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     refresh();
     api.config().then(setConfig).catch(() => {});
-    const off = onSignedOut(() => setUser(null));
+    // the login ended (logged out elsewhere, expired): keep the account in the list, to log back in to
+    const off = onSignedOut(() => {
+      const who = current.current;
+      if (who && !devMode.on()) saveList(loggedOut(list.current, who.id));
+      put(null);
+    });
     // entering or leaving dev mode: ask again who this is (the demo account, or the real one)
     const offDev = devMode.subscribe(() => { setUser(undefined); refresh(); api.config().then(setConfig).catch(() => {}); });
     return () => { off(); offDev(); };
-  }, [refresh]);
+  }, [put, refresh, saveList]);
+
+  // Whoever logs in (or is found logged in) is kept on this phone's list, newest first. Not the demo account.
+  useEffect(() => {
+    if (!user || devMode.on()) return;
+    saveList(remember(list.current, user, undefined, Date.now()));
+  }, [user?.id, user?.name, user?.email, user?.avatarUrl, saveList]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Put the account in use aside with its current login, and take the login out of the cookie store */
+  const stash = useCallback(() => {
+    const who = current.current;
+    if (who) saveList(remember(list.current, who, liveToken() || undefined, Date.now()));
+    storeSetCookie(API_BASE, noSessionCookie(SECURE));
+    current.current = null;
+  }, [saveList]);
+
+  const switchAccount = useCallback(async (id: string): Promise<'ok' | 'logged-out'> => {
+    const to = list.current.find((a) => a.id === id);
+    if (!to || devMode.on()) return 'logged-out';
+    if (current.current?.id === id) return 'ok';
+    stash();
+    const cookie = to.token ? sessionCookie(to.token, Date.now(), SECURE) : null;
+    if (!cookie) { saveList(loggedOut(list.current, id)); put(null); return 'logged-out'; }
+    storeSetCookie(API_BASE, cookie);
+    put(undefined);   // the loading screen, rather than a moment of the last account's pages
+    const u = await refresh();
+    if (u?.id === id) return 'ok';
+    // its login had ended on the server (or the cookie belonged to someone else): log in to it again
+    saveList(loggedOut(list.current, id));
+    if (u) { storeSetCookie(API_BASE, noSessionCookie(SECURE)); put(null); }
+    return 'logged-out';
+  }, [put, refresh, saveList, stash]);
+
+  const addAccount = useCallback(() => {
+    if (devMode.on()) return;
+    stash();
+    put(null);
+  }, [put, stash]);
 
   // The server couldn't be reached (no signal at start, or it was busy): the login on this phone is still good, so
   // ask again every 15 seconds, and as soon as the app comes back to the front, instead of staying logged out
@@ -59,17 +123,26 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     return () => { clearInterval(timer); sub.remove(); };
   }, [offline, refresh]);
 
-  const logout = useCallback(async () => {
+  const logout = useCallback(async (): Promise<SavedAccount | null> => {
     // logging out of the demo account leaves dev mode, and doesn't touch the real login
-    if (devMode.on()) { devMode.leave(); return; }
+    if (devMode.on()) { devMode.leave(); return null; }
+    const who = current.current;
     try { await api.auth.logout(); } finally {
-      // The server clears the cookie; clearing the store as well leaves nothing behind on a shared phone
+      // The server ends this login only (other phones, and the other accounts here, stay logged in). Clearing the
+      // store as well leaves nothing of it behind on a shared phone; the waiting accounts' logins are in the list.
       clearCookies();
-      setUser(null);
+      if (who) saveList(forget(list.current, who.id));
+      put(null);
     }
-  }, []);
+    // another account still logged in here takes over
+    for (const next of list.current.filter((a) => a.token)) {
+      if ((await switchAccount(next.id)) === 'ok') return next;
+    }
+    return null;
+  }, [put, saveList, switchAccount]);
 
-  const value = useMemo(() => ({ user, config, offline, refresh, setUser, logout }), [user, config, offline, refresh, logout]);
+  const value = useMemo(() => ({ user, config, offline, refresh, setUser, logout, accounts, switchAccount, addAccount }),
+    [user, config, offline, refresh, logout, accounts, switchAccount, addAccount]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

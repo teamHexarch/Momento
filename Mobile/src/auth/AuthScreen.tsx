@@ -18,6 +18,7 @@ import { isoDay, pickBirthday } from '@/ui/pickers';
 import { Text } from '@/ui/Text';
 import { useAccount } from './AccountProvider';
 import { afterLogin } from './afterLogin';
+import { useSwitchAccount } from './useSwitchAccount';
 import { devMode } from '@/dev/devMode';
 import { googleTicket, type GoogleTicket } from './googleSignIn';
 import { RobotCheck } from './RobotCheck';
@@ -42,14 +43,16 @@ function pendingAlbum(): string | undefined {
  * "Continue with Google" (Issue 7) is the small glass button beside the main one: as on the site, it needs no robot box
  * (Google has already checked the person), and only a new account is asked for the date of birth (see googleSignIn.ts).
  */
-export function AuthScreen({ initial }: { initial: AuthMode }) {
+export function AuthScreen({ initial, email: knownEmail }: { initial: AuthMode; email?: string }) {
   const { t } = useI18n();
   const { c } = useTheme();
-  const { config, setUser } = useAccount();
+  const { config, setUser, user } = useAccount();
+  const switcher = useSwitchAccount();
+  const waiting = user === null ? switcher.others.filter((a) => a.token) : [];
   const { toast, fail, ask } = useFeedback();
   const [mode, setMode] = useState<AuthMode>(initial);
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(knownEmail ?? '');
   const [password, setPassword] = useState('');
   const [birthday, setBirthday] = useState<Date | null>(null);
   const [guardianOk, setGuardianOk] = useState(false);
@@ -221,6 +224,14 @@ export function AuthScreen({ initial }: { initial: AuthMode }) {
           <Text variant="display">{title}</Text>
           <Text tone="ink2">{signup ? t('Keep every album you join, and add your photos in one tap.') : t('Log in to see your albums.')}</Text>
         </View>
+        {/* the other accounts still logged in on this phone: back to one without logging in (Audit #2, Issue 6) */}
+        {!signup && waiting.length > 0 && (
+          <Card style={{ paddingHorizontal: 0, paddingVertical: space[1] }}>
+            {waiting.map((a) => (
+              <Row key={a.id} icon="profile" title={t('Continue as %1', a.name)} detail={a.email} onPress={() => switcher.switchTo(a)} />
+            ))}
+          </Card>
+        )}
         {/* Two separate, equal buttons (Audit #1, Issue 1): a sliding toggle read as on/off, as if one were switched off */}
         <View style={styles.choose} accessibilityRole="tablist" accessibilityLabel={t('Sign up or log in')}>
           <Button kind="glass" title={t('Sign up')} selected={signup} onPress={() => switchTo('signup')} style={styles.chooseOne} />

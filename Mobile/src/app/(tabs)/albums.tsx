@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { api, type AlbumList } from '@/api';
+import { useAccount } from '@/auth/AccountProvider';
 import { useI18n } from '@/i18n';
 import { space } from '@/theme/tokens';
 import { AlbumCard } from '@/ui/AlbumCard';
@@ -30,7 +31,9 @@ function Albums() {
   const load = useCallback(async () => {
     try { setData(await api.albums.list()); } catch (e) { fail(e); }
   }, [fail]);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  // and again after switching account, when this page may already be the one in front
+  const { user } = useAccount();
+  useFocusEffect(useCallback(() => { load(); }, [load, user?.id])); // eslint-disable-line react-hooks/exhaustive-deps
 
   const years = useMemo(() => {
     const list = (data?.albums ?? []).filter((a) => filter === 'all' || (filter === 'hosting' ? a.role === 'host' : a.saved));

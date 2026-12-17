@@ -15,7 +15,7 @@ import { NoteLine, type Note } from './parts';
 /** Leaving: a plain, big Log out; deleting the account is kept small and asks twice */
 export function Leave() {
   const { t } = useI18n();
-  const { user, logout } = useAccount();
+  const { user, logout, accounts } = useAccount();
   const { toast, confirm } = useFeedback();
   const call = usePasswordCall();
   const [open, setOpen] = useState(false);
@@ -27,10 +27,12 @@ export function Leave() {
   const needsPassword = user.hasPassword !== false;
 
   const gone = async (title: string, sub: string) => {
-    await logout().catch(() => {}); // offline, this phone is still logged out
-    toast(title, sub);
-    router.navigate('/');
+    const next = await logout().catch(() => null); // offline, this phone is still logged out
+    // another account on this phone took over (Audit #2, Issue 6)
+    toast(title, next ? t('Now using %1', next.name) : sub);
+    router.navigate(next ? '/albums' : '/');
   };
+  const more = accounts.some((a) => a.id !== user.id);
 
   const remove = async () => {
     if (needsPassword && !password) {
@@ -58,7 +60,7 @@ export function Leave() {
 
   return (
     <View style={{ gap: space[4] }}>
-      <Button big kind="glass" title={t('Log out')} onPress={() => gone(t('You’re logged out'), t('Log back in any time'))} />
+      <Button big kind="glass" title={more ? t('Log out of %1', user.name) : t('Log out')} onPress={() => gone(t('You’re logged out'), t('Log back in any time'))} />
       <Button small kind="danger" title={t('Delete my account')} busy={busy} onPress={remove} style={{ alignSelf: 'center' }} />
       {open && (
         <Card style={{ gap: space[3] }}>

@@ -1,0 +1,30 @@
+// The app's own phrases, part 11: Audit #2, Issue 6 (several accounts on one phone, Switch account).
+// English: [zh, hi, es, ar, fr, bn, pt, ru, ur, yue, id]
+export default {
+  'Accounts on this phone': ['此手机上的账户', 'इस फ़ोन पर खाते', 'Cuentas en este teléfono', 'الحسابات على هذا الهاتف', 'Comptes sur ce téléphone', 'এই ফোনের অ্যাকাউন্ট', 'Contas neste telefone', 'Аккаунты на этом телефоне', 'اس فون پر اکاؤنٹس', '呢部手機嘅帳戶', 'Akun di ponsel ini'],
+  'Add another account': ['添加其他账户', 'दूसरा खाता जोड़ें', 'Añadir otra cuenta', 'إضافة حساب آخر', 'Ajouter un autre compte', 'আরেকটি অ্যাকাউন্ট যোগ করুন', 'Adicionar outra conta', 'Добавить другой аккаунт', 'دوسرا اکاؤنٹ شامل کریں', '加多個帳戶', 'Tambah akun lain'],
+  'Continue as %1': ['以 %1 身份继续', '%1 के रूप में जारी रखें', 'Continuar como %1', 'المتابعة باسم %1', 'Continuer en tant que %1', '%1 হিসেবে চালিয়ে যান', 'Continuar como %1', 'Продолжить как %1', '%1 کے طور پر جاری رکھیں', '用 %1 繼續', 'Lanjutkan sebagai %1'],
+  'In use': ['使用中', 'उपयोग में', 'En uso', 'قيد الاستخدام', 'Utilisé', 'ব্যবহৃত হচ্ছে', 'Em uso', 'Используется', 'زیرِ استعمال', '使用緊', 'Sedang dipakai'],
+  'Log in to %1 again': ['请重新登录 %1', '%1 में फिर से लॉग इन करें', 'Vuelve a iniciar sesión en %1', 'سجّل الدخول إلى %1 مجددًا', 'Reconnectez-vous à %1', '%1-এ আবার লগ ইন করুন', 'Entre em %1 novamente', 'Войдите в %1 снова', '%1 میں دوبارہ لاگ ان کریں', '請再登入 %1', 'Masuk ke %1 lagi'],
+  'Log out of %1': ['退出 %1', '%1 से लॉग आउट करें', 'Cerrar sesión de %1', 'تسجيل الخروج من %1', 'Se déconnecter de %1', '%1 থেকে লগ আউট করুন', 'Sair de %1', 'Выйти из %1', '%1 سے لاگ آؤٹ کریں', '登出 %1', 'Keluar dari %1'],
+  'Logged out': ['已退出', 'लॉग आउट', 'Sesión cerrada', 'تم تسجيل الخروج', 'Déconnecté', 'লগ আউট করা', 'Desconectado', 'Выполнен выход', 'لاگ آؤٹ', '已登出', 'Sudah keluar'],
+  'Now using %1': ['现在使用 %1', 'अब %1 उपयोग में है', 'Ahora usas %1', 'تستخدم الآن %1', 'Vous utilisez maintenant %1', 'এখন %1 ব্যবহার করছেন', 'Agora usando %1', 'Сейчас используется %1', 'اب %1 استعمال ہو رہا ہے', '而家用緊 %1', 'Sekarang memakai %1'],
+  'Switch account': ['切换账户', 'खाता बदलें', 'Cambiar de cuenta', 'تبديل الحساب', 'Changer de compte', 'অ্যাকাউন্ট বদলান', 'Trocar de conta', 'Сменить аккаунт', 'اکاؤنٹ تبدیل کریں', '轉換帳戶', 'Ganti akun'],
+  'Switch accounts once they’re in.': ['上传完成后再切换账户。', 'उनके अपलोड होने के बाद खाता बदलें।', 'Cambia de cuenta cuando terminen de subirse.', 'بدّل الحساب بعد اكتمال رفعها.', 'Changez de compte une fois qu’elles sont envoyées.', 'আপলোড শেষ হলে অ্যাকাউন্ট বদলান।', 'Troque de conta quando terminarem de enviar.', 'Смените аккаунт, когда они загрузятся.', 'اپ لوڈ مکمل ہونے کے بعد اکاؤنٹ تبدیل کریں۔', '上載完先轉帳戶。', 'Ganti akun setelah selesai diunggah.'],
+  'Switch between them without logging out. Each one stays logged in on its own.': [
+    '无需退出即可切换。每个账户都会各自保持登录。',
+    'लॉग आउट किए बिना उनके बीच बदलें। हर खाता अपने आप लॉग इन रहता है।',
+    'Cambia entre ellas sin cerrar sesión. Cada una sigue con su sesión iniciada.',
+    'بدّل بينها دون تسجيل الخروج. يبقى كل حساب مسجّل الدخول بمفرده.',
+    'Passez de l’un à l’autre sans vous déconnecter. Chacun reste connecté de son côté.',
+    'লগ আউট না করেই এগুলোর মধ্যে বদলান। প্রতিটি নিজে নিজে লগ ইন থাকে।',
+    'Alterne entre elas sem sair. Cada uma continua conectada.',
+    'Переключайтесь между ними без выхода. Каждый остаётся в системе сам по себе.',
+    'لاگ آؤٹ کیے بغیر ان کے درمیان بدلیں۔ ہر اکاؤنٹ الگ سے لاگ ان رہتا ہے۔',
+    '唔使登出都可以轉。每個帳戶都會各自保持登入。',
+    'Beralih tanpa keluar. Setiap akun tetap masuk sendiri-sendiri.',
+  ],
+  'That account was logged out on this phone.': ['该账户已在此手机上退出。', 'वह खाता इस फ़ोन पर लॉग आउट हो गया था।', 'Esa cuenta cerró sesión en este teléfono.', 'تم تسجيل خروج هذا الحساب على هذا الهاتف.', 'Ce compte a été déconnecté sur ce téléphone.', 'ওই অ্যাকাউন্ট এই ফোনে লগ আউট হয়ে গেছে।', 'Essa conta foi desconectada neste telefone.', 'Из этого аккаунта на телефоне вышли.', 'وہ اکاؤنٹ اس فون پر لاگ آؤٹ ہو گیا تھا۔', '嗰個帳戶喺呢部手機已經登出咗。', 'Akun itu sudah keluar di ponsel ini.'],
+  'Your photos are still uploading': ['你的照片仍在上传', 'आपकी फ़ोटो अभी अपलोड हो रही हैं', 'Tus fotos aún se están subiendo', 'لا تزال صورك قيد الرفع', 'Vos photos sont encore en cours d’envoi', 'আপনার ছবি এখনও আপলোড হচ্ছে', 'Suas fotos ainda estão sendo enviadas', 'Ваши фото ещё загружаются', 'آپ کی تصاویر ابھی اپ لوڈ ہو رہی ہیں', '你啲相仲上載緊', 'Foto Anda masih diunggah'],
+  'You’re using %1.': ['你正在使用 %1。', 'आप %1 का उपयोग कर रहे हैं।', 'Estás usando %1.', 'أنت تستخدم %1.', 'Vous utilisez %1.', 'আপনি %1 ব্যবহার করছেন।', 'Você está usando %1.', 'Вы используете %1.', 'آپ %1 استعمال کر رہے ہیں۔', '你而家用緊 %1。', 'Anda memakai %1.'],
+};
