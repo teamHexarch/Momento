@@ -13,7 +13,7 @@ import { useFeedback } from '@/ui/Feedback';
 import { imageUri } from '@/ui/imageUri';
 import { zoomTile } from '@/ui/zoom';
 
-/** Bookmarked photos, from every album (GET /api/photos/bookmarked) */
+/** Saved: the photos you bookmarked, from every album (GET /api/photos/bookmarked). Called Saved since Audit #2 Issue 9 */
 export default function Bookmarks() {
   const { c } = useTheme();
   const { t } = useI18n();
@@ -27,13 +27,13 @@ export default function Bookmarks() {
   const tile = (width - space[1] * 4) / 3;
   return (
     <View style={{ flex: 1 }}>
-      <TopBar title={t('Bookmarked photos')} onBack={() => router.back()} />
+      <TopBar title={t('Saved')} onBack={() => router.back()} />
       {photos === null ? <Loading /> : (
         <Animated.FlatList
           {...backdrop}
           data={photos} numColumns={3} keyExtractor={(p) => p.id}
           contentContainerStyle={{ gap: space[1], padding: space[1] }} columnWrapperStyle={{ gap: space[1] }}
-          ListEmptyComponent={<Empty icon="bookmark" title={t('No bookmarks yet')} detail={t('Tap the bookmark on a photo to keep it here.')} />}
+          ListEmptyComponent={<Empty icon="bookmark" title={t('No saved photos yet')} detail={t('Tap the bookmark on a photo to keep it here.')} />}
           renderItem={({ item: p, index }) => {
             // the photo opens out of its tile (see src/ui/zoom.ts)
             const zoom = zoomTile(p.id);

@@ -19,13 +19,14 @@ type Tab = 'deleted' | 'hidden';
 
 /** Recently deleted (kept 30 days, then gone) and the photos you hid from your own view */
 export default function Bin() {
-  const { album } = useLocalSearchParams<{ album?: string }>();
+  // tab=hidden opens on the hidden photos (the Albums page's Hidden, Audit #2 Issue 9)
+  const { album, tab: first } = useLocalSearchParams<{ album?: string; tab?: string }>();
   const { c } = useTheme();
   const { t } = useI18n();
   const { width } = useWindowDimensions();
   const backdrop = useBackdropScroll();
   const { toast, fail, confirm } = useFeedback();
-  const [tab, setTab] = useState<Tab>('deleted');
+  const [tab, setTab] = useState<Tab>(first === 'hidden' ? 'hidden' : 'deleted');
   const [trash, setTrash] = useState<TrashPhoto[] | null>(null);
   const [hidden, setHidden] = useState<HiddenPhoto[] | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
