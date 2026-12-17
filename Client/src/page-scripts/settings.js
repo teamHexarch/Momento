@@ -702,7 +702,7 @@ export default function start() {
 
     // ---- The header gains a veil once scrolled, and the page opens ----
     const header = document.getElementById('header');
-    const veil = () => header.classList.toggle('is-veiled', scrollY > 40);
+    let veiled = null; const veil = () => { const on = scrollY > 40; if (on !== veiled) { veiled = on; header.classList.toggle('is-veiled', on); } };
     addEventListener('scroll', veil, { passive: true });
     veil();
     // (after the page intro, when there is one: it lifts the veil by announcing momento:intro-reveal)

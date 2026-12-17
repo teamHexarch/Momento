@@ -775,7 +775,7 @@ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:
    normal text cursor shows and the dot steps aside, so it never covers the letters being typed. It exists only for a mouse
    (pageEffects.js and home.js turn it on for a fine pointer when motion is not paused or reduced). */
 html:root:root:root.has-cursor.cursor-seen:not(.cursor-off):not(.has-dialog) :is(input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="range"], [type="file"], [type="color"]), textarea, [contenteditable="true"]) { cursor: text !important; }
-html:root:root:root.has-cursor:has(:is(input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="range"], [type="file"], [type="color"]), textarea, [contenteditable="true"]):hover) .cursor { opacity: 0 !important; }
+html:root:root:root.has-cursor.cursor-text .cursor { opacity: 0 !important; }   /* (cursor-text is set by the pointer code: a :has() rule here made the whole page restyle on every hover) */
 
 /* ---------- MOM-082: Groups and Events at the top of Social ----------
    The same see-through glass as every other card (they were the old pale pane); the one you are on takes the teal of the
@@ -802,3 +802,8 @@ html:root:root:root:root:root:root:root:root:root:root:root .ev-scanbar glass-pl
 html:root:root:root:root:root:root:root:root:root:root:root .ev-scanbar glass-places, html:root:root:root:root:root:root:root:root:root:root:root .ev-scanbar glass-places * { text-shadow: none !important; }
 html:root:root:root:root:root:root:root:root:root:root:root .ev-scanbar glass-places:focus-within [data-glass-host] { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .6) !important; }
 html:root:root:root:root:root:root:root:root:root:root:root:not([data-theme="dark"]) .ev-scanbar glass-places:focus-within [data-glass-host] { box-shadow: inset 0 0 0 2px rgba(20, 51, 46, .5) !important; }
+
+/* ---------- MOM-061: the navigation bar keeps its rounded shape while the page scrolls under it ----------
+   (a blurred, rounded layer drawn over a moving page could lose its rounded clip for a frame in Chrome and Safari: the bar gets
+   a layer of its own, so its shape is fixed before the page moves) */
+html:root:root:root:root:root:root:root:root:root glass-nav .kit-track { isolation: isolate; will-change: transform; }
