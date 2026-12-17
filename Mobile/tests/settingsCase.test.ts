@@ -54,7 +54,7 @@ test('every Settings heading and label is in title case', () => {
   const labels = settingsLabels();
   assert.ok(labels.length > 20, `found only ${labels.length} labels: is the scan still finding them?`);
   for (const l of ['Your Details', 'Logged In On', 'Email Me When', 'Permissions on This Device', 'Light or Dark', 'Space on This Device',
-    'Account Details', 'Accessibility', 'Switch Account', 'Log Out'])
+    'Account Details', 'Accessibility', 'Accounts on This Phone'])
     assert.ok(labels.includes(l), `${l} not found`);
   const wrong = labels.filter((l) => badWords(l).length).map((l) => `${l} (${badWords(l).join(', ')})`);
   assert.deepEqual(wrong, []);

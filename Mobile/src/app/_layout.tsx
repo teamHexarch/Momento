@@ -96,6 +96,7 @@ function Navigator() {
         {/* a pop-up over whatever screen opened it, which shows through, darkened */}
         <Stack.Screen name="how-it-works" options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
       </Stack>
+      {/* a tap on a phone notification opens what it's about, once the screens above exist */}
     </NavigationTheme>
   );
 }

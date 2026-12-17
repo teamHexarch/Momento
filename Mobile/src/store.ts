@@ -14,7 +14,9 @@ export const store = {
     if (loaded) return;
     try {
       const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(PREFIX));
-      const rows = await AsyncStorage.multiGet(keys);
+      // Legacy plaintext sessions (including restored backups) must never sign a user in.
+      if (keys.includes(PREFIX + 'accounts')) await AsyncStorage.removeItem(PREFIX + 'accounts');
+      const rows = await AsyncStorage.multiGet(keys.filter((k) => k !== PREFIX + 'accounts'));
       for (const [k, v] of rows) if (v !== null) cache.set(k.slice(PREFIX.length), v);
     } catch {
       // A broken store only loses preferences: start with defaults

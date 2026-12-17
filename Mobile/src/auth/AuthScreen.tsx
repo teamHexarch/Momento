@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { api, ApiError, type Device } from '@/api';
-import { dateLocale, useI18n } from '@/i18n';
+import { useI18n } from '@/i18n';
 import { store } from '@/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, size, space } from '@/theme/tokens';
@@ -18,11 +18,11 @@ import { isoDay, pickBirthday } from '@/ui/pickers';
 import { Text } from '@/ui/Text';
 import { useAccount } from './AccountProvider';
 import { afterLogin } from './afterLogin';
+import { useSwitchAccount } from './useSwitchAccount';
 import { devMode } from '@/dev/devMode';
 import { googleTicket, type GoogleTicket } from './googleSignIn';
 import { RobotCheck } from './RobotCheck';
 import { ageOf, checkSignup, needsGuardian, type SignupProblem } from './signupRules';
-import { go } from '@/ui/bubble';
 
 export type AuthMode = 'signup' | 'login';
 
@@ -43,18 +43,16 @@ function pendingAlbum(): string | undefined {
  * "Continue with Google" (Issue 7) is the small glass button beside the main one: as on the site, it needs no robot box
  * (Google has already checked the person), and only a new account is asked for the date of birth (see googleSignIn.ts).
  */
-export function AuthScreen({ initial, switchedFrom }: {
-  initial: AuthMode;
-  /** the account Switch Account has just logged out, to say so */
-  switchedFrom?: string;
-}) {
+export function AuthScreen({ initial, email: knownEmail }: { initial: AuthMode; email?: string }) {
   const { t } = useI18n();
   const { c } = useTheme();
-  const { config, setUser } = useAccount();
+  const { config, setUser, user } = useAccount();
+  const switcher = useSwitchAccount();
+  const waiting = user === null ? switcher.others.filter((a) => a.token) : [];
   const { toast, fail, ask } = useFeedback();
   const [mode, setMode] = useState<AuthMode>(initial);
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(knownEmail ?? '');
   const [password, setPassword] = useState('');
   const [birthday, setBirthday] = useState<Date | null>(null);
   const [guardianOk, setGuardianOk] = useState(false);
@@ -107,7 +105,7 @@ export function AuthScreen({ initial, switchedFrom }: {
       });
       setUser(user);
       toast(t('You’re logged in'), t('Please verify your email after signing up.'));
-      afterLogin(user);
+      afterLogin();
     } catch (e) { setError(message(e)); }
     finally { setBusy(false); }
   };
@@ -118,7 +116,7 @@ export function AuthScreen({ initial, switchedFrom }: {
     try {
       const { user } = await api.auth.login({ email: email.trim(), password });
       setUser(user);
-      afterLogin(user);
+      afterLogin();
     } catch (e) {
       if (e instanceof ApiError && e.code === 'SESSION_LIMIT_REACHED' && typeof e.data.pendingLoginToken === 'string') {
         setLimit({ devices: (e.data.devices as Device[]) ?? [], token: e.data.pendingLoginToken, max: Number(e.data.max) || 3 });
@@ -153,7 +151,7 @@ export function AuthScreen({ initial, switchedFrom }: {
       const { user } = await api.auth.google({ ticket: pass.ticket, verifier: pass.verifier, acceptTerms: true, termsVersion: config?.termsVersion, ...age });
       setGoogle(null);
       setUser(user);
-      afterLogin(user);
+      afterLogin();
     } catch (e) {
       const code = e instanceof ApiError ? e.code : (e as Error)?.message;
       if (e instanceof ApiError && code === 'SESSION_LIMIT_REACHED' && typeof e.data.pendingLoginToken === 'string') {
@@ -180,7 +178,7 @@ export function AuthScreen({ initial, switchedFrom }: {
       const { user, signedOut } = await api.auth.takeover(limit.token, pick);
       setUser(user);
       toast(t('You’re logged in'), signedOut?.name ? t('Signed out of $1', signedOut.name) : undefined);
-      afterLogin(user);
+      afterLogin();
     } catch (e) {
       fail(e);
       setLimit(null);
@@ -216,7 +214,7 @@ export function AuthScreen({ initial, switchedFrom }: {
 
   const title = joinCode
     ? (signup ? t('Sign up to join the album') : t('Log in to join the album'))
-    : (signup ? t('Create your account') : switchedFrom ? t('Log in with another account') : t('Welcome back'));
+    : (signup ? t('Create your account') : t('Welcome back'));
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -224,11 +222,16 @@ export function AuthScreen({ initial, switchedFrom }: {
       <Screen>
         <View style={{ gap: space[1] }}>
           <Text variant="display">{title}</Text>
-          <Text tone="ink2">
-            {signup ? t('Keep every album you join, and add your photos in one tap.')
-              : switchedFrom ? t('You’re logged out of $1. Log in with the account you want to use.', switchedFrom) : t('Log in to see your albums.')}
-          </Text>
+          <Text tone="ink2">{signup ? t('Keep every album you join, and add your photos in one tap.') : t('Log in to see your albums.')}</Text>
         </View>
+        {/* the other accounts still logged in on this phone: back to one without logging in (Audit #2, Issue 6) */}
+        {!signup && waiting.length > 0 && (
+          <Card style={{ paddingHorizontal: 0, paddingVertical: space[1] }}>
+            {waiting.map((a) => (
+              <Row key={a.id} icon="profile" title={t('Continue as %1', a.name)} detail={a.email} onPress={() => switcher.switchTo(a)} />
+            ))}
+          </Card>
+        )}
         {/* Two separate, equal buttons (Audit #1, Issue 1): a sliding toggle read as on/off, as if one were switched off */}
         <View style={styles.choose} accessibilityRole="tablist" accessibilityLabel={t('Sign up or log in')}>
           <Button kind="glass" title={t('Sign up')} selected={signup} onPress={() => switchTo('signup')} style={styles.chooseOne} />
@@ -241,7 +244,7 @@ export function AuthScreen({ initial, switchedFrom }: {
             <Pressable accessibilityRole="button" accessibilityLabel={t('Date of birth')}
               onPress={async () => { Keyboard.dismiss(); const d = await pickBirthday(birthday); if (d) setBirthday(d); }}>
               <View pointerEvents="none">
-                <Field label={t('Date of birth')} value={birthday ? birthday.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long', year: 'numeric' }) : ''}
+                <Field label={t('Date of birth')} value={birthday ? birthday.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : ''}
                   placeholder={t('Choose a date')} editable={false} />
               </View>
             </Pressable>
@@ -274,8 +277,8 @@ export function AuthScreen({ initial, switchedFrom }: {
         {signup ? (
           <Text variant="small" tone="ink3" style={{ textAlign: 'center' }}>
             {t('By creating an account, you confirm you’re 16 or older and agree to Momento’s')}{' '}
-            <Text variant="small" tone="link" onPress={(e) => go('/terms', e)}>{t('Terms')}</Text>{' '}{t('and')}{' '}
-            <Text variant="small" tone="link" onPress={(e) => go('/privacy', e)}>{t('Privacy Policy')}</Text>.
+            <Text variant="small" tone="link" onPress={() => router.push('/terms')}>{t('Terms')}</Text>{' '}{t('and')}{' '}
+            <Text variant="small" tone="link" onPress={() => router.push('/privacy')}>{t('Privacy Policy')}</Text>.
           </Text>
         ) : null}
       </Screen>

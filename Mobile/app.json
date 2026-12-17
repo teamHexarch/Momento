@@ -18,6 +18,7 @@
     "android": {
       "package": "org.hexarch.momento",
       "versionCode": 3,
+      "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-foreground.png",
         "backgroundImage": "./assets/icon-background.png",
@@ -109,7 +110,8 @@
       "expo-localization",
       "expo-web-browser",
       "@react-native-community/datetimepicker",
-      "./plugins/keep-room-databases"
+      "./plugins/keep-room-databases",
+      "expo-secure-store"
     ]
   }
 }

@@ -5,6 +5,7 @@ import { useAccount } from '@/auth/AccountProvider';
 import { useI18n } from '@/i18n';
 import { Row, Section } from '@/ui/Layout';
 import { type IconName } from '@/ui/Icon';
+import { Accounts } from './Accounts';
 import { Details } from './Details';
 import { Devices } from './Devices';
 import { Leave } from './Leave';
@@ -70,6 +71,7 @@ function AccountPage() {
   return (
     <>
       <Rise i={0}><Details onPasswordChanged={() => setDevicesRound((n) => n + 1)} /></Rise>
+      {user && <Rise i={1}><Accounts /></Rise>}
       {user && <Rise i={1}><Devices round={devicesRound} /></Rise>}
       {user && <Rise i={2}><Leave /></Rise>}
     </>

@@ -22,12 +22,14 @@ test('every page shows something, and says what it is', () => {
   }
 });
 
-test('Log Out and Switch Account live in Account Details, not on the Settings tab', () => {
+test('Log out and the accounts on this phone (switching) live in Account Details, not on the Settings tab', () => {
   const tab = fs.readFileSync(path.join(root, 'src/app/(tabs)/settings.tsx'), 'utf8');
+  const pages = fs.readFileSync(path.join(root, 'src/settings/Pages.tsx'), 'utf8');
   const leave = fs.readFileSync(path.join(root, 'src/settings/Leave.tsx'), 'utf8');
-  assert.doesNotMatch(tab, /Log out|Log Out|<Leave/);
-  assert.match(leave, /t\('Switch Account'\)/);
-  assert.match(leave, /t\('Log Out'\)/);
+  assert.doesNotMatch(tab, /Log out|Log Out|<Leave|<Accounts/);
+  assert.match(pages, /<Accounts \/>/);
+  assert.match(pages, /<Leave \/>/);
+  assert.match(leave, /t\('Log out'\)/);
 });
 
 test('after a restart for Arabic or Urdu, a Settings page opens over the Settings tab', () => {
