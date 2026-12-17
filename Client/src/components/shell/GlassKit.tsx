@@ -60,7 +60,8 @@ const WINDOWS = '.auth-card, .modal-card, .acct-card, .vgate-card';
 // The main button of a view (Create an album, Sign up, Create account, a form's send button) is denser glass with a brighter edge,
 // the same label colour as every other button (QA MOM-025/026: three levels, told apart by the glass alone)
 const MAIN = '.btn-dark, .header .auth-out .btn-pearl, .auth-submit, .vgate-primary, .btn-main';
-const ALWAYS = '.qa i, .header .inbox-btn, .header .acct-btn, .header .nl-login, .header .auth-out .btn';
+// the two hero buttons too: woken only by the pointer they swapped between the page's paint and the glass on every hover
+const ALWAYS = '.qa i, .header .inbox-btn, .header .acct-btn, .header .nl-login, .header .auth-out .btn, .hero-cta .btn';
 const OVERLAID = '.nav-caret, .acct-btn, #langBtn';
 // tab bars, and the rows of choices that work like one (how far to look; the help page's switcher)
 const TABS = '[role="tablist"], #evRange, .ab-filters, .acct-seg:not(.acct-menu .acct-seg)';
@@ -917,7 +918,7 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
           </Keep>
         );
         const piece =
-          m.kind === 'button' ? (m.el.matches(lite || cardsOnly ? '.qa i' : ALWAYS) ? glass({ ...(m.el.matches('.acct-btn') ? { pull: false } : {}), ...(m.el.matches(MAIN) ? { tint: dark ? 0.5 : 0.55, optics: mainOptics } : {}) }) : <Live id={m.id} store={awakeStore}>{glass({ ...(m.el.matches('.acct-btn') ? { pull: false } : {}), ...(m.el.matches(MAIN) ? { tint: dark ? 0.5 : 0.55, optics: mainOptics } : {}), ...(!dark && m.el.closest(WINDOWS) ? { tint: 0.62 } : {}) })}</Live>) :
+          m.kind === 'button' ? (m.el.matches(lite || cardsOnly ? '.qa i' : ALWAYS) ? glass({ ...(m.el.matches('.acct-btn') ? { pull: false } : {}), ...(m.el.matches('.hero-cta .btn') ? { swell: false, pull: false } : {}), ...(m.el.matches(MAIN) ? { tint: dark ? 0.5 : 0.55, optics: mainOptics } : {}) }) : <Live id={m.id} store={awakeStore}>{glass({ ...(m.el.matches('.acct-btn') ? { pull: false } : {}), ...(m.el.matches('.hero-cta .btn') ? { swell: false, pull: false } : {}), ...(m.el.matches(MAIN) ? { tint: dark ? 0.5 : 0.55, optics: mainOptics } : {}), ...(!dark && m.el.closest(WINDOWS) ? { tint: 0.62 } : {}) })}</Live>) :
           m.kind === 'card' ? glass({ swell: false, pull: false, tint: 0.05, blur: 1, optics: cardOptics }) :
           m.kind === 'sheet' ? glass({ swell: false, pull: false, tint: 0.05, blur: 1, optics: cardOptics }) :
           m.kind === 'pick' ? <Pick trigger={m.el} host={m.host} /> :

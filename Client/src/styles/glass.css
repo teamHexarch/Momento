@@ -1016,7 +1016,7 @@ dialog .m-toast { background: var(--g-menu) padding-box, var(--g-rim-menu) borde
     .s-change, .s-cancel, .s-delete-btn, .as-save, .as-ghost, .as-mini, .mp-done,
     .ab-btn, .ab-icon, .ab-act, .ab-tool, .tool-icon, .rx-undo, .bookmark, .lk-heart, .join-scan,
     .gd-x, .ea-chip, .ev-link, .ev-follow, .ev-x, .ev-cover-btn, .mq-btn, .mq-x, .mq-tile-btn,
-    .vw-btn, .vw-nav, .sf-top):hover:not(:disabled, [aria-disabled="true"]) {
+    .vw-btn, .vw-nav, .sf-top):hover:not(:disabled, [aria-disabled="true"], .hero-cta .btn) {
   box-shadow: var(--gb-shadow, 0 0 #0000), inset 0 0 0 999px var(--gb-lift, rgba(255,255,255,.07));
 }
 :is(.btn-dark, .btn-light, .btn-pearl, .todo-act, .m-copy, .m-toast-act, .m-del, .auth-alt, .auth-close, .auth-skip, .auth-login,
