@@ -5,7 +5,7 @@ import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGesture
 import Animated, { cancelAnimation, useAnimatedStyle, useDerivedValue, useFrameCallback, withDecay, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { sunNow } from '../geo';
-import { limit, project } from './math';
+import { dragged, LAT_MAX, limit, project } from './math';
 import { GLOBE } from './shader';
 
 const effect = Skia.RuntimeEffect.Make(GLOBE);
@@ -54,25 +54,29 @@ export function Globe({ camera, width, height, sizes, spinning, onTouch, onZoome
   }, false);
   useEffect(() => { frame.setActive(spinning); return () => frame.setActive(false); }, [spinning, frame]);
 
-  // One finger sideways spins it (then any direction, with momentum); a swipe up or down still scrolls the page.
-  // Two fingers zoom.
+  // One finger turns it any way at all, from the first move, with momentum; two fingers zoom. It takes over from the
+  // page: it starts within a few points, before the page's scrolling would, and the page holds still while a finger is
+  // on it (EventsGlobe), so a swipe up or down turns the globe rather than scrolling (Audit #2 Issue 16). Up and down
+  // stop just short of the poles, from where it turns straight back.
   const pan = usePanGesture({
-    activeOffsetX: [-8, 8], failOffsetY: [-14, 14],
+    minDistance: 4,
     onActivate: () => { 'worklet'; cancelAnimation(lat); cancelAnimation(lng); cancelAnimation(radius); scheduleOnRN(onTouch, true); },
     onUpdate: (e) => {
       'worklet';
-      const perPoint = 180 / Math.PI / radius.value;
-      lng.value -= e.changeX * perPoint;
-      lat.value = limit(lat.value + e.changeY * perPoint, -80, 80);
+      const to = dragged(lat.get(), lng.get(), e.changeX, e.changeY, radius.get());
+      lat.set(to.lat);
+      lng.set(to.lng);
     },
     onDeactivate: (e) => {
       'worklet';
-      lng.value = withDecay({ velocity: -e.velocityX * (180 / Math.PI / radius.value) });
+      const perPoint = 180 / Math.PI / Math.max(1, radius.get());
+      lng.set(withDecay({ velocity: -e.velocityX * perPoint }));
+      lat.set(withDecay({ velocity: e.velocityY * perPoint, clamp: [-LAT_MAX, LAT_MAX] }));
       scheduleOnRN(onTouch, false);
     },
   });
   const pinch = usePinchGesture({
-    onActivate: () => { 'worklet'; cancelAnimation(radius); cancelAnimation(lng); scheduleOnRN(onTouch, true); },
+    onActivate: () => { 'worklet'; cancelAnimation(radius); cancelAnimation(lng); cancelAnimation(lat); scheduleOnRN(onTouch, true); },
     onUpdate: (e) => { 'worklet'; radius.value = limit(radius.value * e.scaleChange, sizes.min, sizes.handoff); },
     onDeactivate: () => {
       'worklet';

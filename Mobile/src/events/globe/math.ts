@@ -65,3 +65,35 @@ export function globeSizes(width: number, height: number) {
   const rest = Math.max(40, Math.min(width, height) * 0.39);
   return { rest, min: rest * 0.8, handoff: rest * 5 };
 }
+
+/**
+ * How far up or down the globe turns: nearly to the poles. Past that the north-up view would have to flip over, so it
+ * stops just short and the finger can turn it straight back, or round sideways (Audit #2 Issue 16).
+ */
+export const LAT_MAX = 85;
+
+/** Where the globe faces after a finger moves (dx, dy) points across it at this size: the ground follows the finger */
+export function dragged(lat: number, lng: number, dx: number, dy: number, radius: number): { lat: number; lng: number } {
+  'worklet';
+  const perPoint = 180 / Math.PI / Math.max(1, radius);
+  return { lat: limit(lat + dy * perPoint, -LAT_MAX, LAT_MAX), lng: lng - dx * perPoint };
+}
+
+/** How far round the globe a place is from where it faces, in degrees (0: facing it, 180: the far side) */
+export function arc(lat0: number, lng0: number, lat: number, lng: number): number {
+  'worklet';
+  return Math.acos(limit(project(lat, lng, lat0, lng0).z, -1, 1)) / RAD;
+}
+
+/**
+ * The flight from where the globe is to a place (a scan, Follow me): it turns and comes in at once, straight from the
+ * view as it is, rather than first going back out to the whole planet (Audit #2 Issue 17). Longer the further round the
+ * place is, but never long. Zoomed in and turning far, it eases back a little on the way (`dip`), never past its size
+ * at rest, so the ground doesn't race past.
+ */
+export function flightPlan(from: { lat: number; lng: number; radius: number }, to: { lat: number; lng: number }, sizes: { rest: number }) {
+  const a = arc(from.lat, from.lng, to.lat, to.lng);
+  const ms = Math.round(600 + (700 * a) / 180);
+  const dip = a > 30 && from.radius > sizes.rest * 1.2 ? Math.max(sizes.rest, from.radius * (1 - 0.35 * Math.min(1, a / 90))) : null;
+  return { ms, dip };
+}
