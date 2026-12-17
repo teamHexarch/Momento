@@ -9,7 +9,7 @@ import { HttpError } from '../utils/httpError.js';
 import { startSession, endSession } from '../utils/session.js';
 import { adoptGoogleAvatar } from '../services/avatarService.js';
 import { peekTokenRow } from '../services/emailTokenService.js';
-import { cleanText, tidy, lengthOf, LIMITS } from '../utils/text.js';
+import { cleanText, cleanName, cleanProviderName, tidy, lengthOf, LIMITS } from '../utils/text.js';
 import { sendVerificationEmail, confirmEmail } from '../services/verificationService.js';
 import { sendResetEmail, resetPassword as applyNewPassword } from '../services/passwordResetService.js';
 import { startEmailChange, peekEmailApproval, approveEmailChange, cancelEmailChange, finishEmailChange, dropEmailChange, deleteAccount } from '../services/accountService.js';
@@ -49,11 +49,10 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 12);
 
 function readCredentials(body, { needName }) {
-  const name = tidy(body?.name);
+  if (needName && !tidy(body?.name)) throw new HttpError(400, 'Enter your name so guests know who added each photo.');
+  const name = needName ? cleanName(body?.name, { required: true }) : tidy(body?.name);
   const email = String(body?.email ?? '').trim().toLowerCase();
   const password = String(body?.password ?? '');
-  if (needName && !name) throw new HttpError(400, 'Enter your name so guests know who added each photo.');
-  if (lengthOf(name) > LIMITS.displayName) throw new HttpError(400, `Keep your name to ${LIMITS.displayName} characters.`, 'TEXT_TOO_LONG', { max: LIMITS.displayName });
   if (!EMAIL_RE.test(email) || email.length > 254) throw new HttpError(400, 'Enter an email address like name@example.com.');
   if (password.length < 8) throw new HttpError(400, 'Use at least 8 characters for your password.');
   if (password.length > 128) throw new HttpError(400, 'Keep your password under 128 characters.');
@@ -160,7 +159,8 @@ export function me(req, res) {
 export async function updateMe(req, res) {
   const name = req.body?.name;
   if (name !== undefined) {
-    req.user.name = cleanText(name, { max: LIMITS.displayName, what: 'Your name', required: true });
+    // (checked only when it changes: someone saved before the rule keeps their name and can still save other settings)
+    if (typeof name !== 'string' || tidy(name).normalize('NFC') !== req.user.name) req.user.name = cleanName(name, { what: 'Your name', required: true });
   }
   // Notification choices: only the known switches, only true/false
   const notify = req.body?.notify;
@@ -521,7 +521,7 @@ export async function google(req, res) {
     email: payload.email?.toLowerCase(),
     emailVerified: payload.email_verified === true,
     // Google names can be long: kept to the display-name limit
-    name: [...tidy(payload.name)].slice(0, LIMITS.displayName).join('').trim(),
+    name: cleanProviderName(payload.name),
     avatarUrl: payload.picture,
     req,
   });
@@ -610,7 +610,7 @@ export async function googleApp(req, res) {
       providerId: row.sub,
       email: row.email,
       emailVerified: row.emailVerified === true,
-      name: [...tidy(row.name)].slice(0, LIMITS.displayName).join('').trim(),
+      name: cleanProviderName(row.name),
       avatarUrl: row.picture,
       req,
     });

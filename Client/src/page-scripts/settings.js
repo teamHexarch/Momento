@@ -232,7 +232,8 @@ export default function start() {
         e.preventDefault();
         if (needLogin()) return;
         const name = form.name.value.trim();
-        if (!name) { say('Enter your name so guests know who added each photo.', true); form.name.focus(); return; }
+        const nameProblem = momentoNameProblem(name, M.account.get()?.name);
+        if (nameProblem) { say(nameProblem, true); form.name.focus(); return; }
         busy(form, true);
         try {
           const { user } = await momentoApi('/api/auth/me', momentoJson('PATCH', { name }));

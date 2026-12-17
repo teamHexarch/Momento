@@ -109,7 +109,8 @@ export const SettingsDialog = forwardRef<OpenHandle, { onSettingsPage: boolean }
     const f = form.current!;
     const nameEl = f.elements.namedItem('name') as HTMLInputElement, emailEl = f.elements.namedItem('email') as HTMLInputElement;
     const name = nameEl.value.trim(), email = emailEl.value.trim();
-    if (!name) { say('Enter your name so guests know who added each photo.', true); nameEl.focus(); return; }
+    const nameProblem = (window as any).momentoNameProblem(name, M().account.get()?.name);
+    if (nameProblem) { say(nameProblem, true); nameEl.focus(); return; }
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { say('Enter an email address like name@example.com.', true); emailEl.focus(); return; }
     const notify = { ...sw };
     if (email !== M().account.get().email) { say('To change your email, use the Settings page (Advanced settings).', true); return; }

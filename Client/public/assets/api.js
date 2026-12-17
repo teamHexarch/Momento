@@ -388,6 +388,15 @@ for (const type of ['pageswap', 'pagereveal']) {
     return data;
   };
   window.momentoJson = (method, body) => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  // The rule for a person's name, the same one the server applies (Server/src/utils/text.js, cleanName): letters in any script
+  // with single spaces, hyphens or apostrophes between them. Returns '' when the name is fine, or what to tell the person.
+  // (A name already saved before the rule is accepted as it is: pass it as "saved".)
+  window.momentoNameProblem = (name, saved) => {
+    const s = String(name || '').replace(/\s+/g, ' ').trim().normalize('NFC');
+    if (!s) return 'Enter your name so guests know who added each photo.';
+    if (saved !== undefined && s === String(saved).normalize('NFC')) return '';
+    return /^[\p{L}\p{M}]+(?:[ '’-][\p{L}\p{M}]+)*$/u.test(s) ? '' : 'Names can only use letters, spaces, hyphens and apostrophes.';
+  };
 
   // The notifications bell (assets/inbox.js) only appears once the server has answered, which pushed the
   // header sideways a moment after a reload. When it was beside the account chip earlier in this tab, its

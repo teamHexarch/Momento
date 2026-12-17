@@ -372,6 +372,18 @@ Reactions: `{ emoji }` sets or switches yours; `{ emoji: null }` or `{ emoji: ""
 - `DELETE /api/auth/me { code }` for those accounts (five tries, ten minutes): `400 code-required`, `bad-code` or
   `code-expired`. Accounts with a password send `{ password }` as before.
 
+## Display names (QA audit 2, MOM-076)
+
+- A person's name (`name` in `POST /api/auth/signup` and `PATCH /api/auth/me`) is trimmed, spaces collapsed, normalised
+  to NFC, and must be letters in any script (marks included) with single spaces, hyphens or apostrophes (`'` or `’`)
+  between the parts, at most 40 characters. Otherwise `400 NAME_INVALID` "Names can only use letters, spaces, hyphens and
+  apostrophes." (or `TEXT_TOO_LONG` / `TEXT_EMPTY`). `PATCH /api/auth/me` checks it only when the name changes: a name saved
+  before the rule is kept, and sending it back unchanged is fine.
+- Names from Google sign-in (website and app) are never refused: characters that aren't letters become spaces, stray
+  hyphens and apostrophes at the edge of a part are dropped, and the result is cut to 40 characters.
+- The pages check the same rule before sending (`window.momentoNameProblem`, assets/api.js).
+- Album, event and group names are not covered (they may hold digits, such as "Maya's 30th").
+
 ## Place search (QA MOM-014)
 
 - `GET /api/places?q=…[&lang=en|de|fr&lat=&lon=]` → `{ features: [{ properties: { name, housenumber, street, district,
