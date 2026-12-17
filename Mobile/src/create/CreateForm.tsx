@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { api, type AlbumSummary, type Group } from '@/api';
+import { useAccount } from '@/auth/AccountProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
@@ -12,7 +13,7 @@ import { Accordion } from '@/ui/Accordion';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Card, Field, required, Row, Star, SwitchRow } from '@/ui/Layout';
-import { Menu } from '@/ui/Menu';
+import { Menu, type MenuEntry } from '@/ui/Menu';
 import { Segmented } from '@/ui/Segmented';
 import { Text } from '@/ui/Text';
 import { useFeedback } from '@/ui/Feedback';
@@ -31,7 +32,8 @@ const ZONES = [1000, 2000];
 export function CreateForm() {
   const { c } = useTheme();
   const { t, lang } = useI18n();
-  const { fail, toast } = useFeedback();
+  const { fail, toast, ask } = useFeedback();
+  const { config } = useAccount();
   const [kind, setKind] = useState<Kind>('event');
   const [name, setName] = useState('');
   const [date, setDate] = useState(new Date());
@@ -47,13 +49,22 @@ export function CreateForm() {
   const [checkLocation, setCheckLocation] = useState(false);
   const [publicEvent, setPublicEvent] = useState(false);
   const [games, setGames] = useState(true);
-  const [groups, setGroups] = useState<Group[]>([]);
+  // your friend groups: null while they load; asked for again each time the list opens (a group may be new or gone)
+  const [groups, setGroups] = useState<Group[] | null>(null);
+  const [groupsFailed, setGroupsFailed] = useState(false);
   const [groupId, setGroupId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [made, setMade] = useState<AlbumSummary | null>(null);
 
-  useEffect(() => { api.groups.list().then((r) => setGroups(r.groups)).catch(() => {}); }, []);
+  const groupsOn = config?.features?.groups !== false;
+  const loadGroups = () => {
+    setGroupsFailed(false);
+    api.groups.list().then((r) => setGroups(r.groups)).catch(() => setGroupsFailed(true));
+  };
+  useEffect(() => { if (groupsOn) loadGroups(); }, [groupsOn]);
+  // a group you've left since choosing it isn't one to share with
+  useEffect(() => { if (groups && groupId && !groups.some((g) => g.id === groupId)) setGroupId(null); }, [groups, groupId]);
   useEffect(() => {
     const q = query.trim();
     if (q.length < 3 || (venue && q === venue.name)) { setResults([]); return; }
@@ -80,10 +91,10 @@ export function CreateForm() {
     if (!n) { setError(kind === 'event' ? t('Give the event a name.') : t('Give the album a name.')); return; }
     const grouped = !!groupId;
     let body: Record<string, unknown>;
-    // A friend group's album is a plain album (the website does the same): its members are in already
-    if (grouped) {
-      body = { name: n, date: isoDay(kind === 'event' ? startsAt : date), place: '', groupId, eventUploadWindow: false, visibility: 'invite' };
-    } else if (kind === 'album') {
+    // Shared with a friend group, an album or an event stays what it is (its members are in already); the server
+    // keeps a group's albums off Events, so a group's event can't be public (Audit #2 Issue 6)
+    if (grouped && kind === 'event' && publicEvent) { setError(t('An event shared with a friend group can’t be public. Turn off Public event, or share it with no group.')); return; }
+    if (kind === 'album') {
       body = { name: n, date: isoDay(date), place: place.trim() };
     } else {
       if (endsAt <= startsAt) { setError(t('The event has to end after it starts.')); return; }
@@ -99,11 +110,12 @@ export function CreateForm() {
         visibility: publicEvent ? 'public' : 'invite', games,
       };
     }
+    if (grouped) body.groupId = groupId;
     setBusy(true);
     try {
       const { album } = await api.albums.create(body);
       // The server checks location by default; the host's choice is saved straight away (as the website does)
-      if (kind === 'event' && !grouped && !checkLocation) await api.events.policy(album.id, { locationRequired: false }).catch(() => {});
+      if (kind === 'event' && !checkLocation) await api.events.policy(album.id, { locationRequired: false }).catch(() => {});
       setMade(album);
     } catch (e) { fail(e); } finally { setBusy(false); }
   };
@@ -129,21 +141,57 @@ export function CreateForm() {
     const d = await pickDateTime(opensAt(startsAt, lead), min, max);
     if (d) setLead(leadFor(startsAt, d));
   };
-  const group = groups.find((g) => g.id === groupId);
+  const group = groups?.find((g) => g.id === groupId);
   const kinds = [
     { value: 'event' as const, label: t('Event'), icon: 'events' as const, detail: t('Live, with a venue and times') },
     { value: 'album' as const, label: t('Album'), icon: 'stack' as const, detail: t('Photos from any day') },
   ];
-  const nextGroup = () => setGroupId((cur) => { const i = groups.findIndex((g) => g.id === cur); return i + 1 < groups.length ? groups[i + 1].id : null; });
+  // Sharing with a group changes only that: what's filled in stays, and More options stays open (Audit #2 Issue 6)
+  const shareWith = (g: Group | null) => {
+    setGroupId(g?.id ?? null);
+    if (g && kind === 'event' && publicEvent) {
+      setPublicEvent(false);
+      toast(t('Public event is off'), t('Events shared with a friend group aren’t listed on Events.'));
+    }
+  };
+  const newGroup = async () => {
+    const n = await ask({ title: t('New friend group'), body: t('Albums you share with a group open for everyone in it.'), placeholder: t('Group name'), ok: t('Create') });
+    if (!n) return;
+    try {
+      const { group: g } = await api.groups.create(n);
+      setGroups((gs) => [...(gs ?? []), g]);
+      shareWith(g);
+    } catch (e) { fail(e); }
+  };
+  const groupItems: MenuEntry[] = [
+    { label: t('No, just people with the code'), selected: !groupId, onPress: () => shareWith(null) },
+    ...(groups?.length ? ['separator' as const, { heading: t('Your friend groups') }] : []),
+    ...(groups ?? []).map((g) => ({ label: g.name, icon: 'users' as const, detail: t('%1 members', g.members.length), selected: g.id === groupId, onPress: () => shareWith(g) })),
+    'separator',
+    groupsFailed && !groups?.length ? { label: t('Try again'), icon: 'refresh', keepOpen: true, onPress: loadGroups } : null,
+    { label: t('New friend group'), icon: 'plus', onPress: newGroup },
+  ];
+  const groupNote = groupsFailed && !groups?.length ? t('Couldn’t load your friend groups.')
+    : !groups ? t('Loading your friend groups…')
+    : !groups.length ? t('You’re not in a friend group yet. Make one, and albums you share with it open for everyone in it.')
+    : null;
 
   // What waits under More options
   const more = (
     <View style={styles.more}>
-      {groups.length > 0 && (
-        <Row icon="users" title={t('Share with a friend group')} detail={group ? group.name : t('No, just people with the code')} onPress={nextGroup} />
+      {/* a list of your groups to choose from, not a tap that steps through them (Audit #2 Issue 6) */}
+      {groupsOn && (
+        <Menu
+          label={t('Share with a friend group')} align="start" width={280} items={groupItems}
+          header={!!groupNote && <Text variant="small" tone="ink2" style={styles.menuNote} accessibilityLiveRegion="polite">{groupNote}</Text>}
+          trigger={(open) => (
+            <Row icon="users" title={t('Share with a friend group')} detail={group ? group.name : t('No, just people with the code')}
+              onPress={() => { loadGroups(); open(); }} right={<Icon name="down" size={18} color={c.ink3} />} />
+          )}
+        />
       )}
-      {kind === 'album' || groupId ? (
-        !groupId && <View style={styles.inset}><Field label={t('Place (optional)')} value={place} onChangeText={setPlace} maxLength={120} /></View>
+      {kind === 'album' ? (
+        <View style={styles.inset}><Field label={t('Place (optional)')} value={place} onChangeText={setPlace} maxLength={120} /></View>
       ) : (
         <>
           {/* a list of the choices, not a tap that steps through them, and a time of your own (Audit #2, Issue 7) */}
@@ -189,7 +237,7 @@ export function CreateForm() {
       <Field required label={t('Name')} value={name} onChangeText={setName} maxLength={60}
         placeholder={kind === 'event' ? t('e.g. Rooftop Birthday') : t('e.g. Summer in Lisbon')} />
 
-      {kind === 'album' || groupId ? (
+      {kind === 'album' ? (
         <Card style={styles.rows}>
           <Row icon="events" title={t('Date')} detail={formatDate(date.toISOString())} onPress={async () => { const d = await pick(date, 'date'); if (d) setDate(d); }} />
         </Card>
