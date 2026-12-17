@@ -215,8 +215,8 @@ html:root:root:root[data-glass] dialog::backdrop { -webkit-backdrop-filter: blur
 html:root:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) :is(.qr-card, .qr-live) :is(.qr-event, .qr-title, b, span, .btn, .btn *), html:root:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) .qr-live { color: #12302a !important; }
 html:root:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards])[data-theme="dark"] :is(.qr-card, .qr-live) :is(.qr-event, .qr-title, b, span, .btn, .btn *), html:root:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards])[data-theme="dark"] .qr-live { color: #eef6f5 !important; }
 /* MOM-063: on the dark theme the print is dark glass whether or not the library has drawn it (the intro, phones, lite mode):
-   its words use the theme's own light ink, never the light-theme greens home.css gave them for the white paper */
-html:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] :is(.qr-live, .qr-live b, .qr-event, .qr-title) { color: var(--ink) !important; }
+   its words are the dark theme's light ink, never the light-theme greens home.css gave them for the white paper */
+html:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] :is(.qr-live, .qr-live b, .qr-event, .qr-title) { color: #eef6f5 !important; }
 /* tags lying on a photo: they bend the photo, and their words stay white with a little shade to read on any picture */
 html:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) :is(.cover .tag, .live-media .tag, .live-media .live-pill),
 html:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) :is(.cover .tag, .live-media .tag, .live-media .live-pill) * { color: #fff !important; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); }
@@ -422,8 +422,8 @@ glass-nav [role="radio"] svg { flex: none; }
 glass-nav .kit-caret { width: 14px; height: 14px; margin-left: .15rem; opacity: .8; }
 @media (max-width: 900px) { glass-nav [role="radio"][aria-checked="false"] .nav-label { display: none; } glass-nav [role="radio"][aria-checked="false"] { padding-inline: .8rem; } glass-nav [role="radio"][aria-checked="false"] .kit-caret { display: none; } }
 glass-nav .kit-tab { display: inline-flex; align-items: center; gap: .45rem; }
-html:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) glass-nav .kit-track { background: var(--lg-sheen), rgba(255, 255, 255, .5) !important; box-shadow: var(--lg-edge) !important; }
-html:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards])[data-theme="dark"] glass-nav .kit-track { background: var(--lg-sheen), rgba(6, 24, 30, .58) !important; }
+html:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) glass-nav .kit-track { background: var(--lg-sheen), rgba(255, 255, 255, .62) !important; box-shadow: var(--lg-edge) !important; }
+html:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards])[data-theme="dark"] glass-nav .kit-track { background: var(--lg-sheen), rgba(6, 24, 30, .72) !important; }
 /* the Home menu's anchor lies over the Home tab without taking its pointer */
 glass-nav glass-menu[data-over], glass-nav glass-menu[data-over] * { pointer-events: none !important; }
 /* ...but the list that opens from it takes the pointer: its entries highlight and can be chosen */
