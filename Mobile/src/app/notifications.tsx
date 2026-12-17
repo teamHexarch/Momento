@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { api, USER_AGENT, type AppNotification } from '@/api';
 import { useI18n } from '@/i18n';
 import { groupNotifications, iconOf, wordsOf, type Group, type Level } from '@/notify/groups';
+import { openNotification } from '@/notify/open';
 import { useUnread } from '@/notify/UnreadProvider';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radius, space, type Palette } from '@/theme/tokens';
@@ -37,7 +38,7 @@ function lookOf(level: Level, c: Palette, t: (en: string) => string): { color: s
 export default function NotificationsScreen() {
   const { c } = useTheme();
   const { t } = useI18n();
-  const { fail, confirm } = useFeedback();
+  const { fail, confirm, toast } = useFeedback();
   const { setUnread } = useUnread();
   const [list, setList] = useState<AppNotification[] | null>(null);
   const [more, setMore] = useState(false);
@@ -70,10 +71,8 @@ export default function NotificationsScreen() {
     catch (e) { fail(e); }
   };
 
-  const open = (n: AppNotification) => {
-    if (n.albumId) router.push({ pathname: '/album/[id]', params: { id: n.albumId } });
-    else if (n.type === 'invite') router.navigate('/events');
-  };
+  // the photo it's about when there is one (Audit #2, Issue 5), else its album
+  const open = (n: AppNotification) => openNotification(n, () => toast(t('That photo isn’t available any more, so here’s its album.')));
 
   const clearAll = async () => {
     if (!list?.length || !(await confirm({ title: t('Clear all notifications?'), ok: t('Clear all') }))) return;

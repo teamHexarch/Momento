@@ -6,8 +6,8 @@ export function pick(value: Date, mode: 'date' | 'time', minimumDate?: Date): Pr
 }
 
 /** A date and its time, on one sheet */
-export function pickDateTime(value: Date, minimumDate?: Date): Promise<Date | null> {
-  return openPicker({ mode: 'datetime', value, min: minimumDate });
+export function pickDateTime(value: Date, minimumDate?: Date, maximumDate?: Date): Promise<Date | null> {
+  return openPicker({ mode: 'datetime', value, min: minimumDate, max: maximumDate });
 }
 
 /** YYYY-MM-DD in the phone's time zone (the server's album date) */

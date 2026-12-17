@@ -13,6 +13,7 @@ import { FeedbackProvider } from '@/ui/Feedback';
 import { PickerHost } from '@/ui/DatePicker';
 import { appRoot } from '@/ui/glass/Liquid';
 import { Page } from '@/ui/Backdrop';
+import { NotificationTaps } from '@/notify/NotificationTaps';
 import { UnreadProvider } from '@/notify/UnreadProvider';
 import { NearbyWatch } from '@/settings/NearbyWatch';
 import { UploadProvider } from '@/upload/UploadProvider';
@@ -82,6 +83,8 @@ function Navigator() {
         {/* a pop-up over whatever screen opened it, which shows through, darkened */}
         <Stack.Screen name="how-it-works" options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
       </Stack>
+      {/* a tap on a phone notification opens what it's about, once the screens above exist */}
+      <NotificationTaps />
     </NavigationTheme>
   );
 }
