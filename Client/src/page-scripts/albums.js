@@ -3300,7 +3300,7 @@ export default function start() {
     render(false);
     document.querySelectorAll('.pulse .head').forEach((h) => reveal.observe(h));
     const header = document.getElementById('header');
-    const veil = () => header.classList.toggle('is-veiled', scrollY > 40);
+    let veiled = null; const veil = () => { const on = scrollY > 40; if (on !== veiled) { veiled = on; header.classList.toggle('is-veiled', on); } };
     addEventListener('scroll', veil, { passive: true });
     veil();
 

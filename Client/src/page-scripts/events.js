@@ -873,14 +873,14 @@ export default function start() {
       function locationHelp(err) {
         moreBtn.hidden = true;
         const blocked = err.kind === 'blocked', declined = err.kind === 'declined';
-        const tip = declined ? 'Tap Scan nearby whenever you’re ready to share it.'
+        const tip = declined ? 'Tap Use my location whenever you’re ready to share it.'
           : blocked ? 'You can allow it again in this browser’s site settings.'
           : isWindows ? 'On a Windows PC, check Settings › Privacy & security › Location: turn on Location services and “Let desktop apps access your location”, and connect to Wi-Fi.'
           : 'Check that Location is on for this device and browser, and that you’re on Wi-Fi or mobile data.';
         listEl.innerHTML = `<div class="ev-empty ev-scan panel is-idle"><h2></h2><p></p><p class="ev-alt">You can also search for a town above.</p>
           <div class="ev-scan-acts">${blocked ? '<button class="btn btn-light" type="button" data-how>How to allow it</button>' : ''}<button class="btn btn-light" type="button" data-again>Try again</button><button class="btn btn-dark" type="button" data-area>Use my approximate area</button></div></div>`;
         listEl.querySelector('h2').textContent = declined ? 'Scan without your location' : blocked ? 'Location is blocked for Momento' : 'Couldn’t find where you are';
-        if (declined) listEl.querySelector('[data-again]').textContent = 'Scan nearby';
+        if (declined) listEl.querySelector('[data-again]').textContent = 'Use my location';
         listEl.querySelector('p').textContent = `${err.message} ${tip}`;
         listEl.querySelector('[data-how]')?.addEventListener('click', (e) => Momento.permission?.request('location', { from: e.currentTarget }).then((ok) => ok && useMyLocation()));
         listEl.querySelector('[data-again]').addEventListener('click', () => useMyLocation());
@@ -1713,13 +1713,18 @@ export default function start() {
       }));
       // The shortcut for the part on screen is marked: the last one whose part has reached the upper half
       const jumps = [...document.querySelectorAll('.so-jump-item')];
+      let marked = null, markFrame = 0;
       const mark = () => {
+        markFrame = 0;
         const shown = jumps.filter((a) => document.getElementById(a.getAttribute('href').slice(1))?.offsetParent);
         let now = shown[0];
         for (const a of shown) if (document.getElementById(a.getAttribute('href').slice(1)).getBoundingClientRect().top < innerHeight * .45) now = a;
+        if (now === marked) return;   // (only when it changes: writing the attribute on every scroll event made the page restyle each time)
+        marked = now;
         jumps.forEach((a) => { if (a === now) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); });
       };
-      addEventListener('scroll', mark, { passive: true });
+      // (once a frame at most)
+      addEventListener('scroll', () => { if (!markFrame) markFrame = requestAnimationFrame(mark); }, { passive: true });
       addEventListener('load', mark);
       document.addEventListener('momento:joined-ready', () => setTimeout(mark, 100));
       mark();
@@ -1727,7 +1732,7 @@ export default function start() {
 
     // ---- The header gains a veil once scrolled, and the page opens ----
     const header = document.getElementById('header');
-    const veil = () => header.classList.toggle('is-veiled', scrollY > 40);
+    let veiled = null; const veil = () => { const on = scrollY > 40; if (on !== veiled) { veiled = on; header.classList.toggle('is-veiled', on); } };
     addEventListener('scroll', veil, { passive: true });
     veil();
     // (after the page intro, when there is one: it lifts the veil by announcing momento:intro-reveal)

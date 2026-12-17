@@ -35,7 +35,7 @@
     .cursor { position: fixed; left: 0; top: 0; z-index: 2147483647; pointer-events: none; opacity: 0; will-change: transform; }
     .has-cursor.cursor-seen:not(.cursor-off):not(.has-dialog) .cursor { opacity: 1; }
     .cursor span {
-      position: absolute; left: 0; top: 0; width: 12px; height: 12px; translate: -50% -50%; border-radius: 50%;
+      position: absolute; left: 0; top: 0; width: 8px; height: 8px; translate: -50% -50%; border-radius: 50%;
       background: var(--dusk);
       box-shadow: 0 0 0 2px rgba(255,255,255,.5), 0 0 7px 1px rgba(130, 190, 180,.4);
       transition: width .4s var(--spring), height .4s var(--spring), box-shadow .3s ease;
@@ -600,3 +600,13 @@
       .s-text b { font-size: .97rem; }
       .s-text small { font-size: .87rem; }
     }
+
+/* ---------- MOM-068: space on this device ----------
+   The bar says what it shows (what is using the space, not used against free); a Clear on an empty row looks switched off;
+   the "Don't clear automatically" row starts where the names above it start (card padding, then the dot and its gap) */
+html:root:root:root:root:root:root:root:root:root:root:root:root .s-store .s-bar-cap { margin: 0 0 -.45rem; color: var(--slate); font-size: .8rem; font-weight: 600; letter-spacing: .01em; }
+html:root:root:root:root:root:root:root:root:root:root:root:root .s-part .s-change:disabled { opacity: .4 !important; cursor: default; }
+html:root:root:root:root:root:root:root:root:root:root:root:root .s-store #keepRow { padding-left: calc(1.25rem + 1.6rem); }
+html:root:root:root:root:root:root:root:root:root:root:root:root .s-store #keepRow .s-text b { font-size: .95rem; }
+html:root:root:root:root:root:root:root:root:root:root:root:root .s-store #keepRow .s-text small { font-size: .8rem; }
+@media (max-width: 640px) { html:root:root:root:root:root:root:root:root:root:root:root:root .s-store #keepRow { padding-left: calc(1rem + 1.6rem); } }

@@ -403,7 +403,7 @@ export function setUpAuth(): () => void {
   // aria-invalid and points at the message (aria-describedby), and the first is focused. A message goes as soon as its
   // field is right. The note under the form (#authError) is left for what the server says
   const PROBLEM: Record<string, (signup: boolean) => string> = {
-    name: (signup) => (signup && !field('name').value.trim() ? 'Enter your name so guests know who added each photo.' : ''),
+    name: (signup) => (signup ? W().momentoNameProblem(field('name').value) : ''),
     birthDate: (signup) => {
       if (!signup) return '';
       const state = dobState();

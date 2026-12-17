@@ -41,29 +41,48 @@ export function useTrail(mainLoop: boolean) {
       // Prints from the last build. With the same width the string is the same curve (only its end moves), so a print
       // at the same point along it is kept as it is instead of disappearing and reappearing
       const old = new Map(prints.map((p) => [Math.round(p.l), p]));
-      if (!host!.contains(svg)) host!.replaceChildren(svg);
       prints = []; lut = [];
       const small = innerWidth < 700, pad = +(host!.dataset.pad || 0) || 26;
+      // (MOM-067) The string lives in the left margin only: between the edge of the screen and the page's column (the
+      // footer is as wide as the column on every page). Where the margin is too narrow (a window under about 1200 px) there is no string.
+      const foot = wrap.querySelector<HTMLElement>('.site-foot');
+      const colL = foot ? foot.getBoundingClientRect().left - wr.left : 0;
+      const band0 = 10, band1 = colL - 14;
+      if (small || innerWidth < 1200 || band1 - band0 < 30) {
+        for (const p of prints) p.el.remove();
+        host!.replaceChildren(); prints = []; lut = []; len = 0; drawn = target = 0;
+        for (const p of old.values()) p.el.remove();
+        return;
+      }
+      if (!host!.contains(svg)) host!.replaceChildren(svg);
       svg.setAttribute('width', String(W)); svg.setAttribute('height', String(H)); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
 
-      // A vertical trochoid: when the loop radius d outgrows the step r, the string curls
-      const y0 = innerHeight * 0.85, y1 = H - 40;
-      const r = clamp(W * 0.05, 46, 80) * (small ? 0.7 : 1), swing = small ? 0.26 : 0.36;
-      const pts: string[] = [];
-      for (let t = 0; ; t += 0.11) {
-        const d = r * (0.55 + 0.95 * Math.max(0, Math.sin(t * 0.23 + 1)));
-        const y = y0 + r * t - d * Math.sin(t);
-        if (y > y1) break;
-        pts.push(`${(W / 2 + W * swing * Math.sin(t * 0.11) + W * 0.07 * Math.sin(t * 0.37) + d * Math.cos(t)).toFixed(1)},${y.toFixed(1)}`);
+      // A gentle wave down the margin, from below the first screen to the bottom edge of the page (where it runs off)
+      const y0 = innerHeight * 0.85, y1 = H;
+      const cx = (band0 + band1) / 2, amp = (band1 - band0) / 2;
+      // The points are kept as numbers and the lengths worked out here: asking the SVG path for a point (getPointAtLength)
+      // walks the whole path every time, and doing it hundreds of times per build used up half the processor on slow computers
+      const px: number[] = [], py: number[] = [], cum: number[] = [];
+      for (let y = y0; y <= y1; y += 6) {
+        const x = cx + amp * (0.72 * Math.sin(y / 80) + 0.28 * Math.sin(y / 27 + 1));
+        if (px.length) cum.push(cum[cum.length - 1] + Math.hypot(x - px[px.length - 1], y - py[py.length - 1])); else cum.push(0);
+        px.push(x); py.push(y);
       }
-      path.setAttribute('d', 'M' + pts.join(' L'));
-      len = path.getTotalLength();
+      path.setAttribute('d', 'M' + px.map((x, i) => `${x.toFixed(1)},${py[i].toFixed(1)}`).join(' L'));
+      len = cum[cum.length - 1];
       path.style.strokeDasharray = String(len);
+      // The point a given distance along the string (the cumulative lengths are in order, so a binary search finds it)
+      const pointAt = (l: number) => {
+        let lo = 0, hi = cum.length - 1;
+        while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] < l) lo = mid + 1; else hi = mid; }
+        const i = Math.max(1, lo), span = cum[i] - cum[i - 1] || 1, t = clamp((l - cum[i - 1]) / span, 0, 1);
+        return { x: px[i - 1] + (px[i] - px[i - 1]) * t, y: py[i - 1] + (py[i] - py[i - 1]) * t };
+      };
       // Length against the furthest point reached so far, so the loops don't confuse the search
       let maxY = -Infinity;
       for (let i = 0; i <= 600; i++) {
         const l = len * i / 600;
-        maxY = Math.max(maxY, path.getPointAtLength(l).y);
+        maxY = Math.max(maxY, pointAt(l).y);
         lut.push([l, maxY]);
       }
 
@@ -75,25 +94,20 @@ export function useTrail(mainLoop: boolean) {
       wrap.querySelectorAll('img, svg, video, canvas, input, textarea, select, button, .btn').forEach((el) => {
         if (!host!.contains(el) && (el.tagName !== 'svg' || !el.parentElement!.closest('svg'))) keep(el.getBoundingClientRect(), 8);
       });
-      const range = document.createRange();
-      const words = document.createTreeWalker(wrap, NodeFilter.SHOW_TEXT);
-      for (let n: Node | null; (n = words.nextNode());) {
-        if (!n.nodeValue!.trim() || host!.contains(n) || /^(SCRIPT|STYLE|NOSCRIPT)$/.test(n.parentElement!.tagName)) continue;
-        range.selectNodeContents(n);
-        for (const q of range.getClientRects()) keep(q, 10);
-      }
+      // (Text is not measured any more: the string and its prints are only in the margin, and the text is in the column.
+      // Measuring every line of text on the page was most of the cost of a build.)
       const hits = (x: number, y: number, w: number, h: number) => blocks.some((b) => x + w > b.l && x < b.r && y + h > b.t && y < b.b);
 
       // Hang a print every so often along the string, wherever there is room for it
       const gap = small ? 80 : 90, kept: { x: number; y: number }[] = [];
       let k = 0;
       for (let l = 140; l < len - 40; l += gap) {
-        const p = path.getPointAtLength(l), q = path.getPointAtLength(l + 4);
+        const p = pointAt(l), q = pointAt(l + 4);
         const pw = (small ? 30 : 36) + (k % 3) * 4, ph = pw + 9;
         const x = p.x - pw / 2, y = p.y - 2;
-        if (x < 8 || x + pw > W - 8 || y < 80 || y + ph > H - 40 || hits(x, y, pw, ph)) continue;
+        if (x < 6 || x + pw > band1 + 4 || y < 80 || y + ph > H - 40 || hits(x, y, pw, ph)) continue;
         // Not too near the last one: prints are an accent on the string, not a row of photos
-        if (kept.some((o) => Math.hypot(o.x - x, o.y - y) < 150)) continue;
+        if (kept.some((o) => Math.hypot(o.x - x, o.y - y) < 150)) continue;   // (in a narrow margin there is room for few)
         kept.push({ x, y });
         // It hangs under the string, leaning a little with the string's direction
         const dev = ((Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI - 90 + 540) % 360) - 180;

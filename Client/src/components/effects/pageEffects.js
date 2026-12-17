@@ -84,6 +84,7 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
       if (useCursor) {
         const el = e.target instanceof Element ? e.target : null;
         root.classList.toggle('cursor-hover', !!el?.closest(hover));
+        root.classList.toggle('cursor-text', !!el?.closest('input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="range"], [type="file"], [type="color"]), textarea, [contenteditable="true"]'));
       }
     }, { passive: true });
     const onLeave = () => { pointer.active = false; };

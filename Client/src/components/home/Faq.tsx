@@ -2,10 +2,8 @@ export default function Faq() {
   return (
     <>
       <section className="feat" id="faq">
-        <div className="divider rise-in"><span className="divider-label glass">FAQ</span><span className="divider-line" aria-hidden="true"></span></div>
+        <div className="divider rise-in"><span className="divider-label">FAQ</span><span className="divider-line" aria-hidden="true"></span></div>
         <div className="panel faq-panel rise-in">
-          <h2 className="section-title ink" data-text="Questions">Questions</h2>
-          <span className="grow-line"></span>
           <div className="faq-list">
             <div className="qa">
               <button type="button" aria-expanded="false"><span>Do guests need an account?</span><i></i></button>
@@ -21,7 +19,7 @@ export default function Faq() {
             </div>
             <div className="qa">
               <button type="button" aria-expanded="false"><span>Does it work with real cameras?</span><i></i></button>
-              <div className="qa-a"><p>Yes. Sony ARW, Canon CR3, iPhone HEIC and ProRAW files all upload; camera RAW files are kept as full-size, high-quality JPEGs.</p></div>
+              <div className="qa-a"><p>Yes. Upload straight from your computer or your camera’s phone app. Momento accepts camera RAW files (Sony ARW, Canon CR3, iPhone ProRAW) as well as normal JPEG and HEIC photos. RAW files are saved as full-resolution JPEGs so everyone can view them without special software.</p></div>
             </div>
             <div className="qa">
               <button type="button" aria-expanded="false"><span>Will it use up my mobile data?</span><i></i></button>

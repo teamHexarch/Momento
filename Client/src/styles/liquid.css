@@ -214,6 +214,9 @@ html:root:root:root[data-glass] dialog::backdrop { -webkit-backdrop-filter: blur
 /* the print's words, now that there is no white paper under them (its own colours were made for paper) */
 html:root:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) :is(.qr-card, .qr-live) :is(.qr-event, .qr-title, b, span, .btn, .btn *), html:root:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) .qr-live { color: #12302a !important; }
 html:root:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards])[data-theme="dark"] :is(.qr-card, .qr-live) :is(.qr-event, .qr-title, b, span, .btn, .btn *), html:root:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards])[data-theme="dark"] .qr-live { color: #eef6f5 !important; }
+/* MOM-063: on the dark theme the print is dark glass whether or not the library has drawn it (the intro, phones, lite mode):
+   its words are the dark theme's light ink, never the light-theme greens home.css gave them for the white paper */
+html:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] :is(.qr-live, .qr-live b, .qr-event, .qr-title) { color: #eef6f5 !important; }
 /* tags lying on a photo: they bend the photo, and their words stay white with a little shade to read on any picture */
 html:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) :is(.cover .tag, .live-media .tag, .live-media .live-pill),
 html:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) :is(.cover .tag, .live-media .tag, .live-media .live-pill) * { color: #fff !important; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); }
@@ -356,6 +359,15 @@ html:root:root:root:root:root:root:root:root:root:root:root[data-glass] :is(.vw-
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 8px 18px -10px rgba(0, 0, 0, .6) !important;
 }
 
+/* MOM-061: the bar is the library's glass-nav on computers and phones (the density above keeps the names readable over a
+   white photo or panel scrolling under it). The page's own .nav is kept behind it, hidden; if it ever shows, it clips to its
+   own rounded shape and is one blur layer, not three nested ones. MOM-060: Home inside the split no longer paints a second
+   highlight over the split's (two stacked rounded corners showed a seam between the label and the arrow) */
+html:root:root:root:root .header .nav { isolation: isolate; clip-path: inset(0 round 22px); }
+html:root:root:root:root:root:root:root:root:root:root:root:root:root[data-theme] .header .nav .nav-split > .nav-home,
+html:root:root:root:root:root:root:root:root:root:root:root:root:root[data-theme] .header .nav .nav-split > .nav-caret { background: none !important; box-shadow: none !important; border-color: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html:root:root:root:root:root:root:root:root:root:root:root:root:root[data-theme] .header .nav .nav-split.active { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
 /* ---------- The main navigation bar: the same aqua bead as the tab bars for where you are, a soft glass wash for what you
    point at (it was a white outline and a grey disc) ---------- */
 html:root:root:root:root:root:root:root:root:root:root:root:root .header .nav :is(.nav-item[aria-current="page"], .nav-item.active, .nav-split.active, .nav-glide) {
@@ -410,8 +422,8 @@ glass-nav [role="radio"] svg { flex: none; }
 glass-nav .kit-caret { width: 14px; height: 14px; margin-left: .15rem; opacity: .8; }
 @media (max-width: 900px) { glass-nav [role="radio"][aria-checked="false"] .nav-label { display: none; } glass-nav [role="radio"][aria-checked="false"] { padding-inline: .8rem; } glass-nav [role="radio"][aria-checked="false"] .kit-caret { display: none; } }
 glass-nav .kit-tab { display: inline-flex; align-items: center; gap: .45rem; }
-html:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) glass-nav .kit-track { background: var(--lg-sheen), rgba(255, 255, 255, .3) !important; box-shadow: var(--lg-edge) !important; }
-html:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards])[data-theme="dark"] glass-nav .kit-track { background: var(--lg-sheen), rgba(6, 24, 30, .18) !important; }
+html:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) glass-nav .kit-track { background: var(--lg-sheen), rgba(255, 255, 255, .62) !important; box-shadow: var(--lg-edge) !important; }
+html:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards])[data-theme="dark"] glass-nav .kit-track { background: var(--lg-sheen), rgba(6, 24, 30, .72) !important; }
 /* the Home menu's anchor lies over the Home tab without taking its pointer */
 glass-nav glass-menu[data-over], glass-nav glass-menu[data-over] * { pointer-events: none !important; }
 /* ...but the list that opens from it takes the pointer: its entries highlight and can be chosen */
@@ -741,3 +753,57 @@ html:root:root:root:root:root:root:root:root:root:root:root:root:root .btn-quiet
 /* The header's Log in is a regular 44 everywhere (it was 36 to 40 on phones); rating stars and the filter chips are 44 under a finger */
 html:root:root:root:root:root:root:root:root:root:root:root:root:root .auth-out .auth-login { height: var(--btn) !important; min-height: var(--btn) !important; }
 @media (pointer: coarse) { :root:root :is(.rv-pick-star, .rv-chip) { min-height: 44px; min-width: 44px; } }
+
+/* ---------- MOM-078 / MOM-062: the two hero buttons keep their size and a sharp edge ----------
+   The hover swell scaled a blurred, filtered element, so its edge went soft and doubled until the animation ended (and
+   again as it sprang back). On these two there is no scale, no lean and no filter: the pointer's pool of light stays
+   (the library's glass), and hover is a brighter 1 px edge and a lighter fill over 150 ms (colours only). */
+html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root .hero-cta .btn { transition: color .2s, opacity .2s, background-color .15s ease, border-color .15s ease !important; }
+/* (always, not only while hovered: the library's own pull writes an inline scale that springs back for a moment after the pointer
+   leaves, and that is the smear that lingered once the pointer had gone) */
+html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root .hero-cta .btn, html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root .hero-cta .btn:active { scale: none !important; translate: none !important; animation: none !important; }
+@media (hover: hover) {
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root .hero-cta .btn:hover:not(:disabled) { filter: none !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root .hero-cta .btn-dark:hover:not(:disabled) { background-color: rgba(255, 255, 255, .68) !important; border-color: #fff !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] .hero-cta .btn-dark:hover:not(:disabled) { background-color: rgba(255, 255, 255, .27) !important; border-color: rgba(255, 255, 255, .9) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root .hero-cta .btn-pearl:hover:not(:disabled) { background-color: rgba(255, 255, 255, .4) !important; border-color: rgba(255, 255, 255, .98) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] .hero-cta .btn-pearl:hover:not(:disabled) { background-color: rgba(255, 255, 255, .13) !important; border-color: rgba(255, 255, 255, .62) !important; }
+}
+
+/* ---------- MOM-064: the custom cursor dot ----------
+   The dot is 8 px idle (6 over something clickable; the sizes are in each page's own style sheet). Over a text box the
+   normal text cursor shows and the dot steps aside, so it never covers the letters being typed. It exists only for a mouse
+   (pageEffects.js and home.js turn it on for a fine pointer when motion is not paused or reduced). */
+html:root:root:root.has-cursor.cursor-seen:not(.cursor-off):not(.has-dialog) :is(input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="range"], [type="file"], [type="color"]), textarea, [contenteditable="true"]) { cursor: text !important; }
+html:root:root:root.has-cursor.cursor-text .cursor { opacity: 0 !important; }   /* (cursor-text is set by the pointer code: a :has() rule here made the whole page restyle on every hover) */
+
+/* ---------- MOM-082: Groups and Events at the top of Social ----------
+   The same see-through glass as every other card (they were the old pale pane); the one you are on takes the teal of the
+   navigation's chosen tab, so it shows without relying on the outline */
+html:root:root:root:root:root:root:root:root:root:root:root .so-jump-item { background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .2) 58%, rgba(255, 255, 255, .32)) !important; border-color: rgba(255, 255, 255, .62) !important; box-shadow: inset 0 1px 1px rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(40, 60, 70, .11), 0 18px 40px -26px rgba(20, 40, 50, .45) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html:root:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] .so-jump-item { background: linear-gradient(180deg, rgba(70, 110, 118, .36), rgba(14, 36, 44, .34) 58%, rgba(32, 66, 74, .36)) !important; border-color: rgba(255, 255, 255, .16) !important; box-shadow: inset 0 1px 1px rgba(255, 255, 255, .24), inset 0 0 0 1px rgba(255, 255, 255, .1), 0 18px 40px -26px rgba(0, 0, 0, .7) !important; }
+html:root:root:root:root:root:root:root:root:root:root:root .so-jump-item[aria-current="location"] { outline: none; background: linear-gradient(180deg, rgba(255, 255, 255, .78), rgba(255, 255, 255, .34) 52%, rgba(255, 255, 255, .5)), rgba(110, 200, 185, .45) !important; box-shadow: inset 0 1.5px 1px #fff, inset 0 0 0 1px rgba(255, 255, 255, .85), 0 0 0 1px rgba(30, 90, 85, .28), 0 14px 30px -18px rgba(20, 90, 80, .5) !important; }
+html:root:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] .so-jump-item[aria-current="location"] { background: linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, .03) 48%, rgba(120, 235, 212, .18)), rgba(86, 205, 184, .34) !important; box-shadow: inset 0 1px 1px rgba(255, 255, 255, .55), inset 0 0 0 1px rgba(160, 245, 226, .5), 0 4px 16px -4px rgba(70, 220, 190, .45) !important; }
+html:root:root:root:root:root:root:root:root:root:root:root:not([data-theme="dark"]) .so-jump-item[aria-current="location"] { color: #10252b; }
+html:root:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] .so-jump-item[aria-current="location"] :is(b, small) { color: #fff; }
+
+/* ---------- MOM-084: the Light / Dark / System switch in Settings is built like the navigation bar ----------
+   Both are the library's tabs: the same 46 px track in 3 px of padding, the same type size and the same fill; the chosen
+   one takes the same teal pill (the shared .kit-pill rules) */
+html:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) .s-seg glass-tabs .kit-track { height: 46px; padding: 3px; background: var(--lg-sheen), rgba(255, 255, 255, .62) !important; box-shadow: var(--lg-edge) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards])[data-theme="dark"] .s-seg glass-tabs .kit-track { background: var(--lg-sheen), rgba(6, 24, 30, .72) !important; }
+html:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) .s-seg glass-tabs [role="radio"] { height: 100%; padding-inline: 1rem; font-size: .9rem; }
+
+/* ---------- MOM-083: the Social search has one surface ----------
+   The library's field sat inside the bar's own pill and drew a second outline and a bright streak along its top. The bar's
+   pill is the surface; the field inside is just the words (its focus is still shown, as a ring, for the keyboard) */
+html:root:root:root:root:root:root:root:root:root:root:root .ev-scanbar glass-places [data-glass-host] { border: 0 !important; background: transparent !important; box-shadow: none !important; }
+html:root:root:root:root:root:root:root:root:root:root:root .ev-scanbar glass-places [data-glass-host] > canvas { display: none !important; }
+html:root:root:root:root:root:root:root:root:root:root:root .ev-scanbar glass-places, html:root:root:root:root:root:root:root:root:root:root:root .ev-scanbar glass-places * { text-shadow: none !important; }
+html:root:root:root:root:root:root:root:root:root:root:root .ev-scanbar glass-places:focus-within [data-glass-host] { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .6) !important; }
+html:root:root:root:root:root:root:root:root:root:root:root:not([data-theme="dark"]) .ev-scanbar glass-places:focus-within [data-glass-host] { box-shadow: inset 0 0 0 2px rgba(20, 51, 46, .5) !important; }
+
+/* ---------- MOM-061: the navigation bar keeps its rounded shape while the page scrolls under it ----------
+   (a blurred, rounded layer drawn over a moving page could lose its rounded clip for a frame in Chrome and Safari: the bar gets
+   a layer of its own, so its shape is fixed before the page moves) */
+html:root:root:root:root:root:root:root:root:root glass-nav .kit-track { isolation: isolate; will-change: transform; }

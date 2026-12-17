@@ -232,7 +232,8 @@ export default function start() {
         e.preventDefault();
         if (needLogin()) return;
         const name = form.name.value.trim();
-        if (!name) { say('Enter your name so guests know who added each photo.', true); form.name.focus(); return; }
+        const nameProblem = momentoNameProblem(name, M.account.get()?.name);
+        if (nameProblem) { say(nameProblem, true); form.name.focus(); return; }
         busy(form, true);
         try {
           const { user } = await momentoApi('/api/auth/me', momentoJson('PATCH', { name }));
@@ -367,7 +368,7 @@ export default function start() {
       const syncSeg = () => {
         segBtns.forEach((b, i) => { const on = b.dataset.theme === M.theme.pref; b.setAttribute('aria-checked', on); if (on) seg.style.setProperty('--i', i); });
         const say = document.querySelector('.s-seg-help');
-        if (say) say.textContent = SAY[M.theme.pref] || 'System: follows your device’s own setting (now ' + (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') + ').';
+        if (say) say.textContent = SAY[M.theme.pref] || (matchMedia('(prefers-color-scheme: dark)').matches ? 'System: follows your device’s own setting (now dark).' : 'System: follows your device’s own setting (now light).');
       };
       segBtns.forEach((b) => b.addEventListener('click', () => { M.theme.set(b.dataset.theme); toast('Appearance', b.textContent.trim()); }));
       M.theme.onChange(syncSeg); syncSeg();
@@ -468,11 +469,11 @@ export default function start() {
       const storeEl = document.getElementById('store'), barEl = document.getElementById('storeBar'), partsEl = document.getElementById('storeParts');
       const size = (b) => b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${(b / 1e6).toFixed(1)} MB` : b >= 1e3 ? `${(b / 1e3).toFixed(1)} KB` : `${Math.round(b)} bytes`;
       const PARTS = [
-        { id: 'cache', name: 'Saved pages and pictures', what: 'Copies the browser keeps so pages and photos open faster', c: '#AFC0F0', clear: 'Clear' },
-        { id: 'alerts', name: 'Notification memory', what: 'Which nearby events you’ve already been told about', c: '#BBD3C9', clear: 'Clear', keys: /^momento-(nearby-seen|camera-asked)$/ },
-        { id: 'shortcuts', name: 'Album shortcuts', what: 'Albums remembered on this device for quick access', c: '#C6DEDA', clear: 'Clear', keys: /^momento-(my-albums|removed|waitlist)/ },
-        { id: 'preview', name: 'Sample albums (local preview)', what: 'The pretend albums used when trying Momento on this computer', c: '#EADCC8', clear: 'Clear', keys: /^momento-dev/ },
-        { id: 'choices', name: 'Your choices', what: 'Light or dark, and the switches on this page', c: '#CBE1D7', keep: 'Kept', keys: /^momento-(settings|theme|notify-nearby)$/ },
+        { id: 'cache', name: 'Cached pages and photos', what: 'Lets pages and photos load faster', c: '#8DB0F2', clear: 'Clear' },
+        { id: 'alerts', name: 'Event alerts', what: 'Remembers which nearby events you’ve been told about', c: '#6CCDB0', clear: 'Clear', keys: /^momento-(nearby-seen|camera-asked)$/ },
+        { id: 'shortcuts', name: 'Recent albums', what: 'Albums you’ve opened on this device', c: '#EDBE6E', clear: 'Clear', keys: /^momento-(my-albums|removed|waitlist)/ },
+        { id: 'preview', name: 'Sample albums (local preview)', what: 'The pretend albums used when trying Momento on this computer', c: '#C7A2EC', clear: 'Clear', keys: /^momento-dev/ },
+        { id: 'choices', name: 'Your settings', what: 'Theme, language and the options on this page', c: '#8CCBD6', keep: 'Kept', keys: /^momento-(settings|theme|notify-nearby)$/ },
       ];
       const lsBytes = (re) => { let t = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (re.test(k)) t += (k.length + (localStorage.getItem(k) || '').length) * 2; } } catch (e) {} return t; };
       const lsClear = (re) => { try { Object.keys(localStorage).filter((k) => re.test(k)).forEach((k) => localStorage.removeItem(k)); } catch (e) {} };
@@ -701,7 +702,7 @@ export default function start() {
 
     // ---- The header gains a veil once scrolled, and the page opens ----
     const header = document.getElementById('header');
-    const veil = () => header.classList.toggle('is-veiled', scrollY > 40);
+    let veiled = null; const veil = () => { const on = scrollY > 40; if (on !== veiled) { veiled = on; header.classList.toggle('is-veiled', on); } };
     addEventListener('scroll', veil, { passive: true });
     veil();
     // (after the page intro, when there is one: it lifts the veil by announcing momento:intro-reveal)

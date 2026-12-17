@@ -34,6 +34,11 @@ export default function AlbumsPage() {
 
           <section aria-label="All your albums">
             <div className="tools glass">
+              {/* The search comes first (left, under the heading), then the filters; the two icons stay at the right (MOM-080) */}
+              <label className="search">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></svg>
+                  <input type="search" id="search" autoComplete="off" placeholder="Find an album or place" aria-label="Find an album or place" />
+                </label>
               <div className="tabs" role="tablist" aria-label="Show albums">
                 <span className="tab-pill" aria-hidden="true"></span>
                 <button className="tab" role="tab" type="button" data-filter="all" aria-selected="true">All <small></small></button>
@@ -43,10 +48,6 @@ export default function AlbumsPage() {
                 <button className="tab" role="tab" type="button" data-filter="liked" aria-selected="false" title="Bookmarked"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1Z" /></svg><span className="tab-label">Bookmarked</span></button>
               </div>
               <div className="tools-end">
-                <label className="search">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></svg>
-                  <input type="search" id="search" autoComplete="off" placeholder="Find an album or place" aria-label="Find an album or place" />
-                </label>
                 <button className="tool-icon" type="button" id="activityOpen" aria-label="Just added" title="Just added"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="6" width="14" height="14" rx="2.5" /><path d="M7 3h11a3 3 0 0 1 3 3v11M3 16l4-4 4 4 3-3 3 3" /></svg><span className="tool-dot" id="activityDot" hidden></span></button>
                 <button className="tool-icon" type="button" id="binOpen" aria-label="Recently deleted" title="Recently deleted"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg><span className="tool-badge" id="binBadge" hidden>0</span></button>
               </div>

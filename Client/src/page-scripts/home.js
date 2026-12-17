@@ -1472,6 +1472,10 @@ export default function start() {
       row.addEventListener('focusin', () => { focused = true; syncHeld(); });
       row.addEventListener('focusout', () => { focused = false; syncHeld(); });
 
+      // The highlight follows the pointer and keyboard focus too (not only the autoplay or a click)
+      const cardAt = (t) => { const c = t instanceof Element ? t.closest('.hiw-card') : null; return c ? cards.indexOf(c) : -1; };
+      if (matchMedia('(hover: hover)').matches) row.addEventListener('pointerover', (e) => { const i = cardAt(e.target); if (i >= 0) setStep(i); });
+      row.addEventListener('focusin', (e) => { const i = cardAt(e.target); if (i >= 0) setStep(i); });
       const go = (i) => { stopAuto(); setStep(Math.max(0, Math.min(cards.length - 1, i))); };
       row.addEventListener('click', (e) => {
         const b = e.target.closest('.hiw-btn');
@@ -1522,7 +1526,7 @@ export default function start() {
           g.el.style.setProperty('--gy', `${Math.sin(a) * r}px`);
           const inside = g.v <= v;
           g.el.classList.toggle('is-in', inside);
-          if (inside) count++; else g.tag.textContent = `${label(metres(g.v) - metres(v))} out`;
+          if (inside) count++; else g.tag.textContent = `${label(metres(g.v) - metres(v))} outside the zone`;
         }
         countIn.textContent = count;
       }

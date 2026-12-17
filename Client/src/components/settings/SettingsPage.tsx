@@ -245,9 +245,10 @@ export default function SettingsPage() {
                 <div className="s-list panel">
                   <div className="s-store" id="store">
                     <div className="s-store-top"><span className="s-text"><b id="storeTotal">Checking…</b><small id="storeFree" className="s-free"></small></span><button className="btn btn-light btn-sm" type="button" id="clearCache">Free up space</button></div>
+                    <p className="s-bar-cap" id="storeBarCap">What’s using space</p>
                     <div className="s-bar" id="storeBar" role="img" aria-label="How Momento’s space on this device is used"></div>
                     <div className="s-parts" id="storeParts"></div>
-                    <div className="s-row" data-row="" id="keepRow"><span className="s-text"><b>Keep Momento’s data on this device</b><small>Stops the browser clearing it by itself when the device runs low on space</small></span><button className="s-sw" type="button" role="switch" aria-checked="false" aria-label="Keep Momento’s data on this device" id="keepSw"></button><span className="s-state" aria-hidden="true"></span></div>
+                    <div className="s-row" data-row="" id="keepRow"><span className="s-text"><b>Don’t clear automatically</b><small>Stops your browser deleting this when space runs low</small></span><button className="s-sw" type="button" role="switch" aria-checked="false" aria-label="Don’t clear automatically" id="keepSw"></button><span className="s-state" aria-hidden="true"></span></div>
                   </div>
                 </div>
               </section>
