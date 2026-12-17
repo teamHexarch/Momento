@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import Reanimated from 'react-native-reanimated';
+import Reanimated, { useAnimatedRef } from 'react-native-reanimated';
 import { useBackdropScroll } from '@/ui/Backdrop';
 import { useBarSpace } from '@/ui/bars';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -12,11 +12,13 @@ import { useI18n } from '@/i18n';
 import { useFeedback } from '@/ui/Feedback';
 import { Text } from '@/ui/Text';
 import { Button } from '@/ui/Button';
+import { needsScroll } from '@/ui/scroll';
 import { CODE_LENGTH, normaliseCode, parseScan } from '@/join/code';
 
 /**
- * Scan and Join, behind the dock's middle button: a big camera frame with a moving SCAN line for the
- * album's QR code, then "OR", then boxes to type the code from the host's card.
+ * Scan and Join, behind the dock's middle button: a big camera frame with corner brackets for the album's QR code,
+ * then "OR", then boxes to type the code from the host's card. It all fits on most phones, so the page only scrolls
+ * when it doesn't (a small phone, or the keyboard up) (Audit #2, Issue 15).
  */
 export default function ScanAndJoin() {
   const { c } = useTheme();
@@ -28,6 +30,11 @@ export default function ScanAndJoin() {
   const [active, setActive] = useState(false);
   const [code, setCode] = useState('');
   const handled = useRef(false);
+  const scroller = useAnimatedRef<Reanimated.ScrollView>();
+  const [box, setBox] = useState({ view: 0, content: 0 });
+  // the room under the Join button may be cut off: a page that only overflows by that stays still
+  const scrolls = needsScroll(box.content, box.view, space[8]);
+  useEffect(() => { if (!scrolls) scroller.current?.scrollTo({ y: 0, animated: false }); }, [scrolls, scroller]);
 
   // The camera only runs while this tab is on screen
   useFocusEffect(useCallback(() => {
@@ -64,7 +71,11 @@ export default function ScanAndJoin() {
   const granted = permission?.granted;
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Reanimated.ScrollView {...backdrop} contentContainerStyle={[styles.page, { paddingTop: bars.top + space[3], paddingBottom: bars.bottom + space[8] }]} keyboardShouldPersistTaps="handled">
+      <Reanimated.ScrollView
+        {...backdrop} ref={scroller} scrollEnabled={scrolls}
+        onLayout={(e) => { const view = e.nativeEvent.layout.height; setBox((b) => (b.view === view ? b : { ...b, view })); }}
+        onContentSizeChange={(_, content) => setBox((b) => (b.content === content ? b : { ...b, content }))}
+        contentContainerStyle={[styles.page, { paddingTop: bars.top + space[3], paddingBottom: bars.bottom + space[8] }]} keyboardShouldPersistTaps="handled">
         <View style={styles.frameWrap}>
           <View style={[styles.frame, { backgroundColor: c.scheme === 'dark' ? '#000' : c.ink }]}>
             {granted ? active && (
@@ -85,7 +96,6 @@ export default function ScanAndJoin() {
               </View>
             )}
             <Corners color={c.scheme === 'dark' ? c.sun : '#FBFAF3'} />
-            {granted && <ScanLine label={t('SCAN')} />}
           </View>
           <Text tone="ink3" variant="small" style={{ textAlign: 'center' }}>{t('Point your camera at the QR code on the host’s card or screen.')}</Text>
         </View>
@@ -115,32 +125,6 @@ function Corners({ color }: { color: string }) {
       <View style={[s, { top: 14, right: 14, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 18 }]} />
       <View style={[s, { bottom: 14, left: 14, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 18 }]} />
       <View style={[s, { bottom: 14, right: 14, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 18 }]} />
-    </View>
-  );
-}
-
-/** The band with SCAN on it, gliding up and down the frame (still when the phone asks for less motion) */
-function ScanLine({ label }: { label: string }) {
-  const { c, still } = useTheme();
-  const y = useRef(new Animated.Value(0.5)).current;
-  const [h, setH] = useState(0);
-  useEffect(() => {
-    if (still) { y.setValue(0.5); return; }
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(y, { toValue: 1, duration: 1800, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      Animated.timing(y, { toValue: 0, duration: 1800, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, [still, y]);
-  const band = 44;
-  return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
-      <Animated.View style={[styles.band, { transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [28, Math.max(28, h - band - 28)] }) }] }]}>
-        <View style={[styles.bandLine, { backgroundColor: c.sun }]} />
-        <Text style={[styles.scanWord, { color: '#FBFAF3' }]}>{label}</Text>
-        <View style={[styles.bandLine, { backgroundColor: c.sun }]} />
-      </Animated.View>
     </View>
   );
 }
@@ -197,9 +181,6 @@ const styles = StyleSheet.create({
   frameWrap: { gap: space[3] },
   frame: { aspectRatio: 1, width: '100%', maxWidth: 420, alignSelf: 'center', borderRadius: radius.card, overflow: 'hidden' },
   ask: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[4], padding: space[8] },
-  band: { position: 'absolute', left: 22, right: 22, height: 44, flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  bandLine: { flex: 1, height: 3, borderRadius: 2 },
-  scanWord: { fontFamily: fonts.display, fontSize: 30, lineHeight: 38, letterSpacing: 6 },
   or: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   rule: { flex: 1, height: StyleSheet.hairlineWidth },
   boxes: { flexDirection: 'row', alignItems: 'center', gap: 6, justifyContent: 'center' },

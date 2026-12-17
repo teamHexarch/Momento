@@ -56,7 +56,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test --experimental-strip-types --no-warnings tests/*.test.ts",
     "i18n": "node scripts/build-i18n.mjs",
-    "export:android": "expo export -p android"
+    "export:android": "expo export -p android",
+    "lint": "expo lint"
   },
   "private": true,
   "description": "Momento for Android (and later iOS): native screens in React Native (Expo), talking to the Momento server",

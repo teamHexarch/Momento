@@ -11,6 +11,7 @@ import { space } from '@/theme/tokens';
 import { Empty, Loading, TopBar } from '@/ui/Layout';
 import { useFeedback } from '@/ui/Feedback';
 import { imageUri } from '@/ui/imageUri';
+import { zoomTile } from '@/ui/zoom';
 
 /** Bookmarked photos, from every album (GET /api/photos/bookmarked) */
 export default function Bookmarks() {
@@ -33,11 +34,15 @@ export default function Bookmarks() {
           data={photos} numColumns={3} keyExtractor={(p) => p.id}
           contentContainerStyle={{ gap: space[1], padding: space[1] }} columnWrapperStyle={{ gap: space[1] }}
           ListEmptyComponent={<Empty icon="bookmark" title={t('No bookmarks yet')} detail={t('Tap the bookmark on a photo to keep it here.')} />}
-          renderItem={({ item: p, index }) => (
-            <Pressable onPress={() => router.push({ pathname: '/photo/[id]', params: { id: p.id, list: 'bookmarks', index: String(index) } })} accessibilityRole="imagebutton">
-              <Image source={{ uri: imageUri(p.miniUrl || p.thumbnailUrl) }} style={{ width: tile, height: tile, borderRadius: 4, backgroundColor: c.paper2 }} />
-            </Pressable>
-          )}
+          renderItem={({ item: p, index }) => {
+            // the photo opens out of its tile (see src/ui/zoom.ts)
+            const zoom = zoomTile(p.id);
+            return (
+              <Pressable ref={zoom.ref} onPress={() => router.push({ pathname: '/photo/[id]', params: { id: p.id, list: 'bookmarks', index: String(index) } })} accessibilityRole="imagebutton">
+                <Image source={{ uri: imageUri(p.miniUrl || p.thumbnailUrl) }} onLoad={zoom.onLoad} style={{ width: tile, height: tile, borderRadius: 4, backgroundColor: c.paper2 }} />
+              </Pressable>
+            );
+          }}
         />
       )}
     </View>

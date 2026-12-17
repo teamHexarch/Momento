@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { groupNotifications, iconOf, levelOf, levelOfItem, wordsOf } from '../src/notify/groups.ts';
+import { afterClear, groupNotifications, iconOf, levelOf, levelOfItem, wordsOf } from '../src/notify/groups.ts';
 
 const n = (id: string, type: string, read = false, extra: object = {}) => ({ id, type, read, at: `2026-12-1${id}T10:00:00Z`, text: `server words ${id}`, by: 'Sam', albumName: 'Beach day', ...extra });
 // the app's t(): English with $1/%1 filled in, as in src/i18n
@@ -47,4 +47,12 @@ test('every kind has a badge icon', () => {
   for (const type of ['request', 'invite', 'closing', 'game-won', 'approved', 'review-approved', 'review-declined', 'photos', 'joined', 'like', 'reaction', 'new-kind']) {
     assert.ok(iconOf(type));
   }
+});
+
+test('while "Clear all" waits for its Undo, the inbox shows only what came after it, as the server will keep it', () => {
+  const list = [n('3', 'photos'), n('2', 'like'), n('1', 'joined')];
+  assert.deepEqual(afterClear(list, list[0]?.at).map((x) => x.id), []);
+  assert.deepEqual(afterClear(list, list[1]?.at).map((x) => x.id), ['3']);
+  assert.deepEqual(afterClear(list).map((x) => x.id), [], 'no time: the server clears them all');
+  assert.deepEqual(afterClear(list, 'not a time').map((x) => x.id), ['3', '2', '1']);
 });

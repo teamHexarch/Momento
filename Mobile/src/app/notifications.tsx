@@ -3,7 +3,7 @@ import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { api, USER_AGENT, type AppNotification } from '@/api';
 import { useI18n } from '@/i18n';
-import { groupNotifications, iconOf, wordsOf, type Group, type Level } from '@/notify/groups';
+import { afterClear, groupNotifications, iconOf, wordsOf, type Group, type Level } from '@/notify/groups';
 import { useUnread } from '@/notify/UnreadProvider';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radius, space, type Palette } from '@/theme/tokens';
@@ -21,6 +21,13 @@ import { cookieHeader } from '../../modules/momento-cookies';
 /** Activity can run long: this many show before "Show all" */
 const ACTIVITY_SHOWN = 5;
 
+/**
+ * A "Clear all" waiting for its Undo: the inbox empties at once, and the server is told only when the toast goes
+ * without Undo pressed (Audit #2, Issue 14). Outside the screen, so the inbox opened again meanwhile stays empty too.
+ */
+let clearing: { before?: string } | null = null;
+const unlessCleared = <T extends { at: string }>(list: T[]) => (clearing ? afterClear(list, clearing.before) : list);
+
 /** Each part's colour, title and icon: the accent for what needs you, tide for news about you, quiet for the rest */
 function lookOf(level: Level, c: Palette, t: (en: string) => string): { color: string; title: string; icon: IconName; hint?: string } {
   if (level === 'needs') return { color: c.link, title: t('Needs you'), icon: 'zap', hint: t('Only you can answer these') };
@@ -37,7 +44,7 @@ function lookOf(level: Level, c: Palette, t: (en: string) => string): { color: s
 export default function NotificationsScreen() {
   const { c } = useTheme();
   const { t } = useI18n();
-  const { fail, confirm } = useFeedback();
+  const { toast, fail, confirm } = useFeedback();
   const { setUnread } = useUnread();
   const [list, setList] = useState<AppNotification[] | null>(null);
   const [more, setMore] = useState(false);
@@ -48,7 +55,7 @@ export default function NotificationsScreen() {
   const load = useCallback(async () => {
     try {
       const r = await api.notifications.list();
-      setList(r.notifications); setMore(r.more);
+      setList(unlessCleared(r.notifications)); setMore(r.more);
       // Seen now; this list keeps its dots until it's opened again, so they still show what's new
       if (r.unread) { const after = await api.notifications.read({ all: true }); setUnread(after.unread); }
     } catch (e) { fail(e); setList((cur) => cur ?? []); }
@@ -60,7 +67,7 @@ export default function NotificationsScreen() {
   const older = async () => {
     const last = list?.at(-1);
     if (!last) return;
-    try { const r = await api.notifications.list(last.at); setList((cur) => [...(cur ?? []), ...r.notifications]); setMore(r.more); setAllActivity(true); }
+    try { const r = await api.notifications.list(last.at); setList((cur) => [...(cur ?? []), ...unlessCleared(r.notifications)]); setMore(r.more); setAllActivity(true); }
     catch (e) { fail(e); }
   };
 
@@ -75,9 +82,23 @@ export default function NotificationsScreen() {
     else if (n.type === 'invite') router.navigate('/events');
   };
 
+  // Up to the newest one showing, so one that arrives meanwhile stays. Undo puts the list back as it was
   const clearAll = async () => {
     if (!list?.length || !(await confirm({ title: t('Clear all notifications?'), ok: t('Clear all') }))) return;
-    try { await api.notifications.clear(list[0]?.at); setList([]); setMore(false); } catch (e) { fail(e); }
+    const kept = { list, more };
+    const mine = { before: list[0]?.at };
+    clearing = mine;
+    setList([]); setMore(false);
+    const restore = () => { setList(kept.list); setMore(kept.more); };
+    toast(t('Notifications cleared'), undefined, {
+      action: { label: t('Undo'), onPress: () => { if (clearing !== mine) return; clearing = null; restore(); } },
+      onDismiss: () => {
+        if (clearing !== mine) return;
+        api.notifications.clear(mine.before)
+          .catch((e) => { fail(e); restore(); })
+          .finally(() => { if (clearing === mine) clearing = null; });
+      },
+    });
   };
 
   const groups = list ? groupNotifications(list) : [];
@@ -87,7 +108,7 @@ export default function NotificationsScreen() {
   return (
     <View style={{ flex: 1 }}>
       <TopBar title={t('Notifications')} onBack={() => router.back()}
-        right={list?.length ? <Button small kind="plain" title={t('Clear all')} onPress={clearAll} /> : null} />
+        right={list?.length ? <Button kind="glass" title={t('Clear all')} onPress={clearAll} /> : null} />
       {list === null ? <Loading /> : !list.length ? (
         <Screen onRefresh={refresh} refreshing={refreshing}>
           <Empty icon="bell" title={t('No notifications')} detail={t('New photos, join requests and replies show up here.')} />
