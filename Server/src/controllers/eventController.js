@@ -23,8 +23,9 @@ function readPoint(src) {
 }
 
 // GET /api/events/nearby?lat=&lng=[&radius=<metres>|&km=<km>]   (no login needed)
-// The scan: public events within 1 km (radius=1000, the default) or 5 km (radius=5000), plus any
-// event whose own sharing zone you're standing in even if its venue is further. Sorted live first,
+// The scan: public events near you. The rule (Audit #2, Issue 4): an event is listed only when its venue is within
+// the distance you picked AND you are inside the event's own zone, so the host's zone decides how far away it can be
+// found. A 10 km scan doesn't show an event whose host chose a 2 km zone to someone 5 km away. Sorted live first,
 // then nearest. Each comes with its distance and its compass direction from you, for a radar view.
 // Your position comes from your phone (the browser's location, free); distances are worked out
 // here, so no paid map or location service is involved.
@@ -35,11 +36,18 @@ function bearing(from, to) {
   const x = Math.cos(from.lat * r) * Math.sin(to.lat * r) - Math.sin(from.lat * r) * Math.cos(to.lat * r) * Math.cos(dLng);
   return (Math.atan2(y, x) / r + 360) % 360;
 }
+/**
+ * Whether a public event shows in a nearby scan (Audit #2, Issue 4): its venue is within the scan's distance and the
+ * person is inside the event's zone. An event without a zone size isn't listed (every public event has one).
+ */
+export function isDiscoverable(distance, scanM, zoneM) {
+  return Number.isFinite(distance) && Number(zoneM) > 0 && distance <= scanM && distance <= Number(zoneM);
+}
+
 export async function nearby(req, res) {
   const at = readPoint(req.query);
   // Exactly the distance picked on the page (500 m, 1, 2, 5 or 10 km; radius in metres, or the older km), kept within
-  // 100 m to 10 km. Only events whose venue is within it are shown: an event 3 km away isn't in a 500 m scan, even if
-  // its own sharing zone is big enough to reach you.
+  // 100 m to 10 km. An event 3 km away isn't in a 500 m scan, even if its own zone is big enough to reach you.
   const want = Number(req.query.radius) || (Number(req.query.km) || 1) * 1000;
   const radiusM = Math.round(Math.min(10000, Math.max(100, want)));
   // A box first (cheap, on the venue), then the exact distance
@@ -55,7 +63,7 @@ export async function nearby(req, res) {
     // Audit 8: events a minor made public before this rule are not listed (guests with the code still get in)
     .filter((a) => !a.host?.isMinor)
     .map((a) => ({ a, distanceM: Math.round(distanceM(at, a.zone)) }))
-    .filter((x) => x.distanceM <= radiusM);
+    .filter((x) => isDiscoverable(x.distanceM, radiusM, x.a.zone?.radiusM));
   const ids = found.map((x) => x.a._id);
   const [stats, members, mine] = await Promise.all([
     Photo.aggregate([
