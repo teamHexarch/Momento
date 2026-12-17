@@ -52,19 +52,18 @@ export function CreateForm() {
   // your friend groups: null while they load; asked for again each time the list opens (a group may be new or gone)
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [groupsFailed, setGroupsFailed] = useState(false);
-  const [groupId, setGroupId] = useState<string | null>(null);
+  const [chosenGroup, setGroupId] = useState<string | null>(null);
+  // a group you've left since choosing it isn't one to share with
+  const groupId = groups && chosenGroup && !groups.some((g) => g.id === chosenGroup) ? null : chosenGroup;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [made, setMade] = useState<AlbumSummary | null>(null);
 
   const groupsOn = config?.features?.groups !== false;
   const loadGroups = () => {
-    setGroupsFailed(false);
-    api.groups.list().then((r) => setGroups(r.groups)).catch(() => setGroupsFailed(true));
+    api.groups.list().then((r) => { setGroups(r.groups); setGroupsFailed(false); }).catch(() => setGroupsFailed(true));
   };
   useEffect(() => { if (groupsOn) loadGroups(); }, [groupsOn]);
-  // a group you've left since choosing it isn't one to share with
-  useEffect(() => { if (groups && groupId && !groups.some((g) => g.id === groupId)) setGroupId(null); }, [groups, groupId]);
   useEffect(() => {
     const q = query.trim();
     if (q.length < 3 || (venue && q === venue.name)) { setResults([]); return; }
