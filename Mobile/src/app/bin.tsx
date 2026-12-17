@@ -70,9 +70,9 @@ export default function Bin() {
 
   const list = tab === 'deleted' ? trash : hidden;
   const tile = (width - space[1] * 4) / 3;
-  const ids = [...picked];
+  // what's chosen and still here (a photo shown again, restored or deleted full size has gone)
+  const ids = [...stillThere(picked, (list ?? []).map((p) => p.id))];
   const endSelect = () => { setSelecting(false); setPicked(new Set()); };
-  useEffect(() => { if (list) setPicked((cur) => (cur.size ? stillThere(cur, list.map((p) => p.id)) : cur)); }, [list]);
 
   // full size, in the album's viewer: it gets this list (and what it needs to know of each) to swipe through
   const open = (index: number) => {
