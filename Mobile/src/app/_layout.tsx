@@ -15,6 +15,7 @@ import { appRoot } from '@/ui/glass/Liquid';
 import { Page } from '@/ui/Backdrop';
 import { UnreadProvider } from '@/notify/UnreadProvider';
 import { NearbyWatch } from '@/settings/NearbyWatch';
+import { resumeSteps } from '@/settings/sections';
 import { UploadProvider } from '@/upload/UploadProvider';
 
 /** A screen that fails while drawing shows a way out instead of closing the app (see ErrorScreen) */
@@ -61,7 +62,8 @@ function Navigator() {
     const resume = takeResume();
     if (!resume) { SplashScreen.hideAsync().catch(() => {}); return; }
     const frame = requestAnimationFrame(() => {
-      try { router.navigate(resume as Href); } catch { /* not a screen any more: stay on Home */ }
+      // a Settings page opens over the Settings tab, so Back goes there (Audit #2 Issue 19)
+      try { resumeSteps(resume).forEach((to, i) => (i ? router.push(to as Href) : router.navigate(to as Href))); } catch { /* not a screen any more: stay on Home */ }
       setTimeout(() => SplashScreen.hideAsync().catch(() => {}), 120);
     });
     return () => cancelAnimationFrame(frame);

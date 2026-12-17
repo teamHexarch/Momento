@@ -46,7 +46,7 @@ opens on Scan and Join.
 | Events | The website's scan on a 3D globe and a native map (MapLibre, Esri imagery, no key): how far to look, place search, your rough area when location is off, follow me, album prints that stack far out, event zones, night dimming; the list by distance; join requests, friend groups and invites |
 | Games | Poll, quiz, photo battle, scavenger bingo, mystery crop, photo competition; hosts make and run them; leaderboards |
 | Profile | Photo, name, email, password, signed-in devices, review Momento, log out |
-| Settings | Email and phone alerts, permissions, theme, 12 languages (Arabic and Urdu right to left), less motion, cache, export data, delete account |
+| Settings | Five pages: Account Details (your details, devices, export data, switch account, log out, delete account), Permissions (with phone and email alerts), Accessibility (theme, less motion, 12 languages, Arabic and Urdu right to left), Storage, Help |
 | Sign up and log in | Native, one screen with both tabs: age check, guardian box, terms; only the "I'm not a robot" box is a web page |
 | Other | Log in with the device limit flow, forgot password, notifications inbox, Report an issue, About, Terms, Privacy |
 
@@ -67,6 +67,7 @@ The app works around these for now. Each one needs a server change to work prope
 | Push notifications | The app checks for new notifications every minute while it's open, and about every 15 minutes in the background | Firebase Cloud Messaging (a Firebase project, `google-services.json`, and the server sending to FCM) |
 | Robot check on sign-up | The website's reCAPTCHA box, shown on its own over the native form | A captcha that works in apps, or reCAPTCHA keys for Android, to drop the web box |
 | Join links | `momento://` links and QR codes. `https://` links open the website | `/.well-known/assetlinks.json` with the release key's SHA-256, for Android App Links |
+| Switch Account | Logs out, then opens Log in saying so: one account on the phone at a time | A way to hold several logins on one device (a token per account the app can keep and present, e.g. `X-Momento-Session`, and `GET /api/auth/accounts` to list them), and rotation that doesn't take a parked token for a stolen one |
 
 ## Release key (later)
 
