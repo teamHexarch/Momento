@@ -753,3 +753,19 @@ html:root:root:root:root:root:root:root:root:root:root:root:root:root .btn-quiet
 /* The header's Log in is a regular 44 everywhere (it was 36 to 40 on phones); rating stars and the filter chips are 44 under a finger */
 html:root:root:root:root:root:root:root:root:root:root:root:root:root .auth-out .auth-login { height: var(--btn) !important; min-height: var(--btn) !important; }
 @media (pointer: coarse) { :root:root :is(.rv-pick-star, .rv-chip) { min-height: 44px; min-width: 44px; } }
+
+/* ---------- MOM-078 / MOM-062: the two hero buttons keep their size and a sharp edge ----------
+   The hover swell scaled a blurred, filtered element, so its edge went soft and doubled until the animation ended (and
+   again as it sprang back). On these two there is no scale, no lean and no filter: the pointer's pool of light stays
+   (the library's glass), and hover is a brighter 1 px edge and a lighter fill over 150 ms (colours only). */
+html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root .hero-cta .btn { transition: color .2s, opacity .2s, background-color .15s ease, border-color .15s ease !important; }
+/* (always, not only while hovered: the library's own pull writes an inline scale that springs back for a moment after the pointer
+   leaves, and that is the smear that lingered once the pointer had gone) */
+html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root .hero-cta .btn, html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root .hero-cta .btn:active { scale: none !important; translate: none !important; animation: none !important; }
+@media (hover: hover) {
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root .hero-cta .btn:hover:not(:disabled) { filter: none !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root .hero-cta .btn-dark:hover:not(:disabled) { background-color: rgba(255, 255, 255, .68) !important; border-color: #fff !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] .hero-cta .btn-dark:hover:not(:disabled) { background-color: rgba(255, 255, 255, .27) !important; border-color: rgba(255, 255, 255, .9) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root .hero-cta .btn-pearl:hover:not(:disabled) { background-color: rgba(255, 255, 255, .4) !important; border-color: rgba(255, 255, 255, .98) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] .hero-cta .btn-pearl:hover:not(:disabled) { background-color: rgba(255, 255, 255, .13) !important; border-color: rgba(255, 255, 255, .62) !important; }
+}
