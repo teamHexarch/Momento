@@ -12,6 +12,7 @@ import { Empty, Loading, TopBar } from '@/ui/Layout';
 import { useFeedback } from '@/ui/Feedback';
 import { imageUri } from '@/ui/imageUri';
 import { zoomTile } from '@/ui/zoom';
+import { go } from '@/ui/bubble';
 
 /** Saved: the photos you bookmarked, from every album (GET /api/photos/bookmarked). Called Saved since Audit #2 Issue 9 */
 export default function Bookmarks() {
@@ -38,7 +39,7 @@ export default function Bookmarks() {
             // the photo opens out of its tile (see src/ui/zoom.ts)
             const zoom = zoomTile(p.id);
             return (
-              <Pressable ref={zoom.ref} onPress={() => router.push({ pathname: '/photo/[id]', params: { id: p.id, list: 'bookmarks', index: String(index) } })} accessibilityRole="imagebutton">
+              <Pressable ref={zoom.ref} onPress={() => go({ pathname: '/photo/[id]', params: { id: p.id, list: 'bookmarks', index: String(index) } })} accessibilityRole="imagebutton">
                 <Image source={{ uri: imageUri(p.miniUrl || p.thumbnailUrl) }} onLoad={zoom.onLoad} style={{ width: tile, height: tile, borderRadius: 4, backgroundColor: c.paper2 }} />
               </Pressable>
             );

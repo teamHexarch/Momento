@@ -1,7 +1,7 @@
 import { Children, createContext, useContext, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import {
   ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text as RNText, TextInput, useWindowDimensions, View,
-  type StyleProp, type TextInputProps, type ViewStyle,
+  type GestureResponderEvent, type StyleProp, type TextInputProps, type ViewStyle,
 } from 'react-native';
 import Animated, { useAnimatedProps, useAnimatedReaction, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,6 +11,7 @@ import { fonts, margin, radius, space, type Palette } from '@/theme/tokens';
 import { t } from '@/i18n';
 import { useBackdropScroll } from './Backdrop';
 import { useBarSpace } from './bars';
+import { BubbleGuard, useInBubble } from './bubble';
 import { IconButton } from './Button';
 import { GlassBackground, GlassSurface } from './glass';
 import { tick } from './haptics';
@@ -62,13 +63,19 @@ export function Screen({ children, refreshing, onRefresh, scroll = true, padded 
   );
 }
 
-/** A stack screen's own top bar (album, photo, forms): a glass back button, the title, optional right side */
+/**
+ * A stack screen's own top bar (album, photo, forms): a glass back button, the title, optional right side. On a
+ * bubble's card (src/ui/bubble) the card is below the status bar already, and the way out is a round glass close
+ * button; the bar also holds the page while the card shrinks away.
+ */
 export function TopBar({ title, onBack, right }: { title?: string; onBack?: () => void; right?: ReactNode }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const bubble = useInBubble();
   return (
-    <View style={[styles.topBar, { paddingTop: insets.top + space[2], paddingHorizontal: margin(width) }]}>
-      {onBack && <IconButton name="back" label={t('Back')} onPress={onBack} />}
+    <View style={[styles.topBar, { paddingTop: bubble ? space[3] : insets.top + space[2], paddingHorizontal: margin(width) }]}>
+      {bubble && <BubbleGuard />}
+      {onBack && <IconButton name={bubble ? 'close' : 'back'} label={bubble ? t('Close') : t('Back')} onPress={() => onBack()} />}
       <Text variant="title2" accessibilityRole="header" numberOfLines={1} style={{ flex: 1 }}>{title}</Text>
       <View style={styles.right}>{right}</View>
     </View>
@@ -80,10 +87,10 @@ export function TopBar({ title, onBack, right }: { title?: string; onBack?: () =
  * `plain` is solid print with no rim (the website's dialogs). Plain views both, so lists can hold many.
  */
 export function Card({ children, style, onPress, plain, accessibilityLabel }: {
-  children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; plain?: boolean; accessibilityLabel?: string;
+  children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: (e: GestureResponderEvent) => void; plain?: boolean; accessibilityLabel?: string;
 }) {
   const { c } = useTheme();
-  const press = onPress && (() => { tick(); onPress(); });
+  const press = onPress && ((e: GestureResponderEvent) => { tick(); onPress(e); });
   if (!plain) {
     return (
       <GlassSurface variant="card" onPress={press} accessibilityLabel={accessibilityLabel} style={[styles.card, style]}>
@@ -171,7 +178,7 @@ export function Divider() {
 }
 
 type RowProps = {
-  icon?: IconName; title: string; detail?: string; onPress?: () => void; right?: ReactNode; danger?: boolean;
+  icon?: IconName; title: string; detail?: string; onPress?: (e: GestureResponderEvent) => void; right?: ReactNode; danger?: boolean;
   /** the icon chip's colour (the website's coloured chips); the page's deeper paper by default */
   chip?: string;
   /** one of a set of choices (a radio row); the chosen one gets a tick */
@@ -200,7 +207,7 @@ export function Row({ icon, title, detail, onPress, right, danger, chip, selecte
   return (
     <Pressable
       accessibilityRole={choice ? 'radio' : 'button'} accessibilityState={choice ? { checked: selected } : undefined}
-      onPress={() => { tick(); onPress(); }} unstable_pressDelay={60}
+      onPress={(e) => { tick(); onPress(e); }} unstable_pressDelay={60}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: c.track }]}
     >
       {body}

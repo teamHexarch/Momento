@@ -54,14 +54,21 @@ function frost(image: SkImage): SkImage | null {
 
 const effect = Skia.RuntimeEffect.Make(GLASS)!;
 
-type Props = { snap: Snapshot; radius: number; tint: [number, number, number, number] };
+type Place = { x: number; y: number; w: number; h: number };
+type Props = {
+  snap: Snapshot; radius: number; tint: [number, number, number, number];
+  /** where the card stands in the window once open, for a card that is measured scaled (a bubble, as it grows) */
+  place?: Place | null;
+};
 
 /** Fills its parent (a pop-up's card) with the snapshot, seen through the app's liquid glass */
-export function LiquidPane({ snap, radius, tint }: Props) {
+export function LiquidPane({ snap, radius, tint, place }: Props) {
   const { c } = useTheme();
   const ref = useRef<ComponentRef<typeof View>>(null);
-  const [at, setAt] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const [measured, setAt] = useState<Place | null>(null);
+  const at = place ?? measured;
   const measure = (e: LayoutChangeEvent) => {
+    if (place) return;
     const { width: w, height: h } = e.nativeEvent.layout;
     // where the card is in the window, as the snapshot is
     ref.current?.measureInWindow((x, y) => setAt({ x, y, w, h }));

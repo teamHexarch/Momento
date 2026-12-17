@@ -7,6 +7,7 @@ import { useI18n } from '@/i18n';
 import { space } from '@/theme/tokens';
 import { Card, Row, Screen, Section, TopBar } from '@/ui/Layout';
 import { Text } from '@/ui/Text';
+import { go } from '@/ui/bubble';
 
 /** About us (the ☰ menu): what Momento is, in the website's words, and where to read more */
 export default function About() {
@@ -34,8 +35,8 @@ export default function About() {
         ))}
         <Section>
           <Row icon="globe" title={t('Momento on the web')} detail="momento.hexarch.org" onPress={() => WebBrowser.openBrowserAsync(SITE)} />
-          <Row icon="info" title={t('Terms')} onPress={() => router.push('/terms')} />
-          <Row icon="lock" title={t('Privacy Policy')} onPress={() => router.push('/privacy')} />
+          <Row icon="info" title={t('Terms')} onPress={(e) => go('/terms', e)} />
+          <Row icon="lock" title={t('Privacy Policy')} onPress={(e) => go('/privacy', e)} />
         </Section>
         <Text variant="caption" tone="ink3" style={{ textAlign: 'center' }}>Momento {Constants.expoConfig?.version} · Hexarch</Text>
       </Screen>

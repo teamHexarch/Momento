@@ -26,6 +26,7 @@ import { formatDate } from '@/ui/format';
 import { tick } from '@/ui/haptics';
 import { imageUri } from '@/ui/imageUri';
 import { zoomTile } from '@/ui/zoom';
+import { go } from '@/ui/bubble';
 
 export default function AlbumRoute() {
   return <RequireLogin><AlbumScreen /></RequireLogin>;
@@ -112,9 +113,9 @@ function AlbumScreen() {
     try {
       if (act === 'select') startSelect();
       if (act === 'download') { setBusy(true); await downloadAlbumZip(id, album.name); }
-      if (act === 'games') router.push({ pathname: '/games/[albumId]', params: { albumId: id } });
-      if (act === 'bin') router.push({ pathname: '/bin', params: { album: id } });
-      if (act === 'settings') router.push({ pathname: '/album-settings/[id]', params: { id } });
+      if (act === 'games') go({ pathname: '/games/[albumId]', params: { albumId: id } });
+      if (act === 'bin') go({ pathname: '/bin', params: { album: id } });
+      if (act === 'settings') go({ pathname: '/album-settings/[id]', params: { id } });
       if (act === 'leave' && await confirm({ title: t('Leave this album?'), body: t('Your photos stay in it. You can join again with the code.'), ok: t('Leave'), danger: true })) {
         await api.albums.leave(id); toast(t('You left $1', album.name)); router.back();
       }
@@ -261,7 +262,7 @@ function AlbumScreen() {
         renderItem={({ item: p, index }) => (
           <Tile
             photo={p} size={tile} selecting={selecting} on={selected.has(p.id)} picking={picking}
-            onPress={() => (selecting ? toggle(p) : router.push({ pathname: '/photo/[id]', params: { id: p.id, album: id, index: String(index) } }))}
+            onPress={() => (selecting ? toggle(p) : go({ pathname: '/photo/[id]', params: { id: p.id, album: id, index: String(index) } }))}
             onLongPress={() => { if (!selecting) startSelect(); toggle(p); }}
           />
         )}

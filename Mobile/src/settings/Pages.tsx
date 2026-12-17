@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { api } from '@/api';
 import { useAccount } from '@/auth/AccountProvider';
 import { useI18n } from '@/i18n';
@@ -14,6 +14,7 @@ import { Rise } from './parts';
 import { PermissionList, usePermissions } from './Permissions';
 import { SECTIONS, type SettingsSection } from './sections';
 import { Storage } from './Storage';
+import { go } from '@/ui/bubble';
 
 /**
  * Settings in a few pages of their own (Audit #2 Issue 19), rather than one long list: the Settings tab lists them
@@ -41,7 +42,7 @@ export function SettingsIndex() {
     <Section>
       {SECTIONS.map((s) => (
         <Row key={s} icon={info[s].icon} title={info[s].title} detail={info[s].detail}
-          onPress={() => router.push({ pathname: '/settings/[section]', params: { section: s } })} />
+          onPress={(e) => go({ pathname: '/settings/[section]', params: { section: s } }, e)} />
       ))}
     </Section>
   );
@@ -106,11 +107,11 @@ function HelpPage() {
   return (
     <Rise i={0}>
       <Section>
-        <Row icon="comment" title={t('Help and Support')} onPress={() => router.push('/support')} />
-        <Row icon="info" title={t('About')} onPress={() => router.push('/about')} />
-        <Row icon="star" title={t('Reviews')} onPress={() => router.push('/reviews')} />
-        <Row icon="flag" title={t('Terms')} onPress={() => router.push('/terms')} />
-        <Row icon="lock" title={t('Privacy Policy')} onPress={() => router.push('/privacy')} />
+        <Row icon="comment" title={t('Help and Support')} onPress={(e) => go('/support', e)} />
+        <Row icon="info" title={t('About')} onPress={(e) => go('/about', e)} />
+        <Row icon="star" title={t('Reviews')} onPress={(e) => go('/reviews', e)} />
+        <Row icon="flag" title={t('Terms')} onPress={(e) => go('/terms', e)} />
+        <Row icon="lock" title={t('Privacy Policy')} onPress={(e) => go('/privacy', e)} />
       </Section>
     </Rise>
   );

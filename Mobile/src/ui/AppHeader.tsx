@@ -18,6 +18,7 @@ import { tick } from './haptics';
 import { Menu, type MenuEntry } from './Menu';
 import { Text } from './Text';
 import { useFeedback } from './Feedback';
+import { go } from '@/ui/bubble';
 
 const BUTTON = HEADER.button;
 const FADE = 24;
@@ -70,7 +71,7 @@ export function AppHeader({ home }: { home?: boolean }) {
     signedOut && { icon: 'userPlus', label: t('Sign up'), onPress: () => router.push('/signup') },
     signedOut && 'separator',
     { icon: 'info', label: t('How it works'), onPress: () => router.push('/how-it-works') },
-    { icon: 'help', label: t('Help and support'), onPress: () => router.push('/support') },
+    { icon: 'help', label: t('Help and support'), onPress: () => go('/support') },
     !dev && devMode.offered() && 'separator',
     !dev && devMode.offered() && { icon: 'zap', label: t('Dev mode'), onPress: enterDev },
     !!user && 'separator',
@@ -105,7 +106,7 @@ export function AppHeader({ home }: { home?: boolean }) {
             </GlassSurface>
           )}
         </View>
-        {!!user && <IconButton name="bell" label={t('Notifications')} badge={unread} diameter={BUTTON} onPress={() => router.push('/notifications')} />}
+        {!!user && <IconButton name="bell" label={t('Notifications')} badge={unread} diameter={BUTTON} onPress={(e) => go('/notifications', e)} />}
         <Menu label={t('Menu')} items={items} trigger={(open) => <IconButton name="menu" label={t('Menu')} diameter={BUTTON} onPress={open} />} />
       </GlassBackground>
     </View>

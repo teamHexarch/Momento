@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import type { NearbyEvent } from '@/api';
 import { useI18n } from '@/i18n';
 import { searchPlaces, type Place } from '@/join/places';
@@ -8,6 +8,7 @@ import { radius as R, space } from '@/theme/tokens';
 import { AlbumCard } from '@/ui/AlbumCard';
 import { Button } from '@/ui/Button';
 import { Card, Field, Row } from '@/ui/Layout';
+import { type From } from '@/ui/bubble';
 import { Segmented } from '@/ui/Segmented';
 import { Text } from '@/ui/Text';
 import { imageUri } from '@/ui/imageUri';
@@ -23,7 +24,7 @@ const SHOWN = 3;
  * `hidden` (the Social page showing Friend Groups) keeps the scan, its results and following you, but lets the globe
  * and map go, so nothing turns or draws out of sight. They come back as the globe, its button back to the scan there.
  */
-export function NearbySection({ onJoin, hidden }: { onJoin: (ev: NearbyEvent) => void; hidden?: boolean }) {
+export function NearbySection({ onJoin, hidden }: { onJoin: (ev: NearbyEvent, from?: From) => void; hidden?: boolean }) {
   const { t, lang } = useI18n();
   const { still } = useTheme();
   const scan = useScan();
@@ -58,7 +59,7 @@ export function NearbySection({ onJoin, hidden }: { onJoin: (ev: NearbyEvent) =>
           at={scan.at} me={scan.me} radiusM={scan.rangeM} scanning={scanning}
           events={scan.events} selected={picked} onPick={(e) => setPicked(e.id)} reduceMotion={still}
           onLeaveMap={() => setPicked(null)}
-          footer={pickedEv ? <PickedCard ev={pickedEv} detail={dist(pickedEv.distanceM)} onJoin={() => onJoin(pickedEv)} onClose={() => setPicked(null)} /> : null}
+          footer={pickedEv ? <PickedCard ev={pickedEv} detail={dist(pickedEv.distanceM)} onJoin={(e) => onJoin(pickedEv, e)} onClose={() => setPicked(null)} /> : null}
         />
       )}
 
@@ -67,7 +68,7 @@ export function NearbySection({ onJoin, hidden }: { onJoin: (ev: NearbyEvent) =>
 
       {scan.events.slice(0, all ? undefined : SHOWN).map((ev) => (
         <View key={ev.id} style={{ gap: space[1] }}>
-          <AlbumCard album={{ ...ev, role: 'public', saved: false, mine: 0 }} onPress={() => onJoin(ev)} />
+          <AlbumCard album={{ ...ev, role: 'public', saved: false, mine: 0 }} onPress={(e) => onJoin(ev, e)} />
           <View style={styles.caption}>
             <Text variant="caption" tone="ink3">{dist(ev.distanceM)}{ev.joined ? ` · ${t('Joined')}` : ''}</Text>
             {ev.zone ? <Pressable accessibilityRole="button" onPress={() => setPicked(ev.id)} hitSlop={8}>
@@ -144,7 +145,7 @@ function PlaceSearch({ near, lang, onChoose }: { near?: { lat: number; lng: numb
 }
 
 /** The event you picked on the map: what it is, and the way in */
-function PickedCard({ ev, detail, onJoin, onClose }: { ev: NearbyEvent; detail: string; onJoin: () => void; onClose: () => void }) {
+function PickedCard({ ev, detail, onJoin, onClose }: { ev: NearbyEvent; detail: string; onJoin: (e: GestureResponderEvent) => void; onClose: () => void }) {
   const { t } = useI18n();
   const { c } = useTheme();
   const cover = imageUri(ev.cover) ?? imageUri(ev.pics?.[0]);

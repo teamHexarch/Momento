@@ -14,6 +14,7 @@ import { Text } from '@/ui/Text';
 import { useFeedback } from '@/ui/Feedback';
 import { findGroups } from '@/events/friendGroups';
 import { NearbySection } from '@/events/NearbySection';
+import { go, type From } from '@/ui/bubble';
 
 type Invite = { id: string; group: { id: string; name: string }; by?: string; members?: number };
 
@@ -47,14 +48,14 @@ export default function EventsTab() {
   }, [signedIn, groupsOn]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  const joinEvent = async (ev: NearbyEvent) => {
+  const joinEvent = async (ev: NearbyEvent, from?: From) => {
     if (!user) { router.push('/login'); return; }
-    if (ev.joined) { router.push({ pathname: '/album/[id]', params: { id: ev.id } }); return; }
+    if (ev.joined) { go({ pathname: '/album/[id]', params: { id: ev.id } }, from); return; }
     try {
       // A public event found here is joined only from its venue (the server checks the phone's location)
       const r = await api.events.join(ev.id, await currentLocation());
       if (r.pending) toast(t('Asked the host'), t('You’ll get a notification when they let you in.'));
-      else router.push({ pathname: '/album/[id]', params: { id: ev.id } });
+      else go({ pathname: '/album/[id]', params: { id: ev.id } }, from);
     } catch (e) {
       if (e instanceof LocationError) toast(e.message, undefined, { danger: true });
       else if (e instanceof ApiError && e.status === 403) toast(t('You need to be at the venue to join'), e.message, { danger: true });

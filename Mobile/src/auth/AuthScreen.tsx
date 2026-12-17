@@ -22,6 +22,7 @@ import { devMode } from '@/dev/devMode';
 import { googleTicket, type GoogleTicket } from './googleSignIn';
 import { RobotCheck } from './RobotCheck';
 import { ageOf, checkSignup, needsGuardian, type SignupProblem } from './signupRules';
+import { go } from '@/ui/bubble';
 
 export type AuthMode = 'signup' | 'login';
 
@@ -273,8 +274,8 @@ export function AuthScreen({ initial, switchedFrom }: {
         {signup ? (
           <Text variant="small" tone="ink3" style={{ textAlign: 'center' }}>
             {t('By creating an account, you confirm you’re 16 or older and agree to Momento’s')}{' '}
-            <Text variant="small" tone="link" onPress={() => router.push('/terms')}>{t('Terms')}</Text>{' '}{t('and')}{' '}
-            <Text variant="small" tone="link" onPress={() => router.push('/privacy')}>{t('Privacy Policy')}</Text>.
+            <Text variant="small" tone="link" onPress={(e) => go('/terms', e)}>{t('Terms')}</Text>{' '}{t('and')}{' '}
+            <Text variant="small" tone="link" onPress={(e) => go('/privacy', e)}>{t('Privacy Policy')}</Text>.
           </Text>
         ) : null}
       </Screen>

@@ -12,6 +12,7 @@ import { Text } from '@/ui/Text';
 import { Segmented } from '@/ui/Segmented';
 import { useFeedback } from '@/ui/Feedback';
 import { displayCode } from '@/join/code';
+import { go } from '@/ui/bubble';
 
 type Filter = 'all' | 'hosting' | 'saved';
 
@@ -47,14 +48,14 @@ function Albums() {
     <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }}>
       <View style={styles.head}>
         <Text variant="display">{t('My albums')}</Text>
-        <Button small icon="plus" title={t('New')} onPress={() => router.push('/create')} />
+        <Button small icon="plus" title={t('New')} onPress={(e) => go('/create', e)} />
       </View>
 
       {!!data.invites?.length && (
         <View style={{ gap: space[2] }}>
           <Text variant="label" tone="ink3">{t('Waiting on you')}</Text>
           {data.invites.map((inv) => (
-            <Card key={inv.id} onPress={() => router.push({ pathname: '/join/[code]', params: { code: inv.code, kind: 'album' } })} style={{ gap: 4 }}>
+            <Card key={inv.id} onPress={(e) => go({ pathname: '/join/[code]', params: { code: inv.code, kind: 'album' } }, e)} style={{ gap: 4 }}>
               <Text variant="heading">{inv.name}</Text>
               <Text tone="ink3" variant="small">{t('$1 invited you', inv.by)} · {displayCode(inv.code)}</Text>
             </Card>
@@ -68,9 +69,9 @@ function Albums() {
       />
       {/* three places of their own, each a tap away (Audit #2 Issue 9): the photos you bookmarked, then the bin's two lists */}
       <View style={styles.links}>
-        <Button small kind="glass" icon="bookmark" title={t('Saved')} onPress={() => router.push('/bookmarks')} />
-        <Button small kind="glass" icon="trash" title={t('Deleted')} onPress={() => router.push({ pathname: '/bin', params: { tab: 'deleted' } })} />
-        <Button small kind="glass" icon="eyeOff" title={t('Hidden')} onPress={() => router.push({ pathname: '/bin', params: { tab: 'hidden' } })} />
+        <Button small kind="glass" icon="bookmark" title={t('Saved')} onPress={(e) => go('/bookmarks', e)} />
+        <Button small kind="glass" icon="trash" title={t('Deleted')} onPress={(e) => go({ pathname: '/bin', params: { tab: 'deleted' } }, e)} />
+        <Button small kind="glass" icon="eyeOff" title={t('Hidden')} onPress={(e) => go({ pathname: '/bin', params: { tab: 'hidden' } }, e)} />
       </View>
 
       {years.length === 0 ? (
@@ -81,7 +82,7 @@ function Albums() {
       ) : years.map(([year, albums]) => (
         <View key={year} style={{ gap: space[3] }}>
           <Text variant="title" tone="ink2">{year}</Text>
-          {albums.map((a) => <AlbumCard key={a.id} album={a} onPress={() => router.push({ pathname: '/album/[id]', params: { id: a.id } })} />)}
+          {albums.map((a) => <AlbumCard key={a.id} album={a} onPress={(e) => go({ pathname: '/album/[id]', params: { id: a.id } }, e)} />)}
         </View>
       ))}
     </Screen>

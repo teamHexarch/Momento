@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import Reanimated, { useAnimatedRef } from 'react-native-reanimated';
 import { useBackdropScroll } from '@/ui/Backdrop';
@@ -14,6 +14,7 @@ import { Text } from '@/ui/Text';
 import { Button } from '@/ui/Button';
 import { needsScroll } from '@/ui/scroll';
 import { CODE_LENGTH, normaliseCode, parseScan } from '@/join/code';
+import { go } from '@/ui/bubble';
 
 /**
  * Scan and Join, behind the dock's middle button: a big camera frame with corner brackets for the album's QR code,
@@ -45,7 +46,7 @@ export default function ScanAndJoin() {
 
   const open = useCallback((kind: 'album' | 'group' | 'share', value: string) => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    router.push({ pathname: '/join/[code]', params: { code: value, kind } });
+    go({ pathname: '/join/[code]', params: { code: value, kind } });
   }, []);
 
   const onScanned = useCallback(({ data }: { data: string }) => {
