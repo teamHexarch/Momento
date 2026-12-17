@@ -8,4 +8,6 @@ export default {
   '$1, required': ['$1，必填', '$1, आवश्यक', '$1, obligatorio', '$1، مطلوب', '$1, obligatoire', '$1, আবশ্যক', '$1, obrigatório', '$1, обязательно', '$1، لازمی', '$1，必填', '$1, wajib'],
   // what the star after a field's name means, under the Create page's form
   '* Required': ['* 必填', '* आवश्यक', '* Obligatorio', '* مطلوب', '* Obligatoire', '* আবশ্যক', '* Obrigatório', '* Обязательно', '* لازمی', '* 必填', '* Wajib'],
+  // Upload open time's menu: the last choice opens the date and time sheet (Issue 7)
+  'Custom time': ['自定义时间', 'अपना समय चुनें', 'Hora personalizada', 'وقت مخصص', 'Heure personnalisée', 'নিজের সময়', 'Horário personalizado', 'Своё время', 'اپنی مرضی کا وقت', '自訂時間', 'Waktu khusus'],
 };

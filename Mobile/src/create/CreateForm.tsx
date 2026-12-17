@@ -12,14 +12,15 @@ import { Accordion } from '@/ui/Accordion';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Card, Field, required, Row, Star, SwitchRow } from '@/ui/Layout';
+import { Menu } from '@/ui/Menu';
 import { Segmented } from '@/ui/Segmented';
 import { Text } from '@/ui/Text';
 import { useFeedback } from '@/ui/Feedback';
 import { formatDate, formatDateTime } from '@/ui/format';
 import { isoDay, pick, pickDateTime } from '@/ui/pickers';
+import { isPreset, leadFor, LEADS, openingRange, opensAt } from './lead';
 
 type Kind = 'album' | 'event';
-const LEADS = [0, 30, 60, 120, 1440];
 const ZONES = [1000, 2000];
 
 /**
@@ -120,7 +121,14 @@ export function CreateForm() {
     );
   }
 
-  const leadText = lead === 0 ? t('When it starts') : lead < 60 ? t('%1 minutes before', lead) : lead === 1440 ? t('A day before') : lead === 60 ? t('An hour before') : t('%1 hours before', lead / 60);
+  const leadLabel = (l: number) => l === 0 ? t('When it starts') : l < 60 ? t('%1 minutes before', l) : l === 1440 ? t('A day before') : l === 60 ? t('An hour before') : t('%1 hours before', l / 60);
+  // a time of the host's own shows as that time; it moves with the start, as the server keeps minutes before it
+  const leadText = isPreset(lead) ? leadLabel(lead) : formatDateTime(opensAt(startsAt, lead).toISOString());
+  const pickOpening = async () => {
+    const { min, max } = openingRange(startsAt);
+    const d = await pickDateTime(opensAt(startsAt, lead), min, max);
+    if (d) setLead(leadFor(startsAt, d));
+  };
   const group = groups.find((g) => g.id === groupId);
   const kinds = [
     { value: 'event' as const, label: t('Event'), icon: 'events' as const, detail: t('Live, with a venue and times') },
@@ -138,7 +146,17 @@ export function CreateForm() {
         !groupId && <View style={styles.inset}><Field label={t('Place (optional)')} value={place} onChangeText={setPlace} maxLength={120} /></View>
       ) : (
         <>
-          <Row icon="upload" title={t('Uploads open')} detail={leadText} onPress={() => setLead((l) => LEADS[(LEADS.indexOf(l) + 1) % LEADS.length])} />
+          {/* a list of the choices, not a tap that steps through them, and a time of your own (Audit #2, Issue 7) */}
+          <Menu
+            label={t('Uploads open')} align="start"
+            header={<Text variant="small" tone="ink2" style={styles.menuNote}>{t('Choose when uploads open, up to 24 hours before the event.')}</Text>}
+            items={[
+              ...LEADS.map((l) => ({ label: leadLabel(l), selected: lead === l, onPress: () => setLead(l) })),
+              'separator',
+              { label: t('Custom time'), icon: 'events', detail: isPreset(lead) ? undefined : leadText, selected: !isPreset(lead), onPress: pickOpening },
+            ]}
+            trigger={(open) => <Row icon="upload" title={t('Uploads open')} detail={leadText} onPress={open} right={<Icon name="down" size={18} color={c.ink3} />} />}
+          />
           <View style={[styles.inset, styles.zones]}>
             {ZONES.map((z) => (
               <Pressable key={z} accessibilityRole="radio" accessibilityState={{ selected: radiusM === z }} onPress={() => setRadiusM(z)}
@@ -229,6 +247,7 @@ const styles = StyleSheet.create({
   more: { gap: space[1], paddingBottom: space[2] },
   inset: { paddingHorizontal: space[4] },
   zones: { flexDirection: 'row', gap: space[2], paddingVertical: space[2] },
+  menuNote: { paddingHorizontal: space[3], paddingTop: space[1], paddingBottom: space[2] },
   chip: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 14, height: 36, justifyContent: 'center' },
   made: { alignItems: 'stretch', gap: space[3], paddingVertical: space[6] },
   madeIcon: { alignSelf: 'center', width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
