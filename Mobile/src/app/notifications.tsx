@@ -18,6 +18,7 @@ import { imageUri } from '@/ui/imageUri';
 import { Card, Divider, Empty, Loading, Screen, TopBar } from '@/ui/Layout';
 import { Text } from '@/ui/Text';
 import { cookieHeader } from '../../modules/momento-cookies';
+import { go, type From } from '@/ui/bubble';
 
 /** Activity can run long: this many show before "Show all" */
 const ACTIVITY_SHOWN = 5;
@@ -78,11 +79,11 @@ export default function NotificationsScreen() {
     catch (e) { fail(e); }
   };
 
-  const open = (n: AppNotification) => {
+  const open = (n: AppNotification, from?: From) => {
     const to = targetOf(n);
     if (!to) return;
     if (to.pathname === '/events') router.navigate(to);
-    else router.push(to);
+    else go(to, from);
   };
 
   // Up to the newest one showing, so one that arrives meanwhile stays. Undo puts the list back as it was
@@ -151,7 +152,7 @@ function Chip({ text, color, c }: { text: string; color: string; c: Palette }) {
 function Part({ group, c, t, answered, onAnswer, onOpen, limit, onShowAll }: {
   group: Group<AppNotification>; c: Palette; t: ReturnType<typeof useI18n>['t'];
   answered: Record<string, 'approved' | 'declined'>; onAnswer: (n: AppNotification, approve: boolean) => void;
-  onOpen: (n: AppNotification) => void; limit?: number; onShowAll: () => void;
+  onOpen: (n: AppNotification, from?: From) => void; limit?: number; onShowAll: () => void;
 }) {
   const look = lookOf(group.level, c, t);
   const shown = limit ? group.items.slice(0, limit) : group.items;
@@ -189,13 +190,13 @@ function Part({ group, c, t, answered, onAnswer, onOpen, limit, onShowAll }: {
 
 function Item({ n, c, t, accent, answered, onAnswer, onOpen }: {
   n: AppNotification; c: Palette; t: ReturnType<typeof useI18n>['t']; accent: string; answered?: 'approved' | 'declined';
-  onAnswer: (n: AppNotification, approve: boolean) => void; onOpen: (n: AppNotification) => void;
+  onAnswer: (n: AppNotification, approve: boolean) => void; onOpen: (n: AppNotification, from?: From) => void;
 }) {
   const words = wordsOf(n, t);
   const thumb = imageUri(n.thumbUrl);
   const asking = n.type === 'request' && !!n.actor?.id;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${n.read ? '' : `${t('New')}: `}${words.text}`} onPress={() => onOpen(n)}
+    <Pressable accessibilityRole="button" accessibilityLabel={`${n.read ? '' : `${t('New')}: `}${words.text}`} onPress={(e) => onOpen(n, e)}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: c.paper2 }]}>
       <View>
         <Avatar name={n.by || n.actor?.name} uri={n.avatarUrl || n.actor?.avatarUrl} size={42} />

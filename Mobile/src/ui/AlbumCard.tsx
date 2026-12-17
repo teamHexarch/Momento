@@ -1,4 +1,4 @@
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import type { AlbumSummary } from '@/api';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -11,7 +11,7 @@ import { imageUri } from './imageUri';
 import { Polaroid } from './Polaroid';
 
 /** One album in a list: its cover (the host's picture or its best photo), name, date and counts */
-export function AlbumCard({ album, onPress }: { album: AlbumSummary; onPress: () => void }) {
+export function AlbumCard({ album, onPress }: { album: AlbumSummary; onPress: (e: GestureResponderEvent) => void }) {
   const { c } = useTheme();
   const { t } = useI18n();
   const cover = imageUri(album.cover) ?? imageUri(album.pics?.[0]);

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
 import { api, type AlbumSummary, type Group } from '@/api';
 import { useAccount } from '@/auth/AccountProvider';
 import { useI18n } from '@/i18n';
@@ -23,6 +22,7 @@ import { isoDay, pick, pickDateTime } from '@/ui/pickers';
 import { isPreset, leadFor, LEADS, openingRange, opensAt } from './lead';
 import { VenueSearch } from './VenueSearch';
 import { DEFAULT_ZONE_M, ZONE_KM, zoneMetres } from './zone';
+import { go } from '@/ui/bubble';
 
 type Kind = 'album' | 'event';
 
@@ -120,7 +120,7 @@ export function CreateForm() {
         <Text variant="title" style={styles.center}>{made.name}</Text>
         <Text tone="ink2" style={styles.center}>{t('Share the code so guests can join and add their photos.')}</Text>
         {!!made.code && <Text variant="title2" style={[styles.center, { color: c.link }]}>{displayCode(made.code)}</Text>}
-        <Button big icon="qr" title={t('Open the album')} onPress={() => router.push({ pathname: '/album/[id]', params: { id: made.id } })} />
+        <Button big icon="qr" title={t('Open the album')} onPress={(e) => go({ pathname: '/album/[id]', params: { id: made.id } }, e)} />
         <Button kind="plain" icon="plus" title={t('Make another')} onPress={again} />
       </Card>
     );

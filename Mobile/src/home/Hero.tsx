@@ -10,6 +10,7 @@ import { QrCode } from '@/ui/QrCode';
 import { Text } from '@/ui/Text';
 import { photos } from './photos';
 import { useOnScreen } from './scroll';
+import { go } from '@/ui/bubble';
 
 /** null: just there. While the opening animation plays: 'hold' hides, 'land' brings everything in */
 export type Phase = 'hold' | 'land' | null;
@@ -32,7 +33,7 @@ export function Hero({ phase, focused }: { phase: Phase; focused: boolean }) {
           <Text variant="lede" style={styles.copy}>{t('Every photo from your event,{0}in one shared album.').replace('{0}', '\n')}</Text>
         </Entrance>
         <Entrance phase={phase} delay={700} style={styles.cta}>
-          <Button big title={t('Create an album')} onPress={() => router.push('/create')} style={styles.ctaButton} />
+          <Button big title={t('Create an album')} onPress={(e) => go('/create', e)} style={styles.ctaButton} />
           <Button big kind="glass" title={t('Join with a code')} onPress={scan} style={styles.ctaButton} />
         </Entrance>
       </View>

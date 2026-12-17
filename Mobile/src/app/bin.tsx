@@ -17,6 +17,7 @@ import { useFeedback } from '@/ui/Feedback';
 import { formatDate } from '@/ui/format';
 import { imageUri } from '@/ui/imageUri';
 import { zoomTile } from '@/ui/zoom';
+import { go } from '@/ui/bubble';
 
 type Tab = BinKind;
 
@@ -90,7 +91,7 @@ export default function Bin() {
       });
     }
     albumPhotos.set(binList(tab), photos);
-    router.push({ pathname: '/photo/[id]', params: { id: list[index].id, list: binList(tab), from: tab, index: String(index) } });
+    go({ pathname: '/photo/[id]', params: { id: list[index].id, list: binList(tab), from: tab, index: String(index) } });
   };
 
   const restore = async () => {

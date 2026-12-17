@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { Image, Pressable, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Image, Pressable, Share, StyleSheet, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { api, API_BASE, type AlbumList, type AlbumSummary } from '@/api';
 import { useI18n } from '@/i18n';
@@ -16,15 +16,16 @@ import { Card, Empty, Loading, Pill } from '@/ui/Layout';
 import { Text } from '@/ui/Text';
 import { imageUri } from '@/ui/imageUri';
 import { Hairline, RiseIn } from './scroll';
+import { go, type From } from '@/ui/bubble';
 
 const DAY = 864e5;
 const TODO_MAX = 5;
 const FEED_SHOWN = 3;
 const ALBUMS_SHOWN = 3;
 
-const openAlbum = (id: string, invite?: boolean) =>
-  router.push({ pathname: '/album/[id]', params: invite ? { id, invite: '1' } : { id } });
-const create = () => router.push('/create');
+const openAlbum = (id: string, from?: From, invite?: boolean) =>
+  go({ pathname: '/album/[id]', params: invite ? { id, invite: '1' } : { id } }, from);
+const create = (from?: From) => go('/create', from);
 const join = () => router.navigate('/scan');
 
 /**
@@ -117,7 +118,7 @@ export function MyHome({ name, data, failed, retry }: { name: string; data: Albu
 
       {latest.length > 0 && (
         <Part title={t('My albums')} more={{ label: t('See all'), onPress: () => router.navigate('/albums') }}>
-          {latest.map((a) => <AlbumCard key={a.id} album={a} onPress={() => openAlbum(a.id)} />)}
+          {latest.map((a) => <AlbumCard key={a.id} album={a} onPress={(e) => openAlbum(a.id, e)} />)}
         </Part>
       )}
     </View>
@@ -167,7 +168,7 @@ function NowCard({ album: a }: { album: AlbumSummary }) {
     : a.photos === 1 ? t('%1 photo so far, none from you yet. Add yours while it’s happening.', a.photos)
     : t('%1 photos so far, none from you yet. Add yours while it’s happening.', a.photos);
   return (
-    <Card onPress={() => openAlbum(a.id)} style={styles.now}>
+    <Card onPress={(e) => openAlbum(a.id, e)} style={styles.now}>
       <View style={styles.pills}>
         {a.live ? <Pill text={t('Live now')} tone="tide" /> : <Pill text={t('Upcoming')} />}
         {host && <Pill text={t('Host')} />}
@@ -176,14 +177,14 @@ function NowCard({ album: a }: { album: AlbumSummary }) {
       <Text variant="title2" numberOfLines={2}>{a.name}</Text>
       <Text variant="small" tone="ink2">{note}</Text>
       <View style={styles.actions}>
-        {a.live && <Button small icon="upload" title={t('Add photos')} onPress={() => openAlbum(a.id)} style={styles.action} />}
-        {host && !!a.code && <Button small kind="glass" icon="qr" title={t('Invite')} onPress={() => openAlbum(a.id, true)} style={styles.action} />}
+        {a.live && <Button small icon="upload" title={t('Add photos')} onPress={(e) => openAlbum(a.id, e)} style={styles.action} />}
+        {host && !!a.code && <Button small kind="glass" icon="qr" title={t('Invite')} onPress={(e) => openAlbum(a.id, e, true)} style={styles.action} />}
       </View>
     </Card>
   );
 }
 
-type Todo = { key: string; pic?: string; name: string; title: string; note: string; act: string; run: () => void | Promise<void> };
+type Todo = { key: string; pic?: string; name: string; title: string; note: string; act: string; run: (e?: GestureResponderEvent) => void | Promise<void> };
 
 /** "Waiting on you": invites to answer, albums about to close, guests to remind (the website's list, Client/src/page-scripts/albums.js) */
 function Todos({ data }: { data: AlbumList }) {
@@ -194,7 +195,7 @@ function Todos({ data }: { data: AlbumList }) {
 
   for (const inv of data.invites ?? []) todos.push({
     key: 'invite' + inv.id, name: inv.name, title: inv.name, note: `${t('$1 invited you', inv.by)} · ${displayCode(inv.code)}`,
-    act: t('Join'), run: () => router.push({ pathname: '/join/[code]', params: { code: inv.code, kind: 'album' } }),
+    act: t('Join'), run: (e) => { go({ pathname: '/join/[code]', params: { code: inv.code, kind: 'album' } }, e); },
   });
   for (const a of data.albums) {
     const days = a.status === 'wrapping' && a.closes ? daysTo(a.closes) : null;
@@ -203,7 +204,7 @@ function Todos({ data }: { data: AlbumList }) {
       key: 'closing' + a.id, pic: imageUri(a.cover) ?? imageUri(a.pics?.[0]), name: a.name,
       title: days <= 0 ? t('$1 closes today', a.name) : days === 1 ? t('$1 closes tomorrow', a.name) : t('$1 closes in $2 days', a.name, days),
       note: a.photos ? t('Download all %1 photos before it’s archived.', a.photos) : t('Add your photos before it’s archived.'),
-      act: a.photos ? t('Download all') : t('Add photos'), run: () => openAlbum(a.id),
+      act: a.photos ? t('Download all') : t('Add photos'), run: (e) => { openAlbum(a.id, e); },
     });
   }
   for (const a of data.albums) {
@@ -285,7 +286,7 @@ function JustAdded({ data }: { data: AlbumList }) {
           return (
             <View key={`${b.albumId}-${b.at}`}>
               {i > 0 && <Hairline />}
-              <Pressable accessibilityRole="button" accessibilityLabel={line} onPress={() => openAlbum(b.albumId)}
+              <Pressable accessibilityRole="button" accessibilityLabel={line} onPress={(e) => openAlbum(b.albumId, e)}
                 style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}>
                 <Avatar name={who} size={36} />
                 <View style={styles.rowText}>

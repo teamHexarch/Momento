@@ -1,4 +1,4 @@
-import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, size, space } from '@/theme/tokens';
 import { GlassSurface, glassInk, type GlassVariant } from './glass';
@@ -22,7 +22,7 @@ const GLASS: Record<Exclude<ButtonKind, 'plain'>, GlassVariant> = { primary: 'pr
 export function Button({
   title, onPress, kind = 'primary', icon, busy, disabled, big, small, style, accessibilityLabel, accessibilityHint, surface, selected,
 }: {
-  title: string; onPress?: () => void; kind?: ButtonKind; icon?: IconName; busy?: boolean; disabled?: boolean;
+  title: string; onPress?: (e: GestureResponderEvent) => void; kind?: ButtonKind; icon?: IconName; busy?: boolean; disabled?: boolean;
   /** one of a pair of equal choices that is the one showing (Sign up | Log in): a thin outline, nothing heavier */
   selected?: boolean;
   big?: boolean; small?: boolean; style?: StyleProp<ViewStyle>; accessibilityLabel?: string; accessibilityHint?: string;
@@ -32,7 +32,7 @@ export function Button({
   const { c } = useTheme();
   const off = !!(disabled || busy);
   const ink = kind === 'plain' ? c.link : kind === 'dangerGlass' ? c.danger : glassInk(GLASS[kind], c);
-  const press = () => { tick(); onPress?.(); };
+  const press = (e: GestureResponderEvent) => { tick(); onPress?.(e); };
   const body = (
     <>
       <View style={[styles.row, busy && styles.hidden]}>
@@ -74,12 +74,12 @@ const HUD = { surface: 'rgba(10,26,31,0.6)', color: '#0A1A1F' };
  * glass, for buttons over photos. `active` fills it like the primary button (a bookmark that is on).
  */
 export function IconButton({ name, onPress, label, color, size: s = 22, badge, style, diameter = size.tap, bare = s < 20, active, disabled }: {
-  name: IconName; onPress?: () => void; label: string; color?: string; size?: number; badge?: number; style?: StyleProp<ViewStyle>;
+  name: IconName; onPress?: (e: GestureResponderEvent) => void; label: string; color?: string; size?: number; badge?: number; style?: StyleProp<ViewStyle>;
   diameter?: number; bare?: boolean; active?: boolean; disabled?: boolean;
 }) {
   const { c } = useTheme();
   const over = /^#f{3}(f{3})?$/i.test(color ?? '');
-  const press = () => { tick(); onPress?.(); };
+  const press = (e: GestureResponderEvent) => { tick(); onPress?.(e); };
   const body = (
     <>
       <Icon name={name} size={s} color={color ?? (active ? c.lg.accentInk : c.ink)} />

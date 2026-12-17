@@ -15,6 +15,7 @@ import { Intro } from './Intro';
 import { LockedHome } from './LockedHome';
 import { MyHome, useHome } from './MyHome';
 import { PageScroll } from './scroll';
+import { go } from '@/ui/bubble';
 
 /**
  * Home, the tab the app opens on. Signed in (with the email confirmed): your own Home, what's on and what's new.
@@ -65,7 +66,7 @@ export default function HomeScreen() {
               <Hero phase={phase} focused={focused} />
               <LockedHome />
               <View style={styles.help}>
-                <Button kind="plain" icon="help" title={t('Help and support')} onPress={() => router.push('/support')} />
+                <Button kind="plain" icon="help" title={t('Help and support')} onPress={(e) => go('/support', e)} />
               </View>
             </>
           )}
