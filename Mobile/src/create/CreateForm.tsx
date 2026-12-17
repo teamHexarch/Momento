@@ -10,13 +10,11 @@ import { currentLocation, LocationError } from '@/join/location';
 import { searchPlaces, type Place } from '@/join/places';
 import { Accordion } from '@/ui/Accordion';
 import { Button } from '@/ui/Button';
-import { GlassSurface } from '@/ui/glass';
-import { glassInk } from '@/ui/glass/material';
 import { Icon } from '@/ui/Icon';
 import { Card, Field, Row, SwitchRow } from '@/ui/Layout';
+import { Segmented } from '@/ui/Segmented';
 import { Text } from '@/ui/Text';
 import { useFeedback } from '@/ui/Feedback';
-import { tick } from '@/ui/haptics';
 import { formatDate, formatDateTime } from '@/ui/format';
 import { isoDay, pick, pickDateTime } from '@/ui/pickers';
 
@@ -124,6 +122,10 @@ export function CreateForm() {
 
   const leadText = lead === 0 ? t('When it starts') : lead < 60 ? t('%1 minutes before', lead) : lead === 1440 ? t('A day before') : lead === 60 ? t('An hour before') : t('%1 hours before', lead / 60);
   const group = groups.find((g) => g.id === groupId);
+  const kinds = [
+    { value: 'event' as const, label: t('Event'), icon: 'events' as const, detail: t('Live, with a venue and times') },
+    { value: 'album' as const, label: t('Album'), icon: 'stack' as const, detail: t('Photos from any day') },
+  ];
   const nextGroup = () => setGroupId((cur) => { const i = groups.findIndex((g) => g.id === cur); return i + 1 < groups.length ? groups[i + 1].id : null; });
 
   // What waits under More options
@@ -155,9 +157,15 @@ export function CreateForm() {
 
   return (
     <View style={styles.form}>
-      <View style={styles.kinds} accessibilityRole="radiogroup">
-        <Choice icon="events" title={t('Event')} detail={t('Live, with a venue and times')} chosen={kind === 'event'} onPress={() => setKind('event')} />
-        <Choice icon="stack" title={t('Album')} detail={t('Photos from any day')} chosen={kind === 'album'} onPress={() => setKind('album')} />
+      {/* one or the other, so the app's own slider rather than two cards (Audit #2, Issue 2) */}
+      <View style={styles.kinds}>
+        <Segmented<Kind>
+          label={t('Event or album')} value={kind} onChange={setKind}
+          options={kinds.map((k) => ({ value: k.value, label: k.label, icon: k.icon, accessibilityLabel: `${k.label}. ${k.detail}` }))}
+        />
+        <Text variant="small" tone="ink2" style={styles.center} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          {kinds.find((k) => k.value === kind)!.detail}
+        </Text>
       </View>
 
       <Field label={t('Name')} value={name} onChangeText={setName} maxLength={60}
@@ -211,29 +219,9 @@ export function CreateForm() {
   );
 }
 
-/** One of the two big choices at the top: deep green glass when chosen */
-function Choice({ icon, title, detail, chosen, onPress }: {
-  icon: 'events' | 'stack'; title: string; detail: string; chosen: boolean; onPress: () => void;
-}) {
-  const { c } = useTheme();
-  // the chosen one is the app's own bead colour: orange by day, white at night, as the main buttons
-  const ink = chosen ? glassInk('primary', c) : c.ink;
-  return (
-    <GlassSurface
-      variant={chosen ? 'primary' : 'clear'} radius={radius.card} accessibilityRole="radio" accessibilityState={{ selected: chosen }}
-      accessibilityLabel={`${title}. ${detail}`} onPress={() => { tick(); onPress(); }} style={styles.choice}
-    >
-      <Icon name={icon} size={28} color={ink} />
-      <Text variant="heading" style={{ color: ink }}>{title}</Text>
-      <Text variant="small" style={{ color: ink, opacity: 0.8 }}>{detail}</Text>
-    </GlassSurface>
-  );
-}
-
 const styles = StyleSheet.create({
   form: { gap: space[4] },
-  kinds: { flexDirection: 'row', gap: space[3] },
-  choice: { flex: 1, padding: space[4], gap: space[1], minHeight: 132 },
+  kinds: { gap: space[2] },
   rows: { paddingHorizontal: 0, paddingVertical: space[1] },
   venue: { gap: space[2] },
   more: { gap: space[1], paddingBottom: space[2] },
