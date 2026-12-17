@@ -1,11 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { Easing, FadeInDown, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, radius, space } from '@/theme/tokens';
+import { fonts, margin, radius, space } from '@/theme/tokens';
 import { t } from '@/i18n';
 import { Button, IconButton } from './Button';
 import { GlassSurface } from './glass';
@@ -95,6 +95,11 @@ function answerNo(dialog: Dialog) {
 function ToastView({ item, onDone }: { item: ToastItem; onDone: (id: number) => void }) {
   const { c, still } = useTheme();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  // within the page's margins. A row that is only as wide as its words grows to fit them on one line, past the screen's
+  // edges ("Space freed up", Audit #2 Issue 22), unless it is told how wide it may be: then the words wrap
+  const side = margin(width);
+  const most = { maxWidth: Math.min(460, width - insets.left - insets.right - side * 2) };
   const opacity = useSharedValue(still ? 1 : 0);
   const y = useSharedValue(still ? 0 : 22);
   const scale = useSharedValue(still ? 1 : 0.96);
@@ -125,13 +130,13 @@ function ToastView({ item, onDone }: { item: ToastItem; onDone: (id: number) => 
     : { bg: c.ink, ink: c.paper };
 
   return (
-    <Animated.View pointerEvents="box-none" style={[styles.toastWrap, { bottom: insets.bottom + 92 }, move]}>
+    <Animated.View pointerEvents="box-none" style={[styles.toastWrap, { bottom: insets.bottom + 92, left: insets.left + side, right: insets.right + side }, move]}>
       <View
-        accessibilityLiveRegion="polite" style={styles.toastHold}
+        accessibilityLiveRegion="polite" style={most}
         onTouchStart={() => { clearTimeout(timer.current); opacity.value = 1; y.value = 0; }}
         onTouchEnd={() => arm(1800)} onTouchCancel={() => arm(1800)}
       >
-        <GlassSurface variant="menu" radius={item.sub ? 28 : radius.pill} style={[styles.toast, !item.action && styles.noAction]}>
+        <GlassSurface variant="menu" radius={item.sub ? 28 : radius.pill} style={[styles.toast, most, !item.action && styles.noAction]}>
           <View style={[styles.toastIcon, { backgroundColor: mark.bg }]}>
             <Icon name={item.danger ? 'trash' : 'check'} size={15} color={mark.ink} strokeWidth={2.2} />
           </View>
@@ -250,8 +255,7 @@ function DialogView({ dialog, close }: { dialog: Dialog; close: (id: number) => 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   shrink: { flexShrink: 1 },
-  toastWrap: { position: 'absolute', left: space[4], right: space[4], alignItems: 'center' },
-  toastHold: { maxWidth: 460 },
+  toastWrap: { position: 'absolute', alignItems: 'center' },
   toast: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: 9, paddingStart: 10, minHeight: 50 },
   noAction: { paddingEnd: space[5] },
   toastIcon: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
