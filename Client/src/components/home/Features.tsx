@@ -2,7 +2,7 @@ export default function Features() {
   return (
     <>
       <section className="feat" id="features">
-        <div className="divider rise-in"><span className="divider-label glass">Features</span><span className="divider-line" aria-hidden="true"></span></div>
+        <div className="divider rise-in"><span className="divider-label">Features</span><span className="divider-line" aria-hidden="true"></span></div>
         <div className="panel zone-panel rise-in">
           <div className="zone-copy">
             <h2 className="section-title ink" data-text="Only the people&#10;who were there">Only the people<br />who were there</h2>
@@ -49,26 +49,26 @@ export default function Features() {
         {/* Full quality: drag to compare a chat-app copy with the original file */}
         <div className="panel quality-panel rise-in" id="quality">
           <div className="qc" id="qc">
-            <img className="qc-orig" data-p="8" data-w="900" alt="A photo kept at full quality" />
-            <img className="qc-chat" data-p="8" data-w="36" alt="" aria-hidden="true" />
-            <span className="qc-tag is-left">Chat app · 0.3 MB</span>
-            <span className="qc-tag is-right">Momento · 24.6 MB</span>
+            <img className="qc-orig" data-p="8" data-w="900" alt="A photo at full resolution" />
+            <img className="qc-chat" data-p="8" data-w="200" alt="" aria-hidden="true" />
+            <span className="qc-tag is-left">Chat app</span>
+            <span className="qc-tag is-right">Momento</span>
             <span className="qc-line" aria-hidden="true"><span className="qc-knob"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M8.5 7 4 12l4.5 5M15.5 7 20 12l-4.5 5" /></svg></span></span>
             <input className="qc-range" id="qcRange" type="range" min="0" max="100" defaultValue="50" aria-label="Compare the chat-app copy with the original" />
           </div>
           <div className="quality-copy">
-            <h2 className="section-title ink" data-text="Every pixel,&#10;as it was shot">Every pixel,<br />as it was shot</h2>
-            <p className="section-lede">Chat apps shrink your photos to save space. Momento keeps your photos at full quality, so the album looks as good as the camera that took it.</p>
+            <h2 className="section-title ink" data-text="Full resolution,&#10;no chat-app compression">Full resolution,<br />no chat-app compression</h2>
+            <p className="section-lede">Chat apps shrink your photos to save space. Momento keeps them at full resolution, so the album looks as good as the camera that took it.</p>
             <span className="grow-line"></span>
             <div className="qc-files">
-              <b>Full-quality photos</b>
+              <b>Works with</b>
               <ul>
                 <li>ARW<small>Sony</small></li>
                 <li>CR3<small>Canon</small></li>
                 <li>HEIC<small>iPhone</small></li>
                 <li>ProRAW<small>iPhone Pro</small></li>
               </ul>
-              <p>Camera RAW files are kept as full-size, high-quality JPEGs.</p>
+              <p>Camera RAW files are saved as full-resolution JPEGs, so everyone can view them.</p>
             </div>
           </div>
         </div>

@@ -41,21 +41,27 @@ export function useTrail(mainLoop: boolean) {
       // Prints from the last build. With the same width the string is the same curve (only its end moves), so a print
       // at the same point along it is kept as it is instead of disappearing and reappearing
       const old = new Map(prints.map((p) => [Math.round(p.l), p]));
-      if (!host!.contains(svg)) host!.replaceChildren(svg);
       prints = []; lut = [];
       const small = innerWidth < 700, pad = +(host!.dataset.pad || 0) || 26;
+      // (MOM-067) The string lives in the left margin only: between the edge of the screen and the page's column (the
+      // footer is as wide as the column on every page). Where the margin is too narrow (a window under about 1200 px) there is no string.
+      const foot = wrap.querySelector<HTMLElement>('.site-foot');
+      const colL = foot ? foot.getBoundingClientRect().left - wr.left : 0;
+      const band0 = 10, band1 = colL - 14;
+      if (small || innerWidth < 1200 || band1 - band0 < 30) {
+        for (const p of prints) p.el.remove();
+        host!.replaceChildren(); prints = []; lut = []; len = 0; drawn = target = 0;
+        for (const p of old.values()) p.el.remove();
+        return;
+      }
+      if (!host!.contains(svg)) host!.replaceChildren(svg);
       svg.setAttribute('width', String(W)); svg.setAttribute('height', String(H)); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
 
-      // A vertical trochoid: when the loop radius d outgrows the step r, the string curls
-      const y0 = innerHeight * 0.85, y1 = H - 40;
-      const r = clamp(W * 0.05, 46, 80) * (small ? 0.7 : 1), swing = small ? 0.26 : 0.36;
+      // A gentle wave down the margin, from below the first screen to the bottom edge of the page (where it runs off)
+      const y0 = innerHeight * 0.85, y1 = H;
+      const cx = (band0 + band1) / 2, amp = (band1 - band0) / 2;
       const pts: string[] = [];
-      for (let t = 0; ; t += 0.11) {
-        const d = r * (0.55 + 0.95 * Math.max(0, Math.sin(t * 0.23 + 1)));
-        const y = y0 + r * t - d * Math.sin(t);
-        if (y > y1) break;
-        pts.push(`${(W / 2 + W * swing * Math.sin(t * 0.11) + W * 0.07 * Math.sin(t * 0.37) + d * Math.cos(t)).toFixed(1)},${y.toFixed(1)}`);
-      }
+      for (let y = y0; y <= y1; y += 6) pts.push(`${(cx + amp * (0.72 * Math.sin(y / 80) + 0.28 * Math.sin(y / 27 + 1))).toFixed(1)},${y.toFixed(1)}`);
       path.setAttribute('d', 'M' + pts.join(' L'));
       len = path.getTotalLength();
       path.style.strokeDasharray = String(len);
@@ -91,9 +97,9 @@ export function useTrail(mainLoop: boolean) {
         const p = path.getPointAtLength(l), q = path.getPointAtLength(l + 4);
         const pw = (small ? 30 : 36) + (k % 3) * 4, ph = pw + 9;
         const x = p.x - pw / 2, y = p.y - 2;
-        if (x < 8 || x + pw > W - 8 || y < 80 || y + ph > H - 40 || hits(x, y, pw, ph)) continue;
+        if (x < 6 || x + pw > band1 + 4 || y < 80 || y + ph > H - 40 || hits(x, y, pw, ph)) continue;
         // Not too near the last one: prints are an accent on the string, not a row of photos
-        if (kept.some((o) => Math.hypot(o.x - x, o.y - y) < 150)) continue;
+        if (kept.some((o) => Math.hypot(o.x - x, o.y - y) < 150)) continue;   // (in a narrow margin there is room for few)
         kept.push({ x, y });
         // It hangs under the string, leaning a little with the string's direction
         const dev = ((Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI - 90 + 540) % 360) - 180;

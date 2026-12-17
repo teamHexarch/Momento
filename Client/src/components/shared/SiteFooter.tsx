@@ -1,9 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { momento, type ThemePref } from '@/lib/legacy';
-import { useAccount } from './AccountProvider';
-import { useTheme } from './ThemeProvider';
+import { momento } from '@/lib/legacy';
 
 
 /** The 24x24 line icon every Momento script draws (the old `svg()` helper) */
@@ -16,28 +14,20 @@ function Icon({ size = 18, children }: { size?: number; children: React.ReactNod
 }
 const Chev = () => <Icon size={16}><path d="M6 9l6 6 6-6" /></Icon>;
 
-const THEMES: { pref: ThemePref; label: string; icon: React.ReactNode }[] = [
-  { pref: 'light', label: 'Light', icon: <Icon size={16}><circle cx="12" cy="12" r="3.6" /><g className="rays"><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" /></g></Icon> },
-  { pref: 'dark', label: 'Dark', icon: <Icon size={16}><path className="moon" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" /></Icon> },
-  { pref: 'system', label: 'System', icon: <Icon size={16}><rect x="3" y="4.5" width="18" height="12" rx="2.2" /><path d="M8.5 20h7M12 16.5V20" /><circle className="scr-dot" cx="12" cy="10.5" r="1.8" fill="currentColor" stroke="none" /></Icon> },
-];
-
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * The site footer, the same on every app page (Home, My albums, Social, Settings, Support).
  * Replaces the "Site footer" block of the shared script, which built it into <footer data-site-foot> with innerHTML.
  *
- * - Light / Dark / System follows and sets the theme (useTheme)
- * - "Account settings" only shows once there is an account (useAccount)
+ * - No theme switch here (it is in Settings and the profile menu); one Settings link; Privacy, Terms and Licences sit in the
+ *   bottom line beside the copyright (QA audit 2, MOM-069)
  * - Phones: each group heading folds its list; a group that opens is scrolled into view once it has finished growing
  * - Home: links to its own sections go through the header menu (the album stage there is pinned)
  * "Create an album" keeps data-create: the shared script's page-wide click listener opens them.
  */
 export default function SiteFooter({ home = false }: { home?: boolean }) {
   const P = home ? '' : '/';
-  const { pref, set: setTheme } = useTheme();
-  const signedIn = !!useAccount();
   const [open, setOpen] = useState<Record<string, boolean>>({});
 
   const toggle = (id: string, col: HTMLElement) => {
@@ -73,7 +63,6 @@ export default function SiteFooter({ home = false }: { home?: boolean }) {
       <ul id={`sf${id}List`}>{children}</ul>
     </nav>
   );
-  const checked = THEMES.findIndex((t) => t.pref === pref);
 
   return (
     <footer className="site-foot" data-site-foot="" onClick={onFootClick}>
@@ -91,31 +80,28 @@ export default function SiteFooter({ home = false }: { home?: boolean }) {
         {col('Albums', 'Your albums', <>
           <li><a className="sf-link" href="albums">My albums</a></li>
           <li><a className="sf-link" href="events#join">Join with a code</a></li>
-          <li><a className="sf-link" href="events#groups">Groups</a></li>
           <li><a className="sf-link" href={`${P}#how-it-works`} data-create="">Create an album</a></li>
           <li><a className="sf-link" href="settings">Settings</a></li>
         </>)}
         {col('Social', 'Social', <>
           <li><a className="sf-link" href="events#events">Events near you</a></li>
           <li><a className="sf-link" href="events#alerts">Event alerts</a></li>
+          <li><a className="sf-link" href="events#groups">Groups</a></li>
         </>)}
         {col('Help', 'Help', <>
           <li><button className="sf-link" type="button" data-foot-act="help" onClick={(e) => momento()?.openHelp?.(e.currentTarget)}>Help and support</button></li>
           <li><a className="sf-link" href="support">Contact support</a></li>
           <li><a className="sf-link" href={`${P}#faq`}>FAQ</a></li>
-          <li><a className="sf-link" href="privacy">Privacy policy</a></li>
-          <li><a className="sf-link" href="terms">Terms of Service</a></li>
-          <li><a className="sf-link" href="licences.txt">Licences</a></li>
-          <li data-foot-account="" hidden={!signedIn}><button className="sf-link" type="button" data-foot-act="settings" onClick={(e) => momento()?.openSettings?.(e.currentTarget)}>Account settings</button></li>
         </>)}
       </div>
       <div className="sf-base">
-        <p className="sf-legal"><span>© 2026 HexArch Limited</span></p>
-        <div className="acct-seg" role="radiogroup" aria-label="Appearance" style={checked >= 0 ? ({ '--i': checked } as React.CSSProperties) : undefined}>
-          <span className="acct-seg-pill" aria-hidden="true"></span>
-          {THEMES.map((t) => (
-            <button key={t.pref} type="button" role="radio" aria-checked={t.pref === pref} data-theme={t.pref} onClick={() => setTheme(t.pref)}>{t.icon}{t.label}</button>
-          ))}
+        <div className="sf-legal">
+          <span>© 2026 HexArch Limited</span>
+          <nav className="sf-legal-links" aria-label="Legal">
+            <a className="sf-link" href="privacy">Privacy policy</a>
+            <a className="sf-link" href="terms">Terms of Service</a>
+            <a className="sf-link" href="licences.txt">Licences</a>
+          </nav>
         </div>
         <button className="sf-top" type="button" onClick={() => scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' })}>Back to top<Icon size={15}><path d="M12 19V5M6 11l6-6 6 6" /></Icon></button>
       </div>
