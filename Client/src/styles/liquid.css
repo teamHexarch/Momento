@@ -74,7 +74,8 @@ html:root[data-glass] .nav-wrap:has(glass-menu) .nav-menu { display: none !impor
 /* menus and search: the page's own colour, never black. A menu takes its button's fill (data-glass-fill) */
 html:root[data-glass] [data-glass-popup] { color: var(--ink); }
 /* the album search: the library's field, which opens into its results */
-glass-search { display: block; position: relative; z-index: 30; flex: 0 0 min(320px, 34vw); height: 48px; }
+/* (width as well as flex-basis: Firefox leaves flex-basis out when it works out how wide the row holding this is, so the My albums toolbar's right-hand group came out 100px wide and its icons were pushed off the window) */
+glass-search { display: block; position: relative; z-index: 30; flex: 0 0 min(320px, 34vw); width: min(320px, 34vw); height: 48px; }
 html:root:root glass-search [data-glass-host] { font-size: .95rem; }
 glass-search > * { width: 100%; }
 html:root:root:root:root:root:root glass-search input { border: 0 !important; outline: none !important; background: transparent !important; box-shadow: none !important; font-family: var(--font-main); }
