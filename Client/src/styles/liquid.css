@@ -181,7 +181,9 @@ html:root:root:root:root:root:root[data-glass] glass-more button { color: var(--
 html:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) .kit-themes [aria-pressed="true"] { background-color: color-mix(in srgb, currentColor 18%, transparent); }
 
 /* words in the library's search fields: the page's ink */
-html:root:root:root:root:root:root[data-glass] :is(glass-places, glass-search, glass-input) [data-glass-host], html:root:root:root:root:root:root[data-glass] :is(glass-places, glass-search) input::placeholder { color: var(--ink) !important; }
+html:root:root:root:root:root:root[data-glass] :is(glass-places, glass-search, glass-input) [data-glass-host] { color: var(--ink) !important; }
+/* (the library draws the placeholder itself, at half strength, and makes the input's own transparent: it was made ink above, so every placeholder showed twice, a little apart) */
+html:root:root:root:root:root:root[data-glass] :is(glass-places, glass-search, glass-input) input::placeholder { color: transparent !important; opacity: 0 !important; }
 /* "Scan the code" sits on the white print: dark words */
 html:root:root:root:root:root:root:root:root:root:root[data-glass] .qr-card [data-kit="clear"], html:root:root:root:root:root:root:root:root:root:root[data-glass] .qr-card [data-kit="clear"] * { color: #12302a !important; }
 
@@ -637,8 +639,6 @@ html:root:root:root:root[data-glass] .header :is(.brand, .nav, .inbox-btn, .acct
 html:root:root .ev-halo b { display: none !important; }
 
 /* the album search: the magnifier and the words sit together in the middle of the field until you type */
-html:root:root:root:root:root:root[data-glass] :is(.tools, .ab-tools) glass-search div:has(> svg):has(input:placeholder-shown:not(:focus)) { justify-content: center; padding-inline: 1rem; }
-html:root:root:root:root:root:root[data-glass] :is(.tools, .ab-tools) glass-search div:has(> svg):has(input:placeholder-shown:not(:focus)) > div:has(> input) { flex: 0 0 auto; width: 7.6em; }
 
 /* the ring as a popover (assets/api.js): none of the browser's popover box (centred, bordered, padded, filled) */
 html:root:root .cursor[popover] { inset: 0 auto auto 0; margin: 0; padding: 0; border: 0; background: transparent; overflow: visible; width: auto; height: auto; color: inherit; }

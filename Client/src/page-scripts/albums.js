@@ -1747,6 +1747,8 @@ export default function start() {
       return list ? list[at] : at;
     }
     const thumbAt = (i) => { const p = M.a?.photoItems?.[i]; return p ? (p.thumbnailUrl || pic(p.url, 400, 400)) : ''; };
+    // the 320 px grid picture (the strip along the bottom already loads it): the first thing a photo shows, in a blink
+    const miniAt = (i) => { const p = M.a?.photoItems?.[i]; return (p && p.miniUrl) || ''; };
     // The glow behind the photo: the new one fades in on the layer that isn't showing
     let ambAt = 0;
     function setAmbient(url) {
@@ -1909,14 +1911,20 @@ export default function start() {
       el.decoding = 'async';
       const sharp = () => { if (el.dataset.want !== url) return; el.style.width = ''; el.style.height = ''; el.style.opacity = ''; el.src = url; };
       if (isReady(url)) { sharp(); return; }
+      // (it used to keep the last photo's picture, hidden: nothing of another photo is left on it now)
+      el.removeAttribute('src');
       el.style.opacity = '0';
-      const th = cacheImg(small);
-      const blurry = () => {
-        if (el.dataset.want !== url || isReady(url) || !th?.img.naturalWidth) return;
-        const [w, h] = fitBox(th.img.naturalWidth, th.img.naturalHeight);
-        el.style.width = w + 'px'; el.style.height = h + 'px'; el.style.opacity = ''; el.src = small;
+      const mini = miniAt(i), th = cacheImg(small), mi = mini ? cacheImg(mini) : null;
+      let rank = 0;
+      const place = (c, src, r) => {
+        if (el.dataset.want !== url || isReady(url) || r <= rank || !c?.img.naturalWidth) return;
+        rank = r;
+        const [w, h] = fitBox(c.img.naturalWidth, c.img.naturalHeight);
+        el.style.width = w + 'px'; el.style.height = h + 'px'; el.style.opacity = ''; el.src = src;
       };
-      if (th && isReady(small)) blurry(); else th?.p.then(blurry);
+      const soft = () => place(th, small, 2), tiny = () => place(mi, mini, 1);
+      if (mi && isReady(mini)) tiny(); else mi?.p.then(tiny);
+      if (th && isReady(small)) soft(); else th?.p.then(soft);
       gate.then(() => { if (el.dataset.want === url) cacheImg(url).p.then(sharp); });
     }
     function paintSides() {
@@ -1944,29 +1952,44 @@ export default function start() {
       const full = cacheImg(url, 'high');
       gate = isReady(url) ? Promise.resolve() : full.p;
       if (isReady(url)) { sharp(); return; }
-      const th = cacheImg(small, 'high');
-      const blurry = () => {
-        if (seq !== vwSeq || isReady(url) || !th?.img.naturalWidth) return;
-        const [w, h] = fitBox(th.img.naturalWidth, th.img.naturalHeight);
+      const mini = miniAt(i), th = cacheImg(small, 'high'), mi = mini ? cacheImg(mini, 'high') : null;
+      let rank = 0;   // what is showing: 0 nothing, 1 the 320 px picture, 2 the 600 px one (a better one is never swapped for a worse)
+      const place = (c, src, r) => {
+        if (seq !== vwSeq || isReady(url) || r <= rank || !c?.img.naturalWidth) return;
+        rank = r;
+        const [w, h] = fitBox(c.img.naturalWidth, c.img.naturalHeight);
         vwImg.style.width = w + 'px'; vwImg.style.height = h + 'px'; vwImg.style.opacity = '';
-        vwImg.src = small; vwImg.alt = alt;
+        vwImg.src = src; vwImg.alt = alt;
       };
-      if (th && isReady(small)) blurry();
+      const soft = () => place(th, small, 2), tiny = () => place(mi, mini, 1);
+      if (th && isReady(small)) soft();
       else {
-        // Nothing of this photo is loaded yet: hide the last one rather than show the wrong photo
-        vwImg.style.opacity = '0';
-        th?.p.then(blurry);
+        // Nothing better is loaded yet: the 320 px picture if there is one, otherwise hide the last photo rather than show the wrong one
+        if (mi && isReady(mini)) tiny(); else vwImg.style.opacity = '0';
+        mi?.p.then(tiny); th?.p.then(soft);
       }
       full.p.then(sharp);
     }
     // The next two photos either way load in the background too, so moving along never waits
+    // Which way you are going (1 forward, -1 back), so what is ahead of you loads before what is behind you
+    let travel = 1, lastAt = -1;
     function prefetchAround() {
+      const ahead = travel, behind = -travel;
+      const one = (d, full = true) => {
+        const t = stepTarget(d);
+        if (t == null) return;
+        if (full) cacheImg(urlAt(t));
+        cacheImg(thumbAt(t));
+        const m = miniAt(t); if (m) cacheImg(m);
+      };
+      // the very next photo in your direction starts at once, beside the one on screen (it is the likeliest next step)
+      one(ahead);
       gate.then(() => {
-        for (const d of [1, -1, 2, -2]) {
-          if (Math.abs(d) === 2 && stepTarget(d / 2) == null) continue;
-          const t = stepTarget(d);
-          if (t != null) { cacheImg(urlAt(t)); cacheImg(thumbAt(t)); }
-        }
+        // then, once the one on screen is in: the little pictures a long way each side (a few KB each), and the full
+        // photos in the order you are likely to reach them: two and three ahead, the one behind, four ahead, two behind
+        for (let d = 2; d <= 10; d++) { one(ahead * d, false); one(behind * d, false); }
+        one(behind, false);
+        for (const d of [ahead * 2, behind, ahead * 3, ahead * 4, behind * 2]) one(d);
       });
     }
     // While photos are flying past, the soft glow behind them changes once they stop, not on every one
@@ -1978,6 +2001,8 @@ export default function start() {
       // This photo's own reactions (not the last photo's), its React button and its cover badge
       renderSocial();
       if (!viewer.open) vwPaint();
+      if (lastAt >= 0 && M.i !== lastAt) travel = M.i > lastAt ? 1 : -1;
+      lastAt = M.i;
       setPhoto(M.i, `Photo ${M.i + 1}${p.by ? ', added by ' + p.by : ''}`);
       paintSides();
       const now = performance.now(), quick = now - lastLoadAt < 350;

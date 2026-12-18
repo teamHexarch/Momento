@@ -259,22 +259,13 @@
     /* When your location can't be used: the free alternatives */
     .ev-alt { margin-top: .6rem !important; font-size: .9rem; color: var(--slate); }
     .ev-scan-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-top: 1rem; }
-    /* Zoom buttons: one frosted glass pill */
-    .ev-zoom { position: absolute; left: 0; top: 0; z-index: 3; display: grid; overflow: hidden; border: 1px solid rgba(255, 255, 255, .75); border-radius: 16px;
-      background: var(--g-strong); -webkit-backdrop-filter: var(--g-blur-hud); backdrop-filter: var(--g-blur-hud); box-shadow: var(--g-sh-pill); }
-    .ev-zoom button { width: 2.4rem; height: 2.4rem; padding: 0; border: 0; background: transparent; color: #14332E; font: 500 1.25rem/1 var(--font-main); cursor: pointer; transition: background-color .2s ease, transform .3s var(--spring); }
-    .ev-zoom button + button { border-top: 1px solid rgba(20, 51, 46, .08); }
-    .ev-zoom button:hover { background: rgba(255, 255, 255, .55); }
-    .ev-zoom button:active { background: rgba(255, 255, 255, .8); transform: scale(.92); }
-    .ev-zoom button:focus-visible { outline: 2px solid #14332E; outline-offset: -3px; }
-    :root[data-theme="dark"] .ev-zoom { border-color: rgba(200, 225, 220, .25); }
+    /* Zoom buttons: two round glass buttons (the library draws the glass), not one clipped capsule with a seam */
+    .ev-zoom { position: absolute; left: 0; top: 0; z-index: 3; display: grid; gap: .55rem; }
+    .ev-zoom button { width: 2.6rem; height: 2.6rem; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #14332E; font: 500 1.3rem/1 var(--font-main); cursor: pointer; }
+    .ev-zoom button:focus-visible { outline: 2px solid #14332E; outline-offset: 3px; }
     :root[data-theme="dark"] .ev-zoom button { color: #F3F7F2; }
-    :root[data-theme="dark"] .ev-zoom button + button { border-top-color: rgba(255, 255, 255, .08); }
-    :root[data-theme="dark"] .ev-zoom button:hover { background: rgba(255, 255, 255, .1); }
-    :root[data-theme="dark"] .ev-zoom button:active { background: rgba(255, 255, 255, .16); }
     :root[data-theme="dark"] .ev-zoom button:focus-visible { outline-color: #F3F7F2; }
-    .ev-zoom button svg { display: block; margin: auto; transition: transform .3s var(--spring); }
-    .ev-zoom [data-back]:hover svg { transform: scale(1.12); }
+    .ev-zoom button svg { display: block; margin: auto; }
     /* Map credits: a small glass pill (the "i" opens them) */
     /* Imagery credits: small print in the corner, outside the globe's faded edge so it always reads */
     .ev-credit { position: absolute; right: .4rem; bottom: 0; z-index: 3; max-width: calc(100% - .8rem); margin: 0; color: var(--stone); font: 500 11px/1.4 var(--font-main); text-align: right; }

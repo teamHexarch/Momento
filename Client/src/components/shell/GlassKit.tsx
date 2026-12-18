@@ -923,6 +923,9 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
           m.kind === 'button' ? (lite || cardsOnly ? (m.el.matches('.qa i') ? glass({ ...(m.el.matches(MAIN) ? { tint: MAIN_TINT(dark), optics: mainOptics } : {}) }) : null) : glass({
             // every button is liquid glass all the time, so under the pointer it only swells (the same drawing at rest and on hover: nothing swaps)
             ...(m.el.matches('.acct-btn') ? { pull: false } : {}),
+            // a wide button (its width is over six times its height: Add photos) does not swell or follow a drag: scaled that far the
+            // ends bulge past the edge and show a second, curvier outline
+            ...(m.el.offsetWidth > m.el.offsetHeight * 6 ? { swell: false, pull: false } : {}),
             ...(m.el.matches(MAIN) ? { tint: MAIN_TINT(dark), optics: mainOptics } : {}),
             ...(!dark && m.el.closest(WINDOWS) ? { tint: 0.62 } : {}),
           })) :
