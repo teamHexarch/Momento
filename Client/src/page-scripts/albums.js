@@ -635,6 +635,17 @@ export default function start() {
     albumModal.addEventListener('close', () => { abMore.hidden = true; });
     abMore.addEventListener('click', () => abScroll.scrollBy({ top: abScroll.clientHeight * .75, behavior: still ? 'auto' : 'smooth' }));
     pullToClose(albumCard, albumModal.querySelector('.album-scroll'), closeAlbum, () => albumSel.on || !menuEl.hidden || !pulseEl.hidden || M.closing);
+    // The photo starts loading as soon as the pointer rests on its tile (a mouse) or presses it (a finger), before the tap lands
+    let tileT = 0;
+    const tileWarm = (e, high) => {
+      const t = e.target.closest?.('.ab-tile');
+      if (!t || t.dataset.n == null) return;
+      const n = +t.dataset.n;
+      clearTimeout(tileT);
+      tileT = setTimeout(() => { const u = M.a?.photoItems?.[n]; if (u && u.url) cacheImg(u.url, high ? 'high' : 'low'); }, high ? 0 : 70);
+    };
+    thumbsEl.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') tileWarm(e, false); });
+    thumbsEl.addEventListener('pointerdown', (e) => tileWarm(e, true));
     // Arrow keys move between photos in the grid
     thumbsEl.addEventListener('keydown', (e) => {
       const tile = e.target.closest('.ab-tile');
@@ -1889,7 +1900,7 @@ export default function start() {
       c = { img, ready: false, priority };
       c.p = img.decode().then(() => { c.ready = true; }, () => { c.ready = img.complete && img.naturalWidth > 0; });
       imgCache.set(url, c);
-      while (imgCache.size > 40) imgCache.delete(imgCache.keys().next().value);
+      while (imgCache.size > 400) imgCache.delete(imgCache.keys().next().value);
       return c;
     }
     const isReady = (url) => { const c = url && imgCache.get(url); return !!c && (c.ready || (c.img.complete && c.img.naturalWidth > 0)); };
@@ -1982,15 +1993,41 @@ export default function start() {
         cacheImg(thumbAt(t));
         const m = miniAt(t); if (m) cacheImg(m);
       };
-      // the very next photo in your direction starts at once, beside the one on screen (it is the likeliest next step)
-      one(ahead);
+      // both photos next to this one start at once, beside the one on screen, the one in your direction first: stepping
+      // either way finds a sharp photo already there
+      one(ahead); one(behind);
       gate.then(() => {
         // then, once the one on screen is in: the little pictures a long way each side (a few KB each), and the full
-        // photos in the order you are likely to reach them: two and three ahead, the one behind, four ahead, two behind
-        for (let d = 2; d <= 10; d++) { one(ahead * d, false); one(behind * d, false); }
-        one(behind, false);
-        for (const d of [ahead * 2, behind, ahead * 3, ahead * 4, behind * 2]) one(d);
+        // photos in the order you are likely to reach them: up to six ahead and three behind
+        for (let d = 2; d <= 12; d++) { one(ahead * d, false); one(behind * d, false); }
+        for (const d of [ahead * 2, ahead * 3, behind * 2, ahead * 4, ahead * 5, behind * 3, ahead * 6]) one(d);
+        warmAlbum();
       });
+    }
+    // The rest of the album, nearest photos first, three at a time, once the photo on screen is in: a jump along the strip then
+    // finds a sharp photo already there. Sparing on a phone's data (data saver, a slow or mobile connection): just the nearest few.
+    let warmQueue = [], warming = 0;
+    function warmPump() {
+      while (viewer.open && warming < 3 && warmQueue.length) {
+        const t = warmQueue.shift(), url = urlAt(t);
+        if (!url || isReady(url)) continue;
+        warming++;
+        cacheImg(url).p.then(() => { warming--; warmPump(); });
+      }
+    }
+    function warmAlbum() {
+      if (!viewer.open) return;
+      const c = navigator.connection;
+      const frugal = !!c && (!!c.saveData || /(^|-)(2g|3g)$/.test(c.effectiveType || '') || c.type === 'cellular');
+      const cap = frugal ? 8 : 60, order = [];
+      for (let d = 1; order.length < cap; d++) {
+        const a = stepTarget(travel * d), b = stepTarget(-travel * d);
+        if (a == null && b == null) break;
+        if (a != null) order.push(a);
+        if (b != null) order.push(b);
+      }
+      warmQueue = order;
+      warmPump();
     }
     // While photos are flying past, the soft glow behind them changes once they stop, not on every one
     let lastLoadAt = 0, ambT = 0;
@@ -2020,10 +2057,22 @@ export default function start() {
     }
     // Slide to the next (1) or previous (-1) photo, carrying on from dx pixels into a swipe. False at either end.
     // `quick`: more slides are waiting (fast swipes, a held arrow key), so this one goes faster
-    function slideTo(d, fromDx = 0, speed = 0, quick = false) {
+    function slideTo(d, fromDx = 0, speed = 0, quick = false, waited = false) {
       const t = stepTarget(d);
       if (t == null || sliding) return false;
       if (still) { show(t); return true; }
+      // A step by key or button, to a photo that has not arrived yet: wait for the sharp one for a moment (at most a quarter
+      // of a second) rather than slide in a small stretched picture. Held keys and swipes do not wait.
+      if (!waited && !quick && !fromDx && !speed && !isReady(urlAt(t))) {
+        sliding = true;
+        const next = cacheImg(urlAt(t), 'high');
+        Promise.race([next.p, new Promise((r) => setTimeout(r, 250))]).then(() => {
+          sliding = false;
+          if (viewer.open && !viewer._closing && stepTarget(d) === t) slideTo(d, 0, 0, quick, true);
+          else runQueuedSlide();
+        });
+        return true;
+      }
       sliding = true;
       fillSide(d > 0 ? vwNextImg : vwPrevImg, t);   // (already there, unless the album just changed)
       const off = sideOff(), side = d > 0 ? vwNextImg : vwPrevImg, left = Math.abs(-d * off - fromDx);

@@ -763,6 +763,14 @@ html:root:root:root:root:root:root:root:root:root:root:root:root:root .auth-out 
    hover only swells it, like every other button. Only the colours ease, so nothing else changes under the pointer. */
 html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root .hero-cta .btn { transition: color .2s, opacity .2s, background-color .15s ease, border-color .15s ease !important; }
 
+/* ---------- A wide glass button (Add photos) pops up like liquid ----------
+   The library's swell grows the glass from its centre by a few pixels each side and scales it by 4%: on a button as long as the
+   Add photos bar the ends stretch past the edge and show a second, curvier outline. This one scales evenly (so the ends stay
+   round), a little less, with a springy overshoot, and settles back when the pointer leaves. */
+html:root:root:root:root:root:root:root:root:root:root:root[data-glass] [data-kit-wide][data-kit="clear"] { transition: scale .45s cubic-bezier(.3, 1.9, .45, 1), color .2s ease, opacity .2s ease !important; }
+@media (hover: hover) { html:root:root:root:root:root:root:root:root:root:root:root[data-glass] [data-kit-wide][data-kit="clear"]:hover:not(:disabled, [aria-disabled="true"]) { scale: 1.03; } }
+html:root:root:root:root:root:root:root:root:root:root:root[data-glass] [data-kit-wide][data-kit="clear"]:active:not(:disabled, [aria-disabled="true"]) { scale: .985; transition-duration: .12s, .2s, .2s !important; }
+
 /* ---------- MOM-064: the custom cursor dot ----------
    The dot is 8 px idle (6 over something clickable; the sizes are in each page's own style sheet). Over a text box the
    normal text cursor shows and the dot steps aside, so it never covers the letters being typed. It exists only for a mouse
