@@ -1824,11 +1824,29 @@ export default function start() {
         vwFilm._shown = true;
       }
     }
+    // The photo starts loading, at high priority, the moment the pointer is on its picture in the strip (a mouse) or presses it (a
+    // finger), before the tap lands, so a jump finds it already on its way
+    const filmWarm = (e) => {
+      const b = e.target.closest?.('button');
+      if (!b || b.dataset.n == null) return;
+      const n = +b.dataset.n, u = urlAt(n);
+      if (!u) return;
+      // its small pictures too (a few KB: what shows first), then the sharp photo
+      const th = thumbAt(n), mi = miniAt(n);
+      if (mi) cacheImg(mi, 'high');
+      if (th) cacheImg(th, 'high');
+      cacheImg(u, 'high');
+    };
+    vwFilm.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') filmWarm(e); });
+    vwFilm.addEventListener('pointerdown', filmWarm);
+    // A tap on the strip while a photo is still sliding in is not lost: it goes there the moment that slide lands
+    let jumpAfter = null;
     vwFilm.addEventListener('click', (e) => {
       const b = e.target.closest('button');
-      if (!b || sliding) return;
+      if (!b) return;
       filmUser = false;   // a tap picks the photo itself; the strip's glide to it isn't a swipe
       const n = +b.dataset.n;
+      if (sliding) { jumpAfter = n; return; }
       if (n === M.i) return;
       if (n === stepTarget(1)) slideTo(1); else if (n === stepTarget(-1)) slideTo(-1); else show(n);
       hideSwipeHint(true);
@@ -2050,7 +2068,8 @@ export default function start() {
       prefetchAround();
       prefetchWho(p);
       if (viewer.open) syncAddress(); else setTimeout(syncAddress, 0);   // (the viewer opens right after this)
-      if (!fade || still) return;
+      // (nothing of the new photo to show yet: the fade would bring the old photo back for a moment, so there is none)
+      if (!fade || still || vwImg.style.opacity === '0') return;
       // A jump (the strip along the bottom): a quick soft fade, never a wait
       vwImg.getAnimations().forEach((a) => a.cancel());
       vwImg.animate([{ opacity: .35, transform: 'scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: SOFT_EASE });
@@ -2099,6 +2118,12 @@ export default function start() {
     let queuedSlide = 0;
     const queueSlide = (d) => { queuedSlide = clamp(queuedSlide + d, -30, 30); };
     function runQueuedSlide() {
+      if (jumpAfter != null) {
+        const n = jumpAfter;
+        jumpAfter = null; queuedSlide = 0;
+        if (viewer.open && !viewer._closing && n !== M.i) { show(n); hideSwipeHint(true); }
+        return;
+      }
       const q = queuedSlide;
       queuedSlide = 0;
       if (!q || !viewer.open || viewer._closing || sliding) return;

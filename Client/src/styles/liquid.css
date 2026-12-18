@@ -769,7 +769,7 @@ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:
    Add photos bar the ends stretch past the edge and show a second, curvier outline. This one scales evenly (so the ends stay
    round), a little less, with a springy overshoot, and settles back when the pointer leaves. */
 html:root:root:root:root:root:root:root:root:root:root:root[data-glass] [data-kit-wide][data-kit="clear"] { transition: scale .45s cubic-bezier(.3, 1.9, .45, 1), translate .45s cubic-bezier(.3, 1.9, .45, 1), color .2s ease, opacity .2s ease !important; }
-@media (hover: hover) { html:root:root:root:root:root:root:root:root:root:root:root[data-glass] [data-kit-wide][data-kit="clear"]:hover:not(:disabled, [aria-disabled="true"]) { scale: var(--kit-pop, 1.009); translate: 0 -1px; } }
+@media (hover: hover) { html:root:root:root:root:root:root:root:root:root:root:root[data-glass] [data-kit-wide][data-kit="clear"]:hover:not(:disabled, [aria-disabled="true"]) { scale: var(--kit-pop, 1.009) 1.09; translate: 0 -2px; } }
 html:root:root:root:root:root:root:root:root:root:root:root[data-glass] [data-kit-wide][data-kit="clear"]:active:not(:disabled, [aria-disabled="true"]) { scale: .985; transition-duration: .12s, .12s, .2s, .2s !important; }
 
 /* ---------- MOM-064: the custom cursor dot ----------
