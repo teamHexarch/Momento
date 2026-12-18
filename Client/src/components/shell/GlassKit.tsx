@@ -921,8 +921,8 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
         );
         const piece =
           m.kind === 'button' ? (lite || cardsOnly ? (m.el.matches('.qa i') ? glass({ ...(m.el.matches(MAIN) ? { tint: MAIN_TINT(dark), optics: mainOptics } : {}) }) : null) : glass({
-            // every button is liquid glass all the time (the same drawing at rest and under the pointer, so nothing swaps on hover), and none of them grows or follows a drag
-            swell: false, pull: false,
+            // every button is liquid glass all the time, so under the pointer it only swells (the same drawing at rest and on hover: nothing swaps)
+            ...(m.el.matches('.acct-btn') ? { pull: false } : {}),
             ...(m.el.matches(MAIN) ? { tint: MAIN_TINT(dark), optics: mainOptics } : {}),
             ...(!dark && m.el.closest(WINDOWS) ? { tint: 0.62 } : {}),
           })) :

@@ -757,17 +757,11 @@ html:root:root:root:root:root:root:root:root:root:root:root:root:root .btn-quiet
 html:root:root:root:root:root:root:root:root:root:root:root:root:root .auth-out .auth-login { height: var(--btn) !important; min-height: var(--btn) !important; }
 @media (pointer: coarse) { :root:root :is(.rv-pick-star, .rv-chip) { min-height: 44px; min-width: 44px; } }
 
-/* ---------- MOM-078 / MOM-062: the two hero buttons keep their size and a sharp edge ----------
-   The hover swell scaled a blurred, filtered element, so its edge went soft and doubled until the animation ended (and
-   again as it sprang back). On these two there is no scale, no lean, no filter and no change of fill, edge or shadow at all
-   under the pointer: the library's own swell and drag are switched off for them too (GlassKit.tsx), because that spring
-   grew the drawn glass past the button's own edge, which showed as a second outline, and rang back after the pointer left. */
+/* ---------- MOM-078 / MOM-062: the two hero buttons are the same drawing at rest and under the pointer ----------
+   They used to be painted by the page at rest and by the glass under the pointer, so the fill, edge and shadow swapped on every
+   hover (a second outline, and a smear that lingered). The library glass is now on for them all the time (GlassKit.tsx), so
+   hover only swells it, like every other button. Only the colours ease, so nothing else changes under the pointer. */
 html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root .hero-cta .btn { transition: color .2s, opacity .2s, background-color .15s ease, border-color .15s ease !important; }
-/* (always, not only while hovered: the library's own pull writes an inline scale that springs back for a moment after the pointer
-   leaves, and that is the smear that lingered once the pointer had gone) */
-html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root .hero-cta .btn, html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root .hero-cta .btn:active { scale: none !important; translate: none !important; animation: none !important; }
-@media (hover: hover) {
-}
 
 /* ---------- MOM-064: the custom cursor dot ----------
    The dot is 8 px idle (6 over something clickable; the sizes are in each page's own style sheet). Over a text box the
