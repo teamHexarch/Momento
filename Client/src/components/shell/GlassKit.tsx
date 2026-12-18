@@ -63,7 +63,13 @@ const MAIN = '.btn-dark, .header .auth-out .btn-pearl, .auth-submit, .vgate-prim
 // the main button is told from the rest by a firmer rim and a little more cover, never by colour (it was 0.5 / 0.55: milky, nearly solid)
 const MAIN_TINT = (dark: boolean) => (dark ? 0.3 : 0.38);
 // a wide button (its width over six times its height: Add photos) is marked, and pops with CSS (liquid.css) instead of the library's swell, which stretched its ends
-const wideOf = (el: HTMLElement) => { const wide = el.offsetWidth > el.offsetHeight * 6; el.toggleAttribute('data-kit-wide', wide); return wide; };
+const wideOf = (el: HTMLElement) => {
+  const wide = el.offsetWidth > el.offsetHeight * 6;
+  el.toggleAttribute('data-kit-wide', wide);
+  // it grows by about 8 px in all (4 each side, a little more at the bounce), whatever its length: a fixed 3% on a long button reached the button beside it
+  if (wide) el.style.setProperty('--kit-pop', String(1 + 8 / el.offsetWidth));
+  return wide;
+};
 // the two hero buttons too: woken only by the pointer they swapped between the page's paint and the glass on every hover
 const ALWAYS = '.qa i, .header .inbox-btn, .header .acct-btn, .header .nl-login, .header .auth-out .btn, .hero-cta .btn';
 const OVERLAID = '.nav-caret, .acct-btn, #langBtn';
