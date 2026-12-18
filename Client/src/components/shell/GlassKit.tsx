@@ -62,6 +62,8 @@ const WINDOWS = '.auth-card, .modal-card, .acct-card, .vgate-card';
 const MAIN = '.btn-dark, .header .auth-out .btn-pearl, .auth-submit, .vgate-primary, .btn-main';
 // the main button is told from the rest by a firmer rim and a little more cover, never by colour (it was 0.5 / 0.55: milky, nearly solid)
 const MAIN_TINT = (dark: boolean) => (dark ? 0.3 : 0.38);
+// a wide button (its width over six times its height: Add photos) is marked, and pops with CSS (liquid.css) instead of the library's swell, which stretched its ends
+const wideOf = (el: HTMLElement) => { const wide = el.offsetWidth > el.offsetHeight * 6; el.toggleAttribute('data-kit-wide', wide); return wide; };
 // the two hero buttons too: woken only by the pointer they swapped between the page's paint and the glass on every hover
 const ALWAYS = '.qa i, .header .inbox-btn, .header .acct-btn, .header .nl-login, .header .auth-out .btn, .hero-cta .btn';
 const OVERLAID = '.nav-caret, .acct-btn, #langBtn';
@@ -925,7 +927,7 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
             ...(m.el.matches('.acct-btn') ? { pull: false } : {}),
             // a wide button (its width is over six times its height: Add photos) does not swell or follow a drag: scaled that far the
             // ends bulge past the edge and show a second, curvier outline
-            ...(m.el.offsetWidth > m.el.offsetHeight * 6 ? { swell: false, pull: false } : {}),
+            ...(wideOf(m.el) ? { swell: false, pull: false } : {}),
             ...(m.el.matches(MAIN) ? { tint: MAIN_TINT(dark), optics: mainOptics } : {}),
             ...(!dark && m.el.closest(WINDOWS) ? { tint: 0.62 } : {}),
           })) :
