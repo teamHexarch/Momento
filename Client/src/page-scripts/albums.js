@@ -1870,12 +1870,21 @@ export default function start() {
     // Photos already fetched and decoded, kept (the last few dozen) so moving back and forth never waits or
     // flickers. A photo that's ready swaps in on the very next frame
     const imgCache = new Map();
-    function cacheImg(url) {
+    // The photo on screen loads at the browser's high priority; everything else (the photos either side, the small
+    // pictures) at low, and the neighbours only start once the photo on screen has loaded (`gate`), so they can never
+    // slow it down: they used to start together with it and share the connection
+    let gate = Promise.resolve();
+    function cacheImg(url, priority = 'low') {
       if (!url) return null;
       let c = imgCache.get(url);
-      if (c) { imgCache.delete(url); imgCache.set(url, c); return c; }
-      const img = new Image(); img.decoding = 'async'; img.src = url;
-      c = { img, ready: false };
+      if (c) {
+        imgCache.delete(url); imgCache.set(url, c);
+        // a neighbour that is wanted now: ask again at high priority (the browser raises the request already under way)
+        if (priority === 'high' && c.priority !== 'high' && !c.ready) { c.priority = 'high'; const again = new Image(); again.fetchPriority = 'high'; again.src = url; }
+        return c;
+      }
+      const img = new Image(); img.decoding = 'async'; img.fetchPriority = priority; img.src = url;
+      c = { img, ready: false, priority };
       c.p = img.decode().then(() => { c.ready = true; }, () => { c.ready = img.complete && img.naturalWidth > 0; });
       imgCache.set(url, c);
       while (imgCache.size > 40) imgCache.delete(imgCache.keys().next().value);
@@ -1899,7 +1908,6 @@ export default function start() {
       el.dataset.want = url;
       el.decoding = 'async';
       const sharp = () => { if (el.dataset.want !== url) return; el.style.width = ''; el.style.height = ''; el.style.opacity = ''; el.src = url; };
-      cacheImg(url);
       if (isReady(url)) { sharp(); return; }
       el.style.opacity = '0';
       const th = cacheImg(small);
@@ -1909,7 +1917,7 @@ export default function start() {
         el.style.width = w + 'px'; el.style.height = h + 'px'; el.style.opacity = ''; el.src = small;
       };
       if (th && isReady(small)) blurry(); else th?.p.then(blurry);
-      imgCache.get(url).p.then(sharp);
+      gate.then(() => { if (el.dataset.want === url) cacheImg(url).p.then(sharp); });
     }
     function paintSides() {
       fillSide(vwPrevImg, stepTarget(-1));
@@ -1933,9 +1941,10 @@ export default function start() {
         vwImg.style.width = ''; vwImg.style.height = ''; vwImg.style.opacity = ''; vwImg.src = url; vwImg.alt = alt;
         if (isZoomed()) zRefit();   // the sharp photo can be a touch different in shape from its grid picture
       };
-      const full = cacheImg(url);
+      const full = cacheImg(url, 'high');
+      gate = isReady(url) ? Promise.resolve() : full.p;
       if (isReady(url)) { sharp(); return; }
-      const th = cacheImg(small);
+      const th = cacheImg(small, 'high');
       const blurry = () => {
         if (seq !== vwSeq || isReady(url) || !th?.img.naturalWidth) return;
         const [w, h] = fitBox(th.img.naturalWidth, th.img.naturalHeight);
@@ -1952,11 +1961,13 @@ export default function start() {
     }
     // The next two photos either way load in the background too, so moving along never waits
     function prefetchAround() {
-      for (const d of [1, -1, 2, -2]) {
-        if (Math.abs(d) === 2 && stepTarget(d / 2) == null) continue;
-        const t = stepTarget(d);
-        if (t != null) { cacheImg(urlAt(t)); cacheImg(thumbAt(t)); }
-      }
+      gate.then(() => {
+        for (const d of [1, -1, 2, -2]) {
+          if (Math.abs(d) === 2 && stepTarget(d / 2) == null) continue;
+          const t = stepTarget(d);
+          if (t != null) { cacheImg(urlAt(t)); cacheImg(thumbAt(t)); }
+        }
+      });
     }
     // While photos are flying past, the soft glow behind them changes once they stop, not on every one
     let lastLoadAt = 0, ambT = 0;
