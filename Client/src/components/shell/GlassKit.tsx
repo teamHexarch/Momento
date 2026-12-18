@@ -918,7 +918,7 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
           </Keep>
         );
         const piece =
-          m.kind === 'button' ? (m.el.matches(lite || cardsOnly ? '.qa i' : ALWAYS) ? glass({ ...(m.el.matches('.acct-btn') ? { pull: false } : {}), ...(m.el.matches('.hero-cta .btn') ? { swell: false, pull: false } : {}), ...(m.el.matches(MAIN) ? { tint: dark ? 0.5 : 0.55, optics: mainOptics } : {}) }) : <Live id={m.id} store={awakeStore}>{glass({ ...(m.el.matches('.acct-btn') ? { pull: false } : {}), ...(m.el.matches('.hero-cta .btn') ? { swell: false, pull: false } : {}), ...(m.el.matches(MAIN) ? { tint: dark ? 0.5 : 0.55, optics: mainOptics } : {}), ...(!dark && m.el.closest(WINDOWS) ? { tint: 0.62 } : {}) })}</Live>) :
+          m.kind === 'button' ? (m.el.matches(lite || cardsOnly ? '.qa i' : ALWAYS) ? glass({ ...(m.el.matches('.acct-btn') ? { pull: false } : {}), ...(m.el.matches('.hero-cta .btn') ? { swell: false, pull: false } : {}), ...(m.el.matches(MAIN) ? { tint: dark ? 0.5 : 0.55, optics: mainOptics } : {}) }) : null) :
           m.kind === 'card' ? glass({ swell: false, pull: false, tint: 0.05, blur: 1, optics: cardOptics }) :
           m.kind === 'sheet' ? glass({ swell: false, pull: false, tint: 0.05, blur: 1, optics: cardOptics }) :
           m.kind === 'pick' ? <Pick trigger={m.el} host={m.host} /> :
