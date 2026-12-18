@@ -1993,10 +1993,10 @@ export default function start() {
         cacheImg(thumbAt(t));
         const m = miniAt(t); if (m) cacheImg(m);
       };
-      // both photos next to this one start at once, beside the one on screen, the one in your direction first: stepping
-      // either way finds a sharp photo already there
-      one(ahead); one(behind);
+      // the photo next to this one, in your direction, starts at once, beside the one on screen; the one behind waits its turn
+      one(ahead);
       gate.then(() => {
+        one(behind);
         // then, once the one on screen is in: the little pictures a long way each side (a few KB each), and the full
         // photos in the order you are likely to reach them: up to six ahead and three behind
         for (let d = 2; d <= 12; d++) { one(ahead * d, false); one(behind * d, false); }
@@ -2057,22 +2057,13 @@ export default function start() {
     }
     // Slide to the next (1) or previous (-1) photo, carrying on from dx pixels into a swipe. False at either end.
     // `quick`: more slides are waiting (fast swipes, a held arrow key), so this one goes faster
-    function slideTo(d, fromDx = 0, speed = 0, quick = false, waited = false) {
+    function slideTo(d, fromDx = 0, speed = 0, quick = false) {
       const t = stepTarget(d);
       if (t == null || sliding) return false;
       if (still) { show(t); return true; }
-      // A step by key or button, to a photo that has not arrived yet: wait for the sharp one for a moment (at most a quarter
-      // of a second) rather than slide in a small stretched picture. Held keys and swipes do not wait.
-      if (!waited && !quick && !fromDx && !speed && !isReady(urlAt(t))) {
-        sliding = true;
-        const next = cacheImg(urlAt(t), 'high');
-        Promise.race([next.p, new Promise((r) => setTimeout(r, 250))]).then(() => {
-          sliding = false;
-          if (viewer.open && !viewer._closing && stepTarget(d) === t) slideTo(d, 0, 0, quick, true);
-          else runQueuedSlide();
-        });
-        return true;
-      }
+      // It slides at once, never holding the photo you are on while the next one loads. If the next photo is still on its way, the
+      // request is raised to high priority (it shows the best picture it has, and the sharp one takes over the moment it is in)
+      if (!isReady(urlAt(t))) cacheImg(urlAt(t), 'high');
       sliding = true;
       fillSide(d > 0 ? vwNextImg : vwPrevImg, t);   // (already there, unless the album just changed)
       const off = sideOff(), side = d > 0 ? vwNextImg : vwPrevImg, left = Math.abs(-d * off - fromDx);
@@ -2089,12 +2080,16 @@ export default function start() {
         vwSeq++;
         vwImg.style.width = side.style.width; vwImg.style.height = side.style.height; vwImg.style.opacity = side.style.opacity;
         const src = side.getAttribute('src');
-        if (src) vwImg.src = src; else vwImg.style.opacity = '0';
-        side.dataset.want = '';
-        runs.forEach((a) => a.cancel());
-        sliding = false;
-        vwLoad(false);
-        runQueuedSlide();
+        const land = () => {
+          side.dataset.want = '';
+          runs.forEach((a) => a.cancel());
+          sliding = false;
+          vwLoad(false);
+          runQueuedSlide();
+        };
+        // (the animations hold the main picture off to the side until the new photo is decoded: the old one never shows again)
+        if (src) { vwImg.src = src; Promise.race([vwImg.decode().catch(() => {}), new Promise((r) => setTimeout(r, 300))]).then(land); }
+        else { vwImg.style.opacity = '0'; land(); }
       }, () => { sliding = false; queuedSlide = 0; });
       navigator.vibrate?.(4);
       return true;
