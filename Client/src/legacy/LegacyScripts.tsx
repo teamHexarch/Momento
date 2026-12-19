@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect } from 'react';
-import { preload } from 'react-dom';
 import { markLegacyReady } from '@/lib/legacy';
 
 /**
@@ -25,13 +24,9 @@ export type LegacyScript = string | { src: string; integrity: string; crossOrigi
  * in order) and before the shared asset scripts are added.
  */
 export default function LegacyScripts({ scripts, start }: { scripts: LegacyScript[]; start?: () => void }) {
-  // Start downloading the scripts with the page itself (a <link rel="preload"> in <head>), not once React has
-  // hydrated: when the effect below adds them, they are already in the cache, so they run straight away.
-  // Only the download moves earlier; when and in what order they run is unchanged.
-  for (const item of scripts) {
-    if (typeof item === 'string') preload(item, { as: 'script', fetchPriority: 'low' });
-    else preload(item.src, { as: 'script', integrity: item.integrity, crossOrigin: item.crossOrigin, fetchPriority: 'low' });
-  }
+  // (They are not preloaded: eight preloads, even at low priority, shared a slow phone's connection with the page's own first
+  // paint and made it 0.45 s later in every one of five runs, measured on a throttled 1.6 Mbit/s, 4x slower processor.
+  // They download as soon as the page has hydrated instead, in the same order.)
 
   useEffect(() => {
     const w = window as unknown as { __momentoLegacy?: boolean };
