@@ -1758,8 +1758,6 @@ export default function start() {
       return list ? list[at] : at;
     }
     const thumbAt = (i) => { const p = M.a?.photoItems?.[i]; return p ? (p.thumbnailUrl || pic(p.url, 400, 400)) : ''; };
-    // the 320 px grid picture (the strip along the bottom already loads it): the first thing a photo shows, in a blink
-    const miniAt = (i) => { const p = M.a?.photoItems?.[i]; return (p && p.miniUrl) || ''; };
     // The glow behind the photo: the new one fades in on the layer that isn't showing
     let ambAt = 0;
     function setAmbient(url) {
@@ -1829,13 +1827,8 @@ export default function start() {
     const filmWarm = (e) => {
       const b = e.target.closest?.('button');
       if (!b || b.dataset.n == null) return;
-      const n = +b.dataset.n, u = urlAt(n);
-      if (!u) return;
-      // its small pictures too (a few KB: what shows first), then the sharp photo
-      const th = thumbAt(n), mi = miniAt(n);
-      if (mi) cacheImg(mi, 'high');
-      if (th) cacheImg(th, 'high');
-      cacheImg(u, 'high');
+      const u = urlAt(+b.dataset.n);
+      if (u) cacheImg(u, 'high');
     };
     vwFilm.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') filmWarm(e); });
     vwFilm.addEventListener('pointerdown', filmWarm);
@@ -1929,31 +1922,19 @@ export default function start() {
       vwPrevImg.style.transform = `translate3d(${dx - off}px, 0, 0)`;
       vwNextImg.style.transform = `translate3d(${dx + off}px, 0, 0)`;
     }
-    // The photos either side, ready for a swipe. A picture keeps showing its old photo until its new one has
-    // loaded, so a side whose photo isn't ready shows that photo's small grid picture instead (stretched to the
-    // full size's place), or nothing at all: never the photo you're already looking at
+    // The photos either side, ready for a swipe. Only the finished photo is ever drawn: until it has loaded the side is empty
+    // (no old photo, no small or soft stand-in), and the photo appears the moment it is in
     function fillSide(el, i) {
       if (i == null) { el.removeAttribute('src'); el.dataset.want = ''; return; }
-      const url = urlAt(i), small = thumbAt(i);
+      const url = urlAt(i);
       if (el.dataset.want === url && el.getAttribute('src')) return;
       el.dataset.want = url;
       el.decoding = 'async';
       const sharp = () => { if (el.dataset.want !== url) return; el.style.width = ''; el.style.height = ''; el.style.opacity = ''; el.src = url; };
       if (isReady(url)) { sharp(); return; }
-      // (it used to keep the last photo's picture, hidden: nothing of another photo is left on it now)
       el.removeAttribute('src');
+      el.style.width = ''; el.style.height = '';
       el.style.opacity = '0';
-      const mini = miniAt(i), th = cacheImg(small), mi = mini ? cacheImg(mini) : null;
-      let rank = 0;
-      const place = (c, src, r) => {
-        if (el.dataset.want !== url || isReady(url) || r <= rank || !c?.img.naturalWidth) return;
-        rank = r;
-        const [w, h] = fitBox(c.img.naturalWidth, c.img.naturalHeight);
-        el.style.width = w + 'px'; el.style.height = h + 'px'; el.style.opacity = ''; el.src = src;
-      };
-      const soft = () => place(th, small, 2), tiny = () => place(mi, mini, 1);
-      if (mi && isReady(mini)) tiny(); else mi?.p.then(tiny);
-      if (th && isReady(small)) soft(); else th?.p.then(soft);
       gate.then(() => { if (el.dataset.want === url) cacheImg(url).p.then(sharp); });
     }
     function paintSides() {
@@ -1961,43 +1942,25 @@ export default function start() {
       fillSide(vwNextImg, stepTarget(1));
       place(0);
     }
-    // Puts photo i on the main image straight away, so the last photo never lingers while the new one loads:
-    // the full size when it's already loaded, otherwise its small grid picture (already loaded for the grid)
-    // stretched to the full size's place, swapped for the sharp one the moment that has loaded
+    // Puts photo i on the main image. Only the finished photo is ever drawn: when it is already loaded it is there on the next
+    // frame; otherwise nothing is shown (not the last photo, not a small or soft picture of this one) and it fades in the
+    // moment it has loaded and decoded
     let vwSeq = 0;
-    function fitBox(w, h) {
-      const cs = getComputedStyle(vwImg);
-      const mw = parseFloat(cs.maxWidth) || innerWidth, mh = parseFloat(cs.maxHeight) || innerHeight;
-      const s = Math.min(mw / w, mh / h);
-      return [Math.round(w * s), Math.round(h * s)];
-    }
     function setPhoto(i, alt) {
-      const seq = ++vwSeq, url = urlAt(i), small = thumbAt(i);
-      const sharp = () => {
-        if (seq !== vwSeq) return;
-        vwImg.style.width = ''; vwImg.style.height = ''; vwImg.style.opacity = ''; vwImg.src = url; vwImg.alt = alt;
-        if (isZoomed()) zRefit();   // the sharp photo can be a touch different in shape from its grid picture
-      };
+      const seq = ++vwSeq, url = urlAt(i);
       const full = cacheImg(url, 'high');
       gate = isReady(url) ? Promise.resolve() : full.p;
-      if (isReady(url)) { sharp(); return; }
-      const mini = miniAt(i), th = cacheImg(small, 'high'), mi = mini ? cacheImg(mini, 'high') : null;
-      let rank = 0;   // what is showing: 0 nothing, 1 the 320 px picture, 2 the 600 px one (a better one is never swapped for a worse)
-      const place = (c, src, r) => {
-        if (seq !== vwSeq || isReady(url) || r <= rank || !c?.img.naturalWidth) return;
-        rank = r;
-        const [w, h] = fitBox(c.img.naturalWidth, c.img.naturalHeight);
-        vwImg.style.width = w + 'px'; vwImg.style.height = h + 'px'; vwImg.style.opacity = '';
-        vwImg.src = src; vwImg.alt = alt;
+      const show = (late) => {
+        if (seq !== vwSeq) return;
+        vwImg.style.width = ''; vwImg.style.height = ''; vwImg.style.opacity = ''; vwImg.src = url; vwImg.alt = alt;
+        if (isZoomed()) zRefit();
+        if (late) { setAmbient(thumbAt(i)); if (!still) vwImg.animate({ opacity: [0, 1] }, { duration: 160, easing: 'ease-out' }); }
       };
-      const soft = () => place(th, small, 2), tiny = () => place(mi, mini, 1);
-      if (th && isReady(small)) soft();
-      else {
-        // Nothing better is loaded yet: the 320 px picture if there is one, otherwise hide the last photo rather than show the wrong one
-        if (mi && isReady(mini)) tiny(); else vwImg.style.opacity = '0';
-        mi?.p.then(tiny); th?.p.then(soft);
-      }
-      full.p.then(sharp);
+      if (isReady(url)) { show(false); return; }
+      vwImg.removeAttribute('src');
+      vwImg.style.width = ''; vwImg.style.height = '';
+      vwImg.style.opacity = '0'; vwImg.alt = alt;
+      full.p.then(() => show(true));
     }
     // The next two photos either way load in the background too, so moving along never waits
     // Which way you are going (1 forward, -1 back), so what is ahead of you loads before what is behind you
@@ -2008,16 +1971,12 @@ export default function start() {
         const t = stepTarget(d);
         if (t == null) return;
         if (full) cacheImg(urlAt(t));
-        cacheImg(thumbAt(t));
-        const m = miniAt(t); if (m) cacheImg(m);
       };
       // the photo next to this one, in your direction, starts at once, beside the one on screen; the one behind waits its turn
       one(ahead);
       gate.then(() => {
         one(behind);
-        // then, once the one on screen is in: the little pictures a long way each side (a few KB each), and the full
-        // photos in the order you are likely to reach them: up to six ahead and three behind
-        for (let d = 2; d <= 12; d++) { one(ahead * d, false); one(behind * d, false); }
+        // then, once the one on screen is in: the photos in the order you are likely to reach them: up to six ahead and three behind
         for (const d of [ahead * 2, ahead * 3, behind * 2, ahead * 4, ahead * 5, behind * 3, ahead * 6]) one(d);
         warmAlbum();
       });
@@ -2063,7 +2022,9 @@ export default function start() {
       const now = performance.now(), quick = now - lastLoadAt < 350;
       lastLoadAt = now;
       clearTimeout(ambT);
-      if (quick && viewer.open) ambT = setTimeout(() => setAmbient(thumbAt(M.i)), 180); else setAmbient(thumbAt(M.i));
+      // (the glow is the colour of the photo on screen: for a photo still on its way it changes when the photo appears)
+      if (!isReady(urlAt(M.i))) { /* setPhoto does it when the photo is in */ }
+      else if (quick && viewer.open) ambT = setTimeout(() => setAmbient(thumbAt(M.i)), 180); else setAmbient(thumbAt(M.i));
       paintFilm();
       prefetchAround();
       prefetchWho(p);
@@ -2081,7 +2042,7 @@ export default function start() {
       if (t == null || sliding) return false;
       if (still) { show(t); return true; }
       // It slides at once, never holding the photo you are on while the next one loads. If the next photo is still on its way, the
-      // request is raised to high priority (it shows the best picture it has, and the sharp one takes over the moment it is in)
+      // request is raised to high priority (its side stays empty until the finished photo is in: no old photo, no soft stand-in)
       if (!isReady(urlAt(t))) cacheImg(urlAt(t), 'high');
       sliding = true;
       fillSide(d > 0 ? vwNextImg : vwPrevImg, t);   // (already there, unless the album just changed)
@@ -2094,7 +2055,7 @@ export default function start() {
       hideSwipeHint(true);
       runs[0].finished.then(() => {
         // The main photo takes over exactly what slid in (the same picture, at the same size), then everything
-        // snaps back home unseen. It sharpens by itself if that was still the small picture
+        // snaps back home unseen
         M.i = t;
         vwSeq++;
         vwImg.style.width = side.style.width; vwImg.style.height = side.style.height; vwImg.style.opacity = side.style.opacity;
