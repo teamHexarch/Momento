@@ -1,6 +1,5 @@
 import { router, type Href } from 'expo-router';
 import type { GestureResponderEvent } from 'react-native';
-import { snapApp, type Snapshot } from '../glass/Liquid';
 import { free, isBubbleHref, pointRect, type Lock, type Rect } from './rules';
 
 type Measurable = { measureInWindow: (done: (x: number, y: number, w: number, h: number) => void) => void };
@@ -8,14 +7,11 @@ type Measurable = { measureInWindow: (done: (x: number, y: number, w: number, h:
 /** What a page opens from: the press (what was pressed is measured, or else where the finger was), a view, or a place */
 export type From = GestureResponderEvent | Measurable | Rect | null | undefined;
 
-/** Where the next bubble grows from; `node`, when known, is measured again as it closes, in case it has moved */
-export type Origin = { rect: Rect; node?: Measurable };
+/** Where the next bubble comes from */
+export type Origin = { rect: Rect };
 
-/**
- * Handed from go() to the bubble that opens next. `open` (a page that replaced itself) says it is open already, and
- * brings that page's picture of the screen, so the new page takes its place without growing.
- */
-type Next = { origin: Origin | null; at: number; open?: boolean; snap?: Snapshot | null; pending?: Promise<Snapshot | null> };
+/** Handed from go() to the bubble that opens next. `open` (a page that replaced itself) says it is open already */
+type Next = { origin: Origin | null; at: number; open?: boolean };
 let next: Next | null = null;
 let lock: Lock = null;
 
@@ -32,12 +28,8 @@ export function go(href: Href, from?: From): boolean {
   const bubble = isBubbleHref(href as string | { pathname?: string });
   lock = { at: now, waiting: bubble };
   if (!bubble) { router.push(href); return true; }
-  // the picture of the screen behind is started now, at the tap, before the page is there: the bubble doesn't wait
-  // for it (taking and frosting it can hold the JS thread for a while on a slow phone); its glass fades in when it comes
-  const pending = snapApp();
   originOf(from, (origin) => {
-    drop();
-    next = { origin, at: Date.now(), pending };
+    next = { origin, at: Date.now() };
     router.push(href);
   });
   return true;
@@ -52,19 +44,12 @@ export function opened() {
 export function takeNext(): Next | null {
   const n = next;
   next = null;
-  if (n && Date.now() - n.at > FRESH) { n.snap?.image.dispose(); return null; }
-  return n;
+  return n && Date.now() - n.at <= FRESH ? n : null;
 }
 
-/** A page replaced by another (Join opening its album): the new one stands where it stood, with its picture of the screen */
-export function handOver(origin: Origin | null, snap: Snapshot | null) {
-  drop();
-  next = { origin, at: Date.now(), open: true, snap };
-}
-
-function drop() {
-  next?.snap?.image.dispose();
-  next = null;
+/** A page replaced by another (Join opening its album): the new one stands where it stood */
+export function handOver(origin: Origin | null) {
+  next = { origin, at: Date.now(), open: true };
 }
 
 const isEvent = (f: From): f is GestureResponderEvent => !!f && 'nativeEvent' in f;
@@ -86,11 +71,11 @@ export function originOf(from: From, done: (o: Origin | null) => void) {
     if (canMeasure(from.currentTarget)) node = from.currentTarget;
   } else if (canMeasure(from)) node = from;
   if (!node) { done(point && { rect: point }); return; }
-  measure(node, (rect) => done(rect ? { rect, node: node ?? undefined } : point && { rect: point }));
+  measure(node, (rect) => done(rect ? { rect } : point && { rect: point }));
 }
 
 /** Measures a view where it is on the screen; null if it doesn't answer soon (a view on its way off the screen may not) */
-export function measure(node: Measurable, done: (r: Rect | null) => void) {
+function measure(node: Measurable, done: (r: Rect | null) => void) {
   let answered = false;
   const once = (r: Rect | null) => { if (!answered) { answered = true; done(r); } };
   const late = setTimeout(() => once(null), 120);

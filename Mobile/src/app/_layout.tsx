@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider as NavigationTheme, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
@@ -11,7 +10,6 @@ import { I18nProvider, takeResume } from '@/i18n';
 import { AccountProvider } from '@/auth/AccountProvider';
 import { FeedbackProvider } from '@/ui/Feedback';
 import { PickerHost } from '@/ui/DatePicker';
-import { appRoot } from '@/ui/glass/Liquid';
 import { Page } from '@/ui/Backdrop';
 import { Bubble, isBubbleRoute } from '@/ui/bubble';
 import { UnreadProvider } from '@/notify/UnreadProvider';
@@ -39,10 +37,7 @@ export default function RootLayout() {
               <AccountProvider>
                 <UnreadProvider>
                   <UploadProvider>
-                    {/* what a pop-up's liquid glass looks through */}
-                    <View ref={appRoot} collapsable={false} style={{ flex: 1 }}>
-                      <Navigator />
-                    </View>
+                    <Navigator />
                     <NearbyWatch />
                     <PickerHost />
                   </UploadProvider>
@@ -77,7 +72,7 @@ function Navigator() {
     <NavigationTheme value={{ ...base, colors: { ...base.colors, background: c.ground, card: c.ground, text: c.ink } }}>
       <StatusBar style={c.scheme === 'dark' ? 'light' : 'dark'} />
       {/* A page opens as a bubble (src/ui/bubble): see-through, with no animation of its own, it grows a card of
-          liquid glass out of what was tapped, over the app, dimmed. Nothing slides in from the side any more. The tabs,
+          glass out of what was tapped, over the app, darkened. Nothing slides in from the side any more. The tabs,
           signing in, the photo and the island stand on their own, the tabs and sign-in pages on the opaque ground */}
       <Stack
         screenOptions={({ route }) => (isBubbleRoute(route.name)
@@ -89,12 +84,12 @@ function Navigator() {
         )}
       >
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="login" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="signup" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="login" options={{ presentation: 'modal', animation: 'fade_from_bottom' }} />
+        <Stack.Screen name="signup" options={{ presentation: 'modal', animation: 'fade_from_bottom' }} />
         {/* see-through, with no animation of its own: the photo zooms out of its grid tile and back (Audit #2, Issue 12) */}
         <Stack.Screen name="photo/[id]" options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }} />
         {/* a pop-up over whatever screen opened it, which shows through, darkened */}
-        <Stack.Screen name="how-it-works" options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
+        <Stack.Screen name="how-it-works" options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }} />
       </Stack>
       {/* a tap on a phone notification opens what it's about, once the screens above exist */}
     </NavigationTheme>

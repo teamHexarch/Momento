@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import Animated, { Easing, FadeInDown, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -10,10 +10,12 @@ import { t } from '@/i18n';
 import { Button, IconButton } from './Button';
 import { GlassSurface } from './glass';
 import { Icon } from './Icon';
-import { Card, Field } from './Layout';
+import { PopupPanel } from './PopupPanel';
+import { Field } from './Layout';
 import { SCREEN_LEFT, SCREEN_RIGHT } from './rtl';
 import { SlideToConfirm } from './SlideToConfirm';
 import { Text } from './Text';
+import { useLift } from './useLift';
 
 /* ---------- Toasts: Momento.toast(title, sub, {danger, action}) on the site ---------- */
 
@@ -121,7 +123,6 @@ function ToastView({ item, onDone, onAction }: { item: ToastItem; onDone: (id: n
   const most = { maxWidth: Math.min(460, width - insets.left - insets.right - side * 2) };
   const opacity = useSharedValue(still ? 1 : 0);
   const y = useSharedValue(still ? 0 : 22);
-  const scale = useSharedValue(still ? 1 : 0.96);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const leave = () => {
@@ -134,16 +135,15 @@ function ToastView({ item, onDone, onAction }: { item: ToastItem; onDone: (id: n
   const arm = (ms: number) => { clearTimeout(timer.current); timer.current = setTimeout(leave, ms); };
 
   useEffect(() => {
-    const into = { duration: 480, easing: Easing.bezier(0.34, 1.4, 0.64, 1) };
+    const into = { duration: 320, easing: Easing.bezier(0.22, 1, 0.36, 1) };
     opacity.value = withTiming(1, into);
     y.value = withTiming(0, into);
-    scale.value = withTiming(1, into);
     // 3.4 s, or 6 s with an Undo (the site's timings)
     arm(item.action ? 6000 : 3400);
     return () => clearTimeout(timer.current);
   }, []);
 
-  const move = useAnimatedStyle(() => ({ opacity: opacity.value, transform: [{ translateY: y.value }, { scale: scale.value }] }));
+  const move = useAnimatedStyle(() => ({ opacity: opacity.value, transform: [{ translateY: y.value }] }));
   const mark = item.danger
     ? c.scheme === 'dark' ? { bg: 'rgba(240,163,163,0.18)', ink: c.msgErr } : { bg: '#B3261E', ink: '#FFFFFF' }
     : { bg: c.ink, ink: c.paper };
@@ -172,22 +172,21 @@ function ToastView({ item, onDone, onAction }: { item: ToastItem; onDone: (id: n
 
 /** The site's three question windows: confirm, ask and choose, on a solid card over a dimmed page */
 function DialogView({ dialog, close }: { dialog: Dialog; close: (id: number) => void }) {
-  const { c, still } = useTheme();
+  const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const [text, setText] = useState(dialog.kind === 'ask' ? dialog.initial ?? '' : '');
   const [error, setError] = useState<string | null>(null);
   const answered = useRef(false);
-  const show = useSharedValue(still ? 1 : 0);
+  const { enter, leave, panel, shade } = useLift();
 
-  useEffect(() => { show.value = withTiming(1, { duration: still ? 0 : 380, easing: Easing.bezier(0.34, 1.25, 0.64, 1) }); }, []);
+  useEffect(() => { enter(); }, [enter]);
 
   // answers at once; the window fades behind it
   const answer = (give: () => void) => {
     if (answered.current) return;
     answered.current = true;
     const gone = () => close(dialog.id);
-    if (still) gone();
-    else show.value = withTiming(0, { duration: 200 }, () => { 'worklet'; scheduleOnRN(gone); });
+    leave(gone);
     give();
   };
   const cancel = () => answer(() => answerNo(dialog));
@@ -200,46 +199,38 @@ function DialogView({ dialog, close }: { dialog: Dialog; close: (id: number) => 
     answer(() => dialog.done(v));
   };
 
-  const dim = useAnimatedStyle(() => ({ opacity: Math.min(Math.max(show.value, 0), 1) }));
-  const card = useAnimatedStyle(() => ({
-    opacity: Math.min(Math.max(show.value, 0), 1),
-    transform: [{ translateY: 12 * (1 - show.value) }, { scale: 0.96 + 0.04 * show.value }],
-  }));
-  // its rows rise in one after another once the card has opened
-  const row = (i: number) => (still ? undefined : FadeInDown.delay(150 + i * 45).duration(460).easing(Easing.bezier(0.16, 1, 0.3, 1)).withInitialValues({ transform: [{ translateY: 10 }] }));
-
   const slide = dialog.kind === 'confirm' && !!dialog.danger;
   const closable = dialog.kind !== 'confirm';
 
   return (
     <View style={styles.fill}>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: c.backdrop }, dim]}>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: c.backdrop }, shade]}>
         <Pressable style={styles.fill} onPress={cancel} accessibilityLabel={t('Cancel')} />
       </Animated.View>
       <KeyboardAvoidingView behavior="padding" pointerEvents="box-none" style={StyleSheet.absoluteFill}>
         <View pointerEvents="box-none" style={[styles.dialogWrap, { paddingTop: insets.top + space[4], paddingBottom: insets.bottom + space[4] }]}>
-          <Animated.View accessibilityViewIsModal style={[styles.dialogBox, card]}>
-            <Card plain style={styles.dialog}>
+          <Animated.View accessibilityViewIsModal style={[styles.dialogBox, panel]}>
+            <PopupPanel style={styles.dialog}>
               <ScrollView style={styles.shrink} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" bounces={false}>
                 {slide && (
-                  <Animated.View entering={row(0)} style={[styles.warn, { backgroundColor: c.scheme === 'dark' ? 'rgba(240,163,163,0.12)' : 'rgba(154,61,61,0.1)' }]}>
+                  <View style={[styles.warn, { backgroundColor: c.scheme === 'dark' ? 'rgba(240,163,163,0.12)' : 'rgba(154,61,61,0.1)' }]}>
                     <Icon name="trash" size={24} color={c.danger} />
-                  </Animated.View>
+                  </View>
                 )}
-                <Animated.View entering={row(1)} style={styles.head}>
+                <View style={styles.head}>
                   <Text accessibilityRole="header" style={[styles.title, closable && styles.clear]}>{dialog.title}</Text>
                   {!!dialog.body && <Text style={[styles.sub, { color: c.ink2 }]}>{dialog.body}</Text>}
-                </Animated.View>
+                </View>
                 {dialog.kind === 'ask' && (
-                  <Animated.View entering={row(2)}>
+                  <View>
                     <Field
                       accessibilityLabel={dialog.title} error={error} autoFocus value={text} secureTextEntry={dialog.secure}
                       placeholder={dialog.placeholder} onChangeText={(v) => { setText(v); setError(null); }}
                       returnKeyType="done" onSubmitEditing={submit}
                     />
-                  </Animated.View>
+                  </View>
                 )}
-                <Animated.View entering={row(3)}>
+                <View>
                   {dialog.kind === 'choose' ? (
                     <View style={styles.stack}>
                       {dialog.choices.map((ch) => (
@@ -260,10 +251,10 @@ function DialogView({ dialog, close }: { dialog: Dialog; close: (id: number) => 
                       <Button title={dialog.ok} onPress={submit} style={[styles.action, styles.half]} />
                     </View>
                   )}
-                </Animated.View>
+                </View>
               </ScrollView>
               {closable && <IconButton name="close" label={t('Close')} size={18} diameter={36} bare={false} onPress={cancel} style={styles.x} />}
-            </Card>
+            </PopupPanel>
           </Animated.View>
         </View>
       </KeyboardAvoidingView>

@@ -23,7 +23,7 @@ export function RobotCheck({ siteKey, onToken, onCancel }: { siteKey: string; on
   const retry = () => { setFailed(false); setLoading(true); setAttempt((n) => n + 1); };
 
   return (
-    <Modal visible animationType="slide" onRequestClose={onCancel}>
+    <Modal visible animationType="fade" onRequestClose={onCancel}>
       <SafeAreaView style={{ flex: 1, backgroundColor: c.paper, padding: space[4], gap: space[3] }}>
         <Text variant="title" style={{ textAlign: 'center' }}>{t('One quick check, then you’re in.')}</Text>
         {failed ? (

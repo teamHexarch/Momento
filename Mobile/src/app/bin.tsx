@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { api, type HiddenPhoto, type Photo, type TrashPhoto } from '@/api';
@@ -17,7 +17,7 @@ import { useFeedback } from '@/ui/Feedback';
 import { formatDate } from '@/ui/format';
 import { imageUri } from '@/ui/imageUri';
 import { zoomTile } from '@/ui/zoom';
-import { go } from '@/ui/bubble';
+import { go, usePageWidth } from '@/ui/bubble';
 
 type Tab = BinKind;
 
@@ -31,7 +31,7 @@ export default function Bin() {
   const { album, tab: first } = useLocalSearchParams<{ album?: string; tab?: string }>();
   const { c } = useTheme();
   const { t } = useI18n();
-  const { width } = useWindowDimensions();
+  const width = usePageWidth();
   const backdrop = useBackdropScroll();
   const { toast, fail, confirm } = useFeedback();
   const [tab, setTab] = useState<Tab>(first === 'hidden' ? 'hidden' : 'deleted');

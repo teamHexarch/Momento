@@ -1,16 +1,16 @@
 import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle, I18nManager } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { scheduleOnRN } from 'react-native-worklets';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, radius, space, spring } from '@/theme/tokens';
+import { fonts, radius, space } from '@/theme/tokens';
 import { t } from '@/i18n';
-import { GlassSurface } from './glass';
 import { tick } from './haptics';
 import { Icon, type IconName } from './Icon';
+import { PopupPanel } from './PopupPanel';
 import { Text } from './Text';
+import { useLift } from './useLift';
 
 /**
  * Right to left (Arabic, Urdu) React Native reads `left` as `right`. The menu's place is measured on the screen, from
@@ -33,7 +33,7 @@ const GAP = 8;
 const EDGE = 12;
 
 /**
- * The website's menu: thick glass that grows out of the control that opens it. Give it `items`, or your own `children`
+ * The website's menu: thick glass that lifts in from the control that opens it. Give it `items`, or your own `children`
  * (a function gets `close`), or both. Actions run once the menu has gone, so they may open a dialog.
  */
 export function Menu({ trigger, items, header, children, width = 240, align, label, style }: {
@@ -48,17 +48,16 @@ export function Menu({ trigger, items, header, children, width = 240, align, lab
   /** the style of the view around the trigger */
   style?: StyleProp<ViewStyle>;
 }) {
-  const { c, still } = useTheme();
+  const { c } = useTheme();
   const window = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const anchor = useRef<ComponentRef<typeof View>>(null);
   const [from, setFrom] = useState<Rect | null>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
-  const p = useSharedValue(0);
+  const { enter, leave, panel, shade } = useLift();
   const then = useRef<(() => void) | undefined>(undefined);
 
   const open = () => anchor.current?.measureInWindow((x: number, y: number, w: number, h: number) => {
-    p.value = 0;
     setSize(null);
     setFrom({ x, y, w, h });
   });
@@ -71,13 +70,14 @@ export function Menu({ trigger, items, header, children, width = 240, align, lab
   };
   const close = (next?: () => void) => {
     then.current = next;
-    if (still || !size) { gone(); return; }
-    p.value = withTiming(0, { duration: 180, easing: Easing.in(Easing.cubic) }, (done) => { 'worklet'; if (done) scheduleOnRN(gone); });
+    if (!size) { gone(); return; }
+    leave(gone);
   };
 
   // where the menu lies: under a control in the top half of the screen, over one in the bottom half
   let place = { left: 0, top: 0 };
   let max = window.height - insets.top - insets.bottom - EDGE * 2;
+  let up = false;
   const wide = Math.min(width, window.width - EDGE * 2);
   if (from) {
     // start and end are the reading direction's (the right is the start in Arabic and Urdu); measured on the screen
@@ -87,7 +87,7 @@ export function Menu({ trigger, items, header, children, width = 240, align, lab
     const left = side === 'end' ? from.x + from.w - wide : side === 'start' ? from.x : from.x + (from.w - wide) / 2;
     const below = window.height - insets.bottom - EDGE - (from.y + from.h + GAP);
     const above = from.y - GAP - insets.top - EDGE;
-    const up = from.y + from.h / 2 > window.height / 2;
+    up = from.y + from.h / 2 > window.height / 2;
     max = Math.max(up ? above : below, 120);
     place = {
       left: Math.min(Math.max(left, EDGE), window.width - EDGE - wide),
@@ -96,23 +96,9 @@ export function Menu({ trigger, items, header, children, width = 240, align, lab
   }
 
   const measured = (w: number, h: number) => {
-    if (!size) p.value = still ? 1 : withSpring(1, spring(18, 0.78));
+    if (!size && from) enter(from, { x: place.left, y: up ? from.y - GAP - h : place.top, w, h });
     setSize((s) => (s && s.w === w && s.h === h ? s : { w, h }));
   };
-
-  // from the control's own outline to the menu's
-  const dx = from && size ? from.x + from.w / 2 - (place.left + size.w / 2) : 0;
-  const dy = from && size ? from.y + from.h / 2 - (place.top + size.h / 2) : 0;
-  const sx = from && size ? from.w / size.w : 1;
-  const sy = from && size ? from.h / size.h : 1;
-  const grow = useAnimatedStyle(() => ({
-    opacity: Math.min(Math.max(p.value * 3, 0), 1),
-    transform: [
-      { translateX: dx * (1 - p.value) }, { translateY: dy * (1 - p.value) },
-      { scaleX: sx + (1 - sx) * p.value }, { scaleY: sy + (1 - sy) * p.value },
-    ],
-  }), [dx, dy, sx, sy]);
-  const content = useAnimatedStyle(() => ({ opacity: Math.min(Math.max((p.value - 0.35) / 0.55, 0), 1) }));
 
   return (
     <>
@@ -120,14 +106,15 @@ export function Menu({ trigger, items, header, children, width = 240, align, lab
       {from && (
         <Modal transparent visible animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={() => close()}>
           <GestureHandlerRootView style={styles.fill}>
+            <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: c.backdrop }, shade]} />
             <Pressable style={StyleSheet.absoluteFill} onPress={() => close()} accessibilityLabel={t('Close')} />
             <Animated.View
               accessibilityViewIsModal accessibilityRole="menu" accessibilityLabel={label}
               onLayout={(e) => measured(e.nativeEvent.layout.width, e.nativeEvent.layout.height)}
-              style={[styles.panel, { top: place.top, [SWAPPED ? 'right' : 'left']: place.left }, { width: wide }, grow]}
+              style={[styles.panel, { top: place.top, [SWAPPED ? 'right' : 'left']: place.left }, { width: wide }, panel]}
             >
-              <GlassSurface variant="menu" radius={radius.menu} style={{ maxHeight: max }}>
-                <Animated.View style={[styles.shrink, content]}>
+              <PopupPanel style={{ maxHeight: max, overflow: 'hidden' }}>
+                <View style={styles.shrink}>
                   <ScrollView style={styles.shrink} contentContainerStyle={styles.list} bounces={false} keyboardShouldPersistTaps="handled">
                     {header}
                     {items?.map((item, i) => {
@@ -158,8 +145,8 @@ export function Menu({ trigger, items, header, children, width = 240, align, lab
                     })}
                     {typeof children === 'function' ? children(close) : children}
                   </ScrollView>
-                </Animated.View>
-              </GlassSurface>
+                </View>
+              </PopupPanel>
             </Animated.View>
           </GestureHandlerRootView>
         </Modal>

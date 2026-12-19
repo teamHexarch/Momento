@@ -8,7 +8,6 @@ import { space } from '@/theme/tokens';
 import { Screen } from '@/ui/Layout';
 import { Text } from '@/ui/Text';
 import { SettingsIndex } from '@/settings/Pages';
-import { Rise } from '@/settings/parts';
 
 /**
  * The website's Settings page, with its account window and the app's old Profile screen merged in. Its groups each
@@ -29,7 +28,7 @@ export default function SettingsTab() {
         <Text variant="display" accessibilityRole="header">{t('Settings')}</Text>
         <Text variant="lede">{t('Everything saves by itself as you change it.')}</Text>
       </View>
-      <Rise i={0}><SettingsIndex /></Rise>
+      <SettingsIndex />
     </Screen>
   );
 }

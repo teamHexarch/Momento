@@ -19,6 +19,7 @@ const P: Record<string, (string | { c: [number, number, number] } | { r: [number
   forward: ['M9 5l7 7-7 7'],
   down: ['M5 9l7 7 7-7'],
   plus: ['M12 5v14M5 12h14'],
+  search: [{ c: [11, 11, 6.5] }, 'M20 20l-4.2-4.2'],
   upload: ['M12 15V4M7.5 8.5L12 4l4.5 4.5', 'M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3'],
   download: ['M12 4v11M7.5 10.5L12 15l4.5-4.5', 'M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3'],
   camera: ['M4 8.5a2 2 0 0 1 2-2h2l1.5-2h5l1.5 2h2a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z', { c: [12, 12.5, 3.3] }],

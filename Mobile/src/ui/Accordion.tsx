@@ -52,11 +52,11 @@ function Item({ item, open, onPress }: { item: AccordionItem; open: boolean; onP
   useEffect(() => {
     const to = open ? 1 : 0;
     if (!mounted.current || still) { mounted.current = true; p.value = to; return; }
-    p.value = withTiming(to, { duration: 500, easing: Easing.bezier(0.2, 0.8, 0.2, 1) });
+    p.value = withTiming(to, { duration: 300, easing: Easing.bezier(0.22, 1, 0.36, 1) });
   }, [open, still]);
   const turn = useSharedValue(open ? 0 : 90);
   useEffect(() => {
-    turn.value = still ? (open ? 0 : 90) : withTiming(open ? 0 : 90, { duration: 400, easing: Easing.bezier(...motion.ease.spring) });
+    turn.value = still ? (open ? 0 : 90) : withTiming(open ? 0 : 90, { duration: 300, easing: Easing.bezier(...motion.ease.glide) });
   }, [open, still]);
 
   const answer = useAnimatedStyle(() => ({ height: height * p.value, opacity: p.value }));

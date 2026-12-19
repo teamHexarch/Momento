@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -7,13 +7,14 @@ import Reanimated, { useAnimatedRef } from 'react-native-reanimated';
 import { useBackdropScroll } from '@/ui/Backdrop';
 import { useBarSpace } from '@/ui/bars';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
 import { useI18n } from '@/i18n';
 import { useFeedback } from '@/ui/Feedback';
 import { Text } from '@/ui/Text';
 import { Button } from '@/ui/Button';
 import { needsScroll } from '@/ui/scroll';
 import { CODE_LENGTH, normaliseCode, parseScan } from '@/join/code';
+import { CodeBoxes } from '@/join/CodeBoxes';
 import { go } from '@/ui/bubble';
 
 /**
@@ -130,53 +131,6 @@ function Corners({ color }: { color: string }) {
   );
 }
 
-/** Seven boxes for the code (3 – 4, like K7Q-48DM), over one hidden text field */
-function CodeBoxes({ value, onChange, onDone }: { value: string; onChange: (v: string) => void; onDone: (v: string) => void }) {
-  const { c } = useTheme();
-  const { t } = useI18n();
-  const input = useRef<ComponentRef<typeof TextInput>>(null);
-  const [focused, setFocused] = useState(false);
-  const chars = value.split('');
-  return (
-    <Pressable onPress={() => input.current?.focus()} accessibilityLabel={t('Album code')} accessibilityHint={t('Codes are 7 letters and numbers, like K7Q-48DM.')}>
-      <View style={styles.boxes}>
-        {Array.from({ length: CODE_LENGTH }, (_, i) => {
-          const cur = focused && (i === chars.length || (i === CODE_LENGTH - 1 && chars.length === CODE_LENGTH));
-          return (
-            <View key={i} style={{ flexDirection: 'row', alignItems: 'center' }}>
-              {i === 3 && <Text variant="title" tone="ink3" style={{ marginHorizontal: 2 }}>–</Text>}
-              <View style={[styles.box, { borderColor: cur ? c.focus : chars[i] ? c.ink : c.rule, backgroundColor: c.print }]}>
-                <Text style={[styles.boxChar, { color: c.ink }]}>{chars[i] ?? ''}</Text>
-              </View>
-            </View>
-          );
-        })}
-      </View>
-      <TextInput
-        ref={input}
-        value={value}
-        onChangeText={(v) => {
-          // A pasted link works too
-          const hit = parseScan(v);
-          const next = hit ? hit.code.slice(0, CODE_LENGTH) : normaliseCode(v).slice(0, CODE_LENGTH);
-          onChange(next);
-          if (next.length === CODE_LENGTH && normaliseCode(v).length >= CODE_LENGTH) input.current?.blur();
-        }}
-        onSubmitEditing={() => onDone(value)}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        autoCapitalize="characters"
-        autoCorrect={false}
-        autoComplete="off"
-        returnKeyType="go"
-        maxLength={64}
-        style={styles.hidden}
-        accessibilityLabel={t('Album code')}
-      />
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   page: { padding: space[5], gap: space[6] },
   frameWrap: { gap: space[3] },
@@ -184,9 +138,4 @@ const styles = StyleSheet.create({
   ask: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[4], padding: space[8] },
   or: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   rule: { flex: 1, height: StyleSheet.hairlineWidth },
-  boxes: { flexDirection: 'row', alignItems: 'center', gap: 6, justifyContent: 'center' },
-  box: { width: 40, height: 52, borderRadius: 10, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  boxChar: { fontFamily: fonts.bodySemibold, fontSize: 22 },
-  // Laid over the boxes, nearly invisible: Android only gives focus to a field you can touch
-  hidden: { ...StyleSheet.absoluteFill, opacity: 0.02, color: 'transparent' },
 });

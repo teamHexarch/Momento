@@ -1,21 +1,22 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { I18nManager, Modal, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { Easing, FadeIn, FadeInDown } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dateLocale, useI18n } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radius, space } from '@/theme/tokens';
 import { Button, IconButton } from './Button';
-import { GlassBackground, GlassSurface } from './glass';
-import { LiquidPane, snapApp, type Snapshot } from './glass/Liquid';
+import { GlassSurface } from './glass';
+import { PopupPanel } from './PopupPanel';
 import { Text } from './Text';
+import { useLift } from './useLift';
 import { tick } from './haptics';
 import { allowed, dayOf, monthGrid, onDay, sameDay, shiftMonth } from './calendar';
 import { scrollFor } from './direction';
 
 export type PickerMode = 'date' | 'time' | 'datetime';
 type Request = { mode: PickerMode; value: Date; min?: Date; max?: Date; years?: boolean; done: (d: Date | null) => void };
-type Shown = Request & { id: number; snap: Snapshot | null };
+type Shown = Request & { id: number };
 
 let show: ((r: Request) => void | Promise<void>) | null = null;
 
@@ -34,23 +35,27 @@ export function PickerHost() {
   const [req, setReq] = useState<Shown | null>(null);
   const seq = useRef(0);
   useEffect(() => {
-    // a picture of the screen first, for the glass to look through
-    show = async (r) => { const snap = await snapApp(); seq.current += 1; setReq({ ...r, id: seq.current, snap }); };
+    show = (r) => { seq.current += 1; setReq({ ...r, id: seq.current }); };
     return () => { show = null; };
   }, []);
   if (!req) return null;
-  const finish = (d: Date | null) => { setReq(null); req.snap?.image.dispose(); req.done(d); };
-  return (
-    <Modal transparent visible animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={() => finish(null)}>
-      <Sheet key={req.id} req={req} finish={finish} />
-    </Modal>
-  );
+  const finish = (d: Date | null) => { setReq(null); req.done(d); };
+  return <Sheet key={req.id} req={req} finish={finish} />;
 }
 
 const STEP = 15;   // minutes between the times on offer
 
 function Sheet({ req, finish }: { req: Shown; finish: (d: Date | null) => void }) {
-  const { c, still } = useTheme();
+  const { enter, leave, panel, shade } = useLift();
+  const leaving = useRef(false);
+  useEffect(() => { enter(); }, [enter]);
+  // the way out first, then the answer
+  const done = (d: Date | null) => {
+    if (leaving.current) return;
+    leaving.current = true;
+    leave(() => finish(d));
+  };
+  const { c } = useTheme();
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const [value, setValue] = useState(req.value);
@@ -97,23 +102,16 @@ function Sheet({ req, finish }: { req: Shown; finish: (d: Date | null) => void }
 
   const heading = hasDate ? value.toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' }) : '';
   const clock = value.toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' });
-  const night = c.scheme === 'dark';
-  // through the glass the screen shows, frosted; without a picture of it, the solid card
-  const snap = req.snap;
-  const tint: [number, number, number, number] = night ? [0.08, 0.16, 0.18, 0.42] : [1, 1, 0.98, 0.3];
-  // the glass is measured where it stands, so it fades in rather than rising
-  const rise = still ? undefined : snap ? FadeIn.duration(220) : FadeInDown.duration(320).easing(Easing.bezier(0.16, 1, 0.3, 1)).withInitialValues({ transform: [{ translateY: 16 }] });
 
   return (
+    <Modal transparent visible animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={() => done(null)}>
     <View style={styles.fill}>
-      <Animated.View entering={still ? undefined : FadeIn.duration(200)} style={StyleSheet.absoluteFill}>
-        <Pressable style={[styles.fill, { backgroundColor: c.backdrop }, snap && styles.lighter]} onPress={() => finish(null)} accessibilityLabel={t('Cancel')} />
+      <Animated.View style={[StyleSheet.absoluteFill, shade]}>
+        <Pressable style={[styles.fill, { backgroundColor: c.backdrop }]} onPress={() => done(null)} accessibilityLabel={t('Cancel')} />
       </Animated.View>
       <View pointerEvents="box-none" style={[styles.wrap, { paddingTop: insets.top + space[4], paddingBottom: insets.bottom + space[4] }]}>
-        <Animated.View entering={rise} style={styles.box} accessibilityViewIsModal>
-          <GlassSurface variant="card" surface={snap ? 'rgba(255,255,255,0)' : c.ground} style={styles.card}>
-            {snap && <LiquidPane snap={snap} radius={radius.card} tint={tint} />}
-            <GlassBackground color={c.lg.card}>
+        <Animated.View style={[styles.box, panel]} accessibilityViewIsModal>
+          <PopupPanel style={styles.card}>
             {/* what's chosen so far, large, as the website's dialogs title themselves */}
             <View style={styles.head}>
               {hasDate && <Text variant="caption" tone="ink3">{value.getFullYear()}</Text>}
@@ -205,14 +203,14 @@ function Sheet({ req, finish }: { req: Shown; finish: (d: Date | null) => void }
             )}
 
             <View style={styles.actions}>
-              <Button kind="glass" title={t('Cancel')} onPress={() => finish(null)} style={styles.half} />
-              <Button title={t('Done')} onPress={() => finish(value)} style={styles.half} />
+              <Button kind="glass" title={t('Cancel')} onPress={() => done(null)} style={styles.half} />
+              <Button title={t('Done')} onPress={() => done(value)} style={styles.half} />
             </View>
-            </GlassBackground>
-          </GlassSurface>
+          </PopupPanel>
         </Animated.View>
       </View>
     </View>
+    </Modal>
   );
 }
 
@@ -224,7 +222,6 @@ function Bead({ on, style, children }: { on: boolean; style: StyleProp<ViewStyle
 
 const styles = StyleSheet.create({
   bead: { borderWidth: 0 },
-  lighter: { opacity: 0.55 },
   fill: { flex: 1 },
   wrap: { flex: 1, justifyContent: 'center', paddingHorizontal: space[4] },
   box: { width: '100%', maxWidth: 420, alignSelf: 'center' },

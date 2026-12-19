@@ -34,14 +34,14 @@ import { findTile, fitRect, onScreen, rememberShape, shapeOf, type Rect } from '
  * on a quicker one that stops dead in the tile; the photo itself fades in over the picture that flew once it's nearly
  * there, and the bars slide in after. A fade with no tile to go to.
  */
-const FLY = spring(15, 0.82);
+const FLY = { ...spring(18, 1), overshootClamping: true };
 const HOME = { ...spring(20, 0.85), overshootClamping: true };
 const DIM = { duration: 280, easing: Easing.bezier(0.2, 0, 0, 1) };
 const CLOSE = { duration: 240, easing: Easing.bezier(0.3, 0, 0.2, 1) };
 const FADE = { duration: 200, easing: Easing.out(Easing.ease) };
 const LAND = { duration: 150, easing: Easing.out(Easing.ease) };
 const BARS = spring(16, 0.9);
-const BOUNCE = spring(16, 0.5);
+const BOUNCE = spring(18, 0.82);
 
 /** The picture flying between its tile and full screen: from `tile` (at 0) to `whole` (at 1) */
 type Fly = { id: string; uri: string; tile: Rect; whole: Rect; closing?: boolean };
@@ -487,7 +487,7 @@ function Action({ icon, label, onPress, on, emoji, anchor, bump }: {
   useEffect(() => {
     if (seen.current === bump) return;
     seen.current = bump;
-    if (!still) pop.set(withSequence(withSpring(1.35, BOUNCE), withSpring(1, BOUNCE)));
+    if (!still) pop.set(withSequence(withSpring(1.15, BOUNCE), withSpring(1, BOUNCE)));
   }, [bump, still, pop]);
   const bounce = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
   return (

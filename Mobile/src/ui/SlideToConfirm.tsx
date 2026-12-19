@@ -48,7 +48,7 @@ export function SlideToConfirm({ label, onConfirm, color, ink = '#FFFFFF', disab
 
   const reset = () => {
     locked.value = false;
-    x.value = still ? 0 : withSpring(0, spring(22, 0.75));
+    x.value = still ? 0 : withSpring(0, spring(22, 0.95));
     setState('idle');
   };
   const confirm = async () => {
@@ -66,7 +66,7 @@ export function SlideToConfirm({ label, onConfirm, color, ink = '#FFFFFF', disab
   useEffect(() => {
     if (still || disabled) return;
     const nudge = setInterval(() => {
-      if (!touched.current && !locked.value) x.value = withSequence(withTiming(10, { duration: 130 }), withSpring(0, spring(14, 0.45)));
+      if (!touched.current && !locked.value) x.value = withSequence(withTiming(10, { duration: 130 }), withSpring(0, spring(14, 0.85)));
     }, 4200);
     return () => clearInterval(nudge);
   }, [still, disabled]);

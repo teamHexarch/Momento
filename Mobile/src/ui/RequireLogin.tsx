@@ -13,12 +13,17 @@ import { useFeedback } from './Feedback';
  * Screens that need an account: signed out, they ask to log in; with an email not confirmed yet, they explain
  * (the server answers 403 "unverified" to album calls until then, Server/src/middleware/authMiddleware.js).
  */
-export function RequireLogin({ children, title, detail }: { children: ReactNode; title?: string; detail?: string }) {
+export function RequireLogin({ children, title, detail, guests }: {
+  children: ReactNode; title?: string; detail?: string;
+  /** lets someone logged out through (Create asks for the account at its last step) */
+  guests?: boolean;
+}) {
   const { user, refresh } = useAccount();
   const { t } = useI18n();
   const { toast, fail } = useFeedback();
   if (user === undefined) return <Loading />;
   if (!user) {
+    if (guests) return <>{children}</>;
     return (
       <Screen scroll={false} padded={false}>
         <Empty icon="lock" title={title ?? t('Log in to see your albums.')} detail={detail}>

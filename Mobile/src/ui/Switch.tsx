@@ -32,12 +32,12 @@ const H = 28;
 const KNOB = { w: 38, h: 24 };
 const PAD = 2;
 /** the held lens: how far past the knob it swells on each side, and the room it needs */
-const SWELL = { w: 9, h: 7 };
+const SWELL = { w: 6, h: 5 };
 const OUT = 24;
 const TRACK = [0, 0, W, H] as const;
 const TRAVEL = W - KNOB.w - PAD * 2;
 // made here: the gesture's callbacks run on the UI thread, which can't call spring()
-const CROSS = spring(15, 0.7);
+const CROSS = spring(16, 0.92);
 /** a flick faster than this (points a second) goes the way it was flicked */
 const FLICK = 110;
 

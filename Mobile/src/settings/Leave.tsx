@@ -57,7 +57,7 @@ export function Leave() {
       setNote({ kind: 'error', text: message(e) });
       return;
     }
-    for (const key of ['pending-join', 'announced-at', 'nearby', 'nearby-seen']) store.remove(key);
+    for (const key of ['pending-join', 'pending-create', 'announced-at', 'nearby', 'nearby-seen']) store.remove(key);
     await gone(t('Account deleted'), t('Your albums and photos have been removed'));
   };
 

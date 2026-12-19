@@ -1,23 +1,20 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
-import { router, type Href } from 'expo-router';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { router, usePreventRemove, type Href } from 'expo-router';
+import Animated from 'react-native-reanimated';
 import { useI18n } from '@/i18n';
 import { steps } from '@/home/Steps';
-import { store } from '@/store';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, motion, space } from '@/theme/tokens';
+import { fonts, space } from '@/theme/tokens';
 import { Button, IconButton } from '@/ui/Button';
-import { GlassSurface } from '@/ui/glass';
 import { AlbumGlyph } from '@/ui/Icon';
+import { PopupPanel } from '@/ui/PopupPanel';
 import { Text } from '@/ui/Text';
-
-const BLACK = 'rgba(0,0,0,0.78)';
+import { useLift } from '@/ui/useLift';
 
 /**
  * How it works: the screen behind goes nearly black and the three steps float on an island of glass, one page at a
- * time, then a last page to decide (create, join, or not now). It opens by itself once, on a signed-out first launch
- * (HomeScreen), and any time from the ☰ menu. Only ×, Not now, or Back close it: a stray tap on the dark does not.
+ * time, then a last page to decide (create, join, or not now). It opens from Home and from the ☰ menu. Only ×, Not now, or Back close it: a stray tap on the dark does not.
  */
 export default function HowItWorksIsland() {
   const { c, still } = useTheme();
@@ -30,16 +27,12 @@ export default function HowItWorksIsland() {
   const [page, setPage] = useState(0);
   const pager = useRef<ComponentRef<typeof ScrollView>>(null);
 
-  // seen once (however it's closed), it never opens by itself again
-  useEffect(() => { store.set('howSeen', '1'); }, []);
-
-  const shown = useSharedValue(still ? 1 : 0);
-  useEffect(() => {
-    if (!still) shown.value = withTiming(1, { duration: 460, easing: Easing.bezier(...motion.ease.out) });
-  }, [still, shown]);
-  const rise = useAnimatedStyle(() => ({
-    opacity: shown.value, transform: [{ translateY: 24 * (1 - shown.value) }, { scale: 0.96 + 0.04 * shown.value }],
-  }));
+  const { enter, leave, panel, shade } = useLift();
+  useEffect(() => { enter(); }, [enter]);
+  // every way out (×, Not now, Back) is held while the island lifts away, then let go
+  const [after, setAfter] = useState<(() => void) | null>(null);
+  usePreventRemove(!after, ({ repeat }) => leave(() => setAfter(() => repeat)));
+  useEffect(() => { after?.(); }, [after]);
 
   // The pager always runs left to right on screen; in Arabic and Urdu its pages are laid out in reverse, so the next
   // step is still the way you read. `at` turns a step number into its place on screen and back.
@@ -57,7 +50,7 @@ export default function HowItWorksIsland() {
 
   const close = () => router.back();
   // leave the island first, then open the place they picked
-  const leaveFor = (href: Href) => { router.back(); requestAnimationFrame(() => router.navigate(href)); };
+  const leaveFor = (href: Href) => leave(() => setAfter(() => () => { router.back(); requestAnimationFrame(() => router.navigate(href)); }));
 
   const views = [
     ...list.map((s, i) => (
@@ -75,7 +68,7 @@ export default function HowItWorksIsland() {
       <Text variant="title" accessibilityRole="header" style={styles.center}>{t('Ready when you are')}</Text>
       <Text tone="ink2" style={styles.center}>{t('Every photo from your event,{0}in one shared album.').replace('{0}', ' ')}</Text>
       <View style={styles.choices}>
-        <Button big icon="plus" title={t('Create an album')} onPress={() => leaveFor('/create')} />
+        <Button big icon="plus" title={t('Create an album')} onPress={() => leaveFor({ pathname: '/create', params: { kind: 'album' } })} />
         <Button big kind="glass" icon="scan" title={t('Join with a code')} onPress={() => leaveFor('/scan')} />
         <Button kind="plain" title={t('Not now')} onPress={close} />
       </View>
@@ -83,9 +76,10 @@ export default function HowItWorksIsland() {
   ];
 
   return (
-    <View style={[styles.fill, { backgroundColor: BLACK }]}>
-      <Animated.View style={rise}>
-        <GlassSurface variant="menu" radius={32} swell={false} style={[styles.island, { width: W }]} accessibilityViewIsModal>
+    <View style={styles.fill}>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: c.backdrop }, shade]} />
+      <Animated.View style={panel}>
+        <PopupPanel style={[styles.island, { width: W }]} accessibilityViewIsModal>
           <View style={styles.top}>
             <Text variant="label" tone="ink3" accessibilityRole="header">{t('How it works')}</Text>
             <IconButton name="close" label={t('Close')} onPress={close} />
@@ -117,7 +111,7 @@ export default function HowItWorksIsland() {
               {page < last && <Button small icon="forward" title={t('Next')} onPress={() => go(page + 1)} />}
             </View>
           </View>
-        </GlassSurface>
+        </PopupPanel>
       </Animated.View>
     </View>
   );

@@ -18,7 +18,7 @@ const PAD = space[1];
 const ITEM = 40;
 const OUT = 22;
 /** the open lens, against the pill: as the dock's, in points, so a long option doesn't swell out of the row */
-const SWELL = { w: 9, h: 8 };
+const SWELL = { w: 6, h: 5 };
 /** a finger resting this long picks the lens up; a page scrolled from here never opens it */
 const HOLD = 90;
 

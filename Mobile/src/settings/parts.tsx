@@ -1,20 +1,10 @@
 import { type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { Easing, FadeInDown } from 'react-native-reanimated';
 import { useI18n } from '@/i18n';
-import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, motion, space } from '@/theme/tokens';
+import { fonts, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Message } from '@/ui/Layout';
 import { Text } from '@/ui/Text';
-
-/** Each group rises in as the page opens, one after another (the website's .s-group) */
-export function Rise({ i, children }: { i: number; children: ReactNode }) {
-  const { still } = useTheme();
-  const entering = still ? undefined
-    : FadeInDown.delay(220 + i * 40).duration(900).easing(Easing.bezier(...motion.ease.out)).withInitialValues({ transform: [{ translateY: 22 }] });
-  return <Animated.View entering={entering}>{children}</Animated.View>;
-}
 
 /** What a form says back: an error, a success, or just the next thing to do */
 export type Note = { text: string; kind?: 'ok' | 'error' } | null;

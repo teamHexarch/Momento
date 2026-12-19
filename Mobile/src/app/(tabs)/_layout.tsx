@@ -23,7 +23,7 @@ export default function TabsLayout() {
         screenListeners={({ route }) => ({ focus: () => setHome(route.name === 'index') })}
         screenOptions={{
           headerShown: false, sceneStyle: { backgroundColor: 'transparent' },
-          animation: 'fade', transitionSpec: { animation: 'timing', config: { duration: motion.navFade, easing: Easing.linear } },
+          animation: 'fade', transitionSpec: { animation: 'timing', config: { duration: motion.navFade, easing: Easing.out(Easing.cubic) } },
         }}
       >
         <Tabs.Screen name="index" />

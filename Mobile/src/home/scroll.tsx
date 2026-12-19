@@ -44,8 +44,8 @@ export function RiseIn({ children, delay = 0, style }: { children: ReactNode; de
   const up = useSharedValue(0);
   useEffect(() => {
     if (!seen) return;
-    shown.value = withDelay(delay, withTiming(1, { duration: 600 }));
-    up.value = withDelay(delay, withTiming(1, { duration: 800, easing: Easing.bezier(...motion.ease.out) }));
+    shown.value = withDelay(delay, withTiming(1, { duration: 300 }));
+    up.value = withDelay(delay, withTiming(1, { duration: 300, easing: Easing.bezier(...motion.ease.out) }));
   }, [seen]);
   const rise = useAnimatedStyle(() => ({ opacity: shown.value, transform: [{ translateY: still ? 0 : 14 * (1 - up.value) }] }));
   return <Animated.View ref={ref} onLayout={onLayout} collapsable={false} style={[style, rise]}>{children}</Animated.View>;

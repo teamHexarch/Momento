@@ -56,7 +56,7 @@ export const shore: Palette = {
   paper: '#DDEBE3', paper2: '#CBE1D7', print: '#FBFAF3',
   ink: '#14332E', ink2: '#2F4F48', ink3: '#46625B', rule: '#BBD3C9',
   sun: '#F59A3E', link: '#94450A', focus: '#0A66C2', danger: '#B3261E', cherry: '#D9442F', tide: '#2F7F77',
-  shade: '#0E2A28', glass: 'rgba(251,250,243,0.82)', backdrop: 'rgba(14,42,40,0.32)', disabledInk: '#5E7670',
+  shade: '#0E2A28', glass: 'rgba(251,250,243,0.82)', backdrop: 'rgba(0,0,0,0.78)', disabledInk: '#5E7670',
   bead: ['#FFD08A', '#F8A54C', '#EE8628'], beadInk: '#2A1606',
   ground: '#DDEBE3',
   copperSoft: '#C4650F', focusHalo: 'rgba(10,102,194,0.22)', msgOk: '#1E7B46', msgErr: '#B3261E',
@@ -93,7 +93,7 @@ export const moonlight: Palette = {
   paper: '#0A1A1F', paper2: '#061217', print: '#13272D',
   ink: '#EEF3F2', ink2: '#C3D2D1', ink3: '#A9BCBC', rule: '#24393F',
   sun: '#F4F7F6', link: '#9AD4F0', focus: '#6FB2FF', danger: '#FF8A9B', cherry: '#E9506B', tide: '#8ED3CB',
-  shade: '#000000', glass: 'rgba(19,39,45,0.82)', backdrop: 'rgba(0,0,0,0.5)', disabledInk: '#8CA0A0',
+  shade: '#000000', glass: 'rgba(19,39,45,0.82)', backdrop: 'rgba(0,0,0,0.78)', disabledInk: '#8CA0A0',
   bead: ['#FFFFFF', '#EEF3F4', '#D3DEE0'], beadInk: '#0B1D22',
   ground: '#0A1A1F',
   copperSoft: '#C2E6F7', focusHalo: 'rgba(111,178,255,0.22)', msgOk: '#7FD6A2', msgErr: '#FF8A9B',
@@ -155,7 +155,7 @@ export const type = {
 
 /** The 4-point grid */
 export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 12: 48, 16: 64, 20: 80, 24: 96 } as const;
-export const radius = { pill: 999, card: 28, menu: 22, row: 20, group: 14, chip: 10, print: 2 } as const;
+export const radius = { pill: 999, popup: 32, card: 28, menu: 22, row: 20, group: 14, chip: 10, print: 2 } as const;
 export const size = { tap: 44, btnSm: 32, btn: 44, btnLg: 52 } as const;
 /** The page's side margin: 16, and 20 from 428 points wide */
 export const margin = (width: number) => (width >= 428 ? 20 : 16);
@@ -173,16 +173,16 @@ export const motion = {
   },
   /** the light/dark cross-fade: short, so the change feels immediate (Issue 3) */
   themeFade: 300,
-  navFade: 160,
+  navFade: 200,
   /** the light a press lets in (GLOW): brightness (the site's 3.55, halved: it is blinding under a finger), least time
       lit (ms), reach and spread in control heights */
   glow: { amount: 1.8, hold: 200, reach: 1.65, spread: 3, reachSmall: 0.7, spreadSmall: 0.7 },
   /** how far a pressed button swells: this scale, but never more than `grow` points each side */
-  press: { scale: 1.08, grow: 6 },
+  press: { scale: 1.05, grow: 4 },
   spring: {
-    press: spring(16, 0.6),
+    press: spring(16, 0.85),
     hover: spring(15, 0.95),
-    slide: spring(14, 0.75),
+    slide: spring(16, 0.92),
     drag: spring(40, 0.999),
     dropletOut: spring(5, 0.72),
     dropletIn: spring(13, 0.7),

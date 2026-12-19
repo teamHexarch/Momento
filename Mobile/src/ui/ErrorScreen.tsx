@@ -26,6 +26,7 @@ export function ErrorScreen({ error, retry }: ErrorBoundaryProps) {
     try { await api.auth.logout(); } catch { /* offline: the cookie is cleared below anyway */ }
     clearCookies();
     store.remove('pending-join');
+    store.remove('pending-create');
     setBusy(false);
     retry();
   };

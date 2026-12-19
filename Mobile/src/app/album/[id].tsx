@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Modal, Pressable, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, Share, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
@@ -18,6 +18,8 @@ import { Button, IconButton } from '@/ui/Button';
 import { Empty, Loading, Pill, TopBar } from '@/ui/Layout';
 import { Icon, type IconName } from '@/ui/Icon';
 import { Menu } from '@/ui/Menu';
+import { LiftModal } from '@/ui/LiftModal';
+import { PopupPanel } from '@/ui/PopupPanel';
 import { QrCode } from '@/ui/QrCode';
 import { Text } from '@/ui/Text';
 import { useFeedback } from '@/ui/Feedback';
@@ -26,7 +28,7 @@ import { formatDate } from '@/ui/format';
 import { tick } from '@/ui/haptics';
 import { imageUri } from '@/ui/imageUri';
 import { zoomTile } from '@/ui/zoom';
-import { go } from '@/ui/bubble';
+import { go, usePageWidth } from '@/ui/bubble';
 
 export default function AlbumRoute() {
   return <RequireLogin><AlbumScreen /></RequireLogin>;
@@ -50,7 +52,7 @@ function AlbumScreen() {
   const { id, invite } = useLocalSearchParams<{ id: string; invite?: string }>();
   const { c, still } = useTheme();
   const { t } = useI18n();
-  const { width } = useWindowDimensions();
+  const width = usePageWidth();
   const backdrop = useBackdropScroll();
   const { toast, fail, confirm, choose } = useFeedback();
   const uploads = useUploads();
@@ -283,21 +285,22 @@ function AlbumScreen() {
         </View>
       )}
 
-      <Modal visible={sharing} transparent animationType="fade" onRequestClose={() => setSharing(false)} statusBarTranslucent>
-        <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: c.backdrop }]} onPress={() => setSharing(false)} accessibilityLabel={t('Close')} />
-        <View style={styles.shareWrap} pointerEvents="box-none">
-          <View style={[styles.share, { backgroundColor: c.print }]}>
-            <Text variant="title" style={{ textAlign: 'center' }}>{album.name}</Text>
-            <Text tone="ink3" style={{ textAlign: 'center' }}>{t('Guests scan this to join')}</Text>
-            {shareLink && <QrCode value={shareLink} size={240} />}
-            <Text style={{ fontSize: 30, letterSpacing: 4 }} variant="title">{displayCode(album.code || '')}</Text>
-            <View style={{ flexDirection: 'row', gap: space[2], alignSelf: 'stretch' }}>
-              <Button style={{ flex: 1 }} icon="copy" kind="glass" title={t('Copy link')} onPress={async () => { if (shareLink) { await Clipboard.setStringAsync(shareLink); toast(t('Link copied')); } }} />
-              <Button style={{ flex: 1 }} icon="share" title={t('Share')} onPress={() => shareLink && Share.share({ message: t('Join $1 on Momento: $2', album.name, shareLink) })} />
-            </View>
-          </View>
-        </View>
-      </Modal>
+      {sharing && (
+        <LiftModal onClose={() => setSharing(false)}>
+          {() => (
+            <PopupPanel style={styles.share}>
+              <Text variant="title" style={{ textAlign: 'center' }}>{album.name}</Text>
+              <Text tone="ink3" style={{ textAlign: 'center' }}>{t('Guests scan this to join')}</Text>
+              {shareLink && <QrCode value={shareLink} size={240} />}
+              <Text style={{ fontSize: 30, letterSpacing: 4 }} variant="title">{displayCode(album.code || '')}</Text>
+              <View style={{ flexDirection: 'row', gap: space[2], alignSelf: 'stretch' }}>
+                <Button style={{ flex: 1 }} icon="copy" kind="glass" title={t('Copy link')} onPress={async () => { if (shareLink) { await Clipboard.setStringAsync(shareLink); toast(t('Link copied')); } }} />
+                <Button style={{ flex: 1 }} icon="share" title={t('Share')} onPress={() => shareLink && Share.share({ message: t('Join $1 on Momento: $2', album.name, shareLink) })} />
+              </View>
+            </PopupPanel>
+          )}
+        </LiftModal>
+      )}
     </View>
   );
 }
@@ -375,6 +378,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.menu, borderWidth: StyleSheet.hairlineWidth, padding: space[1], elevation: 8,
     shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 16, shadowOffset: { width: 0, height: 8 },
   },
-  shareWrap: { flex: 1, justifyContent: 'center', padding: space[5] },
-  share: { borderRadius: radius.card, padding: space[6], gap: space[4], alignItems: 'center', maxWidth: 420, width: '100%', alignSelf: 'center' },
+  share: { padding: space[6], gap: space[4], alignItems: 'center', maxWidth: 420, width: '100%', alignSelf: 'center' },
 });

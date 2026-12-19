@@ -8,17 +8,17 @@ import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space, spring } from '@/theme/tokens';
 import { IconButton } from './Button';
-import { GlassBackground, GlassSurface } from './glass';
+import { PopupPanel } from './PopupPanel';
 import { Text } from './Text';
 
-/** up from the bottom with a little bounce; away without one */
-const RISE = spring(14, 0.8);
+/** up from the bottom and away, neither with a bounce */
+const RISE = { ...spring(18, 1), overshootClamping: true };
 const FALL = { ...spring(16, 1), overshootClamping: true };
 /** a swipe down this far (of the sheet's height), or this quick (points a second), puts it away */
 const AWAY = 0.25;
 const FLICK = 900;
 /** it runs on under the bottom of the screen by its corner, so only its top corners are ever seen */
-const UNDER = radius.card;
+const UNDER = radius.popup;
 
 /**
  * A sheet of glass up from the bottom of the screen, over the screen it's in (not a window of its own, so the keyboard
@@ -126,8 +126,7 @@ export function Sheet({ title, onClose, footer, fraction = 0.65, onKeyboard, chi
       </Animated.View>
       {full > 0 && (
         <Animated.View accessibilityViewIsModal style={[styles.sheet, { top, height: height + UNDER }, sheet]}>
-          <GlassSurface variant="menu" radius={radius.card} style={styles.fill}>
-            <GlassBackground color={c.lg.menu}>
+          <PopupPanel style={styles.fill}>
               <View style={[styles.fill, { paddingBottom: UNDER + insets.bottom }]}>
                 <GestureDetector gesture={drag}>
                   <View collapsable={false} style={styles.head}>
@@ -146,8 +145,7 @@ export function Sheet({ title, onClose, footer, fraction = 0.65, onKeyboard, chi
                   </Animated.View>
                 )}
               </View>
-            </GlassBackground>
-          </GlassSurface>
+          </PopupPanel>
         </Animated.View>
       )}
     </View>

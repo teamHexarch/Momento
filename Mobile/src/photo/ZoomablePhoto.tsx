@@ -15,7 +15,7 @@ import { bounds, clamp, dragged, MAX_ZOOM, settle, soft, zoomAt, ZOOMED } from '
 /** Back inside its edges, or back to whole: quick, and a touch springy */
 const SETTLE = spring(18, 0.86);
 /** The heart a double tap gives: pops up past its size and settles */
-const POP = spring(13, 0.42);
+const POP = spring(14, 0.75);
 const HEART = 104;
 
 /**

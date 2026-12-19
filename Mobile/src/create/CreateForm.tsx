@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
 import { api, type AlbumSummary, type Group } from '@/api';
 import { useAccount } from '@/auth/AccountProvider';
 import { useI18n } from '@/i18n';
+import { store } from '@/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
 import { displayCode } from '@/join/code';
@@ -19,6 +21,7 @@ import { Text } from '@/ui/Text';
 import { useFeedback } from '@/ui/Feedback';
 import { formatDate, formatDateTime } from '@/ui/format';
 import { isoDay, pick, pickDateTime } from '@/ui/pickers';
+import { DRAFT_KEY, packDraft, readDraft, type Draft } from './draft';
 import { isPreset, leadFor, LEADS, openingRange, opensAt } from './lead';
 import { VenueSearch } from './VenueSearch';
 import { DEFAULT_ZONE_M, ZONE_KM, zoneMetres } from './zone';
@@ -30,26 +33,31 @@ type Kind = 'album' | 'event';
  * New album or event, kept short: pick which, give it a name, then only what that one needs (a date; or when and
  * where). Everything else waits under More options with the website's defaults. The rules are the server's
  * (albumController.js readEventFields). Once made, it shows the new album with its code.
+ *
+ * Logged out, the whole form works and an account is only asked for at the last step: what was filled in is kept
+ * (draft.ts) and is here again after logging in. `start` opens it on an album or an event.
  */
-export function CreateForm() {
+export function CreateForm({ start }: { start?: Kind }) {
   const { c } = useTheme();
   const { t } = useI18n();
-  const { fail, toast, ask } = useFeedback();
-  const { config } = useAccount();
-  const [kind, setKind] = useState<Kind>('event');
-  const [name, setName] = useState('');
-  const [date, setDate] = useState(new Date());
-  const [place, setPlace] = useState('');
+  const { fail, toast, ask, choose } = useFeedback();
+  const { config, user } = useAccount();
+  const signedOut = !user;
+  const [draft] = useState(() => readDraft(store.get(DRAFT_KEY), Date.now()));
+  const [kind, setKind] = useState<Kind>(start ?? draft?.kind ?? 'event');
+  const [name, setName] = useState(draft?.name ?? '');
+  const [date, setDate] = useState(() => (draft ? new Date(draft.date) : new Date()));
+  const [place, setPlace] = useState(draft?.place ?? '');
   const start0 = new Date(Date.now() + 3600000); start0.setMinutes(0, 0, 0);
-  const [startsAt, setStartsAt] = useState(start0);
-  const [endsAt, setEndsAt] = useState(new Date(start0.getTime() + 4 * 3600000));
-  const [lead, setLead] = useState(60);
-  const [venue, setVenue] = useState<Place | null>(null);
-  const [query, setQuery] = useState('');
-  const [radiusM, setRadiusM] = useState(DEFAULT_ZONE_M);
-  const [checkLocation, setCheckLocation] = useState(false);
-  const [publicEvent, setPublicEvent] = useState(false);
-  const [games, setGames] = useState(true);
+  const [startsAt, setStartsAt] = useState(() => (draft ? new Date(draft.startsAt) : start0));
+  const [endsAt, setEndsAt] = useState(() => (draft ? new Date(draft.endsAt) : new Date(start0.getTime() + 4 * 3600000)));
+  const [lead, setLead] = useState(draft?.lead ?? 60);
+  const [venue, setVenue] = useState<Place | null>(draft?.venue ?? null);
+  const [query, setQuery] = useState(draft?.query ?? '');
+  const [radiusM, setRadiusM] = useState(draft?.radiusM ?? DEFAULT_ZONE_M);
+  const [checkLocation, setCheckLocation] = useState(draft?.checkLocation ?? false);
+  const [publicEvent, setPublicEvent] = useState(draft?.publicEvent ?? false);
+  const [games, setGames] = useState(draft?.games ?? true);
   // your friend groups: null while they load; asked for again each time the list opens (a group may be new or gone)
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [groupsFailed, setGroupsFailed] = useState(false);
@@ -60,7 +68,8 @@ export function CreateForm() {
   const [error, setError] = useState<string | null>(null);
   const [made, setMade] = useState<AlbumSummary | null>(null);
 
-  const groupsOn = config?.features?.groups !== false;
+  // friend groups belong to an account
+  const groupsOn = !signedOut && config?.features?.groups !== false;
   const loadGroups = () => {
     api.groups.list().then((r) => { setGroups(r.groups); setGroupsFailed(false); }).catch(() => setGroupsFailed(true));
   };
@@ -76,6 +85,20 @@ export function CreateForm() {
 
   const again = () => {
     setMade(null); setName(''); setVenue(null); setQuery(''); setPlace(''); setGroupId(null); setError(null);
+  };
+
+  /** Logged out: keeps what's filled in, then offers the two ways to an account */
+  const keepAndAskToLogIn = async () => {
+    const filled: Draft = {
+      kind, name, date: date.toISOString(), place, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), lead,
+      venue, query, radiusM, checkLocation, publicEvent, games,
+    };
+    store.set(DRAFT_KEY, packDraft(filled, Date.now()));
+    const way = await choose({
+      title: t('One last step'), body: t('Log in or sign up to create it. What you’ve filled in is kept.'),
+      choices: [{ value: 'signup', label: t('Sign up'), primary: true }, { value: 'login', label: t('Log in') }],
+    });
+    if (way) router.push(`/${way}`);
   };
 
   const submit = async () => {
@@ -103,12 +126,14 @@ export function CreateForm() {
         visibility: publicEvent ? 'public' : 'invite', games,
       };
     }
+    if (signedOut) { await keepAndAskToLogIn(); return; }
     if (grouped) body.groupId = groupId;
     setBusy(true);
     try {
       const { album } = await api.albums.create(body);
       // The server checks location by default; the host's choice is saved straight away (as the website does)
       if (kind === 'event' && !checkLocation) await api.events.policy(album.id, { locationRequired: false }).catch(() => {});
+      store.remove(DRAFT_KEY);
       setMade(album);
     } catch (e) { fail(e); } finally { setBusy(false); }
   };
@@ -281,7 +306,7 @@ export function CreateForm() {
       {/* each starred name says "required" to screen readers itself */}
       <Text variant="small" tone="ink3" importantForAccessibility="no" accessibilityElementsHidden>{t('* Required')}</Text>
       {!!error && <Text tone="danger">{error}</Text>}
-      <Button big icon="plus" title={kind === 'event' ? t('Create event') : t('Create album')} busy={busy} onPress={submit} />
+      <Button big icon={signedOut ? 'forward' : 'plus'} title={signedOut ? t('Continue') : kind === 'event' ? t('Create event') : t('Create album')} busy={busy} onPress={submit} />
     </View>
   );
 }

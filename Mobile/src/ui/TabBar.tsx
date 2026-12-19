@@ -25,7 +25,7 @@ const MARK = 26;
 /** how far the lens may reach past the tab row as it swells, and its shadow */
 const OUT = 22;
 /** the held lens: wider and taller than a tab (the website's +12 % and +35 %, a little more on a phone) */
-const SWELL = { w: 0.32, h: 0.36 };
+const SWELL = { w: 0.22, h: 0.24 };
 
 /**
  * The website's floating dock (GlassNav.tsx) with Scan raised in its middle. The chosen page lies on a pill that slides
@@ -41,13 +41,14 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const night = c.scheme === 'dark';
   const { user } = useAccount();
   // Signed in, the app opens on your albums (the first tab, index) and Create has its own tab (Audit #2, Issue 1).
-  // Signed out, the first tab is the welcome. While the account check runs it's the signed-in dock, as most who open
+  // Signed out, the first tab is the welcome, and Create is there too. While the account check runs it's the signed-in dock, as most who open
   // the app are.
   const signedOut = user === null || user?.emailVerified === false;
   const tabs: { name: string; also?: string; icon: IconName; label: string }[] = [
     ...(signedOut ? [
-      { name: 'index', icon: 'home' as const, label: t('Home') },
-      { name: 'albums', icon: 'stack' as const, label: t('Albums') },
+      // Albums needs an account, so logged out its place is Create's; `also` covers a link to it
+      { name: 'index', also: 'albums', icon: 'home' as const, label: t('Home') },
+      { name: 'new', icon: 'plus' as const, label: t('Create') },
     ] : [
       // the albums route shows the same page (after logging in, or from a link), so it lights this tab as well
       { name: 'index', also: 'albums', icon: 'stack' as const, label: t('Albums') },

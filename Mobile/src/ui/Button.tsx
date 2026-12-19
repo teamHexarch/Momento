@@ -35,9 +35,9 @@ export function Button({
   const press = (e: GestureResponderEvent) => { tick(); onPress?.(e); };
   const body = (
     <>
-      <View style={[styles.row, busy && styles.hidden]}>
+      <View style={[styles.row, !icon && styles.wide, busy && styles.hidden]}>
         {icon && <Icon name={icon} size={small ? 16 : 18} color={ink} strokeWidth={2} />}
-        <Text variant={big ? 'buttonLg' : small ? 'buttonSm' : 'button'} style={{ color: ink, flexShrink: 1 }} numberOfLines={1}>{title}</Text>
+        <Text variant={big ? 'buttonLg' : small ? 'buttonSm' : 'button'} style={[{ color: ink, flexShrink: 1 }, !icon && styles.words]} numberOfLines={1}>{title}</Text>
       </View>
       {busy && <ActivityIndicator color={ink} style={StyleSheet.absoluteFill} />}
     </>
@@ -112,6 +112,10 @@ export function IconButton({ name, onPress, label, color, size: s = 22, badge, s
 const styles = StyleSheet.create({
   base: { borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  // Android measures words the app's font has no letters for (Arabic) narrower than it draws them, and cuts them off
+  // with room to spare: a label on its own gets the button's whole width
+  wide: { alignSelf: 'stretch', justifyContent: 'center' },
+  words: { flexGrow: 1, textAlign: 'center' },
   hidden: { opacity: 0 },
   solid: { opacity: 1 },
   faded: { opacity: 0.45 },

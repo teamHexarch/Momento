@@ -7,6 +7,7 @@ import { SITE } from '@/api';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from './Button';
+import { useInBubble } from './bubble';
 import { TopBar } from './Layout';
 import { linkTarget } from './webLinks';
 import { Text } from './Text';
@@ -32,6 +33,7 @@ const INJECT = `(function(){var s=document.createElement('style');s.setAttribute
  */
 export function WebPage({ path, title }: { path: string; title: string }) {
   const { c } = useTheme();
+  const bubble = useInBubble();
   const { lang, t } = useI18n();
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -40,7 +42,7 @@ export function WebPage({ path, title }: { path: string; title: string }) {
   return (
     <View style={{ flex: 1 }}>
       {/* A light veil of the page colour over the water, so the long text stays easy to read */}
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: `${c.ground}99` }]} />
+      {!bubble && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: `${c.ground}99` }]} />}
       <TopBar title={title} onBack={() => router.back()} />
       {failed ? (
         <View style={styles.failed}>

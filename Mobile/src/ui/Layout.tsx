@@ -65,17 +65,29 @@ export function Screen({ children, refreshing, onRefresh, scroll = true, padded 
 
 /**
  * A stack screen's own top bar (album, photo, forms): a glass back button, the title, optional right side. On a
- * bubble's card (src/ui/bubble) the card is below the status bar already, and the way out is a round glass close
- * button; the bar also holds the page while the card shrinks away.
+ * pop-up's card (src/ui/bubble) it is How it works' header instead: the title as a small label, then the right side
+ * and a close button. The card is below the status bar already, and the bar also holds the page while the card shrinks
+ * away.
  */
 export function TopBar({ title, onBack, right }: { title?: string; onBack?: () => void; right?: ReactNode }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const bubble = useInBubble();
+  if (bubble) {
+    return (
+      <View style={styles.popupBar}>
+        <BubbleGuard />
+        <Text variant="label" tone="ink3" accessibilityRole="header" numberOfLines={1} style={{ flex: 1 }}>{title}</Text>
+        <View style={styles.right}>
+          {right}
+          {onBack && <IconButton name="close" label={t('Close')} onPress={() => onBack()} />}
+        </View>
+      </View>
+    );
+  }
   return (
-    <View style={[styles.topBar, { paddingTop: bubble ? space[3] : insets.top + space[2], paddingHorizontal: margin(width) }]}>
-      {bubble && <BubbleGuard />}
-      {onBack && <IconButton name={bubble ? 'close' : 'back'} label={bubble ? t('Close') : t('Back')} onPress={() => onBack()} />}
+    <View style={[styles.topBar, { paddingTop: insets.top + space[2], paddingHorizontal: margin(width) }]}>
+      {onBack && <IconButton name="back" label={t('Back')} onPress={() => onBack()} />}
       <Text variant="title2" accessibilityRole="header" numberOfLines={1} style={{ flex: 1 }}>{title}</Text>
       <View style={styles.right}>{right}</View>
     </View>
@@ -314,6 +326,7 @@ export function Pill({ text, tone = 'ink2', bg, dot }: { text: string; tone?: 'i
 const styles = StyleSheet.create({
   topBar: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingBottom: space[2], minHeight: 44 },
   right: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  popupBar: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingTop: space[3], paddingBottom: space[2], paddingStart: space[5], paddingEnd: space[3], minHeight: 56 },
   card: { padding: space[5] },
   pressed: { transform: [{ scale: 0.985 }] },
   message: { flexDirection: 'row', alignItems: 'center', gap: 6 },

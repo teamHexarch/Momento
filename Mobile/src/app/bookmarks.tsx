@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Image, Pressable, useWindowDimensions, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { router } from 'expo-router';
 import { api, type Photo } from '@/api';
@@ -12,14 +12,14 @@ import { Empty, Loading, TopBar } from '@/ui/Layout';
 import { useFeedback } from '@/ui/Feedback';
 import { imageUri } from '@/ui/imageUri';
 import { zoomTile } from '@/ui/zoom';
-import { go } from '@/ui/bubble';
+import { go, usePageWidth } from '@/ui/bubble';
 
 /** Saved: the photos you bookmarked, from every album (GET /api/photos/bookmarked). Called Saved since Audit #2 Issue 9 */
 export default function Bookmarks() {
   const { c } = useTheme();
   const { t } = useI18n();
   const { fail } = useFeedback();
-  const { width } = useWindowDimensions();
+  const width = usePageWidth();
   const backdrop = useBackdropScroll();
   const [photos, setPhotos] = useState<Photo[] | null>(null);
   useEffect(() => {

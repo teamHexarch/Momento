@@ -1,3 +1,4 @@
+import { View } from 'react-native';
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { api } from '@/api';
@@ -11,7 +12,6 @@ import { Devices } from './Devices';
 import { Leave } from './Leave';
 import { Appearance, Language, Motion } from './Look';
 import { Emails, Notifications } from './Notifications';
-import { Rise } from './parts';
 import { PermissionList, usePermissions } from './Permissions';
 import { SECTIONS, type SettingsSection } from './sections';
 import { Storage } from './Storage';
@@ -55,7 +55,7 @@ export function SectionBody({ section }: { section: SettingsSection }) {
     case 'account': return <AccountPage />;
     case 'permissions': return <PermissionsPage />;
     case 'accessibility': return <AccessibilityPage />;
-    case 'storage': return <Rise i={0}><Storage /></Rise>;
+    case 'storage': return <Storage />;
     case 'help': return <HelpPage />;
   }
 }
@@ -70,10 +70,10 @@ function AccountPage() {
   }, [setUser]));
   return (
     <>
-      <Rise i={0}><Details onPasswordChanged={() => setDevicesRound((n) => n + 1)} /></Rise>
-      {user && <Rise i={1}><Accounts /></Rise>}
-      {user && <Rise i={1}><Devices round={devicesRound} /></Rise>}
-      {user && <Rise i={2}><Leave /></Rise>}
+      <Details onPasswordChanged={() => setDevicesRound((n) => n + 1)} />
+      {user && <Accounts />}
+      {user && <Devices round={devicesRound} />}
+      {user && <Leave />}
     </>
   );
 }
@@ -87,9 +87,9 @@ function PermissionsPage() {
   }, [setUser]));
   return (
     <>
-      <Rise i={0}><PermissionList perms={perms} /></Rise>
-      <Rise i={1}><Notifications perms={perms} /></Rise>
-      {user && <Rise i={2}><Emails /></Rise>}
+      <PermissionList perms={perms} />
+      <Notifications perms={perms} />
+      {user && <Emails />}
     </>
   );
 }
@@ -97,9 +97,9 @@ function PermissionsPage() {
 function AccessibilityPage() {
   return (
     <>
-      <Rise i={0}><Appearance /></Rise>
-      <Rise i={1}><Motion /></Rise>
-      <Rise i={2}><Language /></Rise>
+      <Appearance />
+      <Motion />
+      <Language />
     </>
   );
 }
@@ -107,7 +107,7 @@ function AccessibilityPage() {
 function HelpPage() {
   const { t } = useI18n();
   return (
-    <Rise i={0}>
+    <View>
       <Section>
         <Row icon="comment" title={t('Help and Support')} onPress={(e) => go('/support', e)} />
         <Row icon="info" title={t('About')} onPress={(e) => go('/about', e)} />
@@ -115,6 +115,6 @@ function HelpPage() {
         <Row icon="flag" title={t('Terms')} onPress={(e) => go('/terms', e)} />
         <Row icon="lock" title={t('Privacy Policy')} onPress={(e) => go('/privacy', e)} />
       </Section>
-    </Rise>
+    </View>
   );
 }

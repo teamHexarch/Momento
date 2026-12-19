@@ -13,8 +13,8 @@ const EDGE = 12;
 const PAD = space[2];
 /** each emoji pops in a moment after the one before, from the start of the row (the right, in Arabic and Urdu) */
 const STAGGER = 28;
-const POP = spring(15, 0.55);
-const PRESS = spring(22, 0.6);
+const POP = spring(16, 0.82);
+const PRESS = spring(22, 0.85);
 
 /** The emoji bar that grows out of the React button (in a Popover): your reaction is ringed; choosing one bounces it */
 export function ReactionBar({ current, onPick }: { current: string | null | undefined; onPick: (emoji: string) => void }) {
@@ -41,13 +41,13 @@ function Cell({ emoji, index, size, on, onPick }: { emoji: string; index: number
   }));
   const pick = () => {
     tick();
-    if (!still) press.set(withSequence(withSpring(1.45, PRESS), withSpring(1, POP)));
+    if (!still) press.set(withSequence(withSpring(1.2, PRESS), withSpring(1, POP)));
     onPick(emoji);
   };
   return (
     <Pressable
       accessibilityRole="menuitem" accessibilityLabel={emoji} accessibilityState={{ selected: on }}
-      onPressIn={() => { if (!still) press.set(withSpring(1.22, PRESS)); }}
+      onPressIn={() => { if (!still) press.set(withSpring(1.12, PRESS)); }}
       onPressOut={() => { if (!still) press.set(withSpring(1, PRESS)); }}
       onPress={pick} hitSlop={4}
     >
