@@ -36,6 +36,10 @@ export function cleanName(value, { what = 'Your name', required = true } = {}) {
   if (!NAME_RE.test(s)) throw new HttpError(400, NAME_RULE, 'NAME_INVALID');
   return s;
 }
+// A group's name: letters, numbers, spaces, emoji and a few marks (. , ’ - & ! ? ( ) :). Digits are fine ("Class of 2026"); markup and
+// handle-like characters (< > @ # $ % * = + / \ [ ] { } | ~) are not.
+export const GROUP_NAME_RULE = 'Group names can only use letters, numbers, spaces, emoji and the marks . , ’ - & ! ? ( ) :';
+export const GROUP_NAME_RE = /^[\p{L}\p{M}\p{N}\p{Extended_Pictographic}\u200d\ufe0f '’.,&!?():-]+$/u;
 // A name that comes from Google: never refused, only cleaned to the same rule (odd characters become spaces, stray
 // hyphens and apostrophes at the edges of a part go), then cut to the limit. Empty if nothing usable is left.
 export function cleanProviderName(value) {

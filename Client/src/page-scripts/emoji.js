@@ -66,7 +66,7 @@ export default function installEmoji() {
       ['🌸', 'Blossom', 'flower spring pink'], ['🌹', 'Rose', 'flower love'], ['🌻', 'Sunflower', 'flower summer'], ['🌷', 'Tulip', 'flower spring'], ['🌼', 'Daisy', 'flower'],
       ['🍀', 'Four leaf clover', 'luck'], ['🌿', 'Herb', 'plant green'], ['🌴', 'Palm tree', 'beach holiday'], ['🌵', 'Cactus', 'desert'], ['🍁', 'Maple leaf', 'autumn fall'],
       ['☀️', 'Sun', 'sunny weather'], ['🌈', 'Rainbow', 'pride colour'], ['🌙', 'Moon', 'night'], ['⛅', 'Cloudy', 'weather'], ['❄️', 'Snowflake', 'winter cold'],
-      ['⚡', 'Lightning', 'electric zap'], ['🌊', 'Wave', 'sea ocean beach'], ['🌅', 'Sunrise', 'sunset morning'], ['🌄', 'Mountain sunrise', 'view'], ['🌍', 'Earth', 'world globe'],
+      ['⚡', 'Lightning', 'electric zap'], ['🌊', 'Ocean wave', 'wave sea ocean beach'], ['🌅', 'Sunrise', 'sunset morning'], ['🌄', 'Mountain sunrise', 'view'], ['🌍', 'Earth', 'world globe'],
     ]],
     ['Activities', [
       ['⚽', 'Football', 'soccer sport'], ['🏀', 'Basketball', 'sport'], ['🏈', 'American football', 'sport'], ['🎾', 'Tennis', 'sport'], ['🏐', 'Volleyball', 'sport'],
@@ -82,7 +82,7 @@ export default function installEmoji() {
     ]],
     ['Symbols', [
       ['✅', 'Check', 'yes done tick'], ['❌', 'Cross', 'no wrong'], ['❗', 'Exclamation', 'important'], ['❓', 'Question', 'what'], ['‼️', 'Double exclamation', 'wow'],
-      ['💥', 'Boom', 'explosion collision'], ['💢', 'Anger', 'mad'], ['💤', 'Zzz', 'sleep tired'], ['💬', 'Speech', 'chat talk'], ['🆒', 'Cool', 'cool sign'],
+      ['💥', 'Boom', 'explosion collision'], ['💢', 'Anger', 'mad'], ['💤', 'Zzz', 'sleep tired'], ['💬', 'Speech', 'chat talk'], ['🆒', 'Cool sign', 'cool'],
       ['🆕', 'New', 'new sign'], ['🔝', 'Top', 'best'], ['♾️', 'Forever', 'infinity'], ['🍭', 'Lollipop', 'sweet candy'], ['🎀', 'Ribbon', 'bow cute'],
     ]],
   ];
@@ -96,7 +96,12 @@ export default function installEmoji() {
   function search(q) {
     const parts = String(q || '').toLowerCase().trim().split(/\s+/).filter(Boolean);
     if (!parts.length) return all;
-    return all.filter((it) => parts.every((p) => it.e === p || (' ' + it.words).includes(' ' + p)));
+    // (in another language the emoji's name in that language is searched too: any part of it, so it works for Chinese, which has no spaces)
+    const tr = window.Momento?.i18n?.t;
+    return all.filter((it) => {
+      const mine = tr ? String(tr(it.name) || '').toLowerCase() : '';
+      return parts.every((p) => it.e === p || (' ' + it.words).includes(' ' + p) || (mine && mine !== it.name.toLowerCase() && mine.includes(p)));
+    });
   }
   window.MomentoEmoji = { groups: GROUPS.map(([g]) => g), all, byEmoji, has: (e) => !!byEmoji[e], name: (e) => byEmoji[e]?.name, search };
 })();

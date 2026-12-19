@@ -451,6 +451,7 @@
     if (path === '/api/groups' && method === 'POST') {
       const name = String(body.name || '').trim();
       if (!name) return fail(400, 'Give the group a name.');
+      if (window.momentoGroupNameProblem(name)) return fail(400, window.momentoGroupNameProblem(name));
       const g = { id: 'g' + (++state.seq), name, role: 'owner', members: [{ id: 'dev-user', name: 'You', avatarUrl: '', role: 'owner', you: true, since: new Date().toISOString() }], invites: [] };
       (state.groups ||= []).unshift(g); save();
       return { status: 201, body: { group: describeGroup(g) } };
