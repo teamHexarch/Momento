@@ -50,10 +50,10 @@ if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
 // its page needs (assets/i18n.js picks them). A phrase in a page's chunk that is also used by another page's code,
 // or by shared code, moves to <code>.js, so nothing a page shows goes untranslated by the split.
 const root = path.join(here, '..');
-const PAGE_OF = { 'home.mjs': 'home', 'albums.mjs': 'albums', 'settings.mjs': 'settings', 'social.mjs': 'social', 'privacy.mjs': 'privacy', 'legal.mjs': 'legal' };
+const PAGE_OF = { 'home.mjs': 'home', 'albums.mjs': 'albums', 'emoji.mjs': 'albums', 'settings.mjs': 'settings', 'social.mjs': 'social', 'privacy.mjs': 'privacy', 'legal.mjs': 'legal' };
 const GROUPS = {
   home: ['src/page-scripts/home.js', 'src/components/home', 'src/app/(home)'],
-  albums: ['src/page-scripts/albums.js', 'src/components/albums', 'public/assets/album-settings.js', 'public/assets/event-albums.js', 'src/app/(albums)'],
+  albums: ['src/page-scripts/albums.js', 'src/page-scripts/emoji.js', 'src/components/albums', 'public/assets/album-settings.js', 'public/assets/event-albums.js', 'src/app/(albums)'],
   settings: ['src/page-scripts/settings.js', 'src/components/settings', 'src/app/(settings)'],
   social: ['src/page-scripts/events.js', 'src/components/events', 'src/app/(events)'],
   privacy: ['src/components/privacy', 'src/app/(privacy)', 'src/components/terms', 'src/app/(terms)'],

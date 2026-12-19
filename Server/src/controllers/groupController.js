@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { tidy, lengthOf, LIMITS } from '../utils/text.js';
+import { tidy, lengthOf, LIMITS, GROUP_NAME_RE, GROUP_NAME_RULE } from '../utils/text.js';
 import mongoose from 'mongoose';
 import { config } from '../config/env.js';
 import { Album } from '../models/Album.js';
@@ -41,10 +41,12 @@ async function ensureCode(group) {
 }
 const notFound = () => new HttpError(404, 'Group not found.');
 
-function readName(body) {
-  const name = tidy(body?.name);
+// saved: the group's name today, when renaming. A name saved before the rule is still accepted as it is.
+function readName(body, saved) {
+  const name = tidy(body?.name).normalize('NFC');
   if (!name) throw new HttpError(400, 'Give the group a name.');
   if (lengthOf(name) > LIMITS.title) throw new HttpError(400, `Keep the name to ${LIMITS.title} characters.`, 'TEXT_TOO_LONG', { max: LIMITS.title });
+  if (name !== saved && !GROUP_NAME_RE.test(name)) throw new HttpError(400, GROUP_NAME_RULE, 'NAME_INVALID');
   return name;
 }
 
@@ -223,7 +225,7 @@ export async function show(req, res) {
 
 export async function rename(req, res) {
   const { group } = await ownerOf(req);
-  group.name = readName(req.body);
+  group.name = readName(req.body, group.name);
   await group.save();
   res.json({ group: await view(group, req.user._id) });
 }

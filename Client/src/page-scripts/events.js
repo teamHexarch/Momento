@@ -1480,7 +1480,7 @@ export default function start() {
         const name = await Momento.ask({
           from, title: 'New group', body: 'Name it after the people in it. You’ll get a link and QR code to share next.',
           label: 'Group name', placeholder: 'For example Uni friends', ok: 'Create group', maxLength: 60,
-          check: (v) => (!v ? 'Give the group a name.' : v.length > 60 ? 'Keep the name under 60 characters.' : ''),
+          check: (v) => (v.length > 60 ? 'Keep the name under 60 characters.' : momentoGroupNameProblem(v)),
         });
         if (!name) return;
         let group;
@@ -1558,7 +1558,7 @@ export default function start() {
       async function rename(g, from) {
         const name = await Momento.ask({
           from, title: 'Rename group', label: 'Group name', value: g.name, ok: 'Save name', maxLength: 60,
-          check: (v) => (!v ? 'Give the group a name.' : v.length > 60 ? 'Keep the name under 60 characters.' : ''),
+          check: (v) => (v.length > 60 ? 'Keep the name under 60 characters.' : momentoGroupNameProblem(v, g.name)),
         });
         if (!name || name === g.name) return;
         try {
