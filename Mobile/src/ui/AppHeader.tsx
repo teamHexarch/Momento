@@ -93,6 +93,15 @@ export function AppHeader({ home }: { home?: boolean }) {
     <View pointerEvents="box-none" style={[styles.bar, { paddingTop: insets.top + space[2] }]}>
       <Animated.View pointerEvents="none" style={[styles.fade, { backgroundImage: `linear-gradient(to bottom, ${c.ground}F2 0%, ${c.ground}EB 52%, ${c.ground}9E 72%, ${c.ground}40 88%, ${c.ground}00 100%)` }, veil]} />
       <GlassBackground color={c.lg.bar}>
+        {dev && (
+          // always in sight while the app shows demo data; tap to leave
+          <View pointerEvents="box-none" style={[styles.devRow, { top: insets.top + space[2] }]}>
+            <GlassSurface accessibilityLabel={t('Leave dev mode')} onPress={leaveDev} style={styles.dev}>
+              <View style={[styles.devDot, { backgroundColor: c.lg.control }]} />
+              <Text numberOfLines={1} style={styles.word}>{t('Dev mode')}</Text>
+            </GlassSurface>
+          </View>
+        )}
         <GlassSurface accessibilityLabel={t('Momento, home')} onPress={() => { tick(); if (home) homeTop.current?.(); else router.navigate('/'); }} onLongPress={unlockDev} delayLongPress={3000} style={styles.round}>
           <AlbumGlyph size={24} />
         </GlassSurface>
@@ -108,14 +117,7 @@ export function AppHeader({ home }: { home?: boolean }) {
             </GlassSurface>
           </View>
         )}
-        <View style={styles.space}>
-          {dev && (
-            // always in sight while the app shows demo data; tap to leave
-            <GlassSurface variant="tinted" accessibilityLabel={t('Leave dev mode')} onPress={leaveDev} style={styles.dev}>
-              <Text numberOfLines={1} style={[styles.devWord, { color: '#FFFFFF' }]}>{t('Dev mode')}</Text>
-            </GlassSurface>
-          )}
-        </View>
+        <View style={styles.space} />
         {!!user && <IconButton name="bell" label={t('Notifications')} badge={unread} diameter={BUTTON} onPress={(e) => go('/notifications', e)} />}
         <Menu label={t('Menu')} items={items} trigger={(open) => <IconButton name="menu" label={t('Menu')} diameter={BUTTON} onPress={open} />} />
       </GlassBackground>
@@ -130,7 +132,8 @@ const styles = StyleSheet.create({
   auth: { flexDirection: 'row', flexShrink: 1, gap: space[2] },
   enter: { flexShrink: 1, height: BUTTON, justifyContent: 'center', paddingHorizontal: 16, borderRadius: radius.pill },
   word: { fontFamily: fonts.bodySemibold, fontSize: 14, lineHeight: 18 },
-  space: { flex: 1, alignItems: 'center' },
-  dev: { height: 30, justifyContent: 'center', paddingHorizontal: 12, borderRadius: radius.pill },
-  devWord: { fontFamily: fonts.bodySemibold, fontSize: 12, lineHeight: 16 },
+  space: { flex: 1 },
+  devRow: { position: 'absolute', start: 0, end: 0, alignItems: 'center' },
+  dev: { flexDirection: 'row', alignItems: 'center', gap: space[2], height: BUTTON, paddingHorizontal: space[4], borderRadius: radius.pill },
+  devDot: { width: 8, height: 8, borderRadius: 4 },
 });

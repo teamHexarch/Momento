@@ -14,6 +14,7 @@ import { useI18n } from '@/i18n';
 import { DOCK, dockBottom } from './bars';
 import { GlassSurface } from './glass';
 import { GlassLens, usePicture } from './glass/GlassLens';
+import { railStyle, TRAVEL } from './glass/lens';
 import { tick } from './haptics';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
@@ -24,8 +25,6 @@ const SCAN = 52;
 const MARK = 26;
 /** how far the lens may reach past the tab row as it swells, and its shadow */
 const OUT = 22;
-/** the held lens: wider and taller than a tab (the website's +12 % and +35 %, a little more on a phone) */
-const SWELL = { w: 0.22, h: 0.24 };
 
 /**
  * The website's floating dock (GlassNav.tsx) with Scan raised in its middle. The chosen page lies on a pill that slides
@@ -89,15 +88,15 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
     // slide only when the choice changed; a new width just places it
     if (still || placed.current.at < 0 || placed.current.slot !== slot) x.value = to;
     else if (placed.current.at !== at) {
-      x.value = withSpring(to, motion.spring.slide);
-      lens.value = withSequence(withTiming(1, { duration: 120 }), withDelay(100, withSpring(0, motion.spring.press)));
+      x.value = withSpring(to, motion.spring.lensSlide);
+      lens.value = withSequence(withTiming(1, { duration: 120 }), withDelay(100, withSpring(0, motion.spring.lensOpen)));
     }
     placed.current = { at, slot };
   }, [at, slot, still]);
 
   const pill = useAnimatedStyle(() => ({
     // the lens takes the pill's place while it's out
-    opacity: shown.value * (1 - Math.min(Math.max(open.value * 3, 0), 1)),
+    opacity: shown.value * (1 - Math.min(Math.max((open.value - 0.2) * 4, 0), 1)),
     transform: [{ translateX: x.value }, { scaleX: 1 + 0.06 * lens.value }, { scaleY: 1 + 0.14 * lens.value }],
   }));
 
@@ -133,7 +132,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
       if (still) return;
       // the lens swells out of the pill, then comes to the finger
       if (open.value < 0.01) lensX.value = center(at >= 0 ? at : i);
-      open.value = withSpring(1, motion.spring.press);
+      open.value = withSpring(1, motion.spring.lensOpen);
       follow(e.x);
     },
     onUpdate: (e) => {
@@ -148,11 +147,11 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
       const i = e.canceled && finger.value.slot < 0 ? -1 : finger.value.slot;
       finger.value = { x: 0, slot: -1 };
       if (i >= 0) {
-        lensX.value = withSpring(center(i), motion.spring.slide);
+        lensX.value = withSpring(center(i), motion.spring.lensSlide);
         scheduleOnRN(choose, i);
       }
       // it rests a moment on the tab, then sinks back into the pill
-      open.value = withDelay(140, withSpring(0, motion.spring.press));
+      open.value = withDelay(140, withSpring(0, motion.spring.lensOpen));
     },
   });
 
@@ -161,7 +160,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const { ref: markRef, picture: mark } = usePicture(slot > 0 ? MARK : 0, [c]);
   const place = useDerivedValue(() => {
     const grow = Math.max(open.value, 0);
-    return { x: lensX.value, y: ITEM / 2, w: (slot / 2) * (1 + SWELL.w * grow), h: (ITEM / 2) * (1 + SWELL.h * grow) };
+    return { x: lensX.value, y: ITEM / 2, w: (slot / 2) * (1 + TRAVEL.w * grow), h: (ITEM / 2) * (1 + TRAVEL.h * grow) };
   });
 
   return (
@@ -169,6 +168,8 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
       <View pointerEvents="box-none" style={styles.wrap}>
         {/* clear liquid glass: it bends the water behind it, as the rest of the app's glass does */}
         <GlassSurface variant="bar" style={styles.dock}>
+          {/* the same bar glass as every row of options, over the water it bends */}
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.sheen, railStyle(c)]} />
           <GestureDetector gesture={pan}>
           <View style={styles.row} accessibilityRole="tablist" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
             {slot > 0 && (
@@ -185,7 +186,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
             <View ref={inkRef} collapsable={false} style={styles.ink}>
             {tabs.map((tab) => {
               const focused = tab.name === current || tab.also === current;
-              const ink = focused ? c.ink : c.ink3;
+              const ink = c.ink;
               // Scan's button is the one above; its word down here only widens what can be touched
               const scan = tab.name === 'scan';
               return (
@@ -218,6 +219,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
         {slot > 0 && (
           <GlassLens
             width={width} height={ITEM} out={OUT} place={place} open={open} picture={picture} style={styles.lens}
+            track={{ box: [-PAD, -PAD, width + PAD * 2, ITEM + PAD * 2] }}
             dock={{
               pane: [-PAD, -PAD, width + PAD * 2, ITEM + PAD * 2],
               bead: [width / 2, SCAN / 2 - RAISE - PAD, SCAN / 2], mark, markSize: MARK,
@@ -233,6 +235,7 @@ const styles = StyleSheet.create({
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space[4] },
   wrap: { width: '100%', maxWidth: 520, alignSelf: 'center', paddingTop: RAISE },
   dock: { padding: PAD, borderRadius: radius.pill },
+  sheen: { borderRadius: radius.pill },
   row: { flexDirection: 'row' },
   pill: { position: 'absolute', top: 0, bottom: 0, start: 0, borderRadius: radius.pill },
   ink: { flex: 1, flexDirection: 'row' },

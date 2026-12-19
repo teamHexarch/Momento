@@ -10,6 +10,7 @@ import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
+import { Chip } from '@/ui/Chip';
 import { useFeedback } from '@/ui/Feedback';
 import { Card, Empty, Field, Loading, Screen, SwitchRow, TopBar } from '@/ui/Layout';
 import { LiftModal } from '@/ui/LiftModal';
@@ -178,15 +179,6 @@ function RoundScreen({ albumId, round: r, host, now, reload, pickMine, onGone }:
   );
 }
 
-function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
-  const { c } = useTheme();
-  return (
-    <Pressable accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={onPress}
-      style={[styles.chip, { backgroundColor: on ? c.ink : 'transparent', borderColor: on ? c.ink : c.rule }]}>
-      <Text variant="small" style={{ color: on ? c.paper : c.ink2 }}>{label}</Text>
-    </Pressable>
-  );
-}
 
 type Question = { text: string; options: string[]; answer: number; seconds: string };
 const blankQuestion = (): Question => ({ text: '', options: ['', ''], answer: 0, seconds: '20' });
@@ -194,7 +186,6 @@ const blankQuestion = (): Question => ({ text: '', options: ['', ''], answer: 0,
 /** The host's form for a new game (POST /api/albums/:id/games) */
 function NewGame({ albumId, album, onMade }: { albumId: string; album: AlbumDetail | null; onMade: (id: string) => void }) {
   const { t } = useI18n();
-  const { c } = useTheme();
   const { config } = useAccount();
   const { fail } = useFeedback();
   const allowed = config?.features?.gameTypes;
@@ -231,11 +222,7 @@ function NewGame({ albumId, album, onMade }: { albumId: string; album: AlbumDeta
     <Screen>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
         {types.map((x) => (
-          <Pressable key={x} accessibilityRole="radio" accessibilityState={{ selected: type === x }} onPress={() => { setType(x); setMaxEntries(1); }}
-            style={[styles.typeChip, { backgroundColor: type === x ? gameColor(x, c) : 'transparent', borderColor: type === x ? gameColor(x, c) : c.rule }]}>
-            <Text>{GAME_TYPES[x].icon}</Text>
-            <Text variant="small" style={{ color: type === x ? GAME_INK : c.ink2 }}>{t(GAME_TYPES[x].name)}</Text>
-          </Pressable>
+          <Chip key={x} icon={GAME_TYPES[x].icon} label={t(GAME_TYPES[x].name)} on={type === x} onPress={() => { setType(x); setMaxEntries(1); }} />
         ))}
       </View>
       <Text tone="ink2">{t(GAME_TYPES[type].blurb)}</Text>
@@ -367,6 +354,4 @@ const styles = StyleSheet.create({
   badge: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 10, height: 10, borderRadius: 5 },
   hero: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[4], borderRadius: radius.row },
-  chip: { paddingHorizontal: space[3], height: 34, borderRadius: radius.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  typeChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space[3], height: 38, borderRadius: radius.pill, borderWidth: 1 },
 });

@@ -32,12 +32,12 @@ const H = 28;
 const KNOB = { w: 38, h: 24 };
 const PAD = 2;
 /** the held lens: how far past the knob it swells on each side, and the room it needs */
-const SWELL = { w: 6, h: 5 };
+const SWELL = { w: 9, h: 7 };
 const OUT = 24;
 const TRACK = [0, 0, W, H] as const;
 const TRAVEL = W - KNOB.w - PAD * 2;
 // made here: the gesture's callbacks run on the UI thread, which can't call spring()
-const CROSS = spring(16, 0.92);
+const CROSS = spring(15, 0.7);
 /** a flick faster than this (points a second) goes the way it was flicked */
 const FLICK = 110;
 
@@ -67,7 +67,7 @@ export function Switch({ value, onChange, label, hint, disabled, style }: {
     wake();
     rest();
     pos.value = withSpring(to, CROSS);
-    lens.value = withSequence(withTiming(1, { duration: 110 }), withDelay(150, withSpring(0, motion.spring.press)));
+    lens.value = withSequence(withTiming(1, { duration: 110 }), withDelay(150, withSpring(0, motion.spring.lensOpen)));
   }, [on, round, still]);
 
   const choose = (v: boolean) => { if (v !== on) { tick(); set(v); } };
@@ -75,7 +75,7 @@ export function Switch({ value, onChange, label, hint, disabled, style }: {
 
   const pan = usePanGesture({
     enabled: !disabled, activeOffsetX: [-6, 6], failOffsetY: [-10, 10], hitSlop: 10,
-    onBegin: () => { 'worklet'; if (still) return; scheduleOnRN(wake); lens.value = withSpring(1, motion.spring.press); },
+    onBegin: () => { 'worklet'; if (still) return; scheduleOnRN(wake); lens.value = withSpring(1, motion.spring.lensOpen); },
     onActivate: () => { 'worklet'; start.value = pos.value; },
     onUpdate: (e) => { 'worklet'; pos.value = Math.min(Math.max(start.value + (dir * e.translationX) / TRAVEL, 0), 1); },
     onDeactivate: (e) => {
@@ -85,7 +85,7 @@ export function Switch({ value, onChange, label, hint, disabled, style }: {
       pos.value = still ? (next ? 1 : 0) : withSpring(next ? 1 : 0, CROSS);
       scheduleOnRN(choose, next);
     },
-    onFinalize: () => { 'worklet'; lens.value = withSpring(0, motion.spring.press); scheduleOnRN(rest); },
+    onFinalize: () => { 'worklet'; lens.value = withSpring(0, motion.spring.lensOpen); scheduleOnRN(rest); },
   });
   const tap = useTapGesture({ enabled: !disabled, maxDuration: 1500, maxDistance: 10, hitSlop: 10, onActivate: () => { 'worklet'; scheduleOnRN(toggle); } });
   const gesture = useCompetingGestures(pan, tap);
@@ -115,7 +115,7 @@ export function Switch({ value, onChange, label, hint, disabled, style }: {
         </View>
         <Animated.View style={[styles.knob, knob]} />
         {awake && (
-          <GlassLens width={W} height={H} out={OUT} place={place} open={lens} shown={shown} reach={22} ground={ground}
+          <GlassLens width={W} height={H} out={OUT} place={place} open={lens} shown={shown} ground={ground}
             track={{ box: TRACK, color: off }} fill={colour} fillColor={c.lg.control} />
         )}
       </Animated.View>

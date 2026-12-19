@@ -35,6 +35,8 @@ export type Glass = {
   controlInk: string;
   /** the chosen one of a row (dock, sliding tabs): a white pill by day, teal glass at night */
   selected: { fill: string; sheen: string; rim: string };
+  /** the bar sliding options lie in (the website's --lg-sheen and --lg-edge): the same for the CSS and for the lens */
+  rail: { base: string; top: string; mid: string; low: string; sheen: string; edge: string; glow: string; line: number };
   /** the light wash over the water in a subpage's window, and its lit edge; then a card's sheen and edge */
   windowFace: string; windowRim: string; cardFace: string; cardRim: string;
   /** switches, ticks, sliders */
@@ -76,13 +78,19 @@ export const shore: Palette = {
     // the website since "No orange left" (13-18 December): white glass for buttons, teal for what's on
     accent: '#FFFFFF', accentInk: '#0B1D22', accentCover: 0.9, control: '#2F7F77', controlInk: '#FFFFFF',
     selected: {
-      fill: '#FFFFFF', sheen: 'linear-gradient(180deg, rgba(255,255,255,0.9), rgba(236,245,242,0.9))',
-      rim: '0px 6px 16px -8px rgba(14,42,40,0.45), inset 0px 0px 0px 1px rgba(40,60,70,0.08)',
+      fill: 'rgba(255,255,255,0.42)', sheen: 'linear-gradient(180deg, rgba(255,255,255,0.7), rgba(255,255,255,0.1) 52%, rgba(255,255,255,0.3) 84%, rgba(255,255,255,0.6))',
+      rim: 'inset 0px 1.5px 0px #FFFFFF, inset 0px 0px 0px 1px rgba(255,255,255,0.85), 0px 0px 0px 1px rgba(30,50,60,0.16), 0px 5px 14px -5px rgba(20,40,50,0.45)',
+    },
+    rail: {
+      base: 'rgba(255,255,255,0)', top: 'rgba(255,255,255,0.5)', mid: 'rgba(255,255,255,0.08)', low: 'rgba(255,255,255,0.24)',
+      sheen: 'linear-gradient(180deg, rgba(255,255,255,0.5), rgba(255,255,255,0.08) 47%, rgba(255,255,255,0.19) 82%, rgba(255,255,255,0.5))',
+      edge: 'inset 0px 1.2px 0px rgba(255,255,255,0.9), inset 0px 0px 0px 1px rgba(40,60,70,0.13)',
+      glow: 'rgba(255,255,255,0.4)', line: 0.95,
     },
     windowFace: 'linear-gradient(180deg, rgba(255,255,255,0.42), rgba(255,255,255,0.24) 40%, rgba(255,255,255,0.3))',
     windowRim: 'inset 0px 0px 0px 1.5px rgba(255,255,255,0.85), inset 0px 2px 3px rgba(255,255,255,0.9), inset 0px 0px 18px 2px rgba(255,255,255,0.35)',
     cardFace: 'linear-gradient(180deg, rgba(255,255,255,0.5), rgba(255,255,255,0.2) 58%, rgba(255,255,255,0.32))',
-    cardRim: 'inset 0px 1px 1px rgba(255,255,255,0.95), inset 0px 0px 0px 1px rgba(40,60,70,0.11), 0px 18px 40px -26px rgba(20,40,50,0.45)',
+    cardRim: 'inset 0px 1px 0px rgba(255,255,255,0.95), inset 0px 0px 0px 1px rgba(40,60,70,0.11), 0px 18px 40px -26px rgba(20,40,50,0.45)',
     danger: '#B93D32', dangerInk: '#FFFFFF', deep: '#173A32',
     card: '#FBFCF8',
     see: { clear: 0.5, card: 0.74 },
@@ -122,12 +130,18 @@ export const moonlight: Palette = {
     accent: '#CFEDE6', accentInk: '#FFFFFF', accentCover: 0.2, control: '#3FBFA8', controlInk: '#06201C',
     selected: {
       fill: 'rgba(86,205,184,0.34)', sheen: 'linear-gradient(180deg, rgba(255,255,255,0.3), rgba(255,255,255,0.03) 48%, rgba(120,235,212,0.18))',
-      rim: 'inset 0px 1px 1px rgba(255,255,255,0.55), inset 0px 0px 0px 1px rgba(160,245,226,0.5), 0px 4px 16px -4px rgba(70,220,190,0.45)',
+      rim: 'inset 0px 1px 0px rgba(255,255,255,0.5), inset 0px 0px 0px 1px rgba(160,245,226,0.5), 0px 4px 16px -4px rgba(70,220,190,0.45)',
+    },
+    rail: {
+      base: 'rgba(6,24,30,0.18)', top: 'rgba(255,255,255,0.19)', mid: 'rgba(255,255,255,0.055)', low: 'rgba(120,225,205,0.17)',
+      sheen: 'linear-gradient(180deg, rgba(255,255,255,0.19), rgba(255,255,255,0.055) 47%, rgba(120,225,205,0.14) 82%, rgba(130,230,210,0.36))',
+      edge: 'inset 0px 1.2px 0px rgba(255,255,255,0.4), inset 0px 0px 0px 1px rgba(255,255,255,0.13)',
+      glow: 'rgba(140,235,215,0.26)', line: 0.5,
     },
     windowFace: 'linear-gradient(180deg, rgba(70,130,138,0.26), rgba(24,62,70,0.2) 40%, rgba(40,90,96,0.24))',
     windowRim: 'inset 0px 0px 0px 1px rgba(255,255,255,0.22), inset 0px 1.5px 2px rgba(255,255,255,0.3), inset 0px 0px 18px 2px rgba(143,220,203,0.08)',
     cardFace: 'linear-gradient(180deg, rgba(70,110,118,0.36), rgba(14,36,44,0.34) 58%, rgba(32,66,74,0.36))',
-    cardRim: 'inset 0px 1px 1px rgba(255,255,255,0.24), inset 0px 0px 0px 1px rgba(255,255,255,0.1), 0px 18px 40px -26px rgba(0,0,0,0.7)',
+    cardRim: 'inset 0px 1px 0px rgba(255,255,255,0.24), inset 0px 0px 0px 1px rgba(255,255,255,0.1), 0px 18px 40px -26px rgba(0,0,0,0.7)',
     danger: '#B5324E', dangerInk: '#FFFFFF', deep: '#173A32',
     card: '#14282E',
     see: { clear: 0.56, card: 0.8 },
@@ -209,6 +223,9 @@ export const motion = {
     press: spring(16, 0.85),
     hover: spring(15, 0.95),
     slide: spring(16, 0.92),
+    /** the sliding lens alone keeps the website's own springs: travelling, and opening */
+    lensSlide: spring(14, 0.75),
+    lensOpen: spring(16, 0.6),
     drag: spring(40, 0.999),
     dropletOut: spring(5, 0.72),
     dropletIn: spring(13, 0.7),

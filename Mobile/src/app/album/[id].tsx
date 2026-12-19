@@ -9,7 +9,9 @@ import { useBackdropScroll } from '@/ui/Backdrop';
 import { useTheme } from '@/theme/ThemeProvider';
 import { motion, radius, space } from '@/theme/tokens';
 import { displayCode } from '@/join/code';
-import { useAlbum, type Sort } from '@/poll/useAlbum';
+import { keeps, people, type Show } from '@/albums/filters';
+import { guestsOf } from '@/albums/sections';
+import { albumPhotos, useAlbum, type Sort } from '@/poll/useAlbum';
 import { useUploads } from '@/upload/UploadProvider';
 import { useUnread } from '@/notify/UnreadProvider';
 import { downloadPhotos, downloadAlbumZip } from '@/files/download';
@@ -20,7 +22,9 @@ import { Icon, type IconName } from '@/ui/Icon';
 import { Menu } from '@/ui/Menu';
 import { LiftModal } from '@/ui/LiftModal';
 import { PopupPanel } from '@/ui/PopupPanel';
+import { GRID, gridTile } from '@/ui/photoGrid';
 import { QrCode } from '@/ui/QrCode';
+import { Segmented } from '@/ui/Segmented';
 import { Text } from '@/ui/Text';
 import { useFeedback } from '@/ui/Feedback';
 import { RequireLogin } from '@/ui/RequireLogin';
@@ -45,7 +49,8 @@ type Bulk = 'download' | 'bookmark' | 'hide' | 'delete';
 /**
  * One album (the site's album viewer): photos in a grid, kept live; add photos from the gallery or the camera;
  * share the code, QR and link; select photos to download, bookmark, hide or delete; host settings, games, deleted photos.
- * Sorting and the album's bookmark sit in sight in the header; less used things are under ⋯ (Audit #2 Issue 11).
+ * Laid out as the website's: its name once, in the window's header, with the details, sorting and filters under it, and
+ * adding photos in a bar at the foot. Less used things are under ⋯ (Audit #2 Issue 11).
  */
 function AlbumScreen() {
   // invite=1 (from Home's Invite button) opens with the code, QR and link showing
@@ -59,6 +64,18 @@ function AlbumScreen() {
   const { refresh: refreshUnread } = useUnread();
   const [sort, setSort] = useState<Sort>({ by: 'uploaded', order: 'desc' });
   const a = useAlbum(id, sort);
+  const [show, setShow] = useState<Show>('all');
+  const [who, setWho] = useState<string | null>(null);
+  const filtered = show !== 'all' || who !== null;
+  const photos = useMemo(() => (filtered ? a.photos.filter((p) => keeps(p, show, who)) : a.photos), [a.photos, filtered, show, who]);
+  const everyone = useMemo(() => people(a.photos), [a.photos]);
+  // a filter looks through the whole album, so the rest of it is fetched while one is on
+  const { hasMore, loadingMore, loadMore } = a;
+  useEffect(() => { if (filtered && hasMore && !loadingMore) loadMore(); }, [filtered, hasMore, loadingMore, loadMore]);
+  // what the viewer swipes through
+  const list = `filter:${id}`;
+  useEffect(() => { if (filtered) albumPhotos.set(list, photos); }, [filtered, photos, list]);
+  useEffect(() => () => { albumPhotos.delete(list); }, [list]);
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [sharing, setSharing] = useState(invite === '1');
@@ -83,7 +100,7 @@ function AlbumScreen() {
   const progress = sending.length ? sending.reduce((s, i) => s + i.sent, 0) / Math.max(1, sending.reduce((s, i) => s + i.size, 0)) : 0;
 
   const cols = width > 700 ? 5 : 3;
-  const tile = (width - space[1] * (cols + 1)) / cols;
+  const tile = gridTile(width, cols);
   const album = a.album;
   const host = album?.role === 'host';
   const shareLink = album?.code ? `${API_BASE}/s/${album.code}` : null;
@@ -93,10 +110,6 @@ function AlbumScreen() {
   const endSelect = () => { setSelecting(false); setSelected(new Set()); };
   const chosen = useMemo(() => a.photos.filter((p) => selected.has(p.id)), [a.photos, selected]);
 
-  const addPhotos = async () => {
-    const from = await choose({ title: t('Add photos'), choices: [{ value: 'library', label: t('Choose from gallery') }, { value: 'camera', label: t('Take a photo') }] });
-    if (from) uploads.pick(id, from);
-  };
 
   const more = async () => {
     if (!album) return;
@@ -187,31 +200,41 @@ function AlbumScreen() {
   }
   if (!album) return <View style={{ flex: 1 }}><TopBar onBack={() => router.back()} /><Loading /></View>;
 
+  const guests = guestsOf(album);
+  const status = album.live ? t('Live now') : album.status === 'upcoming' ? t('Coming up') : album.status === 'closed' ? t('Closed to new photos') : null;
   const header = (
-    <View style={{ padding: space[4], gap: space[3] }}>
-      <View style={{ flexDirection: 'row', gap: space[2], flexWrap: 'wrap' }}>
-        {album.live && <Pill text={t('Live now')} tone="tide" />}
-        {album.status === 'upcoming' && <Pill text={t('Coming up')} />}
-        {album.status === 'closed' && <Pill text={t('Closed to new photos')} />}
-        {host && !!album.waiting && <Pill text={t('%1 waiting', album.waiting)} tone="link" />}
+    <View style={styles.header}>
+      <View style={styles.details}>
+        <Text variant="small" tone="ink2">
+          {[formatDate(album.startsAt || album.date), album.venue?.address || album.place, host ? t('Hosted by you') : album.hostName && t('Hosted by $1', album.hostName)].filter(Boolean).join(' · ')}
+        </Text>
+        <View style={styles.stats}>
+          <Text variant="small" tone="ink2">{[t('%1 photos', a.total), guests ? t('%1 guests', guests) : '', album.mine ? t('%1 yours', album.mine) : ''].filter(Boolean).join(' · ')}</Text>
+          {!!status && <Pill text={status} tone={album.live ? 'tide' : 'ink2'} dot={album.live ? c.tide : undefined} />}
+          {host && !!album.waiting && <Pill text={t('%1 waiting', album.waiting)} tone="link" />}
+        </View>
       </View>
-      <Text variant="display">{album.name}</Text>
-      <Text tone="ink2">{[formatDate(album.startsAt || album.date), album.venue?.address || album.place].filter(Boolean).join(' · ')}</Text>
-      <View style={styles.stats}>
-        <Text tone="ink3" variant="small" style={{ flex: 1 }}>{t('%1 photos', a.total)} · {t('%1 guests', album.guests)}{album.hostName && !host ? ` · ${t('Hosted by $1', album.hostName)}` : ''}</Text>
-        {/* how the grid is sorted, in sight and one tap to change */}
-        <Menu
-          label={t('Sort photos')} width={220} align="end"
-          items={[{ heading: t('Sort photos') }, ...SORTS.map((by) => ({ label: sortName(by, t), selected: sort.by === by, onPress: () => setSort(sortOf(by)) }))]}
-          trigger={(open) => (
-            <Button small kind="glass" icon="sliders" title={sortName(sort.by, t)} accessibilityLabel={`${t('Sort photos')}: ${sortName(sort.by, t)}`} onPress={open} />
-          )}
-        />
-      </View>
-      <View style={{ flexDirection: 'row', gap: space[2] }}>
-        <Button icon="upload" title={t('Add photos')} onPress={addPhotos} style={{ flex: 1 }} disabled={album.status === 'closed'} />
-        {!!album.code && <Button icon="qr" title={t('Invite')} kind="glass" onPress={() => setSharing(true)} />}
-      </View>
+      {a.total > 0 && (
+        <>
+          <View style={styles.tools}>
+            <Menu
+              label={t('Sort photos')} width={220} align="start" style={styles.tool}
+              items={[{ heading: t('Sort photos') }, ...SORTS.map((by) => ({ label: sortName(by, t), selected: sort.by === by, onPress: () => setSort(sortOf(by)) }))]}
+              trigger={(open) => <Button kind="glass" icon="sliders" title={sortName(sort.by, t)} accessibilityLabel={`${t('Sort photos')}: ${sortName(sort.by, t)}`} onPress={open} />}
+            />
+            <Menu
+              label={t('Added by')} width={240} align="end" style={styles.tool}
+              items={[{ heading: t('Added by') }, { label: t('Everyone'), selected: who === null, onPress: () => setWho(null) },
+                ...everyone.map((p) => ({ label: p.mine ? t('You') : p.name, detail: t('%1 photos', p.count), selected: who === p.name, onPress: () => setWho(p.name) }))]}
+              trigger={(open) => <Button kind="glass" icon="profile" title={who === null ? t('Everyone') : everyone.find((p) => p.name === who)?.mine ? t('You') : who} accessibilityLabel={`${t('Added by')}: ${who ?? t('Everyone')}`} onPress={open} />}
+            />
+          </View>
+          <Segmented<Show>
+            label={t('Show')} value={show} onChange={setShow} hug style={styles.filters}
+            options={[{ value: 'all', label: t('All') }, { value: 'mine', label: t('Yours') }, { value: 'saved', label: t('Bookmarked') }, { value: 'reacted', label: t('With reactions') }]}
+          />
+        </>
+      )}
       {(sending.length > 0 || failed.length > 0) && (
         <PopupPanel radius={radius.row} style={styles.uploadBar}>
           {sending.length > 0 && (
@@ -249,27 +272,38 @@ function AlbumScreen() {
       />
       <Animated.FlatList
         {...backdrop}
-        data={a.photos}
+        data={photos}
         key={cols}
         numColumns={cols}
         keyExtractor={(p) => p.id}
         ListHeaderComponent={header}
-        contentContainerStyle={{ paddingBottom: selecting ? 120 : space[12], gap: space[1] }}
-        columnWrapperStyle={{ gap: space[1], paddingHorizontal: space[1] }}
+        contentContainerStyle={{ paddingBottom: 110, gap: GRID.gap }}
+        columnWrapperStyle={{ gap: GRID.gap, paddingHorizontal: GRID.pad }}
         onEndReached={a.loadMore}
         onEndReachedThreshold={0.6}
         refreshing={false}
         onRefresh={a.reload}
-        ListEmptyComponent={<Empty icon="image" title={t('No photos yet')} detail={t('Add the first ones from your gallery or camera.')} />}
+        ListEmptyComponent={filtered ? (hasMore ? <Loading /> : (
+          <Empty icon="image" title={t('No photos match these choices.')}>
+            <Button kind="glass" title={t('Show all')} onPress={() => { setShow('all'); setWho(null); }} />
+          </Empty>
+        )) : <Empty icon="image" title={t('No photos yet')} detail={t('Add the first ones from your gallery or camera.')} />}
         renderItem={({ item: p, index }) => (
           <Tile
             photo={p} size={tile} selecting={selecting} on={selected.has(p.id)} picking={picking}
-            onPress={() => (selecting ? toggle(p) : go({ pathname: '/photo/[id]', params: { id: p.id, album: id, index: String(index) } }))}
+            onPress={() => (selecting ? toggle(p) : go({ pathname: '/photo/[id]', params: { id: p.id, album: id, index: String(index), ...(filtered && { list }) } }))}
             onLongPress={() => { if (!selecting) startSelect(); toggle(p); }}
           />
         )}
       />
 
+      {!selecting && (
+        <PopupPanel radius={radius.pill} style={styles.addBar}>
+          <Button icon="upload" title={t('Add photos')} onPress={() => uploads.pick(id, 'library')} style={styles.add} disabled={album.status === 'closed'} />
+          {!!album.code && <IconButton name="qr" label={t('Invite')} onPress={() => setSharing(true)} />}
+          <IconButton name="camera" label={t('Take a photo')} disabled={album.status === 'closed'} onPress={() => uploads.pick(id, 'camera')} />
+        </PopupPanel>
+      )}
       {selecting && (
         <PopupPanel radius={radius.menu} style={styles.selectBar}>
           <BarAction icon="download" label={t('Save')} hint={t('In your gallery, in the Momento album')} busy={doing === 'download'} disabled={!selected.size || busy} onPress={() => selectionActions('download')} />
@@ -362,11 +396,18 @@ function BarAction({ icon, label, said, hint, onPress, busy, disabled, danger }:
 
 const styles = StyleSheet.create({
   tileInside: { flex: 1 },
-  thumb: { width: '100%', height: '100%', borderRadius: 4 },
+  thumb: { width: '100%', height: '100%', borderRadius: GRID.corner },
   picked: { opacity: 0.75 },
   tick: { position: 'absolute', top: 6, end: 6, width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   emoji: { position: 'absolute', bottom: 4, start: 6, fontSize: 16 },
-  stats: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  header: { paddingHorizontal: space[4], paddingTop: space[1], paddingBottom: space[2], gap: space[3] },
+  details: { gap: space[1] },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2] },
+  tools: { flexDirection: 'row', gap: space[2] },
+  tool: { flex: 1 },
+  filters: { alignSelf: 'stretch' },
+  addBar: { position: 'absolute', start: space[3], end: space[3], bottom: space[4], flexDirection: 'row', alignItems: 'center', gap: space[2], padding: 6 },
+  add: { flex: 1 },
   barAction: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 52, borderRadius: radius.group, paddingHorizontal: 2 },
   barIcon: { height: 22 },
   faded: { opacity: 0.45 },

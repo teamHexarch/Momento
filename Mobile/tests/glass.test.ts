@@ -20,7 +20,11 @@ for (const c of [shore, moonlight]) {
     for (const variant of ['primary', 'clear', 'menu', 'card', 'tinted'] as const) {
       readable(glassInk(variant, c), rgba(glassColor({ variant, c, surface: c.ground })), variant);
     }
-    readable(c.ink, over(c.lg.selected.fill, over(c.lg.bar, ground)), 'the chosen tab');
+    for (const sheen of [c.lg.rail.top, c.lg.rail.mid, c.lg.rail.low]) {
+      const rail = over(sheen, over(c.lg.rail.base, ground));
+      readable(c.ink, rail, 'an option on the bar');
+      readable(c.ink, over(c.lg.selected.fill, rail), 'the chosen tab');
+    }
     readable(c.lg.controlInk, rgba(c.lg.control), 'the chosen day');
   });
 

@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { api, type AlbumList } from '@/api';
+import { api, type AlbumList, type AlbumSummary } from '@/api';
 import { useAccount } from '@/auth/AccountProvider';
 import { useI18n } from '@/i18n';
 import { displayCode } from '@/join/code';
@@ -14,7 +14,7 @@ import { Menu } from '@/ui/Menu';
 import { Segmented } from '@/ui/Segmented';
 import { Text } from '@/ui/Text';
 import { AlbumTile, FeaturedAlbum } from './AlbumTile';
-import { byYear, featured, liveEvent, matches, type Filter } from './sections';
+import { byYear, featured, matches, type Filter } from './sections';
 
 /** two tiles side by side on a phone, more on a wide screen */
 const TILE = 170;
@@ -43,11 +43,18 @@ export function AlbumsScreen() {
   const lead = useMemo(() => featured(all, Date.now()), [all]);
   const years = useMemo(() => byYear(all.filter((a) => matches(a, filter, query))), [all, filter, query]);
 
+  // shown at once, and put back if the server says no
+  const bookmark = (album: AlbumSummary) => async () => {
+    const put = (saved: boolean) => setData((d) => d && { ...d, albums: d.albums.map((a) => (a.id === album.id ? { ...a, saved } : a)) });
+    put(!album.saved);
+    try { put((await api.albums.save(album.id, !album.saved)).saved); } catch (e) { put(album.saved); fail(e); }
+  };
+
   if (!data) return <Loading />;
   const open = (id: string) => (e: Parameters<typeof go>[1]) => go({ pathname: '/album/[id]', params: { id } }, e);
   const invites = data.invites ?? [];
   const asked = all.filter((a) => !!a.waiting);
-  const live = all.filter(liveEvent).length;
+  const live = all.filter((a) => a.live).length;
   const columns = Math.max(2, Math.floor(width / TILE));
   // while searching, what's above the search steps aside, so what's found is in sight over the keyboard
   const searching = !!query.trim();
@@ -65,7 +72,7 @@ export function AlbumsScreen() {
         </View>
       </View>
 
-      {lead && !searching && <FeaturedAlbum album={lead.album} why={lead.why} onPress={open(lead.album.id)} />}
+      {lead && !searching && <FeaturedAlbum album={lead.album} onPress={open(lead.album.id)} onBookmark={bookmark(lead.album)} />}
 
       {!searching && (!!invites.length || !!asked.length) && (
         <View style={styles.part}>
@@ -128,7 +135,7 @@ export function AlbumsScreen() {
               {Array.from({ length: columns }, (_, i) => {
                 const a = albums[row * columns + i];
                 // an empty place keeps the last row's tiles the width of the others
-                return a ? <AlbumTile key={a.id} album={a} onPress={open(a.id)} /> : <View key={i} style={styles.blank} />;
+                return a ? <AlbumTile key={a.id} album={a} onPress={open(a.id)} onBookmark={bookmark(a)} /> : <View key={i} style={styles.blank} />;
               })}
             </View>
           ))}

@@ -13,6 +13,8 @@ import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Empty, Loading, TopBar } from '@/ui/Layout';
 import { PopupPanel } from '@/ui/PopupPanel';
+import { Segmented } from '@/ui/Segmented';
+import { GRID, gridTile } from '@/ui/photoGrid';
 import { Text } from '@/ui/Text';
 import { useFeedback } from '@/ui/Feedback';
 import { formatDate } from '@/ui/format';
@@ -72,7 +74,7 @@ export default function Bin() {
   }, []));
 
   const list = tab === 'deleted' ? trash : hidden;
-  const tile = (width - space[1] * 4) / 3;
+  const tile = gridTile(width, 3);
   // what's chosen and still here (a photo shown again, restored or deleted full size has gone)
   const ids = [...stillThere(picked, (list ?? []).map((p) => p.id))];
   const endSelect = () => { setSelecting(false); setPicked(new Set()); };
@@ -120,14 +122,8 @@ export default function Bin() {
         right={!selecting && !!list?.length && <Button small kind="plain" title={t('Select')} onPress={() => setSelecting(true)} />}
       />
       <View style={styles.tabs}>
-        {(['deleted', 'hidden'] as Tab[]).map((k) => (
-          <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} onPress={() => { setTab(k); endSelect(); }}
-            style={[styles.tab, { borderColor: tab === k ? c.ink : c.rule, backgroundColor: tab === k ? c.ink : 'transparent' }]}>
-            <Text variant="small" style={{ color: tab === k ? c.paper : c.ink2 }}>
-              {k === 'deleted' ? t('Recently deleted') : t('Hidden')} {k === 'deleted' ? trash?.length ?? '' : hidden?.length ?? ''}
-            </Text>
-          </Pressable>
-        ))}
+        <Segmented<Tab> label={t('Deleted and Hidden')} value={tab} onChange={(k) => { setTab(k); endSelect(); }}
+          options={[{ value: 'deleted', label: t('Recently deleted'), count: trash?.length }, { value: 'hidden', label: t('Hidden'), count: hidden?.length }]} />
       </View>
       {list === null ? <Loading /> : (
         <Animated.FlatList
@@ -135,7 +131,7 @@ export default function Bin() {
           data={list as (TrashPhoto | HiddenPhoto)[]} numColumns={3} keyExtractor={(p) => p.id}
           ListHeaderComponent={tab === 'deleted' && list.length ? <Text variant="small" tone="ink3" style={{ padding: space[3] }}>{t('Photos stay here for 30 days, then they’re deleted for good.')}</Text> : undefined}
           ListEmptyComponent={<Empty icon={tab === 'deleted' ? 'trash' : 'eyeOff'} title={tab === 'deleted' ? t('Nothing deleted') : t('Nothing hidden')} />}
-          contentContainerStyle={{ gap: space[1], padding: space[1], paddingBottom: 120 }} columnWrapperStyle={{ gap: space[1] }}
+          contentContainerStyle={{ gap: GRID.gap, padding: GRID.pad, paddingBottom: 120 }} columnWrapperStyle={{ gap: GRID.gap }}
           renderItem={({ item: p, index }) => {
             const on = picked.has(p.id);
             const pick = () => setPicked((cur) => toggled(cur, p.id));
@@ -146,7 +142,7 @@ export default function Bin() {
                 accessibilityLabel={'by' in p ? t('Photo by $1', p.by) : p.albumName}
                 onPress={() => (selecting ? pick() : open(index))}
                 onLongPress={() => { if (!selecting) setSelecting(true); pick(); }}>
-                <Image source={{ uri: imageUri(p.miniUrl || p.thumbnailUrl) }} onLoad={zoom.onLoad} style={{ width: tile, height: tile, borderRadius: 4, backgroundColor: c.paper2, opacity: on ? 0.6 : 1 }} />
+                <Image source={{ uri: imageUri(p.miniUrl || p.thumbnailUrl) }} onLoad={zoom.onLoad} style={{ width: tile, height: tile, borderRadius: GRID.corner, backgroundColor: c.paper2, opacity: on ? 0.6 : 1 }} />
                 {/* choosing: an empty circle on every photo, ticked once chosen */}
                 {selecting && (
                   <View style={[styles.tick, { backgroundColor: on ? c.tide : 'rgba(0,0,0,0.25)', borderColor: '#fff' }]}>
@@ -172,8 +168,7 @@ export default function Bin() {
 }
 
 const styles = StyleSheet.create({
-  tabs: { flexDirection: 'row', gap: space[2], padding: space[3] },
-  tab: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 14, height: 36, justifyContent: 'center' },
+  tabs: { padding: space[3] },
   tick: { position: 'absolute', top: 6, right: 6, width: 24, height: 24, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   until: { position: 'absolute', bottom: 4, left: 6, color: '#fff', textShadowColor: '#000', textShadowRadius: 3 },
   bar: { position: 'absolute', left: space[3], right: space[3], bottom: space[6], flexDirection: 'row', justifyContent: 'space-around', padding: space[2] },

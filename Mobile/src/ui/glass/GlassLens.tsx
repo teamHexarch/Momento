@@ -5,7 +5,7 @@ import { Canvas, FilterMode, Fill, ImageShader, makeImageFromView, MipmapMode, S
 import { useTheme } from '@/theme/ThemeProvider';
 import { motion } from '@/theme/tokens';
 import { waterTex } from '../Backdrop';
-import { dockLook, lensLook, NO_DOCK, NO_TRACK } from './lens';
+import { dockLook, flatLook, lensLook, NO_DOCK, NO_TRACK, railLook } from './lens';
 import { rgba, type Rgba } from './material';
 import { LENS } from './shaders';
 
@@ -45,18 +45,17 @@ export function usePicture(width: number, deps: DependencyList) {
  * switches, sliders). Put it over the control, as its sibling or last child; the control moves `place`, opens it with
  * `open` (0 hidden, 1 out) and fades its own resting pill or knob by `shown`.
  */
-export function GlassLens({ width, height, out, place, open, shown, reach, ground, picture, track, fill, fillColor, inkOn, dock, style }: {
+export function GlassLens({ width, height, out, place, open, shown, ground, picture, track, fill, fillColor, inkOn, dock, style }: {
   /** the control's size, and how far round it the lens may reach (its shadow too) */
   width: number; height: number; out: number;
   place: SharedValue<LensPlace>; open: SharedValue<number>;
   /** set to 1 once the lens can be seen, for a lens put up only while it's used */
   shown?: SharedValue<number>;
-  /** half the open lens's height */
-  reach?: number;
   /** what the control lies on (see useGround); the dock by default */
   ground?: Rgba;
   picture?: Picture;
-  track?: { box: readonly [number, number, number, number]; color: string };
+  /** the control's track: one flat colour, or (none given) the bar's own glass, as railStyle paints it */
+  track?: { box: readonly [number, number, number, number]; color?: string };
   fill?: SharedValue<LensFill>; fillColor?: string;
   /** the words' colour where the fill has reached them */
   inkOn?: string;
@@ -77,13 +76,14 @@ export function GlassLens({ width, height, out, place, open, shown, reach, groun
   const [px, py, pw, ph] = dock?.pane ?? NONE;
   const [bx, by, br] = dock?.bead ?? NONE;
   const fixed = useMemo(() => ({
-    ...lensLook(c, 1 / PixelRatio.get(), ground, reach), ...NO_TRACK, ...NO_DOCK,
+    ...lensLook(c, 1 / PixelRatio.get(), ground), ...NO_TRACK, ...NO_DOCK,
+    ...(track && (track.color ? flatLook(track.color) : railLook(c))),
     ...(dock && dockLook(c, [px + out, py + out, pw, ph], [bx + out, by + out, br], dock.markSize)),
     uRow: [out, out],
     uBar: [tx + out, ty + out, tw, th],
-    uBarColor: track ? rgba(track.color) : NONE,
+    uSize: [width + out * 2, height + out * 2],
     uInkOn: inkOn ? rgba(inkOn) : NONE,
-  }), [c, ground, reach, out, tx, ty, tw, th, track?.color, inkOn, px, py, pw, ph, bx, by, br, dock?.markSize]); // eslint-disable-line react-hooks/exhaustive-deps
+  }), [c, ground, out, width, height, tx, ty, tw, th, track?.color, inkOn, px, py, pw, ph, bx, by, br, dock?.markSize]); // eslint-disable-line react-hooks/exhaustive-deps
   const paint = useMemo(() => (fillColor ? rgba(fillColor) : NONE), [fillColor]);
 
   const markScale = dock?.mark.scale;
@@ -104,7 +104,6 @@ export function GlassLens({ width, height, out, place, open, shown, reach, groun
       uCenter: [out + p.x, out + p.y],
       uHalf: [Math.max(p.w, 1), Math.max(p.h, 1)],
       uOpen: Math.min(Math.max(o, 0), 1),
-      uMag: 1 + (fixed.uMag - 1) * Math.min(Math.max(o, 0), 1),
       uFill: f ? [f.box[0] + out, f.box[1] + out, f.box[2], f.box[3]] : [0, 0, 0, 0],
       uFillColor: [paint[0]!, paint[1]!, paint[2]!, f ? paint[3]! * Math.min(Math.max(f.alpha, 0), 1) : 0],
     };

@@ -11,10 +11,10 @@ import { Button, IconButton } from '@/ui/Button';
 import { Pill, Screen, TopBar } from '@/ui/Layout';
 import { LiftModal } from '@/ui/LiftModal';
 import { Segmented } from '@/ui/Segmented';
+import { GRID, gridTile } from '@/ui/photoGrid';
 import { Text } from '@/ui/Text';
 
 const COLUMNS = 3;
-const GAP = space[1];
 
 const camera = (key: Camera) => CAMERAS.find((c) => c.key === key)!.name;
 
@@ -28,15 +28,13 @@ export default function SampleAlbum() {
   const [filter, setFilter] = useState<Camera | 'all'>('all');
   const [open, setOpen] = useState<number | null>(null);
   const shown = fromCamera(filter);
-  const tile = Math.floor((width - GAP * (COLUMNS + 1)) / COLUMNS);
+  const tile = gridTile(width, COLUMNS);
 
   return (
     <View style={{ flex: 1 }}>
-      <TopBar title={t('Sample album')} onBack={() => router.back()} />
+      <TopBar title={t('Rooftop Birthday')} right={<Pill text={t('Sample')} />} onBack={() => router.back()} />
       <Screen padded={false}>
         <View style={styles.head}>
-          <Pill text={t('Sample')} />
-          <Text variant="display" accessibilityRole="header">{t('Rooftop Birthday')}</Text>
           <Text tone="ink2">{t('%1 photos from %2 cameras', SAMPLE.length, CAMERAS.length)}</Text>
           <Segmented<Camera | 'all'>
             label={t('Camera')} value={filter} onChange={setFilter}
@@ -46,7 +44,7 @@ export default function SampleAlbum() {
         <View style={styles.grid}>
           {shown.map((p, i) => (
             <Pressable key={p.id} accessibilityRole="imagebutton" accessibilityLabel={`${t('Photo %1 of %2', i + 1, shown.length)}. ${camera(p.camera)}`} onPress={() => setOpen(i)}>
-              <Image source={samplePhotos[p.id]} style={{ width: tile, height: tile, borderRadius: 4 }} />
+              <Image source={samplePhotos[p.id]} style={{ width: tile, height: tile, borderRadius: GRID.corner }} />
             </Pressable>
           ))}
         </View>
@@ -93,7 +91,7 @@ function Viewer({ photos, at, onClose }: { photos: SamplePhoto[]; at: number; on
 
 const styles = StyleSheet.create({
   head: { paddingHorizontal: space[5], gap: space[2] },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, paddingHorizontal: GAP },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID.gap, paddingHorizontal: GRID.pad },
   end: { paddingHorizontal: space[5] },
   viewer: { flex: 1 },
   viewerTop: { position: 'absolute', left: space[4], right: space[4], flexDirection: 'row', alignItems: 'center', gap: space[3] },

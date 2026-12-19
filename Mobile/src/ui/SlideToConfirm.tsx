@@ -78,7 +78,7 @@ export function SlideToConfirm({ label, onConfirm, color, ink = '#FFFFFF', disab
       // only the thumb starts a slide
       grabbed.value = !locked.value && (dir > 0 ? e.x : width - e.x) <= x.value + thumb + 14;
       if (!grabbed.value) return;
-      if (!still) held.value = withSpring(1, motion.spring.press);
+      if (!still) held.value = withSpring(1, motion.spring.lensOpen);
       scheduleOnRN(touch);
     },
     onUpdate: (e) => {
@@ -104,7 +104,7 @@ export function SlideToConfirm({ label, onConfirm, color, ink = '#FFFFFF', disab
     },
     onFinalize: () => {
       'worklet';
-      held.value = withSpring(0, motion.spring.press);
+      held.value = withSpring(0, motion.spring.lensOpen);
       if (!locked.value) x.value = still ? 0 : withSpring(0, motion.spring.slide);
     },
   });
@@ -155,7 +155,7 @@ export function SlideToConfirm({ label, onConfirm, color, ink = '#FFFFFF', disab
           <View style={[styles.words, words, { start: thumb, top: -PAD }]}>{text(ink)}</View>
         </Animated.View>
         {width > 0 && (
-          <GlassLens width={width} height={height} out={OUT} place={place} open={held} picture={picture} reach={28} ground={ground}
+          <GlassLens width={width} height={height} out={OUT} place={place} open={held} picture={picture} ground={ground}
             track={{ box: [0, 0, width, height], color: bare }} fill={pulled} fillColor={fill} inkOn={ink} />
         )}
         <Animated.View style={[styles.knob, round, knob]}>

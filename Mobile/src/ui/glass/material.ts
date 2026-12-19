@@ -71,34 +71,33 @@ export function glassUniforms({ variant, c, surface, color, width, height, radiu
   const r = Math.max(0, Math.min(radius, width / 2, height / 2));
   const short = Math.min(width, height) / 2;
   const big = variant === 'card' || variant === 'menu' || short > 40;
-  const bead = variant === 'tinted' || variant === 'danger';
+  const tinted = variant === 'tinted' || variant === 'danger';
   const main = variant === 'primary';
   const lum = 0.2126 * under[0] + 0.7152 * under[1] + 0.0722 * under[2];
   const t = Math.min(Math.max((lum - 0.25) / 0.35, 0), 1);
   const small = width / Math.max(height, 1) <= 2.2;
   // the website's rim: white, brightest at the top and the bottom; fainter on coloured glass and at night
-  const rim: [number, number, number] = bead ? [0.9, 0.25, 0.5] : night ? (main ? [0.75, 0.3, 0.5] : [0.6, 0.22, 0.4]) : [1, 0.6, 0.95];
+  const rim: [number, number, number] = tinted ? [0.6, 0.25, 0.4] : night ? (main ? [0.75, 0.3, 0.5] : [0.6, 0.22, 0.4]) : [1, 0.6, 0.95];
   return {
     shader: {
       uSize: [width, height],
       uRadius: r,
       uPx: px,
       // the bend stays near the edge: a card's falls off steeply (as the website's GlassCard), a button's a bit wider
-      // a coloured bead is a thick, curved slab: its bend reaches further in and falls off gently
-      uBand: bead ? Math.max(4, Math.min(0.5 * short, 16)) : Math.max(4, 0.7 * short),
-      uCurve: bead ? 3 : big ? 12 : 5,
-      uRefract: bead ? 16 : big ? 22 : 12,
-      uChroma: bead ? 0.1 : big ? 0.04 : 0.08,
-      uSat: bead ? 0.6 : 0.35,
+      uBand: Math.max(4, 0.7 * short),
+      uCurve: big ? 12 : 5,
+      uRefract: big ? 22 : 12,
+      uChroma: big ? 0.04 : 0.08,
+      uSat: 0.35,
       uBlur: 2,
       uUnder: under,
       uColor: glassWash(variant, c, color),
       uRim: rim,
       uRimW: 1.5,
-      uOutline: night ? [0, 0, 0, 0.3] : [11 / 255, 42 / 255, 46 / 255, bead || main ? 0.18 : 0.12],
+      uOutline: night ? [0, 0, 0, 0.3] : [11 / 255, 42 / 255, 46 / 255, tinted || main ? 0.18 : 0.12],
       uOutlineW: 0.6,
-      uSheen: bead ? 0.12 : night ? 0.08 : 0.3,
-      uGloss: bead ? 1 : variant === 'menu' ? 0.1 : night ? 0.2 : 0.35,
+      uSheen: tinted ? 0.1 : night ? 0.08 : 0.3,
+      uGloss: tinted ? 0.15 : variant === 'menu' || variant === 'bar' ? 0.06 : night ? 0.2 : 0.35,
       uTouch: [width / 2, 0],
       uLight: 0,
       uLightR: Math.min(Math.max(0.9 * Math.max(width, height), 36), 180),

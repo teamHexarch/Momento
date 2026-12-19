@@ -58,7 +58,8 @@ export default function PhotoViewer() {
   const { t } = useI18n();
   const { still } = useTheme();
   const { toast, fail, choose, confirm } = useFeedback();
-  const key = params.album ?? params.list ?? '';
+  // a list of its own (Saved, the bin, an album's filter) before the whole album
+  const key = params.list ?? params.album ?? '';
   const [photos, setPhotos] = useState<Photo[]>(() => albumPhotos.get(key) ?? []);
   const start = Math.max(0, photos.findIndex((p) => p.id === params.id));
   const [index, setIndex] = useState(start);

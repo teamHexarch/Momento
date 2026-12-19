@@ -244,6 +244,11 @@ half4 main(float2 xy) {
  * The website's tab lens (GlassLens): a drop of clear glass the size of a tab that swells when pressed and glides with
  * the finger. It magnifies the tabs' icons and words under it, bends them and the water at its rim with a little
  * rainbow, and catches the light along its edge. Drawn on a canvas a little bigger than the tab row, in points.
+ *
+ * The optics (bevel, bend, colour split, inner shading, rim light, caustic, shadow) are the website engine's, number for
+ * number: Client/src/components/liquid-glass/engine.ts, from liquid-glass by bilalgursen, MIT,
+ * https://github.com/bilalgursen/liquid-glass. Don't tune them here: change both or neither. Left out: what its rim
+ * mirrors of the page around it (the rim takes the colour of the water and the bar instead).
  */
 export const LENS = `
 uniform shader water;
@@ -258,23 +263,22 @@ uniform float uLabelScale;    // pixels of the tabs' picture per point
 uniform float2 uCenter;       // the lens's middle on the canvas
 uniform float2 uHalf;         // half its width and height
 uniform float uOpen;          // 0 at rest (hidden), 1 while held or gliding
-uniform float uMag;           // how much it magnifies
-uniform float uRefract;       // how far the rim bends, in points
-uniform float uChroma;        // the rainbow at the rim
 uniform float4 uTrack;        // the dock's colour, and how much it covers the water
-uniform float4 uBody;         // the lens's own faint colour
-uniform float uRimA;          // how bright the rim's line is
-uniform float uShadowA;
 uniform float uPx;            // one pixel, in points
 uniform float4 uBar;          // a control's own track on the canvas: x, y, width, height (no width: none)
 uniform float4 uBarColor;
+uniform float4 uBarTop;       // the sheen laid on it: at its top, under its middle and at its bottom
+uniform float4 uBarMid;
+uniform float4 uBarLow;
+uniform float4 uBarGlow;      // the light gathered inside its bottom edge
+uniform float uBarLine;       // and the line along its top
+uniform float2 uSize;         // the canvas, in points
 uniform float4 uFill;         // the coloured part of that track, the same way
 uniform float4 uFillColor;
 uniform float4 uInkOn;        // the words' colour where they lie on the fill (alpha 0: as they are)
 uniform float4 uPane;         // the bar of glass the row lies in: x, y, width, height (no width: none)
 uniform float4 uPaneRim;      // its rim's strength at the top, the sides and the bottom, and its inner light
 uniform float uPaneGloss;
-uniform float uPaneBend;      // how much further than the words the bar bends, so its edge shows in the lens
 uniform float3 uBead;         // the round button raised on it: its middle and radius (no radius: none)
 uniform float4 uBeadColor;
 uniform float uMarkSize;      // its icon's width in points, and the picture's pixels per point
@@ -339,16 +343,29 @@ half3 bead(float2 xy, half3 under) {
   float refl = (1.0 - smoothstep(0.30, 0.44, down)) * mix(0.34, 0.12, smoothstep(0.0, 0.44, down)) * smoothstep(1.5, 7.0, inside);
   col = mix(col, col * body * 1.25, half(0.25 * uBeadColor.a));
   col = mix(col, mix(body, half3(1.0), 0.55), half(clamp(smoothstep(0.55, 1.0, down) * exp(-inside / 9.0) * 0.75, 0.0, 1.0)));
-  col = mix(col, half3(1.0), half(clamp(refl + s1 + s2, 0.0, 1.0)));
+  col = mix(col, half3(1.0), half(clamp((refl + s1 + s2) * uPaneGloss, 0.0, 1.0)));
   col = mix(col, half3(1.0), half(clamp((d + 1.5) / uPx + 0.5, 0.0, 1.0) * mix(0.25, 0.8, smoothstep(0.15, 1.0, abs(p.y) / r))));
   half4 m = mark.eval((p + uMarkSize * 0.5) * uMarkScale);
   col = col * (1.0 - m.a) + m.rgb;
   return mix(under, col, half(cover));
 }
 
+// the track's own glass (c.lg.rail): its colour, the sheen down it, the light in its bottom edge and along its top
+half3 rail(float2 xy, half3 col) {
+  float on = strip(xy, uBar);
+  if (on <= 0.0) return col;
+  col = mix(col, half3(uBarColor.rgb), half(uBarColor.a * on));
+  float t = clamp((xy.y - uBar.y) / max(uBar.w, 1.0), 0.0, 1.0);
+  float4 sheen = t < 0.47 ? mix(uBarTop, uBarMid, t / 0.47) : mix(uBarMid, uBarLow, (t - 0.47) / 0.53);
+  col = mix(col, half3(sheen.rgb), half(sheen.a * on));
+  float2 b = uBar.zw * 0.5;
+  float inside = max(-box(xy - uBar.xy - b, b, min(b.x, b.y)), 0.0);
+  col = mix(col, half3(uBarGlow.rgb), half(uBarGlow.a * on * exp(-inside / 5.0) * smoothstep(0.55, 1.0, t)));
+  return mix(col, half3(1.0), half(uBarLine * on * exp(-inside / 0.8) * (1.0 - smoothstep(0.1, 0.4, t))));
+}
+
 half3 back(float2 xy) {
-  half3 col = mix(wet(xy), half3(uTrack.rgb), half(uTrack.a));
-  col = mix(col, half3(uBarColor.rgb), half(uBarColor.a * strip(xy, uBar)));
+  half3 col = rail(xy, mix(wet(xy), half3(uTrack.rgb), half(uTrack.a)));
   return mix(col, half3(uFillColor.rgb), half(uFillColor.a * strip(xy, uFill)));
 }
 
@@ -357,73 +374,99 @@ half4 word(float2 xy) {
   return mix(w, half4(half3(uInkOn.rgb) * w.a, w.a), half(uInkOn.a * strip(xy, uFill)));
 }
 
-// what lies under the words: a control's track, or the bar of glass, whose edge bends by more than the words do
-half3 base(float2 at, float2 more) {
-  return uPane.z > 0.0 ? pane(at + more) : back(at);
+// everything under the glass at a point: the control, or the bar it lies in, its words, and the raised button
+half3 under(float2 at) {
+  half3 col = uPane.z > 0.0 ? rail(at, pane(at)) : back(at);
+  half4 w = word(at);
+  col = col * (1.0 - w.a) + w.rgb;
+  return uBead.z > 0.0 ? bead(at, col) : col;
 }
 
-half3 over(float2 at, half3 col) {
-  return uBead.z > 0.0 ? bead(at, col) : col;
+// the engine darkens linear colour; on sRGB values the same factor is k^(1/2.2)
+half3 dim(float3 k) { return half3(pow(clamp(k, 0.0, 1.0), float3(1.0 / 2.2))); }
+half dim1(float k) { return half(pow(clamp(k, 0.0, 1.0), 1.0 / 2.2)); }
+
+float rise(float2 p, float2 b, float r, float bevel) {
+  float t = pow(clamp(-box(p, b, r) / bevel, 0.0, 1.0), 1.0 / 1.4);
+  return sqrt(1.0 - (1.0 - t) * (1.0 - t));
 }
 
 half4 main(float2 xy) {
   if (uOpen < 0.002) return half4(0.0);
-  float r = min(uHalf.x, uHalf.y);
-  float2 p = xy - uCenter;
-  float d = box(p, uHalf, r);
-  float show = smoothstep(0.0, 0.35, uOpen);
+  float pc = uOpen;
+  // the engine's units: an option at rest is 80 tall, and the open lens 35 % taller than it
+  float unit = max(2.0 * uHalf.y / (1.0 + 0.35 * pc) / 80.0, 0.05);
+  float2 b = uHalf / unit;
+  float r = min(b.x, b.y);
+  float2 local = (xy - uCenter) / unit;
+  float dist = box(local, b, r);
+  float aa = uPx / unit;
+  float show = smoothstep(0.0, 0.35, pc);
+  float nx = local.x / b.x;
+  float ny = local.y / b.y;
 
-  // the soft shadow it casts on the dock
-  float ds = box(p - float2(0.0, 5.0), uHalf - 2.0, r - 2.0);
-  float shadow = uShadowA * show * (1.0 - smoothstep(-6.0, 16.0, ds));
-  float mask = clamp(0.5 - d / uPx, 0.0, 1.0);
-  if (mask <= 0.0) return half4(0.04, 0.16, 0.15, 1.0) * half(shadow);
+  // the shadow: one close to the glass, one wider, both gone before the canvas ends
+  float soft = 30.6 * mix(0.6, 1.0, pc);
+  float drop = 19.8 * mix(0.5, 1.0, pc);
+  float near = 1.0 - smoothstep(-6.0, soft, box(local - float2(0.0, drop), b, r));
+  float far = 1.0 - smoothstep(-10.0, soft * 1.5, box(local - float2(0.0, drop * 1.6), b, r));
+  float border = min(min(xy.x, xy.y), min(uSize.x - xy.x, uSize.y - xy.y));
+  float sh = clamp((near + far) * 0.12 * mix(0.55, 1.0, pc) * (smoothstep(-0.1, 0.9, ny) * 0.92 + 0.08) * smoothstep(-4.0, 14.0, dist), 0.0, 0.85) * smoothstep(0.0, 8.0, border);
+  half4 outside = half4(0.0, 0.0, 0.0, (1.0 - dim1(1.0 - sh)) * half(show));
+  float mask = 1.0 - smoothstep(-aa, aa, dist);
+  if (mask <= 0.0) return outside;
 
-  float inside = -d;
-  // the way out of the glass, from the shape's slope
-  float e = 0.75;
-  float2 g = float2(box(p + float2(e, 0.0), uHalf, r) - box(p - float2(e, 0.0), uHalf, r),
-                    box(p + float2(0.0, e), uHalf, r) - box(p - float2(0.0, e), uHalf, r));
-  g = length(g) > 1e-4 ? normalize(g) : float2(0.0, -1.0);
+  // the bevel: a curved rim a good way in, flat in the middle
+  float bevel = mix(33.6, 55.8, pc);
+  float e = 1.25;
+  float h = rise(local, b, r, bevel);
+  float2 grad = float2(rise(local + float2(e, 0.0), b, r, bevel) - h, rise(local + float2(0.0, e), b, r, bevel) - h) / e;
+  float3 normal = normalize(float3(-grad * 42.0, 1.0));
+  float edge = 1.0 - smoothstep(0.0, bevel * 0.35, -dist);
+  float2 dir = normalize(float2(box(local + float2(e, 0.0), b, r) - dist, box(local + float2(0.0, e), b, r) - dist) + 1e-6);
 
-  // the rim curves down: there it shows what lies just past its edge, squeezed in and bent the most, so the
-  // magnified middle runs on into the tabs outside it without a seam
-  float band = r * 0.55;
-  float k = pow(clamp(1.0 - inside / band, 0.0, 1.0), 2.2);
-  float2 at = uCenter + p / uMag + g * k * uRefract * uOpen;
-  float2 split = g * k * uChroma * uOpen;
+  // it magnifies the middle, bends inwards at the rim and splits the colours slightly
+  float2 magnified = local / (0.12 * pc * h + 1.0);
+  float2 bend = -dir * mix(6.0, 37.0, pc) * 0.9 * mix(0.06, 1.0, pc) * pow(edge, 1.6);
+  float split = 0.12 * pc * 0.35;
+  half3 mid = under(uCenter + (magnified + bend) * unit);
+  half3 col = mid;
+  if (edge > 0.002) {
+    col.r = under(uCenter + (magnified + bend * (1.0 + split)) * unit).r;
+    col.b = under(uCenter + (magnified + bend * (1.0 - split)) * unit).b;
+  }
 
-  float2 more = g * k * uPaneBend * uOpen;
+  // the reflection over the top
+  float top = (1.0 - smoothstep(-0.05, 0.75, ny)) * (1.0 - nx * 0.12) * 0.3 * pc * 0.6 + 0.02 * pc;
+  col *= dim(1.0 - float3(1.0, 1.0, 0.72) * top);
 
-  half3 under = base(at, more);
-  under = mix(under, half3(uBody.rgb), half(uBody.a));
-  half4 wr = word(at + split);
-  half4 wg = word(at);
-  half4 wb = word(at - split);
-  half a = max(wg.a, max(wr.a, wb.a));
-  half3 ink = half3(wr.r, wg.g, wb.b);
-  half3 col = over(at, under * (1.0 - a) + ink);
-  // a touch of rainbow in the bent water too
-  col.r = mix(col.r, over(at + split, base(at + split * 2.0, more) * (1.0 - a) + ink).r, half(k * 0.6));
-  col.b = mix(col.b, over(at - split, base(at - split * 2.0, more) * (1.0 - a) + ink).b, half(k * 0.6));
+  // shading inside: just in from the rim, a wide band on the left, a deep ring
+  float up = clamp(-dir.y, 0.0, 1.0);
+  float down = clamp(dir.y, 0.0, 1.0);
+  float right = clamp(dir.x, 0.0, 1.0);
+  float left = clamp(-dir.x, 0.0, 1.0);
+  float inner = 0.1 * pc;
+  col *= dim1(1.0 - smoothstep(bevel * -0.19, bevel * -0.024, dist) * (up + left * 0.6 + right * 0.3 + down * 0.15) * inner * 2.2);
+  col *= dim1(1.0 - smoothstep(bevel * -0.73, bevel * -0.13, dist) * left * inner * 2.0);
+  float hx = (dist + bevel * 0.45) / (bevel * 0.26);
+  col *= dim1(1.0 - exp(-hx * hx) * (right * 0.9 + up * 0.5 + left * 0.4 + down * 0.3) * inner * 1.5);
 
-  // light: from the top left, caught where the rim faces it, and on the far side through the glass
-  float2 L = normalize(float2(-0.55, -0.85));
-  float facing = dot(g, L);
-  float line = 1.0 - smoothstep(0.0, 1.6, inside);
-  float glint = pow(max(facing, 0.0), 3.0) + 0.7 * pow(max(-facing, 0.0), 4.0);
-  float edgeLight = k * (0.10 + 0.35 * glint);
-  col = mix(col, half3(1.0), half(clamp(line * uRimA * (0.45 + 0.55 * glint) + edgeLight, 0.0, 1.0)));
-  // the rim's outer, darker side, that sets it off from a light dock
-  col *= half(1.0 - 0.10 * (1.0 - smoothstep(0.0, 3.0, inside)) * (1.0 - glint));
-  // a soft reflection across the top
-  float down = (p.y + uHalf.y) / (2.0 * uHalf.y);
-  float refl = (1.0 - smoothstep(0.18, 0.42, down)) * smoothstep(2.0, 6.0, inside) * 0.16;
-  col = mix(col, half3(1.0), half(refl));
+  // the rim's light: white where it lands, and on the far side the colour of what is around it
+  float fresnel = pow(clamp(1.0 - normal.z, 0.0, 1.0), 6.0);
+  float rimW = max(aa * 1.1, 1.0);
+  float line = 1.0 - smoothstep(0.0, rimW * 1.6, abs(dist + rimW * 1.8));
+  float fall = exp(-(local.y / 30.0) * (local.y / 30.0));
+  float studio = right * right * fall * 0.9 + down * down * 0.2 + left * left * 0.55;
+  half3 seen = under(uCenter + (local + dir * 16.0) * unit);
+  float most = max(max(float(seen.r), float(seen.g)), float(seen.b));
+  half3 bounce = mix(half3(1.0), seen / half(max(most, 0.001)), half(smoothstep(0.08, 0.5, most)));
+  half3 rim = mix(mix(half3(1.0), bounce, half(down * 0.6)), bounce, half(left * 0.85));
+  col += rim * half(line * studio * 0.55 * pc + fresnel * right * 0.02 * pc);
 
-  float alpha = mask * show;
-  half4 lens = half4(clamp(col, 0.0, 1.0) * half(alpha), half(alpha));
-  half sh = half(shadow * (1.0 - alpha));
-  return lens + half4(0.04, 0.16, 0.15, 1.0) * sh;
+  // warm light gathering inside the bottom edge
+  col += half3(1.0, 0.92, 0.86) * half(smoothstep(0.72, 0.98, 1.0 - h) * down * 0.08 * pc);
+
+  half alpha = half(mask * show);
+  return half4(clamp(col, 0.0, 1.0) * alpha, alpha) + outside * (1.0 - alpha);
 }
 `;

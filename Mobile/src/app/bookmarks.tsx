@@ -7,9 +7,9 @@ import { albumPhotos } from '@/poll/useAlbum';
 import { useI18n } from '@/i18n';
 import { useBackdropScroll } from '@/ui/Backdrop';
 import { useTheme } from '@/theme/ThemeProvider';
-import { space } from '@/theme/tokens';
 import { Empty, Loading, TopBar } from '@/ui/Layout';
 import { useFeedback } from '@/ui/Feedback';
+import { GRID, gridTile } from '@/ui/photoGrid';
 import { imageUri } from '@/ui/imageUri';
 import { zoomTile } from '@/ui/zoom';
 import { go, usePageWidth } from '@/ui/bubble';
@@ -25,7 +25,7 @@ export default function Bookmarks() {
   useEffect(() => {
     api.photos.bookmarked().then((r) => { setPhotos(r.photos); albumPhotos.set('bookmarks', r.photos); }).catch((e) => { fail(e); setPhotos([]); });
   }, [fail]);
-  const tile = (width - space[1] * 4) / 3;
+  const tile = gridTile(width, 3);
   return (
     <View style={{ flex: 1 }}>
       <TopBar title={t('Saved')} onBack={() => router.back()} />
@@ -33,14 +33,14 @@ export default function Bookmarks() {
         <Animated.FlatList
           {...backdrop}
           data={photos} numColumns={3} keyExtractor={(p) => p.id}
-          contentContainerStyle={{ gap: space[1], padding: space[1] }} columnWrapperStyle={{ gap: space[1] }}
+          contentContainerStyle={{ gap: GRID.gap, padding: GRID.pad }} columnWrapperStyle={{ gap: GRID.gap }}
           ListEmptyComponent={<Empty icon="bookmark" title={t('No saved photos yet')} detail={t('Tap the bookmark on a photo to keep it here.')} />}
           renderItem={({ item: p, index }) => {
             // the photo opens out of its tile (see src/ui/zoom.ts)
             const zoom = zoomTile(p.id);
             return (
               <Pressable ref={zoom.ref} onPress={() => go({ pathname: '/photo/[id]', params: { id: p.id, list: 'bookmarks', index: String(index) } })} accessibilityRole="imagebutton">
-                <Image source={{ uri: imageUri(p.miniUrl || p.thumbnailUrl) }} onLoad={zoom.onLoad} style={{ width: tile, height: tile, borderRadius: 4, backgroundColor: c.paper2 }} />
+                <Image source={{ uri: imageUri(p.miniUrl || p.thumbnailUrl) }} onLoad={zoom.onLoad} style={{ width: tile, height: tile, borderRadius: GRID.corner, backgroundColor: c.paper2 }} />
               </Pressable>
             );
           }}

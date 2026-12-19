@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, View } from 'react-native';
 import { router } from 'expo-router';
 import Constants from 'expo-constants';
 import { api } from '@/api';
 import { useAccount } from '@/auth/AccountProvider';
 import { useI18n } from '@/i18n';
-import { useTheme } from '@/theme/ThemeProvider';
-import { radius, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
+import { Chip } from '@/ui/Chip';
 import { Field, Screen, TopBar } from '@/ui/Layout';
 import { Text } from '@/ui/Text';
 import { useFeedback } from '@/ui/Feedback';
@@ -18,7 +18,6 @@ const TOPICS = ['Joining an album', 'Uploads', 'Something else'] as const;
 
 /** Help and support (the ☰ menu): common questions, then the website's support form, POST /api/support */
 export default function Support() {
-  const { c } = useTheme();
   const { t } = useI18n();
   const { user } = useAccount();
   const { toast, fail } = useFeedback();
@@ -50,10 +49,7 @@ export default function Support() {
         <Text tone="ink2">{t('Something not working, or an idea? Tell us and we’ll reply by email.')}</Text>
         <View style={{ flexDirection: 'row', gap: space[2], flexWrap: 'wrap' }}>
           {TOPICS.map((tp) => (
-            <Pressable key={tp} accessibilityRole="radio" accessibilityState={{ selected: topic === tp }} onPress={() => setTopic(tp)}
-              style={[styles.chip, { backgroundColor: topic === tp ? c.ink : 'transparent', borderColor: topic === tp ? c.ink : c.rule }]}>
-              <Text variant="small" style={{ color: topic === tp ? c.paper : c.ink2 }}>{t(tp)}</Text>
-            </Pressable>
+            <Chip key={tp} label={t(tp)} on={topic === tp} onPress={() => setTopic(tp)} />
           ))}
         </View>
         <Field label={t('Your name')} value={name} onChangeText={setName} autoComplete="name" />
@@ -64,7 +60,3 @@ export default function Support() {
     </KeyboardAvoidingView>
   );
 }
-
-const styles = StyleSheet.create({
-  chip: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 16, height: 38, justifyContent: 'center' },
-});

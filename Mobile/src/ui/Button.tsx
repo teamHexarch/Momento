@@ -1,4 +1,4 @@
-import { ActivityIndicator, Pressable, StyleSheet, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, I18nManager, Pressable, StyleSheet, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, size, space } from '@/theme/tokens';
 import { GlassSurface, glassInk, type GlassVariant } from './glass';
@@ -37,7 +37,7 @@ export function Button({
     <>
       <View style={[styles.row, !icon && styles.wide, busy && styles.hidden]}>
         {icon && <Icon name={icon} size={small ? 16 : 18} color={ink} strokeWidth={2} />}
-        <Text variant={big ? 'buttonLg' : small ? 'buttonSm' : 'button'} style={[{ color: ink, flexShrink: 1 }, !icon && styles.words]} numberOfLines={1}>{title}</Text>
+        <Text variant={big ? 'buttonLg' : small ? 'buttonSm' : 'button'} style={[{ color: ink, flexShrink: 1 }, !icon && styles.words]} numberOfLines={1} ellipsizeMode={I18nManager.isRTL ? 'clip' : 'tail'}>{I18nManager.isRTL && icon ? `${title}\u00A0\u00A0` : title}</Text>
       </View>
       {busy && <ActivityIndicator color={ink} style={StyleSheet.absoluteFill} />}
     </>
@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
   base: { borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   // Android measures words the app's font has no letters for (Arabic) narrower than it draws them, and cuts them off
-  // with room to spare: a label on its own gets the button's whole width
+  // with room to spare: a label on its own gets the button's whole width, one beside an icon two spaces more
   wide: { alignSelf: 'stretch', justifyContent: 'center' },
   words: { flexGrow: 1, textAlign: 'center' },
   hidden: { opacity: 0 },

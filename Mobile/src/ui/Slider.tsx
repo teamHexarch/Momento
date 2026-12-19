@@ -74,7 +74,7 @@ export function Slider({ value, onChange, onChangeEnd, min = 0, max = 100, step 
 
   const pan = usePanGesture({
     enabled: !disabled, activeOffsetX: [-4, 4], failOffsetY: [-10, 10],
-    onBegin: () => { 'worklet'; if (!still) press.value = withSpring(1, motion.spring.press); },
+    onBegin: () => { 'worklet'; if (!still) press.value = withSpring(1, motion.spring.lensOpen); },
     onActivate: (e) => {
       'worklet';
       const x = rtl ? length - e.x : e.x;
@@ -89,7 +89,7 @@ export function Slider({ value, onChange, onChangeEnd, min = 0, max = 100, step 
       scheduleOnRN(move, pos.value);
     },
     onDeactivate: () => { 'worklet'; scheduleOnRN(end); },
-    onFinalize: () => { 'worklet'; press.value = withSpring(0, motion.spring.press); },
+    onFinalize: () => { 'worklet'; press.value = withSpring(0, motion.spring.lensOpen); },
   });
   const tap = useTapGesture({
     enabled: !disabled, maxDuration: 1500,
@@ -142,7 +142,7 @@ export function Slider({ value, onChange, onChangeEnd, min = 0, max = 100, step 
         {length > 0 && (
           <>
             <Animated.View style={[styles.thumb, thumb]} />
-            <GlassLens width={length} height={AREA} out={OUT} place={place} open={press} reach={LENS.h / 2} ground={ground}
+            <GlassLens width={length} height={AREA} out={OUT} place={place} open={press} ground={ground}
               track={{ box: [0, top, length, TRACK], color: bare }} fill={reached} fillColor={c.lg.control} />
           </>
         )}

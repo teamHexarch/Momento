@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { api, type Review, type ReviewPart, type ReviewRole, type ReviewScores } from '@/api';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
+import { Chip } from '@/ui/Chip';
 import { useFeedback } from '@/ui/Feedback';
 import { Card, Field, Loading, Screen, TopBar } from '@/ui/Layout';
 import { RequireLogin } from '@/ui/RequireLogin';
@@ -38,7 +39,6 @@ function Stars({ value, onChange, label, big }: { value: number; onChange: (n: n
 /** Review Momento: private feedback for the team (GET/POST/DELETE /api/reviews). Nobody else sees it. */
 export default function Reviews() {
   const { t } = useI18n();
-  const { c } = useTheme();
   const { toast, fail, confirm } = useFeedback();
   const [mine, setMine] = useState<Review | null | undefined>(undefined);
   const [rating, setRating] = useState(0);
@@ -99,10 +99,7 @@ export default function Reviews() {
               <Text variant="label" tone="ink2">{t('You used Momento as')}</Text>
               <View style={{ flexDirection: 'row', gap: space[2] }}>
                 {(['host', 'guest'] as const).map((r) => (
-                  <Pressable key={r} accessibilityRole="radio" accessibilityState={{ selected: role === r }} onPress={() => setRole(role === r ? undefined : r)}
-                    style={[styles.chip, { backgroundColor: role === r ? c.ink : 'transparent', borderColor: role === r ? c.ink : c.rule }]}>
-                    <Text variant="small" style={{ color: role === r ? c.paper : c.ink2 }}>{r === 'host' ? t('A host') : t('A guest')}</Text>
-                  </Pressable>
+                  <Chip key={r} label={r === 'host' ? t('A host') : t('A guest')} on={role === r} onPress={() => setRole(role === r ? undefined : r)} />
                 ))}
               </View>
             </View>
@@ -116,7 +113,3 @@ export default function Reviews() {
     </KeyboardAvoidingView>
   );
 }
-
-const styles = StyleSheet.create({
-  chip: { paddingHorizontal: space[4], height: 36, borderRadius: radius.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-});

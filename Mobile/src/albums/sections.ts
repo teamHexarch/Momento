@@ -14,6 +14,12 @@ export const when = (a: Listed) => Date.parse(a.startsAt || a.date) || 0;
 /** An event going on now. The server calls a plain album live too, as it takes photos any time: that isn't one */
 export const liveEvent = (a: Listed) => !!a.live && !a.anytimeUploads;
 
+/** An event has times or a place to be; anything else is a plain album */
+export const isEvent = (a: { startsAt?: string; zone?: unknown }) => !!a.startsAt || !!a.zone;
+
+/** The server counts the host among an album's guests; people don't (the website leaves them out too) */
+export const guestsOf = (a: { guests: number }) => Math.max(0, a.guests - 1);
+
 export type Why = 'live' | 'next' | 'latest';
 
 /** The album at the top of the page: the event going on now (the newest), else the next one, else the latest album */

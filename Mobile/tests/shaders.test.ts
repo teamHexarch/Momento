@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { GLASS, LENS, WATER, WATER_PALETTE } from '../src/ui/glass/shaders.ts';
-import { dockLook, lensLook, NO_DOCK, NO_TRACK } from '../src/ui/glass/lens.ts';
+import { dockLook, lensLook, NO_DOCK, NO_TRACK, railLook } from '../src/ui/glass/lens.ts';
 import { glassUniforms, rgba } from '../src/ui/glass/material.ts';
 import { moonlight, shore } from '../src/theme/tokens.ts';
 
@@ -54,7 +54,7 @@ test('the tab lens compiles, and the theme and the bar fill it', () => {
     // where it is and how open, as the tab bar gives them each frame
     for (const dock of [NO_DOCK, { ...NO_DOCK, ...dockLook(c, [17, 17, 380, 60], [207, 23, 26], 26) }]) check(effect, {
       ...dock, ...lensLook(c, 1 / 3), uWater: 1, uOrigin: [0, 700], uTexScale: 0.2, uTexSize: [80, 170],
-      uRow: [22, 22], uLabelScale: 3, uCenter: [100, 47], uHalf: [40, 30], uOpen: 1, ...NO_TRACK,
+      uRow: [22, 22], uLabelScale: 3, uCenter: [100, 47], uHalf: [40, 30], uOpen: 1, uSize: [424, 124], ...NO_TRACK, ...railLook(c),
     });
   }
 });
