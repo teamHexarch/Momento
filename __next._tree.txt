@@ -1,0 +1,12 @@
+:HL["/_next/static/chunks/3u8__rir91wq5.css","style"]
+:HL["/_next/static/chunks/0pfxqdqrljslq.css","style"]
+:HL["/_next/static/chunks/3fvk4ph0-4b04.css","style"]
+:HL["/_next/static/chunks/3v5ndq1_jg4kx.css","style"]
+:HL["/assets/fonts/newsreader-latin.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/assets/fonts/switzer-400.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/assets/fonts/switzer-500.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/assets/fonts/switzer-600.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/assets/fonts/shantell-latin.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+2:[["children",{"s":"__PAGE__","h":128}]]
+1:[["children",{"s":"(home)","h":48,"c":"$Q2"}]]
+0:{"b":"6csb652jvblnAJLP6INpO","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
