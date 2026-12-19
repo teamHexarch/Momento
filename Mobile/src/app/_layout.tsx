@@ -10,7 +10,7 @@ import { I18nProvider, takeResume } from '@/i18n';
 import { AccountProvider } from '@/auth/AccountProvider';
 import { FeedbackProvider } from '@/ui/Feedback';
 import { PickerHost } from '@/ui/DatePicker';
-import { Page } from '@/ui/Backdrop';
+import { Page, WaterClock } from '@/ui/Backdrop';
 import { Bubble, isBubbleRoute } from '@/ui/bubble';
 import { UnreadProvider } from '@/notify/UnreadProvider';
 import { useNotificationTaps } from '@/notify/taps';
@@ -37,6 +37,7 @@ export default function RootLayout() {
               <AccountProvider>
                 <UnreadProvider>
                   <UploadProvider>
+                    <WaterClock />
                     <Navigator />
                     <NearbyWatch />
                     <PickerHost />

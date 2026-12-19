@@ -6,11 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, space, spring } from '@/theme/tokens';
+import { radius, space, spring, type } from '@/theme/tokens';
 import { glassMoved } from './Backdrop';
 import { IconButton } from './Button';
 import { PopupPanel } from './PopupPanel';
 import { Text } from './Text';
+import { dropped } from './titleDrop';
 
 /** up from the bottom and away, neither with a bounce */
 const RISE = { ...spring(18, 1), overshootClamping: true };
@@ -135,7 +136,7 @@ export function Sheet({ title, onClose, footer, fraction = 0.65, onKeyboard, chi
                   <View collapsable={false} style={styles.head}>
                     <View style={[styles.grip, { backgroundColor: c.ink3 }]} />
                     <View style={styles.titleRow}>
-                      <Text variant="title2" accessibilityRole="header" style={styles.fill}>{title}</Text>
+                      <Text variant="title2" accessibilityRole="header" style={[styles.fill, dropped(type.title2.fontSize, title)]}>{title}</Text>
                       <IconButton name="close" label={t('Close')} onPress={() => away()} />
                     </View>
                   </View>

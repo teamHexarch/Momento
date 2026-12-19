@@ -2,12 +2,12 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { PixelRatio, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { useFocusEffect, useIsFocused } from 'expo-router';
 import { Canvas, Fill, Shader, Skia, type SkImage, type SkSurface } from '@shopify/react-native-skia';
-import Animated, { makeMutable, measure, runOnUI, useAnimatedRef, useAnimatedScrollHandler, useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import Animated, { makeMutable, measure, runOnUI, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useTheme } from '@/theme/ThemeProvider';
 import { rgba } from './glass/material';
 import { WATER, WATER_PALETTE } from './glass/shaders';
 
-type Scroll = { y: SharedValue<number>; moved: SharedValue<number> };
+type Scroll = { y: SharedValue<number> };
 const Ctx = createContext<Scroll | null>(null);
 
 const effect = Skia.RuntimeEffect.Make(WATER);
@@ -23,9 +23,31 @@ const WINDOW_FPS = 30;
 const SPEED = 0.6;
 /** the glass sees the water move every this many of its frames (10 a second: it frosts slow water, and a long list of glass cards stays smooth) */
 const GLASS_EVERY = 6;
-/** one clock for every page, so the water carries on where it was when screens change */
+/** under a window only its dimmed edge shows, so the water there is drawn this often */
+const COVERED_FPS = 10;
+/**
+ * One clock for every page and window (WaterClock keeps it), so the water is one water: its waves run on across a
+ * window's edge, and nothing jumps as a window closes. `moved` is when a page was last scrolled.
+ */
 const clock = makeMutable(20);
+const moved = makeMutable(0);
+/** 1 while a window is on its way out: the water it uncovers is drawn in full again before it shows */
+export const uncovering = makeMutable(0);
 
+/** Keeps the water's time, once, at the root of the app. It stands still with less motion */
+export function WaterClock() {
+  const { still } = useTheme();
+  const frame = useFrameCallback((info) => {
+    // the frames go to the scrolling while a page moves
+    if (performance.now() - moved.value < 150) return;
+    clock.value += (Math.min(info.timeSincePreviousFrame ?? 0, 100) / 1000) * SPEED;
+  }, false);
+  useEffect(() => { frame.setActive(!still); }, [frame, still]);
+  return null;
+}
+
+const KEPT = 3;
+const pastWater = makeMutable<SkImage[]>([]);
 /**
  * The water the glass looks through: the page in front draws it again, small, each time it moves, and says where on
  * the screen it lies. Glass bends this, where it stands (see GlassSurface). Half the size of the water on screen in
@@ -53,14 +75,13 @@ export function Page({ children, style }: { children: ReactNode; style?: StylePr
 export function WindowPage({ box, children }: { box: { x: number; y: number; width: number; height: number }; children: ReactNode }) {
   const { c } = useTheme();
   const y = useSharedValue(0);
-  const moved = useSharedValue(0);
-  const [scroll] = useState(() => ({ y, moved }));
+  const [scroll] = useState(() => ({ y }));
   return (
     <View style={[styles.fill, { backgroundColor: c.ground }]}>
       {effect && box.height > 0 && (
         <View pointerEvents="none" style={styles.ltr}>
           <View style={{ width: box.width, height: box.height, transform: [{ translateX: -box.x }, { translateY: -box.y }] }}>
-            <Water width={box.width} height={box.height} scroll={scroll} fps={WINDOW_FPS} />
+            <Water width={box.width} height={box.height} fps={WINDOW_FPS} />
           </View>
         </View>
       )}
@@ -74,8 +95,7 @@ function Ground({ children, style }: { children: ReactNode; style?: StyleProp<Vi
   const window = useWindowDimensions();
   const [size, setSize] = useState({ width: window.width, height: window.height, measured: false });
   const y = useSharedValue(0);
-  const moved = useSharedValue(0);
-  const [scroll] = useState(() => ({ y, moved }));
+  const [scroll] = useState(() => ({ y }));
 
   // the height only grows: the keyboard shrinking the page must not squash the water
   const onLayout = (e: LayoutChangeEvent) => {
@@ -85,15 +105,15 @@ function Ground({ children, style }: { children: ReactNode; style?: StyleProp<Vi
 
   return (
     <View style={[styles.fill, { backgroundColor: c.ground }, style]} onLayout={onLayout}>
-      {effect && <Water width={size.width} height={size.height} scroll={scroll} />}
+      {effect && <Water width={size.width} height={size.height} />}
       <Ctx.Provider value={scroll}>{children}</Ctx.Provider>
     </View>
   );
 }
 
 /** Fixed to the screen, as on the site: it does not travel with the page */
-function Water({ width, height, scroll, fps = FPS }: { width: number; height: number; scroll: Scroll; fps?: number }) {
-  const { c, still } = useTheme();
+function Water({ width, height, fps = FPS }: { width: number; height: number; fps?: number }) {
+  const { c } = useTheme();
   const focused = useIsFocused();
   const density = PixelRatio.get();
   const shrink = Math.min(0.5, Math.sqrt(POINTS / Math.max(1, width * height)));
@@ -130,28 +150,27 @@ function Water({ width, height, scroll, fps = FPS }: { width: number; height: nu
     surface.flush();
     const image = surface.makeImageSnapshot();
     const where = measure(at);
-    const old = waterTex.value.image;
+    // a pane may still draw the last picture once more, and one that's gone draws black: the last few are kept
+    const kept = waterTex.value.image ? [...pastWater.value, waterTex.value.image] : pastWater.value;
     waterTex.value = { image, x: where?.pageX ?? 0, y: where?.pageY ?? 0, scale: tw / width, w: tw, h: th };
-    old?.dispose();
+    if (kept.length > KEPT) kept.shift()!.dispose();
+    pastWater.value = kept;
   };
 
   const t = useSharedValue(clock.value);
-  const waited = useSharedValue(0);
   const ticks = useSharedValue(0);
-  const { moved } = scroll;
-  const frame = useFrameCallback((info) => {
-    // the frames go to the scrolling while a page moves
-    if (performance.now() - moved.value < 150) return;
-    waited.value += info.timeSincePreviousFrame ?? 0;
-    if (waited.value < 1000 / fps - 4) return;
-    clock.value += (Math.min(waited.value, 100) / 1000) * SPEED;
-    waited.value = 0;
-    t.value = clock.value;
+  const front = useSharedValue(focused);
+  useEffect(() => { front.value = focused; }, [front, focused]);
+  useAnimatedReaction(() => clock.value, (now) => {
+    // as often as this water is worth drawing; a hair less, so a frame that comes early isn't skipped
+    const often = front.value || uncovering.value ? fps : COVERED_FPS;
+    if (now > t.value && now - t.value < SPEED / often - 0.004) return;
+    t.value = now;
+    if (!front.value) return;
     // the glass frosts the water, so it needn't follow every frame of it
     ticks.value = (ticks.value + 1) % Math.round((GLASS_EVERY * fps) / FPS);
-    if (ticks.value === 0) paint(clock.value);
-  }, false);
-  useEffect(() => { frame.setActive(focused && !still); }, [frame, focused, still]);
+    if (ticks.value === 0) paint(now);
+  });
   // still water (or a page just come to the front) is drawn for the glass once, as it stands
   useEffect(() => {
     if (!focused) return;
@@ -207,7 +226,7 @@ export function useBackdropScroll() {
     offset.value = e.contentOffset.y;
     if (page) {
       page.y.value = offset.value;
-      page.moved.value = performance.now();
+      moved.value = performance.now();
     }
   });
 

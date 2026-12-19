@@ -45,7 +45,7 @@ export default function Support() {
       <Screen>
         <Text variant="title2" accessibilityRole="header">{t('Questions')}</Text>
         <Faq />
-        <Text variant="title2" accessibilityRole="header" style={{ marginTop: space[4] }}>{t('Report an issue')}</Text>
+        <Text variant="title2" accessibilityRole="header" style={{ marginTop: space[2] }}>{t('Report an issue')}</Text>
         <Text tone="ink2">{t('Something not working, or an idea? Tell us and we’ll reply by email.')}</Text>
         <View style={{ flexDirection: 'row', gap: space[2], flexWrap: 'wrap' }}>
           {TOPICS.map((tp) => (

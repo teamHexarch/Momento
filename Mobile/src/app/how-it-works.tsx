@@ -5,11 +5,12 @@ import Animated from 'react-native-reanimated';
 import { useI18n } from '@/i18n';
 import { steps } from '@/home/Steps';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, space } from '@/theme/tokens';
+import { fonts, gutter, space, type } from '@/theme/tokens';
 import { Button, IconButton } from '@/ui/Button';
 import { AlbumGlyph } from '@/ui/Icon';
 import { PopupPanel } from '@/ui/PopupPanel';
 import { Text } from '@/ui/Text';
+import { dropped } from '@/ui/titleDrop';
 import { useLift } from '@/ui/useLift';
 
 /**
@@ -81,7 +82,7 @@ export default function HowItWorksIsland() {
       <Animated.View style={panel}>
         <PopupPanel style={[styles.island, { width: W }]} accessibilityViewIsModal>
           <View style={styles.top}>
-            <Text variant="title2" accessibilityRole="header">{t('How it works')}</Text>
+            <Text variant="title2" accessibilityRole="header" style={dropped(type.title2.fontSize, t('How it works'))}>{t('How it works')}</Text>
             <IconButton name="close" label={t('Close')} onPress={close} />
           </View>
 
@@ -95,7 +96,7 @@ export default function HowItWorksIsland() {
 
           <View style={styles.foot}>
             <View style={styles.side}>
-              {page < last && <Button small kind="plain" title={t('Skip')} onPress={() => go(last)} />}
+              {page < last && <Button small kind="plain" title={t('Skip')} style={styles.skip} onPress={() => go(last)} />}
             </View>
             <View style={styles.dots}>
               {Array.from({ length: pages }, (_, i) => (
@@ -119,9 +120,9 @@ export default function HowItWorksIsland() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  island: { paddingTop: space[3], paddingBottom: space[4], overflow: 'hidden' },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingStart: space[5], paddingEnd: space[3], marginBottom: space[2] },
-  page: { paddingHorizontal: space[5], gap: space[3] },
+  island: { paddingTop: gutter, paddingBottom: gutter, overflow: 'hidden' },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: gutter, marginBottom: space[3] },
+  page: { paddingHorizontal: gutter, gap: space[3] },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], marginTop: space[1] },
   no: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   noText: { fontFamily: fonts.bodySemibold, fontSize: 12.5, lineHeight: 16, fontVariant: ['tabular-nums'] },
@@ -130,9 +131,11 @@ const styles = StyleSheet.create({
   mark: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
   center: { textAlign: 'center' },
   choices: { alignSelf: 'stretch', gap: space[3], marginTop: space[2] },
-  foot: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[3], marginTop: space[4], minHeight: 44 },
+  foot: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: gutter, marginTop: space[4], minHeight: 44 },
   side: { flex: 1, alignItems: 'flex-start' },
   end: { alignItems: 'flex-end' },
+  /** a button with no glass: its word, not its empty edge, sits on the margin */
+  skip: { marginStart: -14 },
   dots: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dot: { height: 8, borderRadius: 4 },
   dotOn: { width: 22 },

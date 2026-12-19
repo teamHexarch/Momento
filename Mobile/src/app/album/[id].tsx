@@ -7,7 +7,7 @@ import { api, API_BASE, type Photo } from '@/api';
 import { useI18n } from '@/i18n';
 import { useBackdropScroll } from '@/ui/Backdrop';
 import { useTheme } from '@/theme/ThemeProvider';
-import { motion, radius, space } from '@/theme/tokens';
+import { gutter, motion, radius, softBar, space } from '@/theme/tokens';
 import { displayCode } from '@/join/code';
 import { keeps, people, type Show } from '@/albums/filters';
 import { guestsOf } from '@/albums/sections';
@@ -18,6 +18,7 @@ import { downloadPhotos, downloadAlbumZip } from '@/files/download';
 import { bookmarkTarget, setBookmarks } from '@/files/bookmarks';
 import { Button, IconButton } from '@/ui/Button';
 import { Empty, Loading, Pill, TopBar } from '@/ui/Layout';
+import { GrowingTitle } from '@/ui/GrowingTitle';
 import { Icon, type IconName } from '@/ui/Icon';
 import { Menu } from '@/ui/Menu';
 import { LiftModal } from '@/ui/LiftModal';
@@ -25,6 +26,7 @@ import { PopupPanel } from '@/ui/PopupPanel';
 import { GRID, gridTile } from '@/ui/photoGrid';
 import { QrCode } from '@/ui/QrCode';
 import { Segmented } from '@/ui/Segmented';
+import { facts } from '@/ui/facts';
 import { Text } from '@/ui/Text';
 import { useFeedback } from '@/ui/Feedback';
 import { RequireLogin } from '@/ui/RequireLogin';
@@ -205,14 +207,12 @@ function AlbumScreen() {
   const header = (
     <View style={styles.header}>
       <View style={styles.details}>
-        <Text variant="small" tone="ink2">
-          {[formatDate(album.startsAt || album.date), album.venue?.address || album.place, host ? t('Hosted by you') : album.hostName && t('Hosted by $1', album.hostName)].filter(Boolean).join(' · ')}
-        </Text>
-        <View style={styles.stats}>
-          <Text variant="small" tone="ink2">{[t('%1 photos', a.total), guests ? t('%1 guests', guests) : '', album.mine ? t('%1 yours', album.mine) : ''].filter(Boolean).join(' · ')}</Text>
+        <Text variant="small" tone="ink2">{facts([formatDate(album.startsAt || album.date), album.venue?.address || album.place])}</Text>
+        <Text variant="small" tone="ink2">{facts([host ? t('Hosted by you') : album.hostName && t('Hosted by $1', album.hostName), t('%1 photos', a.total), guests ? t('%1 guests', guests) : '', album.mine ? t('%1 yours', album.mine) : ''])}</Text>
+        {(!!status || (host && !!album.waiting)) && <View style={styles.stats}>
           {!!status && <Pill text={status} tone={album.live ? 'tide' : 'ink2'} dot={album.live ? c.tide : undefined} />}
           {host && !!album.waiting && <Pill text={t('%1 waiting', album.waiting)} tone="link" />}
-        </View>
+        </View>}
       </View>
       {a.total > 0 && (
         <>
@@ -220,13 +220,13 @@ function AlbumScreen() {
             <Menu
               label={t('Sort photos')} width={220} align="start" style={styles.tool}
               items={[{ heading: t('Sort photos') }, ...SORTS.map((by) => ({ label: sortName(by, t), selected: sort.by === by, onPress: () => setSort(sortOf(by)) }))]}
-              trigger={(open) => <Button kind="glass" icon="sliders" title={sortName(sort.by, t)} accessibilityLabel={`${t('Sort photos')}: ${sortName(sort.by, t)}`} onPress={open} />}
+              trigger={(open) => <Button style={styles.even} kind="glass" icon="sliders" title={sortName(sort.by, t)} accessibilityLabel={`${t('Sort photos')}: ${sortName(sort.by, t)}`} onPress={open} />}
             />
             <Menu
               label={t('Added by')} width={240} align="end" style={styles.tool}
               items={[{ heading: t('Added by') }, { label: t('Everyone'), selected: who === null, onPress: () => setWho(null) },
                 ...everyone.map((p) => ({ label: p.mine ? t('You') : p.name, detail: t('%1 photos', p.count), selected: who === p.name, onPress: () => setWho(p.name) }))]}
-              trigger={(open) => <Button kind="glass" icon="profile" title={who === null ? t('Everyone') : everyone.find((p) => p.name === who)?.mine ? t('You') : who} accessibilityLabel={`${t('Added by')}: ${who ?? t('Everyone')}`} onPress={open} />}
+              trigger={(open) => <Button style={styles.even} kind="glass" icon="profile" title={who === null ? t('Everyone') : everyone.find((p) => p.name === who)?.mine ? t('You') : who} accessibilityLabel={`${t('Added by')}: ${who ?? t('Everyone')}`} onPress={open} />}
             />
           </View>
           <Segmented<Show>
@@ -261,7 +261,8 @@ function AlbumScreen() {
   return (
     <View style={{ flex: 1 }}>
       <TopBar
-        title={selecting ? t('%1 selected', selected.size) : album.name}
+        title={selecting ? t('%1 selected', selected.size) : undefined}
+        heading={selecting ? undefined : <GrowingTitle text={album.name} />}
         onBack={selecting ? endSelect : () => router.back()}
         right={selecting ? null : (
           <>
@@ -277,7 +278,8 @@ function AlbumScreen() {
         numColumns={cols}
         keyExtractor={(p) => p.id}
         ListHeaderComponent={header}
-        contentContainerStyle={{ paddingBottom: 110, gap: GRID.gap }}
+        fadingEdgeLength={softBar}
+        contentContainerStyle={{ paddingTop: softBar.start, paddingBottom: softBar.end, gap: GRID.gap }}
         columnWrapperStyle={{ gap: GRID.gap, paddingHorizontal: GRID.pad }}
         onEndReached={a.loadMore}
         onEndReachedThreshold={0.6}
@@ -400,13 +402,15 @@ const styles = StyleSheet.create({
   picked: { opacity: 0.75 },
   tick: { position: 'absolute', top: 6, end: 6, width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   emoji: { position: 'absolute', bottom: 4, start: 6, fontSize: 16 },
-  header: { paddingHorizontal: space[4], paddingTop: space[1], paddingBottom: space[2], gap: space[3] },
+  header: { paddingHorizontal: gutter, paddingBottom: space[2], gap: space[4] },
   details: { gap: space[1] },
-  stats: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2] },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2], marginTop: space[1] },
   tools: { flexDirection: 'row', gap: space[2] },
   tool: { flex: 1 },
+  /** as tall as the one beside it, when large text takes two lines in either */
+  even: { flexGrow: 1 },
   filters: { alignSelf: 'stretch' },
-  addBar: { position: 'absolute', start: space[3], end: space[3], bottom: space[4], flexDirection: 'row', alignItems: 'center', gap: space[2], padding: 6 },
+  addBar: { position: 'absolute', start: gutter, end: gutter, bottom: gutter, flexDirection: 'row', alignItems: 'center', gap: space[2], padding: 6 },
   add: { flex: 1 },
   barAction: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 52, borderRadius: radius.group, paddingHorizontal: 2 },
   barIcon: { height: 22 },
@@ -415,7 +419,7 @@ const styles = StyleSheet.create({
   track: { height: 6, borderRadius: 3, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3 },
   selectBar: {
-    position: 'absolute', start: space[3], end: space[3], bottom: space[6], flexDirection: 'row', gap: space[1],
+    position: 'absolute', start: gutter, end: gutter, bottom: gutter, flexDirection: 'row', gap: space[1],
     padding: space[1],
   },
   share: { padding: space[6], gap: space[4], alignItems: 'center', maxWidth: 420, width: '100%', alignSelf: 'center' },

@@ -32,11 +32,16 @@ export function usePicture(width: number, deps: DependencyList) {
       makeImageFromView(ref as never).then((next) => {
         if (!live || !next) return;
         scale.value = next.width() / width;
-        setImage((old) => { old?.dispose(); return next; });
+        setImage(next);
       }).catch(() => {});
     }, motion.navFade + 60);
     return () => { live = false; clearTimeout(timer); };
   }, [width, ...deps]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the old picture goes only once the new one has long been on the canvas: drawn after it's gone, the lens is black
+  useEffect(() => {
+    if (!image) return;
+    return () => { setTimeout(() => image.dispose(), 3000); };
+  }, [image]);
   return { ref, picture: useMemo<Picture>(() => ({ image, scale }), [image, scale]) };
 }
 

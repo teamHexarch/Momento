@@ -85,7 +85,7 @@ export default function AlbumSettings() {
         <Section title={t('Cover')}>
           <View style={{ padding: space[4], gap: space[3] }}>
             {imageUri(album.cover, 'full') ? <Image source={{ uri: imageUri(album.cover, 'full') }} style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: radius.row }} /> : <Text tone="ink3">{t('The album’s most loved photo is its cover until you choose one.')}</Text>}
-            <View style={{ flexDirection: 'row', gap: space[2] }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
               <Button small kind="glass" icon="image" title={t('Choose a cover')} busy={busy} onPress={cover} />
               {album.hasHostCover && <Button small kind="plain" title={t('Use the photos instead')} onPress={async () => {
                 try { const r = await api.albums.removeCover(id); setAlbum({ ...album, ...r.album }); } catch (e) { fail(e); }

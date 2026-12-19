@@ -7,6 +7,7 @@ import { albumPhotos } from '@/poll/useAlbum';
 import { useI18n } from '@/i18n';
 import { useBackdropScroll } from '@/ui/Backdrop';
 import { useTheme } from '@/theme/ThemeProvider';
+import { softEdge } from '@/theme/tokens';
 import { Empty, Loading, TopBar } from '@/ui/Layout';
 import { useFeedback } from '@/ui/Feedback';
 import { GRID, gridTile } from '@/ui/photoGrid';
@@ -33,8 +34,8 @@ export default function Bookmarks() {
         <Animated.FlatList
           {...backdrop}
           data={photos} numColumns={3} keyExtractor={(p) => p.id}
-          contentContainerStyle={{ gap: GRID.gap, padding: GRID.pad }} columnWrapperStyle={{ gap: GRID.gap }}
-          ListEmptyComponent={<Empty icon="bookmark" title={t('No saved photos yet')} detail={t('Tap the bookmark on a photo to keep it here.')} />}
+          contentContainerStyle={{ gap: GRID.gap, paddingHorizontal: GRID.pad, paddingTop: softEdge.start, paddingBottom: softEdge.end }} fadingEdgeLength={softEdge} columnWrapperStyle={{ gap: GRID.gap }}
+          ListEmptyComponent={<Empty flush icon="bookmark" title={t('No saved photos yet')} detail={t('Tap the bookmark on a photo to keep it here.')} />}
           renderItem={({ item: p, index }) => {
             // the photo opens out of its tile (see src/ui/zoom.ts)
             const zoom = zoomTile(p.id);

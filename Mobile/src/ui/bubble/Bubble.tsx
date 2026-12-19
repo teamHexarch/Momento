@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius } from '@/theme/tokens';
-import { WindowPage } from '../Backdrop';
+import { uncovering, WindowPage } from '../Backdrop';
 import { useLift } from '../useLift';
 import { handOver, opened, takeNext, type Origin } from './go';
 import { isBubbleRoute, type Rect } from './rules';
@@ -68,7 +68,7 @@ export function Bubble({ navigation, children }: { navigation: Nav; children: Re
   const [gone, setGone] = useState(false);
   const [holders, setHolders] = useState<string[]>([]);
 
-  useEffect(() => () => opened(), []);
+  useEffect(() => () => { opened(); uncovering.value = 0; }, []);
 
   const [screen, setScreen] = useState({ width: window.width, height: 0 });
   const onRoot = (e: LayoutChangeEvent) => {
@@ -104,6 +104,7 @@ export function Bubble({ navigation, children }: { navigation: Nav; children: Re
     }
     // only the page in front, going back, is seen to go; anything else (back to the start, signing in) goes at once
     if ((action.type !== 'GO_BACK' && action.type !== 'POP') || !navigation.isFocused() || !started.current) { out(); return; }
+    uncovering.value = 1;
     liftAway(out);
   };
 
@@ -112,6 +113,7 @@ export function Bubble({ navigation, children }: { navigation: Nav; children: Re
     if (holders.length) { navigation.goBack(); return; }
     if (closing.current) return;
     closing.current = true;
+    uncovering.value = 1;
     liftAway(() => { setGone(true); navigation.goBack(); });
   };
 

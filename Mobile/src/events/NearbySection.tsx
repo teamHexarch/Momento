@@ -154,8 +154,8 @@ function PickedCard({ ev, detail, onJoin, onClose }: { ev: NearbyEvent; detail: 
     <PopupPanel radius={R.row} style={styles.picked}>
       <View style={[styles.thumb, { backgroundColor: c.paper2 }]}>{cover ? <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} /> : null}</View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="bodyStrong" numberOfLines={1}>{ev.name}</Text>
-        <Text variant="caption" tone="ink3" numberOfLines={1}>{detail}{ev.live ? ` · ${t('Live now')}` : ''}</Text>
+        <Text variant="bodyStrong" numberOfLines={2}>{ev.name}</Text>
+        <Text variant="caption" tone="ink3" numberOfLines={2}>{detail}{ev.live ? ` · ${t('Live now')}` : ''}</Text>
       </View>
       <Button small title={ev.joined ? t('Open') : t('Join')} onPress={onJoin} />
       <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} onPress={onClose} hitSlop={10} style={{ paddingHorizontal: 4 }}>
@@ -167,7 +167,7 @@ function PickedCard({ ev, detail, onJoin, onClose }: { ev: NearbyEvent; detail: 
 
 const styles = StyleSheet.create({
   hidden: { display: 'none' },
-  caption: { flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: space[3] },
+  caption: { flexDirection: 'row', justifyContent: 'space-between' },
   picked: {
     flexDirection: 'row', alignItems: 'center', gap: space[2], padding: space[2],
   },

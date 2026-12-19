@@ -31,7 +31,7 @@ export function FormActions({ submit, busy, onSubmit, onCancel, children }: {
 
 export const styles = StyleSheet.create({
   /** the inside of a card, or the form that opens under a line */
-  body: { paddingHorizontal: space[4], paddingVertical: space[3], gap: space[3] },
+  body: { padding: space[4], gap: space[3] },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[3] },
   /** as a Row's title and detail */
   title: { fontFamily: fonts.bodySemibold, fontSize: 16, lineHeight: 21, letterSpacing: -0.16 },

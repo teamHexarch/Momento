@@ -320,7 +320,7 @@ export function Board({ rows }: { rows: { key: string; rank: number; name: strin
       {rows.map((r) => (
         <View key={r.key} style={[styles.boardRow, r.mine && { backgroundColor: c.track }]}>
           <Text variant="bodyStrong" style={{ width: 32 }}>{MEDALS[r.rank] ?? r.rank}</Text>
-          <Text style={{ flex: 1 }} numberOfLines={1}>{r.mine ? t('You') : r.name}</Text>
+          <Text style={{ flex: 1 }}>{r.mine ? t('You') : r.name}</Text>
           <Text variant="small" tone="ink2">{r.value}</Text>
         </View>
       ))}

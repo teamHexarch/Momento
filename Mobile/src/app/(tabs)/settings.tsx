@@ -23,7 +23,7 @@ export default function SettingsTab() {
   }, [setUser]));
 
   return (
-    <Screen style={{ gap: space[8] }}>
+    <Screen style={{ gap: space[6] }}>
       <View style={{ gap: space[3] }}>
         <Text variant="display" accessibilityRole="header">{t('Settings')}</Text>
         <Text variant="lede">{t('Everything saves by itself as you change it.')}</Text>

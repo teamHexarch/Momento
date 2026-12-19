@@ -3,7 +3,7 @@ import { Modal, Pressable, StyleSheet } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
-import { space } from '@/theme/tokens';
+import { gutter } from '@/theme/tokens';
 import { useLift } from './useLift';
 
 /**
@@ -33,5 +33,5 @@ export function LiftModal({ onClose, full, children }: { onClose: () => void; fu
 
 const styles = StyleSheet.create({
   full: { flex: 1 },
-  centre: { flex: 1, justifyContent: 'center', padding: space[5] },
+  centre: { flex: 1, justifyContent: 'center', padding: gutter },
 });

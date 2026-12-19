@@ -1,4 +1,4 @@
-import { Children, createContext, useContext, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { Children, createContext, isValidElement, useContext, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import {
   ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text as RNText, TextInput, useWindowDimensions, View,
   type GestureResponderEvent, type StyleProp, type TextInputProps, type ViewStyle,
@@ -7,7 +7,7 @@ import Animated, { useAnimatedProps, useAnimatedReaction, useSharedValue, type S
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, margin, radius, space, type Palette } from '@/theme/tokens';
+import { fonts, gutter, margin, radius, softEdge, space, type, type Palette } from '@/theme/tokens';
 import { t } from '@/i18n';
 import { useBackdropScroll } from './Backdrop';
 import { useBarSpace } from './bars';
@@ -18,6 +18,7 @@ import { tick } from './haptics';
 import { Icon, type IconName } from './Icon';
 import { Switch, useHeld } from './Switch';
 import { Text } from './Text';
+import { dropped } from './titleDrop';
 
 /** inside a Screen's side margins, so an Empty doesn't add its own */
 const Padded = createContext(false);
@@ -38,20 +39,22 @@ export function Screen({ children, refreshing, onRefresh, scroll = true, padded 
   const { width } = useWindowDimensions();
   const backdrop = useBackdropScroll();
   const bars = useBarSpace();
+  const bubble = useInBubble();
   const held = useSharedValue(0);
   const [holding, setHolding] = useState(false);
   useAnimatedReaction(() => held.value > 0, (now, before) => { if (before !== null && now !== before) scheduleOnRN(setHolding, now); });
   const still = useAnimatedProps(() => ({ scrollEnabled: held.value === 0 }));
   const pad = {
-    paddingHorizontal: padded ? margin(width) : 0,
-    paddingTop: bars.top + (padded ? space[4] : 0),
-    paddingBottom: bars.bottom + (padded ? space[8] : 0),
+    paddingHorizontal: padded ? (bubble ? gutter : margin(width)) : 0,
+    paddingTop: bars.top + (bubble ? softEdge.start : padded ? space[4] : 0),
+    paddingBottom: bars.bottom + (bubble ? softEdge.end : padded ? space[8] : 0),
   };
   const inside = <Padded.Provider value={padded}>{children}</Padded.Provider>;
   if (!scroll) return <View style={[{ flex: 1 }, pad, style]}>{inside}</View>;
   return (
     <Animated.ScrollView
       {...backdrop}
+      fadingEdgeLength={bubble ? softEdge : 0}
       style={{ flex: 1 }}
       contentContainerStyle={[pad, { gap: space[4] }, style]}
       keyboardShouldPersistTaps="handled"
@@ -69,7 +72,11 @@ export function Screen({ children, refreshing, onRefresh, scroll = true, padded 
  * and a close button. The card is below the status bar already, and the bar also holds the page while the card shrinks
  * away.
  */
-export function TopBar({ title, onBack, right }: { title?: string; onBack?: () => void; right?: ReactNode }) {
+export function TopBar({ title, heading, onBack, right }: {
+  title?: string; onBack?: () => void; right?: ReactNode;
+  /** in place of the title in a window: an album's name, which grows as the album is scrolled */
+  heading?: ReactNode;
+}) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const bubble = useInBubble();
@@ -77,7 +84,7 @@ export function TopBar({ title, onBack, right }: { title?: string; onBack?: () =
     return (
       <View style={styles.popupBar}>
         <BubbleGuard />
-        <Text variant="title2" accessibilityRole="header" numberOfLines={1} style={{ flex: 1 }}>{title}</Text>
+        <View style={styles.heading}>{heading ?? <Text variant="windowTitle" accessibilityRole="header" style={dropped(type.windowTitle.fontSize, title)}>{title}</Text>}</View>
         <View style={styles.right}>
           {right}
           {onBack && <IconButton name="close" label={t('Close')} onPress={() => onBack()} />}
@@ -88,7 +95,7 @@ export function TopBar({ title, onBack, right }: { title?: string; onBack?: () =
   return (
     <View style={[styles.topBar, { paddingTop: insets.top + space[2], paddingHorizontal: margin(width) }]}>
       {onBack && <IconButton name="back" label={t('Back')} onPress={() => onBack()} />}
-      <Text variant="title2" accessibilityRole="header" numberOfLines={1} style={{ flex: 1 }}>{title}</Text>
+      <Text variant="title2" accessibilityRole="header" numberOfLines={1} style={[{ flex: 1 }, dropped(type.title2.fontSize, title)]}>{title}</Text>
       <View style={styles.right}>{right}</View>
     </View>
   );
@@ -183,10 +190,10 @@ function fieldRim(c: Palette, focus: boolean, error: boolean) {
   return `inset 0px 0px 0px 2px ${c.focus}, 0px 0px 0px 4px ${c.focusHalo}`;
 }
 
-/** The hairline between rows */
-export function Divider() {
+/** The hairline between rows, starting where their words do: `after` is how far an icon or picture pushes those in */
+export function Divider({ after = 0 }: { after?: number }) {
   const { c } = useTheme();
-  return <View style={[styles.divider, { backgroundColor: c.scheme === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(20,51,46,0.09)' }]} />;
+  return <View style={[styles.divider, { marginStart: space[4] + after, backgroundColor: c.scheme === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(20,51,46,0.09)' }]} />;
 }
 
 type RowProps = {
@@ -269,18 +276,20 @@ export function SwitchRow({ title, detail, value, onChange, disabled, icon, chip
 
 /** A group of rows on one card, under the website's section heading, with an optional note below */
 export function Section({ title, note, children }: { title?: string; note?: string; children: ReactNode }) {
+  const bubble = useInBubble();
   return (
-    <View style={{ gap: space[3] }}>
-      {!!title && <Text variant="title" accessibilityRole="header">{title}</Text>}
+    // in a window a heading stays smaller than the window's own title; the next section starts a step further down
+    <View style={[{ gap: space[3] }, bubble && { marginBottom: space[2] }]}>
+      {!!title && <Text variant={bubble ? 'title2' : 'title'} accessibilityRole="header">{title}</Text>}
       <Card style={styles.list}>
         {Children.toArray(children).map((child, i) => (
           <View key={i}>
-            {i > 0 && <Divider />}
+            {i > 0 && <Divider after={isValidElement<{ icon?: IconName }>(child) && child.props.icon ? ICON_ROW : 0} />}
             {child}
           </View>
         ))}
       </Card>
-      {!!note && <Text variant="small" tone="ink2" style={{ paddingHorizontal: space[2] }}>{note}</Text>}
+      {!!note && <Text variant="small" tone="ink2" >{note}</Text>}
     </View>
   );
 }
@@ -296,11 +305,11 @@ export function Loading({ label }: { label?: string }) {
 }
 
 /** The website's empty state: a card with a serif title, a few words and what to do next */
-export function Empty({ icon = 'image', title, detail, children }: { icon?: IconName; title: string; detail?: string; children?: ReactNode }) {
+export function Empty({ icon = 'image', title, detail, children, flush }: { /** in a list that has the margins already */ flush?: boolean; icon?: IconName; title: string; detail?: string; children?: ReactNode }) {
   const { c } = useTheme();
   const padded = useContext(Padded);
   return (
-    <View style={[styles.empty, padded && styles.flush]}>
+    <View style={[styles.empty, (padded || flush) && styles.flush]}>
       <Card style={styles.emptyCard}>
         <View style={[styles.emptyIcon, { backgroundColor: c.paper2 }]}>
           <Icon name={icon} size={22} strokeWidth={2} />
@@ -323,11 +332,17 @@ export function Pill({ text, tone = 'ink2', bg, dot }: { text: string; tone?: 'i
   );
 }
 
+/** a row's icon tile */
+const CHIP = 35;
+/** how far that pushes a row's words in (for a Divider between rows with icons) */
+export const ICON_ROW = CHIP + space[3];
+
 const styles = StyleSheet.create({
   topBar: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingBottom: space[2], minHeight: 44 },
   right: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  popupBar: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingTop: space[3], paddingBottom: space[2], paddingStart: space[5], paddingEnd: space[3], minHeight: 56 },
-  card: { padding: space[5] },
+  popupBar: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingTop: gutter, paddingBottom: space[2], paddingHorizontal: gutter },
+  heading: { flex: 1 },
+  card: { padding: space[4] },
   pressed: { transform: [{ scale: 0.985 }] },
   message: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   fieldLabel: { fontFamily: fonts.bodySemibold, fontSize: 13, lineHeight: 18 },
@@ -335,11 +350,11 @@ const styles = StyleSheet.create({
   faded: { opacity: 0.55 },
   input: { flex: 1, minHeight: 48, paddingHorizontal: space[4], paddingVertical: space[2], fontFamily: fonts.bodyMedium, fontSize: 16 },
   multiline: { minHeight: 136, paddingVertical: space[3], textAlignVertical: 'top' },
-  divider: { height: 1, marginHorizontal: space[4] },
+  divider: { height: 1, marginEnd: space[4] },
   list: { paddingHorizontal: 0, paddingVertical: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], minHeight: 60, paddingVertical: space[3], borderRadius: radius.menu },
   toggle: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  chip: { width: 35, height: 35, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  chip: { width: CHIP, height: CHIP, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, gap: 2 },
   title: { fontFamily: fonts.bodySemibold, fontSize: 16, lineHeight: 21, letterSpacing: -0.16 },
   detail: { fontFamily: fonts.body, fontSize: 14.5, lineHeight: 20 },
@@ -347,9 +362,9 @@ const styles = StyleSheet.create({
   hidden: { opacity: 0 },
   state: { fontFamily: fonts.bodySemibold, fontSize: 15, lineHeight: 20 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[3], padding: space[6] },
-  empty: { flexGrow: 1, justifyContent: 'center', alignSelf: 'stretch', padding: space[4] },
+  empty: { flexGrow: 1, justifyContent: 'center', alignSelf: 'stretch', padding: gutter },
   flush: { padding: 0 },
-  emptyCard: { padding: space[8], gap: space[3], alignItems: 'flex-start' },
+  emptyCard: { padding: gutter, gap: space[3], alignItems: 'flex-start' },
   emptyIcon: { width: 42, height: 42, borderRadius: radius.group, alignItems: 'center', justifyContent: 'center' },
   emptyActions: { gap: space[3], alignItems: 'flex-start', marginTop: space[3], alignSelf: 'stretch' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, alignSelf: 'flex-start' },

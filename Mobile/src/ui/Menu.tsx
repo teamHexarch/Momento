@@ -76,6 +76,7 @@ export function Menu({ trigger, items, header, children, width = 240, align, lab
 
   // where the menu lies: under a control in the top half of the screen, over one in the bottom half
   let place = { left: 0, top: 0 };
+  const [long, setLong] = useState(false);
   let max = window.height - insets.top - insets.bottom - EDGE * 2;
   let up = false;
   const wide = Math.min(width, window.width - EDGE * 2);
@@ -115,7 +116,8 @@ export function Menu({ trigger, items, header, children, width = 240, align, lab
             >
               <PopupPanel style={{ maxHeight: max, overflow: 'hidden' }}>
                 <View style={styles.shrink}>
-                  <ScrollView style={styles.shrink} contentContainerStyle={styles.list} bounces={false} keyboardShouldPersistTaps="handled">
+                  <ScrollView style={styles.shrink} contentContainerStyle={[styles.list, long && styles.more]} fadingEdgeLength={long ? { start: space[2], end: FOOT } : 0}
+                    onContentSizeChange={(_, h) => setLong((was) => h - (was ? FOOT - space[2] : 0) > max)} bounces={false} keyboardShouldPersistTaps="handled">
                     {header}
                     {items?.map((item, i) => {
                       if (!item) return null;
@@ -155,11 +157,15 @@ export function Menu({ trigger, items, header, children, width = 240, align, lab
   );
 }
 
+/** how far a menu too long for the screen fades out at its foot, so it's plain there is more */
+const FOOT = 36;
+
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   panel: { position: 'absolute' },
   shrink: { flexShrink: 1 },
   list: { padding: space[2] },
+  more: { paddingBottom: FOOT },
   item: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 46, paddingHorizontal: space[3], paddingVertical: 6, borderRadius: radius.group },
   words: { flex: 1 },
   label: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 20 },

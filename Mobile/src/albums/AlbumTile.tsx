@@ -5,6 +5,7 @@ import { space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { formatDate } from '@/ui/format';
 import { Card, Pill } from '@/ui/Layout';
+import { facts } from '@/ui/facts';
 import { Text } from '@/ui/Text';
 import { AlbumCover, COVER_PAD } from './AlbumCover';
 import { guestsOf } from './sections';
@@ -33,8 +34,8 @@ export function FeaturedAlbum({ album, onPress, onBookmark }: Props) {
     <Card onPress={onPress} style={styles.card}>
       <AlbumCover album={album} ratio={16 / 10} onBookmark={onBookmark} />
       <View style={styles.featured}>
-        <Text variant="title" numberOfLines={2}>{album.name}</Text>
-        <Text variant="small" tone="ink3" numberOfLines={1}>{[formatDate(album.startsAt || album.date), where(album)].filter(Boolean).join(' · ')}</Text>
+        <Text variant="title">{album.name}</Text>
+        <Text variant="small" tone="ink3">{facts([formatDate(album.startsAt || album.date), where(album)])}</Text>
         <Foot album={album} />
         <Button title={t('Open the album')} onPress={onPress} style={styles.open} />
       </View>
@@ -48,7 +49,7 @@ export function AlbumTile({ album, onPress, onBookmark }: Props) {
     <Card onPress={onPress} style={[styles.card, styles.tile]}>
       <AlbumCover album={album} ratio={1} small onBookmark={onBookmark} />
       <View style={styles.body}>
-        <Text variant="heading" numberOfLines={2}>{album.name}</Text>
+        <Text variant="heading">{album.name}</Text>
         <Text variant="caption" tone="ink3" numberOfLines={1}>{formatDate(album.startsAt || album.date)}</Text>
         <Foot album={album} narrow />
       </View>

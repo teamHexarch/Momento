@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CAMERAS, fromCamera, SAMPLE, type Camera, type SamplePhoto } from '@/home/sample';
 import { samplePhotos } from '@/home/samplePhotos';
 import { useI18n } from '@/i18n';
-import { space } from '@/theme/tokens';
+import { gutter, space } from '@/theme/tokens';
 import { go, usePageWidth } from '@/ui/bubble';
 import { Button, IconButton } from '@/ui/Button';
 import { Pill, Screen, TopBar } from '@/ui/Layout';
@@ -32,7 +32,7 @@ export default function SampleAlbum() {
 
   return (
     <View style={{ flex: 1 }}>
-      <TopBar title={t('Rooftop Birthday')} right={<Pill text={t('Sample')} />} onBack={() => router.back()} />
+      <TopBar title={t('Rooftop Birthday')} right={<View><Pill text={t('Sample')} /></View>} onBack={() => router.back()} />
       <Screen padded={false}>
         <View style={styles.head}>
           <Text tone="ink2">{t('%1 photos from %2 cameras', SAMPLE.length, CAMERAS.length)}</Text>
@@ -90,9 +90,9 @@ function Viewer({ photos, at, onClose }: { photos: SamplePhoto[]; at: number; on
 }
 
 const styles = StyleSheet.create({
-  head: { paddingHorizontal: space[5], gap: space[2] },
+  head: { paddingHorizontal: gutter, gap: space[4] },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID.gap, paddingHorizontal: GRID.pad },
-  end: { paddingHorizontal: space[5] },
+  end: { paddingHorizontal: gutter, paddingTop: space[2], paddingBottom: gutter },
   viewer: { flex: 1 },
   viewerTop: { position: 'absolute', left: space[4], right: space[4], flexDirection: 'row', alignItems: 'center', gap: space[3] },
   white: { color: '#FFFFFF' },

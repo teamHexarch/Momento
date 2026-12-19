@@ -8,7 +8,7 @@ import { GAME_INK, GAME_TYPES, gameColor, LIMIT_MINUTES, TIMED, TYPE_ORDER, cloc
 import { Board, Results, RoundBody } from '@/games/Rounds';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, space } from '@/theme/tokens';
+import { gutter, radius, softEdge, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Chip } from '@/ui/Chip';
 import { useFeedback } from '@/ui/Feedback';
@@ -18,6 +18,7 @@ import { PopupPanel } from '@/ui/PopupPanel';
 import { Segmented } from '@/ui/Segmented';
 import { Text } from '@/ui/Text';
 import { imageUri } from '@/ui/imageUri';
+import { GRID, gridTile } from '@/ui/photoGrid';
 
 type View_ = { kind: 'list' } | { kind: 'round'; id: string } | { kind: 'new' };
 
@@ -109,7 +110,7 @@ function GameList({ data, now, onOpen, onNew, refresh }: { data: GamesAnswer; no
           <Card key={r.id} onPress={() => onOpen(r.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
             <View style={[styles.badge, { backgroundColor: gameColor(r.type, c) }]}><Text style={{ fontSize: 22 }}>{type.icon}</Text></View>
             <View style={{ flex: 1 }}>
-              <Text variant="bodyStrong" numberOfLines={1}>{r.title}</Text>
+              <Text variant="bodyStrong">{r.title}</Text>
               <Text variant="small" tone="ink2">
                 {t(type.name)} · {status[r.status]}{clock !== null && clock > 0 ? ` · ${timeLeft(clock)}` : ''}{r.status === 'ended' && r.iWon ? ' · ' + t('You won!') : ''}
               </Text>
@@ -326,21 +327,22 @@ function MinePicker({ photos, request, onClose }: { photos: Photo[]; request: { 
   const picked = useRef<string | null>(null);
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const tile = (width - space[5] * 2 - space[1] * 4) / 3;
+  // the pop-up is a margin in from the screen's edges, and its photos a margin in from its own
+  const tile = gridTile(width - gutter * 2, 3);
   if (!request) return null;
   return (
     <LiftModal onClose={() => { const id = picked.current; picked.current = null; onClose(id); }}>
       {(close) => (
       <PopupPanel style={{ flex: 1, marginTop: insets.top, marginBottom: insets.bottom, overflow: 'hidden' }}>
         <TopBar title={request.title} onBack={close} />
-        <Text variant="small" tone="ink2" style={{ paddingHorizontal: space[4], paddingVertical: space[2] }}>{t('Choose one of your photos from this event.')}</Text>
+        <Text variant="small" tone="ink2" style={{ paddingHorizontal: gutter, paddingTop: space[2] }}>{t('Choose one of your photos from this event.')}</Text>
         <FlatList
           data={photos} numColumns={3} keyExtractor={(p) => p.id}
-          contentContainerStyle={{ gap: space[1], padding: space[1] }} columnWrapperStyle={{ gap: space[1] }}
-          ListEmptyComponent={<Empty icon="image" title={t('No photos from you yet')} detail={t('Add photos to the album first.')} />}
+          contentContainerStyle={{ gap: GRID.gap, paddingHorizontal: GRID.pad, paddingTop: softEdge.start, paddingBottom: softEdge.end }} columnWrapperStyle={{ gap: GRID.gap }} fadingEdgeLength={softEdge}
+          ListEmptyComponent={<Empty flush icon="image" title={t('No photos from you yet')} detail={t('Add photos to the album first.')} />}
           renderItem={({ item: p }) => (
             <Pressable onPress={() => { picked.current = p.id; close(); }} accessibilityRole="imagebutton">
-              <Image source={{ uri: imageUri(p.miniUrl || p.thumbnailUrl) }} style={{ width: tile, height: tile, borderRadius: 4, backgroundColor: c.paper2 }} />
+              <Image source={{ uri: imageUri(p.miniUrl || p.thumbnailUrl) }} style={{ width: tile, height: tile, borderRadius: GRID.corner, backgroundColor: c.paper2 }} />
             </Pressable>
           )}
         />

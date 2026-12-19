@@ -4,7 +4,7 @@ import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dateLocale, useI18n } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, radius, space } from '@/theme/tokens';
+import { fonts, gutter, radius, space } from '@/theme/tokens';
 import { Button, IconButton } from './Button';
 import { PopupPanel } from './PopupPanel';
 import { Text } from './Text';
@@ -181,7 +181,7 @@ function Sheet({ req, finish }: { req: Shown; finish: (d: Date | null) => void }
             {hasTime && (
               <View style={styles.timeBox}>
                 <Text variant="label" tone="ink3">{t('Time')}</Text>
-                <ScrollView ref={timeRow} horizontal showsHorizontalScrollIndicator={false} style={styles.timeStrip} contentContainerStyle={styles.times}
+                <ScrollView ref={timeRow} horizontal fadingEdgeLength={space[4]} showsHorizontalScrollIndicator={false} style={styles.timeStrip} contentContainerStyle={styles.times}
                   onLayout={(e) => placeTimes({ view: e.nativeEvent.layout.width })} onContentSizeChange={(w) => placeTimes({ content: w })}>
                   {times.map(({ d, off }, i) => {
                     const on = i === chosenTime;
@@ -222,10 +222,10 @@ function Bead({ on, style, children }: { on: boolean; style: StyleProp<ViewStyle
 const styles = StyleSheet.create({
   bead: { borderWidth: 0 },
   fill: { flex: 1 },
-  wrap: { flex: 1, justifyContent: 'center', paddingHorizontal: space[4] },
+  wrap: { flex: 1, justifyContent: 'center', paddingHorizontal: gutter },
   box: { width: '100%', maxWidth: 420, alignSelf: 'center' },
   card: { padding: space[5], gap: space[3] },
-  head: { gap: 2, paddingHorizontal: 2 },
+  head: { gap: 2 },
   title: { fontFamily: fonts.display, fontSize: 28, lineHeight: 32, letterSpacing: -0.5 },
   monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   monthTitle: { flex: 1, alignItems: 'center', paddingVertical: 6 },

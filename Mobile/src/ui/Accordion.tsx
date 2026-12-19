@@ -82,13 +82,13 @@ function Item({ item, open, onPress }: { item: AccordionItem; open: boolean; onP
 }
 
 const styles = StyleSheet.create({
-  line: { height: 1, marginHorizontal: space[5] },
-  head: { flexDirection: 'row', alignItems: 'center', gap: space[4], minHeight: 56, paddingVertical: space[3], paddingStart: space[5], paddingEnd: space[3] },
+  line: { height: 1, marginHorizontal: space[4] },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space[4], minHeight: 56, paddingVertical: space[3], paddingHorizontal: space[4] },
   pressed: { opacity: 0.6 },
   question: { flex: 1, fontFamily: fonts.bodySemibold, fontSize: 17, lineHeight: 23, letterSpacing: -0.17 },
   disc: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   bar: { position: 'absolute', width: 12, height: 2, borderRadius: 1 },
   clip: { overflow: 'hidden' },
-  answer: { position: 'absolute', left: 0, right: 0, top: 0, paddingHorizontal: space[5], paddingBottom: space[5], gap: space[2] },
+  answer: { position: 'absolute', left: 0, right: 0, top: 0, paddingHorizontal: space[4], paddingBottom: space[4], gap: space[2] },
   text: { fontSize: 16, lineHeight: 26 },
 });

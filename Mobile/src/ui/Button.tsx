@@ -37,7 +37,7 @@ export function Button({
     <>
       <View style={[styles.row, !icon && styles.wide, busy && styles.hidden]}>
         {icon && <Icon name={icon} size={small ? 16 : 18} color={ink} strokeWidth={2} />}
-        <Text variant={big ? 'buttonLg' : small ? 'buttonSm' : 'button'} style={[{ color: ink, flexShrink: 1 }, !icon && styles.words]} numberOfLines={1} ellipsizeMode={I18nManager.isRTL ? 'clip' : 'tail'}>{I18nManager.isRTL && icon ? `${title}\u00A0\u00A0` : title}</Text>
+        <Text variant={big ? 'buttonLg' : small ? 'buttonSm' : 'button'} style={[{ color: ink, flexShrink: 1 }, !icon && styles.words]} numberOfLines={I18nManager.isRTL ? 1 : 2} ellipsizeMode={I18nManager.isRTL ? 'clip' : 'tail'}>{I18nManager.isRTL && icon ? `${title}\u00A0\u00A0` : title}</Text>
       </View>
       {busy && <ActivityIndicator color={ink} style={StyleSheet.absoluteFill} />}
     </>
@@ -46,7 +46,7 @@ export function Button({
     accessibilityRole: 'button' as const, accessibilityLabel: accessibilityLabel ?? title, accessibilityHint,
     accessibilityState: { disabled: off, busy: !!busy, selected }, hitSlop: small ? 6 : 0,
   };
-  const box: StyleProp<ViewStyle> = [styles.base, { minHeight: big ? size.btnLg : small ? size.btnSm : size.btn, paddingHorizontal: small ? 14 : space[5] }];
+  const box: StyleProp<ViewStyle> = [styles.base, { minHeight: big ? size.btnLg : small ? size.btnSm : size.btn, paddingHorizontal: small ? 14 : space[5], paddingVertical: 4 }];
 
   if (kind === 'plain') {
     return (

@@ -173,7 +173,7 @@ function Part({ group, c, t, answered, onAnswer, onOpen, limit, onShowAll }: {
       <Card style={[styles.card, group.level === 'needs' && { borderWidth: 1.5, borderColor: `${look.color}66` }]}>
         {shown.map((n, i) => (
           <View key={n.id}>
-            {i > 0 && <Divider />}
+            {i > 0 && <Divider after={42 + space[3]} />}
             <Item n={n} c={c} t={t} accent={look.color} answered={answered[n.id]} onAnswer={onAnswer} onOpen={onOpen} />
           </View>
         ))}
@@ -243,9 +243,9 @@ const styles = StyleSheet.create({
   summary: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], alignItems: 'center' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, borderWidth: 1 },
   chipDot: { width: 7, height: 7, borderRadius: 4 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[1] },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   headIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  hint: { paddingHorizontal: space[1], marginTop: -space[1] },
+  hint: { marginTop: -space[1] },
   card: { paddingHorizontal: 0, paddingVertical: space[1], overflow: 'hidden' },
   row: { flexDirection: 'row', gap: space[3], paddingHorizontal: space[4], paddingVertical: space[3], alignItems: 'flex-start' },
   badge: { position: 'absolute', end: -3, bottom: -3, width: 20, height: 20, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },

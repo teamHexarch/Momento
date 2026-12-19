@@ -6,11 +6,13 @@ import { useAccount } from '@/auth/AccountProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
+import { COVER_PAD } from '@/albums/AlbumCover';
 import { displayCode, normaliseCode } from '@/join/code';
 import { currentLocation, LocationError } from '@/join/location';
 import { store } from '@/store';
 import { Button } from '@/ui/Button';
 import { Card, Empty, Loading, Pill, Screen, TopBar } from '@/ui/Layout';
+import { facts } from '@/ui/facts';
 import { Text } from '@/ui/Text';
 import { useFeedback } from '@/ui/Feedback';
 import { formatDate } from '@/ui/format';
@@ -131,21 +133,21 @@ export default function JoinScreen() {
     <View style={{ flex: 1 }}>
       <TopBar title={displayCode(a.code || code)} onBack={back} />
       <Screen>
-        <Card style={{ padding: 0, overflow: 'hidden' }}>
+        <Card style={{ padding: COVER_PAD }}>
           {imageUri(a.cover, 'full') ? (
             <Image source={{ uri: imageUri(a.cover, 'full') }} style={styles.cover} accessibilityIgnoresInvertColors />
           ) : (
             <View style={[styles.cover, { backgroundColor: c.paper2 }]} />
           )}
-          <View style={{ padding: space[5], gap: space[2] }}>
+          <View style={{ padding: space[4] - COVER_PAD, paddingTop: space[4], gap: space[2] }}>
             <View style={{ flexDirection: 'row', gap: space[2], flexWrap: 'wrap' }}>
               {a.live && <Pill text={t('Live now')} tone="tide" />}
               {a.status === 'upcoming' && <Pill text={t('Coming up')} />}
               {a.status === 'closed' && <Pill text={t('Closed to new photos')} />}
             </View>
             <Text variant="title">{a.name}</Text>
-            <Text tone="ink2">{[formatDate(a.startsAt || a.date), a.venue?.address || a.place].filter(Boolean).join(' · ')}</Text>
-            <Text tone="ink3">{t('Hosted by $1', a.hostName)} · {t('%1 photos', a.photos)} · {t('%1 guests', a.guests)}</Text>
+            <Text tone="ink2">{facts([formatDate(a.startsAt || a.date), a.venue?.address || a.place])}</Text>
+            <Text tone="ink3">{t('Hosted by $1', a.hostName)}{'\n'}{facts([t('%1 photos', a.photos), t('%1 guests', a.guests)])}</Text>
           </View>
         </Card>
 
@@ -172,5 +174,5 @@ export default function JoinScreen() {
 }
 
 const styles = StyleSheet.create({
-  cover: { width: '100%', aspectRatio: 16 / 9, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
+  cover: { width: '100%', aspectRatio: 16 / 9, borderRadius: radius.card - COVER_PAD },
 });

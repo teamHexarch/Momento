@@ -9,9 +9,10 @@ import { space } from '@/theme/tokens';
 import { go } from '@/ui/bubble';
 import { Button, IconButton } from '@/ui/Button';
 import { useFeedback } from '@/ui/Feedback';
-import { Card, Divider, Empty, Field, Loading, Row, Screen } from '@/ui/Layout';
+import { Card, Divider, ICON_ROW, Empty, Field, Loading, Row, Screen } from '@/ui/Layout';
 import { Menu } from '@/ui/Menu';
 import { Segmented } from '@/ui/Segmented';
+import { facts } from '@/ui/facts';
 import { Text } from '@/ui/Text';
 import { AlbumTile, FeaturedAlbum } from './AlbumTile';
 import { byYear, featured, matches, type Filter } from './sections';
@@ -64,7 +65,7 @@ export function AlbumsScreen() {
       <View style={styles.head}>
         <Text variant="display" accessibilityRole="header">{t('My albums')}</Text>
         {!!all.length && (
-          <Text tone="ink2">{[t('%1 albums', all.length), live ? t('%1 live', live) : ''].filter(Boolean).join(' · ')}</Text>
+          <Text tone="ink2">{facts([t('%1 albums', all.length), live ? t('%1 live', live) : ''])}</Text>
         )}
         <View style={styles.actions}>
           <Button icon="plus" title={t('New album')} onPress={(e) => go({ pathname: '/create', params: { kind: 'album' } }, e)} style={styles.action} />
@@ -80,14 +81,14 @@ export function AlbumsScreen() {
           <Card style={styles.rows}>
             {invites.map((inv, i) => (
               <View key={inv.id}>
-                {i > 0 && <Divider />}
+                {i > 0 && <Divider after={ICON_ROW} />}
                 <Row icon="mail" title={inv.name} detail={`${t('$1 invited you', inv.by)} · ${displayCode(inv.code)}`}
                   onPress={(e) => go({ pathname: '/join/[code]', params: { code: inv.code, kind: 'album' } }, e)} />
               </View>
             ))}
             {asked.map((a, i) => (
               <View key={a.id}>
-                {(i > 0 || !!invites.length) && <Divider />}
+                {(i > 0 || !!invites.length) && <Divider after={ICON_ROW} />}
                 <Row icon="userPlus" title={a.name} detail={t('%1 waiting', a.waiting!)} onPress={open(a.id)} />
               </View>
             ))}

@@ -6,6 +6,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { SITE } from '@/api';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
+import { gutter, softEdge } from '@/theme/tokens';
 import { Button } from './Button';
 import { useInBubble } from './bubble';
 import { TopBar } from './Layout';
@@ -22,8 +23,13 @@ import { Text } from './Text';
 const IN_APP_CSS = [
   'header.top{display:none!important}',
   'html,html:root:root:root:root:root:root,body{background:transparent!important;background-color:transparent!important}',
+  // the window's margins, and its soft top and foot: the page scrolls inside the body, which fades at both ends
+  `main{padding:${softEdge.start}px ${gutter}px ${softEdge.end}px!important}`,
+  'html{height:100%;overflow:hidden!important}',
+  `body{height:100%;overflow-y:auto!important;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 ${softEdge.start}px,#000 calc(100% - ${softEdge.end}px),transparent)}`,
 ].join('');
-const INJECT = `(function(){var s=document.createElement('style');s.setAttribute('data-momento-app','');s.textContent=${JSON.stringify(IN_APP_CSS)};(document.head||document.documentElement).appendChild(s);})();true;`;
+/** the site goes by its own saved choice of light or dark, else the phone's: here it is the app's */
+const inject = (scheme: 'light' | 'dark') => `(function(){try{localStorage.setItem('momento-theme','${scheme}')}catch(e){}document.documentElement.dataset.theme='${scheme}';if(document.querySelector('[data-momento-app]'))return;var s=document.createElement('style');s.setAttribute('data-momento-app','');s.textContent=${JSON.stringify(IN_APP_CSS)};(document.head||document.documentElement).appendChild(s);})();true;`;
 
 /**
  * A page of the website shown in the app (Terms, Privacy Policy): the legal text has one home, so the app never
@@ -57,8 +63,8 @@ export function WebPage({ path, title }: { path: string; title: string }) {
           onLoadEnd={() => setLoading(false)}
           onError={() => { setFailed(true); setLoading(false); }}
           onHttpError={(e) => { if (e.nativeEvent.statusCode >= 500 || e.nativeEvent.statusCode === 404) { setFailed(true); setLoading(false); } }}
-          injectedJavaScriptBeforeContentLoaded={INJECT}
-          injectedJavaScript={INJECT}
+          injectedJavaScriptBeforeContentLoaded={inject(c.scheme)}
+          injectedJavaScript={inject(c.scheme)}
           style={{ flex: 1, backgroundColor: 'transparent' }}
           onShouldStartLoadWithRequest={(req) => {
             if (req.url === 'about:blank') return true;

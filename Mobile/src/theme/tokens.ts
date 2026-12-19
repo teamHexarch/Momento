@@ -179,6 +179,8 @@ export const type = {
   hero: { fontFamily: fonts.display, fontSize: 52, lineHeight: 56, letterSpacing: -1.3, fontVariationSettings: "'opsz' 52" },
   display: { fontFamily: fonts.display, fontSize: 40, lineHeight: 44, letterSpacing: -1, fontVariationSettings: "'opsz' 40" },
   title: { fontFamily: fonts.display, fontSize: 28, lineHeight: 32, letterSpacing: -0.56, fontVariationSettings: "'opsz' 28" },
+  /** a window's title */
+  windowTitle: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, letterSpacing: -0.4, fontVariationSettings: "'opsz' 24" },
   title2: { fontFamily: fonts.display, fontSize: 22, lineHeight: 28, letterSpacing: -0.33, fontVariationSettings: "'opsz' 22" },
   lede: { fontFamily: fonts.bodyMedium, fontSize: 20, lineHeight: 24, letterSpacing: -0.2 },
   heading: { fontFamily: fonts.bodySemibold, fontSize: 17, lineHeight: 24 },
@@ -197,7 +199,19 @@ export const type = {
 export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 12: 48, 16: 64, 20: 80, 24: 96 } as const;
 export const radius = { pill: 999, popup: 32, card: 28, menu: 22, row: 20, group: 14, chip: 10, print: 2 } as const;
 export const size = { tap: 44, btnSm: 36, btn: 44, btnLg: 52 } as const;
-/** The page's side margin: 16, and 20 from 428 points wide */
+/**
+ * A window's one margin: everything in it (title, words, buttons, cards, photos, the bar at its foot) starts and ends
+ * this far from its edges
+ */
+export const gutter = 20;
+/**
+ * A window's scrolling page fades out softly at its top and foot, rather than at a hard line. Android fades that far
+ * whether or not the page is scrolled, so the page starts and ends as far in (its paddingTop and paddingBottom).
+ */
+export const softEdge = { start: 20, end: 36 };
+/** the same where a bar floats over the foot: photos are fading well before they pass under it */
+export const softBar = { start: softEdge.start, end: 124 };
+/** A main page's side margin: 16, and 20 from 428 points wide */
 export const margin = (width: number) => (width >= 428 ? 20 : 16);
 
 /** A website spring (engine.ts: omega rad/s, zeta damping ratio) as Reanimated's, with mass 1 */

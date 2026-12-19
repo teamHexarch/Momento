@@ -21,4 +21,4 @@ export function Faq() {
   );
 }
 
-const styles = StyleSheet.create({ panel: { paddingHorizontal: space[2], paddingVertical: space[2] } });
+const styles = StyleSheet.create({ panel: { paddingHorizontal: 0, paddingVertical: space[1] } });

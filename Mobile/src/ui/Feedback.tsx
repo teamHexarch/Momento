@@ -5,7 +5,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, margin, radius, space } from '@/theme/tokens';
+import { fonts, gutter, margin, radius, space } from '@/theme/tokens';
 import { t } from '@/i18n';
 import { Button, IconButton } from './Button';
 import { GlassSurface } from './glass';
@@ -15,6 +15,7 @@ import { Field } from './Layout';
 import { SCREEN_LEFT, SCREEN_RIGHT } from './rtl';
 import { SlideToConfirm } from './SlideToConfirm';
 import { Text } from './Text';
+import { dropped } from './titleDrop';
 import { useLift } from './useLift';
 
 /* ---------- Toasts: Momento.toast(title, sub, {danger, action}) on the site ---------- */
@@ -218,7 +219,7 @@ function DialogView({ dialog, close }: { dialog: Dialog; close: (id: number) => 
                   </View>
                 )}
                 <View style={styles.head}>
-                  <Text accessibilityRole="header" style={[styles.title, closable && styles.clear]}>{dialog.title}</Text>
+                  <Text accessibilityRole="header" style={[styles.title, closable && styles.clear, dropped(26, dialog.title)]}>{dialog.title}</Text>
                   {!!dialog.body && <Text style={[styles.sub, { color: c.ink2 }]}>{dialog.body}</Text>}
                 </View>
                 {dialog.kind === 'ask' && (
@@ -272,10 +273,10 @@ const styles = StyleSheet.create({
   toastText: { flexShrink: 1 },
   toastTitle: { fontFamily: fonts.bodySemibold, fontSize: 15, lineHeight: 20 },
   toastSub: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18 },
-  dialogWrap: { flex: 1, justifyContent: 'center', paddingHorizontal: space[4] },
+  dialogWrap: { flex: 1, justifyContent: 'center', paddingHorizontal: gutter },
   dialogBox: { width: '100%', maxWidth: 440, maxHeight: '100%', alignSelf: 'center' },
   dialog: { flexShrink: 1, padding: 0 },
-  body: { padding: space[6], paddingTop: space[8], gap: space[5] },
+  body: { padding: space[6], gap: space[5] },
   warn: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   head: { gap: space[2] },
   title: { fontFamily: fonts.display, fontSize: 26, lineHeight: 30, letterSpacing: -0.5 },
@@ -285,5 +286,5 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: space[2] },
   action: { minHeight: 48 },
   half: { flex: 1, paddingHorizontal: space[3] },
-  x: { position: 'absolute', top: space[4], end: space[4] },
+  x: { position: 'absolute', top: space[5], end: space[5] },
 });

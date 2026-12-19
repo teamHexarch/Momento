@@ -1,6 +1,5 @@
 import { KeyboardAvoidingView, View } from 'react-native';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { space } from '@/theme/tokens';
 import { Screen, TopBar } from '@/ui/Layout';
 import { SectionBody, useSectionInfo } from '@/settings/Pages';
 import { isSection } from '@/settings/sections';
@@ -15,7 +14,7 @@ export default function SettingsPage() {
       <TopBar title={info[section].title} onBack={() => (router.canGoBack() ? router.back() : router.navigate('/settings'))} />
       {/* the account page has forms: the keyboard pushes them up */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <Screen style={{ gap: space[12] }}>
+        <Screen>
           <SectionBody section={section} />
         </Screen>
       </KeyboardAvoidingView>

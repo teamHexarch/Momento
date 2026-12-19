@@ -1,10 +1,10 @@
 import { useEffect, useReducer } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { router } from 'expo-router';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, radius, space } from '@/theme/tokens';
+import { fonts, margin, radius, space } from '@/theme/tokens';
 import { useAccount } from '@/auth/AccountProvider';
 import { devMode } from '@/dev/devMode';
 import { useUnread } from '@/notify/UnreadProvider';
@@ -57,6 +57,7 @@ export function AppHeader({ home }: { home?: boolean }) {
     router.navigate('/');
   };
   // held for three seconds, the Momento button puts Dev mode in the menu (it's always there in a development build)
+  const { width } = useWindowDimensions();
   const unlockDev = () => {
     if (devMode.offered()) return;
     tick();
@@ -90,7 +91,7 @@ export function AppHeader({ home }: { home?: boolean }) {
   ];
 
   return (
-    <View pointerEvents="box-none" style={[styles.bar, { paddingTop: insets.top + space[2] }]}>
+    <View pointerEvents="box-none" style={[styles.bar, { paddingTop: insets.top + space[2], paddingHorizontal: margin(width) }]}>
       <Animated.View pointerEvents="none" style={[styles.fade, { backgroundImage: `linear-gradient(to bottom, ${c.ground}F2 0%, ${c.ground}EB 52%, ${c.ground}9E 72%, ${c.ground}40 88%, ${c.ground}00 100%)` }, veil]} />
       <GlassBackground color={c.lg.bar}>
         {dev && (
@@ -126,7 +127,7 @@ export function AppHeader({ home }: { home?: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  bar: { position: 'absolute', left: 0, right: 0, top: 0, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[3], paddingBottom: space[2] },
+  bar: { position: 'absolute', left: 0, right: 0, top: 0, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingBottom: space[2] },
   fade: { position: 'absolute', left: 0, right: 0, top: 0, bottom: -FADE },
   round: { width: BUTTON, height: BUTTON, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   auth: { flexDirection: 'row', flexShrink: 1, gap: space[2] },

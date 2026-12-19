@@ -4,7 +4,7 @@ import { type Place } from '@/join/places';
 import { usePlaceSearch } from '@/join/usePlaceSearch';
 import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
-import { Card, Divider, Field, Row } from '@/ui/Layout';
+import { Card, Divider, ICON_ROW, Field, Row } from '@/ui/Layout';
 import { Text } from '@/ui/Text';
 
 /**
@@ -27,7 +27,7 @@ export function VenueSearch({ query, onQuery, onChoose }: { query: string; onQue
         <Card style={styles.list}>
           {places.map((p, i) => (
             <View key={`${p.placeId}|${p.lat},${p.lng}`}>
-              {i > 0 && <Divider />}
+              {i > 0 && <Divider after={ICON_ROW} />}
               <Row icon="location" title={p.name} detail={p.address || undefined} onPress={() => onChoose(p)} />
             </View>
           ))}

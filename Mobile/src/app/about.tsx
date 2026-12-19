@@ -25,7 +25,7 @@ export default function About() {
       <Screen>
         <Text variant="display">{t('Moments, kept.')}</Text>
         <Text tone="ink2">{t('Every photo from your event, in one shared album.')}</Text>
-        <Text variant="title" style={{ marginTop: space[4] }}>{t('How it works')}</Text>
+        <Text variant="title2" accessibilityRole="header" style={{ marginTop: space[2] }}>{t('How it works')}</Text>
         {steps.map(([title, body], i) => (
           <Card key={title} style={{ gap: space[1] }}>
             <Text variant="label" tone="link">{String(i + 1).padStart(2, '0')}</Text>

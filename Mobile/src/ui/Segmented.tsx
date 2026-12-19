@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { I18nManager, Pressable, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { I18nManager, Pressable, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -120,7 +120,17 @@ export function Segmented<T extends string>({ options, value, onChange, label, h
   // a picture of the words, for the lens to magnify
   const words = options.map((o) => `${o.label}${o.count ?? ''}`).join();
   const inner = Math.max(size.width - PAD * 2, 0);
-  const { ref: inkRef, picture } = usePicture(inner, [value, words, c]);
+  // words too wide for the bar (large text, a long language) all get smaller together, rather than spill out of it
+  const { fontScale } = useWindowDimensions();
+  const [fit, setFit] = useState(1);
+  useEffect(() => setFit(1), [words, inner, fontScale]);
+  useEffect(() => {
+    if (!hug || fit < 1 || inner <= 0 || options.some((o) => !boxes[o.value])) return;
+    const gaps = space[1] * (options.length - 1);
+    const total = options.reduce((sum, o) => sum + boxes[o.value]!.width, gaps);
+    if (total > inner + 1) setFit(Math.max(0.6, ((inner - gaps) / (total - gaps)) * 0.99));
+  }, [boxes, hug, fit, inner, words, fontScale]);
+  const { ref: inkRef, picture } = usePicture(inner, [value, words, c, fit]);
   const place = useDerivedValue(() => {
     const grow = Math.max(lens.value, 0);
     return { x: x.value - PAD + width.value / 2, y: (size.height - PAD * 2) / 2, w: (width.value / 2) * (1 + TRAVEL.w * grow), h: ((size.height - PAD * 2) / 2) * (1 + TRAVEL.h * grow) };
@@ -160,10 +170,10 @@ export function Segmented<T extends string>({ options, value, onChange, label, h
                 const left = inside + PAD;
                 setBoxes((b) => (b[o.value]?.x === left && b[o.value]?.width === w ? b : { ...b, [o.value]: { x: left, width: w } }));
               }}
-              style={({ pressed }) => [styles.item, !hug && styles.even, pressed && !on && styles.pressed]}
+              style={({ pressed }) => [styles.item, !hug && styles.even, fit < 1 && { paddingHorizontal: space[3] * fit }, pressed && !on && styles.pressed]}
             >
               {o.icon && <Icon name={o.icon} size={16} color={ink} strokeWidth={2} />}
-              <Text numberOfLines={1} style={[styles.label, { color: ink }]}>{o.label}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit={!hug && fontScale > 1} minimumFontScale={0.75} style={[styles.label, { color: ink }, fit < 1 && { fontSize: 14 * fit }]}>{o.label}</Text>
               {o.count !== undefined && <Text style={[styles.count, { color: ink }]}>{o.count}</Text>}
             </Pressable>
           );
@@ -186,7 +196,8 @@ const styles = StyleSheet.create({
   lens: { position: 'absolute', top: space[1], bottom: space[1] },
   round: { borderRadius: radius.pill },
   item: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: ITEM, paddingHorizontal: space[3], borderRadius: radius.pill },
-  even: { flex: 1 },
+  // the words are centred, so the room at their sides is better given to longer ones
+  even: { flex: 1, paddingHorizontal: space[1] },
   pressed: { opacity: 0.6 },
   label: { fontFamily: fonts.bodySemibold, fontSize: 14, lineHeight: 18, flexShrink: 1 },
   count: { fontFamily: fonts.bodyMedium, fontSize: 12, lineHeight: 16, opacity: 0.65, fontVariant: ['tabular-nums'] },

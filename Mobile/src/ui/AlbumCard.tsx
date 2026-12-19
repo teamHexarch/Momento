@@ -7,6 +7,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
 import { Card, Pill } from './Layout';
 import { Icon } from './Icon';
+import { facts } from './facts';
 import { Text } from './Text';
 import { formatDate } from './format';
 
@@ -25,9 +26,9 @@ export function AlbumCard({ album, onPress }: { album: AlbumSummary; onPress: (e
           {!!album.waiting && <Pill text={t('%1 waiting', album.waiting)} tone="link" />}
           {album.saved && <Icon name="bookmark" size={16} color={c.link} />}
         </View>
-        <Text variant="heading" numberOfLines={2}>{album.name}</Text>
-        <Text variant="small" tone="ink3" numberOfLines={1}>
-          {[formatDate(album.startsAt || album.date), album.venue?.address || album.place].filter(Boolean).join(' · ')}
+        <Text variant="heading">{album.name}</Text>
+        <Text variant="small" tone="ink3">
+          {facts([formatDate(album.startsAt || album.date), album.venue?.address || album.place])}
         </Text>
         <Text variant="small" tone="ink2">{guests ? t('%1 photos from %2 guests', album.photos, guests) : t('%1 photos', album.photos)}</Text>
       </View>

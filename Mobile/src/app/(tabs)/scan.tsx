@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -7,7 +7,7 @@ import Reanimated, { useAnimatedRef } from 'react-native-reanimated';
 import { useBackdropScroll } from '@/ui/Backdrop';
 import { useBarSpace } from '@/ui/bars';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, space } from '@/theme/tokens';
+import { margin, radius, space } from '@/theme/tokens';
 import { useI18n } from '@/i18n';
 import { useFeedback } from '@/ui/Feedback';
 import { Text } from '@/ui/Text';
@@ -63,6 +63,7 @@ export default function ScanAndJoin() {
     open(hit.kind, hit.code);
   }, [open, toast, t]);
 
+  const { width } = useWindowDimensions();
   const submit = (value = code) => {
     const v = normaliseCode(value);
     if (v.length !== CODE_LENGTH) { toast(t('Codes are 7 letters and numbers, like K7Q-48DM.')); return; }
@@ -77,7 +78,7 @@ export default function ScanAndJoin() {
         {...backdrop} ref={scroller} scrollEnabled={scrolls}
         onLayout={(e) => { const view = e.nativeEvent.layout.height; setBox((b) => (b.view === view ? b : { ...b, view })); }}
         onContentSizeChange={(_, content) => setBox((b) => (b.content === content ? b : { ...b, content }))}
-        contentContainerStyle={[styles.page, { paddingTop: bars.top + space[3], paddingBottom: bars.bottom + space[8] }]} keyboardShouldPersistTaps="handled">
+        contentContainerStyle={[styles.page, { paddingHorizontal: margin(width), paddingTop: bars.top + space[3], paddingBottom: bars.bottom + space[8] }]} keyboardShouldPersistTaps="handled">
         <View style={styles.frameWrap}>
           <View style={[styles.frame, { backgroundColor: c.scheme === 'dark' ? '#000' : c.ink }]}>
             {granted ? active && (
@@ -132,7 +133,7 @@ function Corners({ color }: { color: string }) {
 }
 
 const styles = StyleSheet.create({
-  page: { padding: space[5], gap: space[6] },
+  page: { gap: space[6] },
   frameWrap: { gap: space[3] },
   frame: { aspectRatio: 1, width: '100%', maxWidth: 420, alignSelf: 'center', borderRadius: radius.card, overflow: 'hidden' },
   ask: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[4], padding: space[8] },

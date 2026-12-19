@@ -8,7 +8,7 @@ import { useI18n } from '@/i18n';
 import { albumPhotos } from '@/poll/useAlbum';
 import { useBackdropScroll } from '@/ui/Backdrop';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, space } from '@/theme/tokens';
+import { gutter, radius, softBar, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Empty, Loading, TopBar } from '@/ui/Layout';
@@ -129,9 +129,9 @@ export default function Bin() {
         <Animated.FlatList
           {...backdrop}
           data={list as (TrashPhoto | HiddenPhoto)[]} numColumns={3} keyExtractor={(p) => p.id}
-          ListHeaderComponent={tab === 'deleted' && list.length ? <Text variant="small" tone="ink3" style={{ padding: space[3] }}>{t('Photos stay here for 30 days, then they’re deleted for good.')}</Text> : undefined}
-          ListEmptyComponent={<Empty icon={tab === 'deleted' ? 'trash' : 'eyeOff'} title={tab === 'deleted' ? t('Nothing deleted') : t('Nothing hidden')} />}
-          contentContainerStyle={{ gap: GRID.gap, padding: GRID.pad, paddingBottom: 120 }} columnWrapperStyle={{ gap: GRID.gap }}
+          ListHeaderComponent={tab === 'deleted' && list.length ? <Text variant="small" tone="ink3" style={{ marginBottom: space[2] }}>{t('Photos stay here for 30 days, then they’re deleted for good.')}</Text> : undefined}
+          ListEmptyComponent={<Empty flush icon={tab === 'deleted' ? 'trash' : 'eyeOff'} title={tab === 'deleted' ? t('Nothing deleted') : t('Nothing hidden')} />}
+          contentContainerStyle={{ gap: GRID.gap, paddingHorizontal: GRID.pad, paddingTop: softBar.start, paddingBottom: softBar.end }} fadingEdgeLength={softBar} columnWrapperStyle={{ gap: GRID.gap }}
           renderItem={({ item: p, index }) => {
             const on = picked.has(p.id);
             const pick = () => setPicked((cur) => toggled(cur, p.id));
@@ -158,9 +158,9 @@ export default function Bin() {
       {/* choosing, the buttons are for the photos chosen (none chosen, none to do); otherwise for all of them */}
       {!!list?.length && (
         <PopupPanel radius={radius.pill} style={styles.bar}>
-          <Button small kind="glass" icon={tab === 'deleted' ? 'refresh' : 'eye'} disabled={selecting && !ids.length} onPress={restore}
+          <Button small kind="glass" icon={tab === 'deleted' ? 'refresh' : 'eye'} disabled={selecting && !ids.length} onPress={restore} style={styles.half}
             title={selecting ? (tab === 'deleted' ? t('Restore') : t('Show')) : (tab === 'deleted' ? t('Restore all') : t('Show all'))} />
-          {tab === 'deleted' && <Button small kind="danger" icon="trash" disabled={selecting && !ids.length} title={selecting ? t('Delete for good') : t('Empty')} onPress={purge} />}
+          {tab === 'deleted' && <Button small kind="danger" icon="trash" disabled={selecting && !ids.length} title={selecting ? t('Delete for good') : t('Empty')} onPress={purge} style={styles.half} />}
         </PopupPanel>
       )}
     </View>
@@ -168,8 +168,9 @@ export default function Bin() {
 }
 
 const styles = StyleSheet.create({
-  tabs: { padding: space[3] },
+  tabs: { paddingHorizontal: gutter, paddingTop: space[4] },
+  half: { flex: 1 },
   tick: { position: 'absolute', top: 6, right: 6, width: 24, height: 24, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   until: { position: 'absolute', bottom: 4, left: 6, color: '#fff', textShadowColor: '#000', textShadowRadius: 3 },
-  bar: { position: 'absolute', left: space[3], right: space[3], bottom: space[6], flexDirection: 'row', justifyContent: 'space-around', padding: space[2] },
+  bar: { position: 'absolute', start: gutter, end: gutter, bottom: gutter, flexDirection: 'row', gap: space[2], padding: space[2] },
 });
