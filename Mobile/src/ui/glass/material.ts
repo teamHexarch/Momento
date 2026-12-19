@@ -57,7 +57,7 @@ function tintOf(variant: GlassVariant, c: Palette, color?: string) {
 export function glassWash(variant: GlassVariant, c: Palette, color?: string): Rgba {
   const night = c.scheme === 'dark';
   if (variant === 'primary') return withAlpha(color ?? c.lg.accent, c.lg.accentCover);
-  if (variant === 'tinted' || variant === 'danger') return withAlpha(tintOf(variant, c, color), night ? 0.82 : 0.7);
+  if (variant === 'tinted' || variant === 'danger') return withAlpha(tintOf(variant, c, color), night ? 0.88 : 0.86);
   if (variant === 'menu') return withAlpha(color ?? c.lg.menu, c.lg.menuCover);
   if (variant === 'bar') return withAlpha(color ?? c.lg.bar, night ? 0.4 : 0.68);
   if (variant === 'card') return withAlpha(color ?? c.lg.card, night ? 0.5 : 0.42);

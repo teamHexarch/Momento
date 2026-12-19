@@ -12,6 +12,8 @@ export type Palette = {
   bead: [string, string, string]; beadInk: string;
   /** the page itself, under the water */
   ground: string;
+  /** the water's colours with no waves, there until its first frame is drawn */
+  still: string;
   copperSoft: string; focusHalo: string; msgOk: string; msgErr: string;
   track: string; input: string; inputBorder: string;
   /** the website's computer glass (GlassKit.tsx and liquid.css) */
@@ -33,8 +35,8 @@ export type Glass = {
   controlInk: string;
   /** the chosen one of a row (dock, sliding tabs): a white pill by day, teal glass at night */
   selected: { fill: string; sheen: string; rim: string };
-  /** the sheen on the one pane pop-ups stand on, and on a card */
-  menuFace: string; cardFace: string; cardRim: string;
+  /** the light wash over the water in a subpage's window, and its lit edge; then a card's sheen and edge */
+  windowFace: string; windowRim: string; cardFace: string; cardRim: string;
   /** switches, ticks, sliders */
   control: string;
   danger: string; dangerInk: string;
@@ -63,11 +65,12 @@ export const shore: Palette = {
   paper: '#DDEBE3', paper2: '#CBE1D7', print: '#FBFAF3',
   ink: '#14332E', ink2: '#2F4F48', ink3: '#46625B', rule: '#BBD3C9',
   sun: '#F59A3E', link: '#94450A', focus: '#0A66C2', danger: '#B3261E', cherry: '#D9442F', tide: '#2F7F77',
-  shade: '#0E2A28', glass: 'rgba(251,250,243,0.82)', backdrop: 'rgba(0,0,0,0.78)', disabledInk: '#5E7670',
+  shade: '#0E2A28', glass: 'rgba(251,250,243,0.82)', backdrop: 'rgba(14,42,40,0.32)', disabledInk: '#5E7670',
   bead: ['#FFD08A', '#F8A54C', '#EE8628'], beadInk: '#2A1606',
   ground: '#DDEBE3',
+  still: 'linear-gradient(205deg, #F3C793 0%, #DCD9BC 24%, #BFDCD2 52%, #C6E0D6 74%, #DDDDC2 100%)',
   copperSoft: '#C4650F', focusHalo: 'rgba(10,102,194,0.22)', msgOk: '#1E7B46', msgErr: '#B3261E',
-  track: 'rgba(20,51,46,0.07)', input: 'rgba(251,250,243,0.7)', inputBorder: 'rgba(20,51,46,0.22)',
+  track: 'rgba(20,51,46,0.07)', input: 'rgba(255,255,255,0.6)', inputBorder: 'rgba(20,51,46,0.22)',
   lg: {
     tint: '#FFFFFF', cover: 0.5, border: 0.85, outline: 0.1, outlineColor: '#0B2A2E', iris: 1,
     // the website since "No orange left" (13-18 December): white glass for buttons, teal for what's on
@@ -76,13 +79,14 @@ export const shore: Palette = {
       fill: '#FFFFFF', sheen: 'linear-gradient(180deg, rgba(255,255,255,0.9), rgba(236,245,242,0.9))',
       rim: '0px 6px 16px -8px rgba(14,42,40,0.45), inset 0px 0px 0px 1px rgba(40,60,70,0.08)',
     },
-    menuFace: 'linear-gradient(180deg, rgba(255,255,255,0.97), rgba(250,253,252,0.94))',
+    windowFace: 'linear-gradient(180deg, rgba(255,255,255,0.42), rgba(255,255,255,0.24) 40%, rgba(255,255,255,0.3))',
+    windowRim: 'inset 0px 0px 0px 1.5px rgba(255,255,255,0.85), inset 0px 2px 3px rgba(255,255,255,0.9), inset 0px 0px 18px 2px rgba(255,255,255,0.35)',
     cardFace: 'linear-gradient(180deg, rgba(255,255,255,0.5), rgba(255,255,255,0.2) 58%, rgba(255,255,255,0.32))',
     cardRim: 'inset 0px 1px 1px rgba(255,255,255,0.95), inset 0px 0px 0px 1px rgba(40,60,70,0.11), 0px 18px 40px -26px rgba(20,40,50,0.45)',
     danger: '#B93D32', dangerInk: '#FFFFFF', deep: '#173A32',
     card: '#FBFCF8',
     see: { clear: 0.5, card: 0.74 },
-    menu: '#F8FBFA', menuCover: 0.9,
+    menu: '#FFFFFF', menuCover: 0.62,
     bar: '#FBFCF8', dock: '#FBFCF8', highlight: 'rgba(20,51,46,0.14)', search: '#FFFFFF',
   },
   css: {
@@ -107,25 +111,27 @@ export const moonlight: Palette = {
   paper: '#0A1A1F', paper2: '#061217', print: '#13272D',
   ink: '#EEF3F2', ink2: '#C3D2D1', ink3: '#A9BCBC', rule: '#24393F',
   sun: '#F4F7F6', link: '#9AD4F0', focus: '#6FB2FF', danger: '#FF8A9B', cherry: '#E9506B', tide: '#8ED3CB',
-  shade: '#000000', glass: 'rgba(19,39,45,0.82)', backdrop: 'rgba(0,0,0,0.78)', disabledInk: '#8CA0A0',
+  shade: '#000000', glass: 'rgba(19,39,45,0.82)', backdrop: 'rgba(0,0,0,0.5)', disabledInk: '#8CA0A0',
   bead: ['#FFFFFF', '#EEF3F4', '#D3DEE0'], beadInk: '#0B1D22',
   ground: '#0A1A1F',
+  still: 'linear-gradient(205deg, #33454F 0%, #16303B 26%, #06151C 58%, #061820 100%)',
   copperSoft: '#C2E6F7', focusHalo: 'rgba(111,178,255,0.22)', msgOk: '#7FD6A2', msgErr: '#FF8A9B',
-  track: 'rgba(238,243,242,0.07)', input: 'rgba(19,39,45,0.7)', inputBorder: 'rgba(238,243,242,0.22)',
+  track: 'rgba(238,243,242,0.07)', input: 'rgba(8,28,34,0.5)', inputBorder: 'rgba(238,243,242,0.22)',
   lg: {
     tint: '#8FDCCB', cover: 0.12, border: 0.34, outline: 0, outlineColor: '#0B2A2E', iris: 0.75,
-    accent: '#CFEDE6', accentInk: '#FFFFFF', accentCover: 0.22, control: '#3FBFA8', controlInk: '#06201C',
+    accent: '#CFEDE6', accentInk: '#FFFFFF', accentCover: 0.2, control: '#3FBFA8', controlInk: '#06201C',
     selected: {
       fill: 'rgba(86,205,184,0.34)', sheen: 'linear-gradient(180deg, rgba(255,255,255,0.3), rgba(255,255,255,0.03) 48%, rgba(120,235,212,0.18))',
       rim: 'inset 0px 1px 1px rgba(255,255,255,0.55), inset 0px 0px 0px 1px rgba(160,245,226,0.5), 0px 4px 16px -4px rgba(70,220,190,0.45)',
     },
-    menuFace: 'linear-gradient(180deg, rgba(24,52,60,0.98), rgba(16,38,46,0.97))',
+    windowFace: 'linear-gradient(180deg, rgba(70,130,138,0.26), rgba(24,62,70,0.2) 40%, rgba(40,90,96,0.24))',
+    windowRim: 'inset 0px 0px 0px 1px rgba(255,255,255,0.22), inset 0px 1.5px 2px rgba(255,255,255,0.3), inset 0px 0px 18px 2px rgba(143,220,203,0.08)',
     cardFace: 'linear-gradient(180deg, rgba(70,110,118,0.36), rgba(14,36,44,0.34) 58%, rgba(32,66,74,0.36))',
     cardRim: 'inset 0px 1px 1px rgba(255,255,255,0.24), inset 0px 0px 0px 1px rgba(255,255,255,0.1), 0px 18px 40px -26px rgba(0,0,0,0.7)',
     danger: '#B5324E', dangerInk: '#FFFFFF', deep: '#173A32',
     card: '#14282E',
     see: { clear: 0.56, card: 0.8 },
-    menu: '#142F38', menuCover: 0.92,
+    menu: '#1A444D', menuCover: 0.72,
     bar: '#1B333B', dock: '#172C34', highlight: '#3F636C', search: '#1D3B43',
   },
   css: {

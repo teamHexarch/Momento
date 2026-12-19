@@ -28,7 +28,7 @@ function Stars({ value, onChange, label, big }: { value: number; onChange: (n: n
     <View style={{ flexDirection: 'row', gap: big ? space[2] : space[1] }} accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 5, now: value }}>
       {[1, 2, 3, 4, 5].map((n) => (
         <Pressable key={n} hitSlop={4} onPress={() => onChange(n === value && !big ? 0 : n)} accessibilityRole="button" accessibilityLabel={n === 1 ? t('1 star') : t('%1 stars', n)}>
-          <Text style={{ fontSize: big ? 40 : 26, lineHeight: big ? 46 : 30, color: n <= value ? c.sun : c.rule }}>★</Text>
+          <Text style={{ fontSize: big ? 40 : 26, lineHeight: big ? 46 : 30, color: n <= value ? c.sun : c.disabledInk }}>{n <= value ? '★' : '☆'}</Text>
         </Pressable>
       ))}
     </View>

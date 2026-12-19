@@ -20,7 +20,7 @@ export function CodeBoxes({ value, onChange, onDone }: { value: string; onChange
           const cur = focused && (i === chars.length || (i === CODE_LENGTH - 1 && chars.length === CODE_LENGTH));
           return [
             i === 3 && <Text key="dash" variant="title" tone="ink3">–</Text>,
-            <View key={i} style={[styles.box, { borderColor: cur ? c.focus : chars[i] ? c.ink : c.rule, backgroundColor: c.print }]}>
+            <View key={i} style={[styles.box, { borderColor: cur ? c.focus : chars[i] ? c.ink : c.rule, backgroundColor: c.input }]}>
               <Text style={[styles.boxChar, { color: c.ink }]}>{chars[i] ?? ''}</Text>
             </View>,
           ];

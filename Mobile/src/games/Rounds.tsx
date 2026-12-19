@@ -30,7 +30,7 @@ function Choice({ text, onPress, chosen, right, wrong, percent, disabled, color 
   const border = right ? '#2FCB8E' : wrong ? c.danger : chosen ? color : c.rule;
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: !!chosen, disabled: !!disabled }} disabled={disabled} onPress={onPress}
-      style={[styles.choice, { borderColor: border, backgroundColor: c.print, borderWidth: chosen || right || wrong ? 2 : 1 }]}>
+      style={[styles.choice, { borderColor: border, backgroundColor: c.input, borderWidth: chosen || right || wrong ? 2 : 1 }]}>
       {percent !== undefined && <View style={[StyleSheet.absoluteFill, { width: `${percent}%`, backgroundColor: color, opacity: 0.22, borderRadius: radius.row }]} />}
       <Text variant="bodyStrong" style={{ flex: 1 }}>{text}</Text>
       {percent !== undefined && <Text variant="small" tone="ink2">{percent}%</Text>}
@@ -318,7 +318,7 @@ export function Board({ rows }: { rows: { key: string; rank: number; name: strin
   return (
     <View style={{ gap: 2 }}>
       {rows.map((r) => (
-        <View key={r.key} style={[styles.boardRow, r.mine && { backgroundColor: c.paper2 }]}>
+        <View key={r.key} style={[styles.boardRow, r.mine && { backgroundColor: c.track }]}>
           <Text variant="bodyStrong" style={{ width: 32 }}>{MEDALS[r.rank] ?? r.rank}</Text>
           <Text style={{ flex: 1 }} numberOfLines={1}>{r.mine ? t('You') : r.name}</Text>
           <Text variant="small" tone="ink2">{r.value}</Text>

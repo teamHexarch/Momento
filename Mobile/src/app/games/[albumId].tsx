@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { FlatList, Image, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { FlatList, Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, type AlbumDetail, type GameRound, type GameType, type GamesAnswer, type Photo } from '@/api';
@@ -12,6 +12,8 @@ import { radius, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { useFeedback } from '@/ui/Feedback';
 import { Card, Empty, Field, Loading, Screen, SwitchRow, TopBar } from '@/ui/Layout';
+import { LiftModal } from '@/ui/LiftModal';
+import { PopupPanel } from '@/ui/PopupPanel';
 import { Segmented } from '@/ui/Segmented';
 import { Text } from '@/ui/Text';
 import { imageUri } from '@/ui/imageUri';
@@ -334,26 +336,30 @@ function NewGame({ albumId, album, onMade }: { albumId: string; album: AlbumDeta
 function MinePicker({ photos, request, onClose }: { photos: Photo[]; request: { title: string } | null; onClose: (id: string | null) => void }) {
   const { t } = useI18n();
   const { c } = useTheme();
+  const picked = useRef<string | null>(null);
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const tile = (width - space[1] * 4) / 3;
+  const tile = (width - space[5] * 2 - space[1] * 4) / 3;
+  if (!request) return null;
   return (
-    <Modal visible={!!request} animationType="fade" onRequestClose={() => onClose(null)}>
-      <View style={{ flex: 1, backgroundColor: c.ground, paddingBottom: insets.bottom }}>
-        <TopBar title={request?.title ?? ''} onBack={() => onClose(null)} />
+    <LiftModal onClose={() => { const id = picked.current; picked.current = null; onClose(id); }}>
+      {(close) => (
+      <PopupPanel style={{ flex: 1, marginTop: insets.top, marginBottom: insets.bottom, overflow: 'hidden' }}>
+        <TopBar title={request.title} onBack={close} />
         <Text variant="small" tone="ink2" style={{ paddingHorizontal: space[4], paddingVertical: space[2] }}>{t('Choose one of your photos from this event.')}</Text>
         <FlatList
           data={photos} numColumns={3} keyExtractor={(p) => p.id}
           contentContainerStyle={{ gap: space[1], padding: space[1] }} columnWrapperStyle={{ gap: space[1] }}
           ListEmptyComponent={<Empty icon="image" title={t('No photos from you yet')} detail={t('Add photos to the album first.')} />}
           renderItem={({ item: p }) => (
-            <Pressable onPress={() => onClose(p.id)} accessibilityRole="imagebutton">
+            <Pressable onPress={() => { picked.current = p.id; close(); }} accessibilityRole="imagebutton">
               <Image source={{ uri: imageUri(p.miniUrl || p.thumbnailUrl) }} style={{ width: tile, height: tile, borderRadius: 4, backgroundColor: c.paper2 }} />
             </Pressable>
           )}
         />
-      </View>
-    </Modal>
+      </PopupPanel>
+      )}
+    </LiftModal>
   );
 }
 

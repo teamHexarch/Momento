@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { glassColor, glassInk, rgba, type Rgba } from '../src/ui/glass/material.ts';
+import { glassColor, glassInk, glassWash, rgba, type Rgba } from '../src/ui/glass/material.ts';
+import { WATER_PALETTE } from '../src/ui/glass/shaders.ts';
 import { moonlight, shore } from '../src/theme/tokens.ts';
 
 /** `top` laid over an opaque colour */
@@ -21,6 +22,25 @@ for (const c of [shore, moonlight]) {
     }
     readable(c.ink, over(c.lg.selected.fill, over(c.lg.bar, ground)), 'the chosen tab');
     readable(c.lg.controlInk, rgba(c.lg.control), 'the chosen day');
+  });
+
+  // the darkest water, and the brightest: the sunlit or moonlit leak and the lines of light, as strong as they get
+  const w = WATER_PALETTE[c.scheme];
+  const mix = (a: Rgba, b: Rgba, t: number): Rgba => [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * t).concat(1) as Rgba;
+  const waters = { deep: rgba(w.cTray), paper: rgba(w.cPaper), leak: mix(rgba(w.cPaper), rgba(w.cLeakA), w.leakA), lines: mix(rgba(w.cPaper), rgba(w.cLight), w.causticAmt * 0.5) };
+
+  test(`pop-ups stay readable whatever the water does under them, ${c.scheme}`, () => {
+    for (const [name, water] of Object.entries(waters)) {
+      const [r, g, b, a] = glassWash('menu', c);
+      const pane = mix(water, [r, g, b, 1], a);
+      for (const ink of [c.ink, c.ink2, c.ink3]) readable(ink, pane, `pop-up over ${name}, ${ink}`);
+      for (const variant of ['clear', 'primary', 'danger'] as const) {
+        const [cr, cg, cb, ca] = glassWash(variant, c);
+        readable(glassInk(variant, c), mix(water, [cr, cg, cb, 1], ca), `${variant} button over ${name}`);
+      }
+      const face = [...c.lg.windowFace.matchAll(/rgba\([^)]+\)/g)].map((m) => m[0]);
+      for (const f of face) readable(c.ink, over(f, water), `window over ${name}`);
+    }
   });
 
   test(`the main button has no orange in it, ${c.scheme}`, () => {

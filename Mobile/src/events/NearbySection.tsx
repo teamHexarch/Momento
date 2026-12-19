@@ -10,6 +10,7 @@ import { Button } from '@/ui/Button';
 import { Card, Field, Row } from '@/ui/Layout';
 import { type From } from '@/ui/bubble';
 import { Segmented } from '@/ui/Segmented';
+import { PopupPanel } from '@/ui/PopupPanel';
 import { Text } from '@/ui/Text';
 import { imageUri } from '@/ui/imageUri';
 import { EventsGlobe } from './EventsGlobe';
@@ -150,7 +151,7 @@ function PickedCard({ ev, detail, onJoin, onClose }: { ev: NearbyEvent; detail: 
   const { c } = useTheme();
   const cover = imageUri(ev.cover) ?? imageUri(ev.pics?.[0]);
   return (
-    <View style={[styles.picked, { backgroundColor: c.paper }]}>
+    <PopupPanel radius={R.row} style={styles.picked}>
       <View style={[styles.thumb, { backgroundColor: c.paper2 }]}>{cover ? <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} /> : null}</View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="bodyStrong" numberOfLines={1}>{ev.name}</Text>
@@ -160,7 +161,7 @@ function PickedCard({ ev, detail, onJoin, onClose }: { ev: NearbyEvent; detail: 
       <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} onPress={onClose} hitSlop={10} style={{ paddingHorizontal: 4 }}>
         <Text tone="ink3" style={{ fontSize: 18 }}>×</Text>
       </Pressable>
-    </View>
+    </PopupPanel>
   );
 }
 
@@ -168,8 +169,7 @@ const styles = StyleSheet.create({
   hidden: { display: 'none' },
   caption: { flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: space[3] },
   picked: {
-    flexDirection: 'row', alignItems: 'center', gap: space[2], padding: space[2], borderRadius: R.row,
-    shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6,
+    flexDirection: 'row', alignItems: 'center', gap: space[2], padding: space[2],
   },
   thumb: { width: 44, height: 44, borderRadius: 8, overflow: 'hidden' },
 });

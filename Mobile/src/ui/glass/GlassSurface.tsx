@@ -9,7 +9,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { motion, radius as radii } from '@/theme/tokens';
 import { glassColor, glassUniforms, glassWash, rgba, type GlassVariant, type Rgba } from './material';
 import { GLASS } from './shaders';
-import { usePageScrollY, waterTex } from '../Backdrop';
+import { glassMoved, usePageScrollY, waterTex } from '../Backdrop';
 
 const effect = Skia.RuntimeEffect.Make(GLASS);
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -19,7 +19,8 @@ const sampling = { filter: FilterMode.Linear, mipmap: MipmapMode.None };
 
 /** The colour glass lies on, as the website's surfaceColorOf: the page's ground, or the card or pane around it */
 const Under = createContext<string | null>(null);
-export function GlassBackground({ color, children }: { color: string; children: ReactNode }) {
+/** null: straight on the water again (a pop-up in a window of its own, whatever opened it) */
+export function GlassBackground({ color, children }: { color: string | null; children: ReactNode }) {
   return <Under.Provider value={color}><Wash.Provider value={null}>{children}</Wash.Provider></Under.Provider>;
 }
 
@@ -96,6 +97,7 @@ function Pane({
   const scrolled = usePageScrollY();
   const seen = useDerivedValue(() => {
     const tex = waterTex.value;
+    void glassMoved.value;
     if (scrolled) void scrolled.value;
     if (!through || !tex.image) return { uScene: 0, uOrigin: [0, 0], uTexScale: 1, uTexSize: [1, 1] };
     const m = measure(at);
@@ -213,7 +215,9 @@ function Card({ radius = radii.card, surface, color, shadow = true, style, child
     backgroundImage: color ? undefined : c.lg.cardFace,
     boxShadow: shadow ? c.lg.cardRim : c.lg.cardRim.split(', 0px 18px')[0],
   }, style];
-  const body = <Under.Provider value={fill}><Wash.Provider value={null}>{children}</Wash.Provider></Under.Provider>;
+  // a card straight on the water is clear, so the glass on it looks at the water too; on a pop-up's pane it doesn't
+  const clear = surface === undefined && !color && !around;
+  const body = <Under.Provider value={clear ? null : fill}><Wash.Provider value={null}>{children}</Wash.Provider></Under.Provider>;
   if (!onPress) return <View {...(rest as object)} style={box}>{body}</View>;
   return (
     <Pressable accessibilityRole="button" {...rest} onPress={onPress} style={({ pressed }) => [box, pressed && styles.pressed]}>

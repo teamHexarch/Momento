@@ -150,7 +150,7 @@ const Composer = memo(function Composer({ onSend, busy }: { onSend: (text: strin
     <View style={styles.composer}>
       <TextInput
         value={text} onChangeText={setText} maxLength={200} placeholder={t('Add a comment')} placeholderTextColor={c.ink3}
-        style={[styles.input, { color: c.ink, borderColor: c.rule, backgroundColor: c.paper }]}
+        style={[styles.input, { color: c.ink, borderColor: c.rule, backgroundColor: c.input }]}
         onSubmitEditing={go} submitBehavior="submit" returnKeyType="send" accessibilityLabel={t('Add a comment')}
       />
       <View>

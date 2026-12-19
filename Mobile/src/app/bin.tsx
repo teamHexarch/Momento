@@ -12,6 +12,7 @@ import { radius, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Empty, Loading, TopBar } from '@/ui/Layout';
+import { PopupPanel } from '@/ui/PopupPanel';
 import { Text } from '@/ui/Text';
 import { useFeedback } from '@/ui/Feedback';
 import { formatDate } from '@/ui/format';
@@ -160,11 +161,11 @@ export default function Bin() {
       )}
       {/* choosing, the buttons are for the photos chosen (none chosen, none to do); otherwise for all of them */}
       {!!list?.length && (
-        <View style={[styles.bar, { backgroundColor: c.print, borderColor: c.rule }]}>
+        <PopupPanel radius={radius.pill} style={styles.bar}>
           <Button small kind="glass" icon={tab === 'deleted' ? 'refresh' : 'eye'} disabled={selecting && !ids.length} onPress={restore}
             title={selecting ? (tab === 'deleted' ? t('Restore') : t('Show')) : (tab === 'deleted' ? t('Restore all') : t('Show all'))} />
           {tab === 'deleted' && <Button small kind="danger" icon="trash" disabled={selecting && !ids.length} title={selecting ? t('Delete for good') : t('Empty')} onPress={purge} />}
-        </View>
+        </PopupPanel>
       )}
     </View>
   );
@@ -175,5 +176,5 @@ const styles = StyleSheet.create({
   tab: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 14, height: 36, justifyContent: 'center' },
   tick: { position: 'absolute', top: 6, right: 6, width: 24, height: 24, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   until: { position: 'absolute', bottom: 4, left: 6, color: '#fff', textShadowColor: '#000', textShadowRadius: 3 },
-  bar: { position: 'absolute', left: space[3], right: space[3], bottom: space[6], flexDirection: 'row', justifyContent: 'space-around', borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, padding: space[2], elevation: 8 },
+  bar: { position: 'absolute', left: space[3], right: space[3], bottom: space[6], flexDirection: 'row', justifyContent: 'space-around', padding: space[2] },
 });

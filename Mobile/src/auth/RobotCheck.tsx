@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Modal, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import * as WebBrowser from 'expo-web-browser';
 import { SITE } from '@/api';
@@ -8,6 +8,8 @@ import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
+import { LiftModal } from '@/ui/LiftModal';
+import { PopupPanel } from '@/ui/PopupPanel';
 import { Text } from '@/ui/Text';
 import { captchaPage, readCaptchaMessage, staysInCaptcha } from './captchaPage';
 
@@ -15,16 +17,18 @@ import { captchaPage, readCaptchaMessage, staysInCaptcha } from './captchaPage';
 export function RobotCheck({ siteKey, onToken, onCancel }: { siteKey: string; onToken: (token: string) => void; onCancel: () => void }) {
   const { t, lang } = useI18n();
   const { c } = useTheme();
+  const insets = useSafeAreaInsets();
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const done = useRef(false);
-  const html = captchaPage(siteKey, { dark: c.scheme === 'dark', lang, background: c.paper });
+  const html = captchaPage(siteKey, { dark: c.scheme === 'dark', lang, background: 'transparent' });
   const retry = () => { setFailed(false); setLoading(true); setAttempt((n) => n + 1); };
 
   return (
-    <Modal visible animationType="fade" onRequestClose={onCancel}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: c.paper, padding: space[4], gap: space[3] }}>
+    <LiftModal onClose={onCancel}>
+      {(close) => (
+      <PopupPanel style={[styles.window, { marginTop: insets.top, marginBottom: insets.bottom }]}>
         <Text variant="title" style={{ textAlign: 'center' }}>{t('One quick check, then you’re in.')}</Text>
         {failed ? (
           <View style={{ flex: 1, gap: space[3], justifyContent: 'center' }}>
@@ -36,7 +40,7 @@ export function RobotCheck({ siteKey, onToken, onCancel }: { siteKey: string; on
             <WebView
               key={attempt}
               source={{ html, baseUrl: SITE }}
-              style={{ flex: 1, backgroundColor: c.paper }}
+              style={{ flex: 1, backgroundColor: 'transparent' }}
               onLoadEnd={() => setLoading(false)}
               onError={() => setFailed(true)}
               setSupportMultipleWindows={false}
@@ -56,8 +60,11 @@ export function RobotCheck({ siteKey, onToken, onCancel }: { siteKey: string; on
             {loading ? <ActivityIndicator color={c.tide} size="large" style={{ position: 'absolute', top: space[10], left: 0, right: 0 }} /> : null}
           </View>
         )}
-        <Button kind="plain" title={t('Cancel')} onPress={onCancel} />
-      </SafeAreaView>
-    </Modal>
+        <Button kind="plain" title={t('Cancel')} onPress={close} />
+      </PopupPanel>
+      )}
+    </LiftModal>
   );
 }
+
+const styles = StyleSheet.create({ window: { flex: 1, padding: space[4], gap: space[3] } });

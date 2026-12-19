@@ -7,6 +7,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space, spring } from '@/theme/tokens';
+import { glassMoved } from './Backdrop';
 import { IconButton } from './Button';
 import { PopupPanel } from './PopupPanel';
 import { Text } from './Text';
@@ -51,6 +52,8 @@ export function Sheet({ title, onClose, footer, fraction = 0.65, onKeyboard, chi
 
   /** how far down from where it rests: all the way (`height` and its corner) before it rises, 0 up */
   const y = useSharedValue(10000);
+  // its glass looks at the water where it stands, so it looks again as the sheet moves (the water may be standing still)
+  useAnimatedReaction(() => y.value, () => { glassMoved.value += 1; });
   const kb = useAnimatedKeyboard({ isStatusBarTranslucentAndroid: true, isNavigationBarTranslucentAndroid: true });
   const leaving = useRef(false);
   const close = useRef(onClose);
@@ -132,7 +135,7 @@ export function Sheet({ title, onClose, footer, fraction = 0.65, onKeyboard, chi
                   <View collapsable={false} style={styles.head}>
                     <View style={[styles.grip, { backgroundColor: c.ink3 }]} />
                     <View style={styles.titleRow}>
-                      <Text variant="heading" accessibilityRole="header" style={styles.fill}>{title}</Text>
+                      <Text variant="title2" accessibilityRole="header" style={styles.fill}>{title}</Text>
                       <IconButton name="close" label={t('Close')} onPress={() => away()} />
                     </View>
                   </View>

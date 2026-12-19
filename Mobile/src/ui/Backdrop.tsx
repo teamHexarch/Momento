@@ -18,6 +18,8 @@ const effect = Skia.RuntimeEffect.Make(WATER);
  */
 const POINTS = 90000;
 const FPS = 60;
+/** in a window over the app: its round corners make each redraw dearer, and scrolling in it has to stay smooth */
+const WINDOW_FPS = 30;
 const SPEED = 0.6;
 /** the glass sees the water move every this many of its frames (10 a second: it frosts slow water, and a long list of glass cards stays smooth) */
 const GLASS_EVERY = 6;
@@ -31,6 +33,8 @@ const clock = makeMutable(20);
  */
 export type WaterTexture = { image: SkImage | null; x: number; y: number; scale: number; w: number; h: number };
 export const waterTex = makeMutable<WaterTexture>({ image: null, x: 0, y: 0, scale: 1, w: 1, h: 1 });
+/** counted up by a pane that moves by itself (Sheet), so glass finds its place again over water that stands still */
+export const glassMoved = makeMutable(0);
 const texSurface = makeMutable<SkSurface | null>(null);
 
 /**
@@ -39,6 +43,30 @@ const texSurface = makeMutable<SkSurface | null>(null);
  */
 export function Page({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return useContext(Ctx) ? <View style={[styles.fill, style]}>{children}</View> : <Ground style={style}>{children}</Ground>;
+}
+
+/**
+ * The water inside a window over the app (Bubble). It is the screen's own water, in its place: `box` is where the
+ * window stands on a screen of `width` by `height`, so the waves run on from the page around it, and glass on that
+ * page still looks at the right water.
+ */
+export function WindowPage({ box, children }: { box: { x: number; y: number; width: number; height: number }; children: ReactNode }) {
+  const { c } = useTheme();
+  const y = useSharedValue(0);
+  const moved = useSharedValue(0);
+  const [scroll] = useState(() => ({ y, moved }));
+  return (
+    <View style={[styles.fill, { backgroundColor: c.ground }]}>
+      {effect && box.height > 0 && (
+        <View pointerEvents="none" style={styles.ltr}>
+          <View style={{ width: box.width, height: box.height, transform: [{ translateX: -box.x }, { translateY: -box.y }] }}>
+            <Water width={box.width} height={box.height} scroll={scroll} fps={WINDOW_FPS} />
+          </View>
+        </View>
+      )}
+      <Ctx.Provider value={scroll}>{children}</Ctx.Provider>
+    </View>
+  );
 }
 
 function Ground({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
@@ -64,7 +92,7 @@ function Ground({ children, style }: { children: ReactNode; style?: StyleProp<Vi
 }
 
 /** Fixed to the screen, as on the site: it does not travel with the page */
-function Water({ width, height, scroll }: { width: number; height: number; scroll: Scroll }) {
+function Water({ width, height, scroll, fps = FPS }: { width: number; height: number; scroll: Scroll; fps?: number }) {
   const { c, still } = useTheme();
   const focused = useIsFocused();
   const density = PixelRatio.get();
@@ -115,12 +143,12 @@ function Water({ width, height, scroll }: { width: number; height: number; scrol
     // the frames go to the scrolling while a page moves
     if (performance.now() - moved.value < 150) return;
     waited.value += info.timeSincePreviousFrame ?? 0;
-    if (waited.value < 1000 / FPS - 4) return;
+    if (waited.value < 1000 / fps - 4) return;
     clock.value += (Math.min(waited.value, 100) / 1000) * SPEED;
     waited.value = 0;
     t.value = clock.value;
     // the glass frosts the water, so it needn't follow every frame of it
-    ticks.value = (ticks.value + 1) % GLASS_EVERY;
+    ticks.value = (ticks.value + 1) % Math.round((GLASS_EVERY * fps) / FPS);
     if (ticks.value === 0) paint(clock.value);
   }, false);
   useEffect(() => { frame.setActive(focused && !still); }, [frame, focused, still]);
@@ -138,9 +166,10 @@ function Water({ width, height, scroll }: { width: number; height: number; scrol
   // turns `left` into `right`, which put it at the right edge, growing off the screen: the water vanished (Audit #1,
   // Issue 5). The wrapper keeps this one view left to right in every language.
   return (
-    <Animated.View ref={at} collapsable={false} pointerEvents="none" style={styles.ltr}>
+    <Animated.View ref={at} collapsable={false} pointerEvents="none" style={[styles.ltr, { backgroundImage: c.still }]}>
       <Canvas
-        pointerEvents="none" opaque colorSpace="srgb" android={{ surfaceType: 'TextureView' }}
+        // not `opaque`: an opaque surface is black until its first frame, and goes dark while a window fades
+        pointerEvents="none" colorSpace="srgb" android={{ surfaceType: 'TextureView' }}
         style={[styles.canvas, { width: w, height: h, transform: [{ scale }] }]}
       >
         <Fill>

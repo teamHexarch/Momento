@@ -213,7 +213,7 @@ function AlbumScreen() {
         {!!album.code && <Button icon="qr" title={t('Invite')} kind="glass" onPress={() => setSharing(true)} />}
       </View>
       {(sending.length > 0 || failed.length > 0) && (
-        <View style={[styles.uploadBar, { backgroundColor: c.print, borderColor: c.rule }]}>
+        <PopupPanel radius={radius.row} style={styles.uploadBar}>
           {sending.length > 0 && (
             <>
               <Text variant="small">{t('Uploading %1 photos…', sending.length)}</Text>
@@ -227,7 +227,7 @@ function AlbumScreen() {
               <IconButton name="close" label={t('Dismiss')} size={18} onPress={() => uploads.clearFinished(id)} />
             </View>
           )}
-        </View>
+        </PopupPanel>
       )}
       {a.checks.some((ch) => ch.state === 'checking' || ch.state === 'review') && (
         <Text variant="small" tone="ink3">{t('Some photos are being checked before they appear.')}</Text>
@@ -271,7 +271,7 @@ function AlbumScreen() {
       />
 
       {selecting && (
-        <View style={[styles.selectBar, { backgroundColor: c.print, borderColor: c.rule }]}>
+        <PopupPanel radius={radius.menu} style={styles.selectBar}>
           <BarAction icon="download" label={t('Save')} hint={t('In your gallery, in the Momento album')} busy={doing === 'download'} disabled={!selected.size || busy} onPress={() => selectionActions('download')} />
           {(() => {
             const on = bookmarkTarget(chosen);
@@ -282,7 +282,7 @@ function AlbumScreen() {
           <BarAction icon="trash" label={t('Delete')} danger busy={doing === 'delete'} disabled={!selected.size || busy} onPress={async () => {
             if (await confirm({ title: t('Delete %1 photos?', selected.size), body: t('They go to Recently deleted for 30 days.'), ok: t('Delete'), danger: true })) selectionActions('delete');
           }} />
-        </View>
+        </PopupPanel>
       )}
 
       {sharing && (
@@ -370,13 +370,12 @@ const styles = StyleSheet.create({
   barAction: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 52, borderRadius: radius.group, paddingHorizontal: 2 },
   barIcon: { height: 22 },
   faded: { opacity: 0.45 },
-  uploadBar: { borderRadius: radius.row, borderWidth: StyleSheet.hairlineWidth, padding: space[3], gap: space[2] },
+  uploadBar: { padding: space[3], gap: space[2] },
   track: { height: 6, borderRadius: 3, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3 },
   selectBar: {
     position: 'absolute', start: space[3], end: space[3], bottom: space[6], flexDirection: 'row', gap: space[1],
-    borderRadius: radius.menu, borderWidth: StyleSheet.hairlineWidth, padding: space[1], elevation: 8,
-    shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 16, shadowOffset: { width: 0, height: 8 },
+    padding: space[1],
   },
   share: { padding: space[6], gap: space[4], alignItems: 'center', maxWidth: 420, width: '100%', alignSelf: 'center' },
 });

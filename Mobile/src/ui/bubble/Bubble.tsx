@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius } from '@/theme/tokens';
-import { PopupPanel } from '../PopupPanel';
+import { WindowPage } from '../Backdrop';
 import { useLift } from '../useLift';
 import { handOver, opened, takeNext, type Origin } from './go';
 import { isBubbleRoute, type Rect } from './rules';
@@ -42,8 +42,8 @@ export function usePageWidth(): number {
 /**
  * A page as a bubble (see rules.ts): the root layout wraps the screens that are bubbles in one, in place of the
  * page's water. The screen itself is see-through and has no animation of its own; this brings the card in with the
- * pop-ups' soft lift (ui/motion.ts), from the side of what was tapped (go.ts says what), on their one pane of glass
- * (PopupPanel) over their dark backdrop. Every way out (the close button, Android's back, a tap on the dim, a page
+ * pop-ups' soft lift (ui/motion.ts), from the side of what was tapped (go.ts says what): a window of clear glass with
+ * the screen's water moving in it (WindowPage), so cards and buttons on it are the same live glass as on the tabs. Every way out (the close button, Android's back, a tap on the dim, a page
  * going back after an action) lifts it away first: the page's TopBar holds it (BubbleGuard), as only something inside
  * the page can. Less motion: it fades.
  */
@@ -70,7 +70,13 @@ export function Bubble({ navigation, children }: { navigation: Nav; children: Re
 
   useEffect(() => () => opened(), []);
 
-  const onRoot = () => root.current?.measureInWindow((x, y) => setRootAt((r) => (r && r.x === x && r.y === y ? r : { x, y })));
+  const [screen, setScreen] = useState({ width: window.width, height: 0 });
+  const onRoot = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    // only ever taller: the keyboard must not squash the water
+    setScreen((s) => (width !== s.width || height > s.height ? { width, height } : s));
+    root.current?.measureInWindow((x, y) => setRootAt((r) => (r && r.x === x && r.y === y ? r : { x, y })));
+  };
   const onBox = (e: LayoutChangeEvent) => {
     const { x, y, width: w, height: h } = e.nativeEvent.layout;
     setBox((b) => (b && b.x === x && b.y === y && b.w === w && b.h === h ? b : { x, y, w, h }));
@@ -132,9 +138,15 @@ export function Bubble({ navigation, children }: { navigation: Nav; children: Re
           accessibilityViewIsModal onLayout={onBox}
           style={[styles.card, { top: insets.top + END, bottom: insets.bottom + END, start: (window.width - wide) / 2, width: wide }, panel]}
         >
-          <PopupPanel style={styles.fill}>
-            <View style={styles.page}>{children}</View>
-          </PopupPanel>
+          <View style={[styles.window, { boxShadow: c.css.cardShadow }]}>
+            <View style={styles.page}>
+              <WindowPage box={{ x: (window.width - wide) / 2, y: insets.top + END, ...screen }}>
+                <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundImage: c.lg.windowFace }]} />
+                {children}
+                <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.rim, { boxShadow: c.lg.windowRim }]} />
+              </WindowPage>
+            </View>
+          </View>
         </Animated.View>
       </View>
     </Ctx.Provider>
@@ -157,5 +169,7 @@ export function BubbleGuard() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   card: { position: 'absolute' },
+  window: { flex: 1, borderRadius: radius.popup },
   page: { flex: 1, borderRadius: radius.popup, overflow: 'hidden' },
+  rim: { borderRadius: radius.popup },
 });

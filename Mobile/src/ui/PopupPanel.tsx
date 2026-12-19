@@ -1,22 +1,16 @@
-import { View, type ViewProps } from 'react-native';
-import { useTheme } from '@/theme/ThemeProvider';
+import { type ViewProps } from 'react-native';
 import { radius as radii } from '@/theme/tokens';
-import { GlassBackground } from './glass';
+import { GlassBackground, GlassSurface } from './glass';
 
 /**
- * The one pane every pop-up stands on (How it works, the pages that open over the app, menus, dialogs, sheets), over
- * `c.backdrop`: thick glass in the menu's colour with a bright rim. Nothing behind it is bent or pictured, so words
- * on it stay clean, and it is plain views, so a tall one costs no more than a small one. Size, padding and layout
- * come from `style`.
+ * The one pane every small pop-up stands on (menus, dialogs, the date picker, sheets, How it works), over `c.backdrop`:
+ * liquid glass that bends the page's water under a wash dense enough to read on. It looks at the water alone, not at a
+ * picture of the screen, so the page's words never smear through it. Size, padding and layout come from `style`.
  */
 export function PopupPanel({ radius = radii.popup, style, children, ...rest }: ViewProps & { radius?: number }) {
-  const { c } = useTheme();
-  const rim = c.scheme === 'dark'
-    ? 'inset 0px 0px 0px 1px rgba(255,255,255,0.14), inset 0px 1.5px 0px rgba(255,255,255,0.22), 0px 24px 56px -20px rgba(0,0,0,0.7)'
-    : 'inset 0px 0px 0px 1.5px rgba(255,255,255,0.95), inset 0px -6px 10px -6px rgba(255,255,255,0.9), 0px 24px 56px -20px rgba(0,0,0,0.5)';
   return (
-    <View {...rest} style={[{ borderRadius: radius, backgroundColor: c.lg.menu, backgroundImage: c.lg.menuFace, boxShadow: rim }, style]}>
-      <GlassBackground color={c.lg.menu}>{children}</GlassBackground>
-    </View>
+    <GlassBackground color={null}>
+      <GlassSurface variant="menu" radius={radius} swell={false} {...(rest as object)} style={style}>{children}</GlassSurface>
+    </GlassBackground>
   );
 }

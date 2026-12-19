@@ -81,7 +81,7 @@ export default function HowItWorksIsland() {
       <Animated.View style={panel}>
         <PopupPanel style={[styles.island, { width: W }]} accessibilityViewIsModal>
           <View style={styles.top}>
-            <Text variant="label" tone="ink3" accessibilityRole="header">{t('How it works')}</Text>
+            <Text variant="title2" accessibilityRole="header">{t('How it works')}</Text>
             <IconButton name="close" label={t('Close')} onPress={close} />
           </View>
 

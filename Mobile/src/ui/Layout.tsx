@@ -65,7 +65,7 @@ export function Screen({ children, refreshing, onRefresh, scroll = true, padded 
 
 /**
  * A stack screen's own top bar (album, photo, forms): a glass back button, the title, optional right side. On a
- * pop-up's card (src/ui/bubble) it is How it works' header instead: the title as a small label, then the right side
+ * pop-up's card (src/ui/bubble) it is the website's window header instead: the title, then the right side
  * and a close button. The card is below the status bar already, and the bar also holds the page while the card shrinks
  * away.
  */
@@ -77,7 +77,7 @@ export function TopBar({ title, onBack, right }: { title?: string; onBack?: () =
     return (
       <View style={styles.popupBar}>
         <BubbleGuard />
-        <Text variant="label" tone="ink3" accessibilityRole="header" numberOfLines={1} style={{ flex: 1 }}>{title}</Text>
+        <Text variant="title2" accessibilityRole="header" numberOfLines={1} style={{ flex: 1 }}>{title}</Text>
         <View style={styles.right}>
           {right}
           {onBack && <IconButton name="close" label={t('Close')} onPress={() => onBack()} />}
