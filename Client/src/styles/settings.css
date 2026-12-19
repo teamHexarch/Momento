@@ -172,8 +172,17 @@
     .mask, .s-title { font-size: clamp(3rem, 6.4vw, 5.4rem); }
     .s-title { --lh: .98em; margin: 0; line-height: .98; font-weight: 700; letter-spacing: -.05em; }
     .s-lede { max-width: 30rem; margin: var(--s3) 0 0; color: var(--slate); font-size: 1.12rem; line-height: 1.6; }
+    /* The opening line is the biggest text in view, and the browser counts a text as shown only once its fade has ended
+       (nearly a second later), so it only rises with the title and doesn't fade in */
+    .s-lede.intro { opacity: 1; }
     .s-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4) var(--s3); align-items: start; margin-bottom: var(--s5); }
     .s-stack { display: grid; gap: var(--s4); min-width: 0; }
+
+    /* Nobody known to be signed in (html.is-guest, or neither has-account nor was-in, all set before the first paint): the page
+       is drawn as the script will leave it once the server has answered, so nothing changes (and no account controls appear
+       for a moment): the Log in card instead of the account list, no activity row, no Log out / Delete account */
+    :root:is(.has-account, .was-in):not(.is-guest) #signedOutCard { display: none; }
+    :root:is(.is-guest, :not(.has-account):not(.was-in)) :is(#youList, #activityRow, .s-leave) { display: none; }
 
     /* Each group rises in as the page opens */
     .s-group { --d: .2s; opacity: 0; translate: 0 22px; transition: opacity .7s ease var(--d), translate .9s var(--out) var(--d); }

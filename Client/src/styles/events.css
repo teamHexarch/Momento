@@ -541,6 +541,13 @@
     .gr-empty h3 { margin: 0 0 .5rem; font-size: 1.5rem; letter-spacing: -.03em; }
     .gr-empty p { margin: 0 0 1.3rem; color: var(--slate); line-height: 1.6; }
     .gr-loading { min-height: 12rem; opacity: .55; }
+    /* Nobody known to be signed in (html.is-guest, or neither has-account nor was-in, all set before the first paint): the
+       signed-out card that is already in the page shows at once, in the groups' place, and the section needn't wait for the
+       scripts (the page script swaps in the same card, or takes this one away for a signed-in person) */
+    .gr-guest.gr-pre { display: none; }
+    :root:is(.is-guest, :not(.has-account):not(.was-in)) .gr-guest.gr-pre { display: grid; }
+    :root:is(.is-guest, :not(.has-account):not(.was-in)) #grBody:has(> .gr-pre) > .gr-loading { display: none; }
+    :root:is(.is-guest, :not(.has-account):not(.was-in)) .page.is-settling #groups { visibility: visible; }
     /* While the groups and your albums load, the sections below the heading wait out of sight and then
        appear together, so "Needs you" never arrives late and pushes Groups and Events down the page. The
        groups' loading panel holds the place meanwhile. (Never longer than 2.5s: see "Settling" in the script) */

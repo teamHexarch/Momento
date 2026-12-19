@@ -16,6 +16,9 @@ const NOTIFY: Notify = { photos: true, closing: true, recap: false, feedback: tr
 const AKEY = 'momento-account';
 /** Set while the server has said nobody is signed in (this tab), so the next page can start with the guest header */
 const GKEY = 'momento-guest';
+/** Kept on this device while the server says someone is signed in (wiped on log out by api.js forget()): the next page, in any
+ *  tab, doesn't draw its signed-out version first (html.was-in, headScripts.ts) */
+const WKEY = 'momento-was-in';
 const AccountContext = createContext<Account | null>(null);
 
 /** The signed-in person, or null (also while the page is still asking the server) */
@@ -41,8 +44,8 @@ export default function AccountProvider({ activity = false, children }: { activi
     let current: Account | null = null;
     const persist = () => {
       try {
-        if (current) { sessionStorage.setItem(AKEY, JSON.stringify(current)); sessionStorage.removeItem(GKEY); }
-        else { sessionStorage.removeItem(AKEY); sessionStorage.removeItem('momento-user'); sessionStorage.setItem(GKEY, '1'); }
+        if (current) { sessionStorage.setItem(AKEY, JSON.stringify(current)); sessionStorage.removeItem(GKEY); localStorage.setItem(WKEY, '1'); }
+        else { sessionStorage.removeItem(AKEY); sessionStorage.removeItem('momento-user'); sessionStorage.setItem(GKEY, '1'); localStorage.removeItem(WKEY); }
       } catch {}
     };
     const root = document.documentElement;

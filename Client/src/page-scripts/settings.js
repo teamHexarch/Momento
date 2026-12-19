@@ -197,7 +197,9 @@ export default function start() {
         const a = M.account.get() || early;
         // Signed out, once the server has said so: a Log in card instead of account controls that can't work; what
         // belongs to this device (theme, motion, language, permissions, space) stays usable
-        const out = sessionKnown && !a;
+        // (Or, before it has: nobody is known to be signed in on this device, the page's first paint, see settings.css)
+        const cl = document.documentElement.classList, guess = cl.contains('is-guest') || !(cl.contains('has-account') || cl.contains('was-in'));
+        const out = (sessionKnown || guess) && !a;
         document.getElementById('signedOutCard').hidden = !out;
         document.getElementById('youList').hidden = out;
         document.getElementById('activityRow').hidden = out;
