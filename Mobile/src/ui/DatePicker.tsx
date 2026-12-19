@@ -6,7 +6,6 @@ import { dateLocale, useI18n } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radius, space } from '@/theme/tokens';
 import { Button, IconButton } from './Button';
-import { GlassSurface } from './glass';
 import { PopupPanel } from './PopupPanel';
 import { Text } from './Text';
 import { useLift } from './useLift';
@@ -139,7 +138,7 @@ function Sheet({ req, finish }: { req: Shown; finish: (d: Date | null) => void }
                           onPress={() => { tick(); setView((v) => ({ ...v, year: y })); setYears(false); }}
                           style={styles.year}>
                           <Bead on={on} style={styles.yearFace}>
-                            <Text variant="bodyStrong" style={{ color: on ? c.lg.accentInk : c.ink }}>{y}</Text>
+                            <Text variant="bodyStrong" style={{ color: on ? c.lg.controlInk : c.ink }}>{y}</Text>
                           </Bead>
                         </Pressable>
                       );
@@ -165,7 +164,7 @@ function Sheet({ req, finish }: { req: Shown; finish: (d: Date | null) => void }
                             >
                               <Bead on={on} style={[styles.day, now && !on && { borderWidth: 1.5, borderColor: c.tide }]}>
                                 <Text variant="body" style={[
-                                  { color: on ? c.lg.accentInk : inMonth ? c.ink : c.ink3, fontFamily: on || now ? fonts.bodySemibold : fonts.body },
+                                  { color: on ? c.lg.controlInk : inMonth ? c.ink : c.ink3, fontFamily: on || now ? fonts.bodySemibold : fonts.body },
                                   !inMonth && !on && styles.faint, !ok && styles.off,
                                 ]}>{date.getDate()}</Text>
                               </Bead>
@@ -191,7 +190,7 @@ function Sheet({ req, finish }: { req: Shown; finish: (d: Date | null) => void }
                         onPress={() => { tick(); setValue(d); }}
                         style={styles.timeCell}>
                         <Bead on={on} style={[styles.time, { borderColor: on ? 'transparent' : c.rule }]}>
-                        <Text variant="small" style={[{ color: on ? c.lg.accentInk : c.ink, fontFamily: on ? fonts.bodySemibold : fonts.body }, off && styles.off]}>
+                        <Text variant="small" style={[{ color: on ? c.lg.controlInk : c.ink, fontFamily: on ? fonts.bodySemibold : fonts.body }, off && styles.off]}>
                           {d.toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' })}
                         </Text>
                         </Bead>
@@ -214,10 +213,10 @@ function Sheet({ req, finish }: { req: Shown; finish: (d: Date | null) => void }
   );
 }
 
-/** The chosen day, year or time: a small orange glass bead, as the app's buttons are; the rest, plain */
+/** The chosen day, year or time: a teal bead; the rest, plain */
 function Bead({ on, style, children }: { on: boolean; style: StyleProp<ViewStyle>; children: ReactNode }) {
-  if (!on) return <View style={style}>{children}</View>;
-  return <GlassSurface variant="primary" style={[style, styles.bead]}>{children}</GlassSurface>;
+  const { c } = useTheme();
+  return <View style={[style, on && styles.bead, on && { backgroundColor: c.lg.control }]}>{children}</View>;
 }
 
 const styles = StyleSheet.create({

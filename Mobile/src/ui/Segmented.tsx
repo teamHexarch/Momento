@@ -144,8 +144,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, h
       >
         {!!box && (
           <Animated.View pointerEvents="none" style={[styles.lens, I18nManager.isRTL ? { right: 0 } : { left: 0 }, pill]}>
-            <View style={[StyleSheet.absoluteFill, styles.round, { backgroundColor: night ? c.lg.highlight : '#FFFFFF', boxShadow: '0px 1px 4px rgba(14,42,40,0.16)' }]} />
-            <View style={[StyleSheet.absoluteFill, styles.round, { boxShadow: `inset 0px 1px 1px rgba(255,255,255,${night ? 0.35 : 1}), inset 0px 0px 0px 1px rgba(255,255,255,${night ? 0.14 : 0.6})` }]} />
+            <View style={[StyleSheet.absoluteFill, styles.round, { backgroundColor: c.lg.selected.fill, backgroundImage: c.lg.selected.sheen, boxShadow: c.lg.selected.rim }]} />
           </Animated.View>
         )}
         <View ref={inkRef} collapsable={false} style={styles.ink}>

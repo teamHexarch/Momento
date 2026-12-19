@@ -27,13 +27,20 @@ export type Glass = {
   /** rainbow rim strength (--iris-a) */
   iris: number;
   /** the main action, and the words on it */
-  accent: string; accentInk: string;
+  /** the main button: no colour of its own, only denser glass (`accentCover` of it) than the others */
+  accent: string; accentInk: string; accentCover: number;
+  /** what's written or drawn on `control` */
+  controlInk: string;
+  /** the chosen one of a row (dock, sliding tabs): a white pill by day, teal glass at night */
+  selected: { fill: string; sheen: string; rim: string };
+  /** the sheen on the one pane pop-ups stand on, and on a card */
+  menuFace: string; cardFace: string; cardRim: string;
   /** switches, ticks, sliders */
   control: string;
   danger: string; dangerInk: string;
   /** deep green tinted glass (the QR card's button) */
   deep: string;
-  card: string; cardBorder: number; cardOutline: number;
+  card: string;
   /**
    * How solid glass resting on the water is (1 = it hides the water). The website's glass shows the page through it:
    * clear panes and cards (its GlassCard). The dock stays solid: lists scroll under it, and without the website's
@@ -49,7 +56,7 @@ export type CssGlass = {
   fill: [string, string, string]; menu: [string, string]; float: [string, string]; hud: [string, string];
   lens: [string, string]; lensInk: string;
   wash: string; washPress: string; spot: string; spotSoft: string;
-  rimIn: string; drop: string; cardShadow: string; cardGlassShadow: string; dockShadow: string; beadShadow: string; lensShadow: string;
+  rimIn: string; drop: string; cardShadow: string; dockShadow: string; beadShadow: string; lensShadow: string;
 };
 
 export const shore: Palette = {
@@ -62,12 +69,20 @@ export const shore: Palette = {
   copperSoft: '#C4650F', focusHalo: 'rgba(10,102,194,0.22)', msgOk: '#1E7B46', msgErr: '#B3261E',
   track: 'rgba(20,51,46,0.07)', input: 'rgba(251,250,243,0.7)', inputBorder: 'rgba(20,51,46,0.22)',
   lg: {
-    tint: '#FFFFFF', cover: 0.34, border: 0.85, outline: 0.1, outlineColor: '#0B2A2E', iris: 1,
-    accent: '#EE8A2E', accentInk: '#2A1505', control: '#EE8A2E',
+    tint: '#FFFFFF', cover: 0.5, border: 0.85, outline: 0.1, outlineColor: '#0B2A2E', iris: 1,
+    // the website since "No orange left" (13-18 December): white glass for buttons, teal for what's on
+    accent: '#FFFFFF', accentInk: '#0B1D22', accentCover: 0.9, control: '#2F7F77', controlInk: '#FFFFFF',
+    selected: {
+      fill: '#FFFFFF', sheen: 'linear-gradient(180deg, rgba(255,255,255,0.9), rgba(236,245,242,0.9))',
+      rim: '0px 6px 16px -8px rgba(14,42,40,0.45), inset 0px 0px 0px 1px rgba(40,60,70,0.08)',
+    },
+    menuFace: 'linear-gradient(180deg, rgba(255,255,255,0.97), rgba(250,253,252,0.94))',
+    cardFace: 'linear-gradient(180deg, rgba(255,255,255,0.5), rgba(255,255,255,0.2) 58%, rgba(255,255,255,0.32))',
+    cardRim: 'inset 0px 1px 1px rgba(255,255,255,0.95), inset 0px 0px 0px 1px rgba(40,60,70,0.11), 0px 18px 40px -26px rgba(20,40,50,0.45)',
     danger: '#B93D32', dangerInk: '#FFFFFF', deep: '#173A32',
-    card: '#FBFCF8', cardBorder: 0.95, cardOutline: 0.07,
+    card: '#FBFCF8',
     see: { clear: 0.5, card: 0.74 },
-    menu: '#FFFFFF', menuCover: 0.82,
+    menu: '#F8FBFA', menuCover: 0.9,
     bar: '#FBFCF8', dock: '#FBFCF8', highlight: 'rgba(20,51,46,0.14)', search: '#FFFFFF',
   },
   css: {
@@ -80,7 +95,6 @@ export const shore: Palette = {
     rimIn: 'inset 0px 1.5px 0.5px rgba(255,255,255,0.95), inset 0px -1px 0.5px rgba(255,255,255,0.55), inset 0px 12px 18px -14px rgba(255,255,255,0.95), inset 0px -14px 20px -16px rgba(255,255,255,0.85)',
     drop: '0px 1px 2px rgba(14,42,40,0.08), 0px 14px 34px -16px rgba(14,42,40,0.45)',
     cardShadow: '0px 1px 2px rgba(14,42,40,0.08), 0px 14px 34px -18px rgba(14,42,40,0.40)',
-    cardGlassShadow: '0px 22px 44px -26px rgba(10,40,38,0.35)',
     dockShadow: '0px 14px 34px -14px rgba(6,30,36,0.45)',
     beadShadow: 'inset 0px 1.5px 0.5px rgba(255,255,255,0.85), inset 0px -3px 8px rgba(190,90,10,0.45), inset 0px 8px 14px -8px rgba(255,255,255,0.7), 0px 12px 26px -12px rgba(238,134,40,0.9)',
     lensShadow: 'inset 0px 1.5px 0.5px #FFFFFF, inset 0px -1px 1px rgba(255,255,255,0.6), inset 0px 0px 0px 1px rgba(255,255,255,0.5), 0px 6px 16px -8px rgba(14,42,40,0.45)',
@@ -99,12 +113,19 @@ export const moonlight: Palette = {
   copperSoft: '#C2E6F7', focusHalo: 'rgba(111,178,255,0.22)', msgOk: '#7FD6A2', msgErr: '#FF8A9B',
   track: 'rgba(238,243,242,0.07)', input: 'rgba(19,39,45,0.7)', inputBorder: 'rgba(238,243,242,0.22)',
   lg: {
-    tint: '#FFFFFF', cover: 0.1, border: 0.34, outline: 0, outlineColor: '#0B2A2E', iris: 0.75,
-    accent: '#E6EEEF', accentInk: '#10262B', control: '#3FBFA8',
+    tint: '#8FDCCB', cover: 0.12, border: 0.34, outline: 0, outlineColor: '#0B2A2E', iris: 0.75,
+    accent: '#CFEDE6', accentInk: '#FFFFFF', accentCover: 0.22, control: '#3FBFA8', controlInk: '#06201C',
+    selected: {
+      fill: 'rgba(86,205,184,0.34)', sheen: 'linear-gradient(180deg, rgba(255,255,255,0.3), rgba(255,255,255,0.03) 48%, rgba(120,235,212,0.18))',
+      rim: 'inset 0px 1px 1px rgba(255,255,255,0.55), inset 0px 0px 0px 1px rgba(160,245,226,0.5), 0px 4px 16px -4px rgba(70,220,190,0.45)',
+    },
+    menuFace: 'linear-gradient(180deg, rgba(24,52,60,0.98), rgba(16,38,46,0.97))',
+    cardFace: 'linear-gradient(180deg, rgba(70,110,118,0.36), rgba(14,36,44,0.34) 58%, rgba(32,66,74,0.36))',
+    cardRim: 'inset 0px 1px 1px rgba(255,255,255,0.24), inset 0px 0px 0px 1px rgba(255,255,255,0.1), 0px 18px 40px -26px rgba(0,0,0,0.7)',
     danger: '#B5324E', dangerInk: '#FFFFFF', deep: '#173A32',
-    card: '#14282E', cardBorder: 0.2, cardOutline: 0.12,
+    card: '#14282E',
     see: { clear: 0.56, card: 0.8 },
-    menu: '#12282E', menuCover: 0.86,
+    menu: '#142F38', menuCover: 0.92,
     bar: '#1B333B', dock: '#172C34', highlight: '#3F636C', search: '#1D3B43',
   },
   css: {
@@ -117,7 +138,6 @@ export const moonlight: Palette = {
     rimIn: 'inset 0px 1.5px 0.5px rgba(255,255,255,0.55), inset 0px -1px 0.5px rgba(255,255,255,0.18), inset 0px 12px 18px -14px rgba(255,255,255,0.35), inset 0px -14px 20px -16px rgba(255,255,255,0.22)',
     drop: '0px 16px 36px -16px rgba(0,0,0,0.75), 0px 0px 30px -12px rgba(220,235,255,0.22)',
     cardShadow: '0px 1px 2px rgba(0,0,0,0.30), 0px 18px 40px -18px rgba(0,0,0,0.75)',
-    cardGlassShadow: '0px 24px 48px -26px rgba(0,0,0,0.70)',
     dockShadow: '0px 14px 34px -14px rgba(6,30,36,0.45)',
     beadShadow: 'inset 0px 1.5px 0.5px #FFFFFF, inset 0px -3px 8px rgba(120,150,160,0.45), 0px 0px 26px -2px rgba(235,245,255,0.6), 0px 0px 60px -10px rgba(220,235,255,0.45)',
     lensShadow: 'inset 0px 1.5px 0.5px #FFFFFF, inset 0px -1px 1px rgba(255,255,255,0.6), inset 0px 0px 0px 1px rgba(255,255,255,0.5), 0px 0px 22px -2px rgba(235,244,255,0.55), inset 0px 0px 12px rgba(255,255,255,0.18)',
@@ -156,7 +176,7 @@ export const type = {
 /** The 4-point grid */
 export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 12: 48, 16: 64, 20: 80, 24: 96 } as const;
 export const radius = { pill: 999, popup: 32, card: 28, menu: 22, row: 20, group: 14, chip: 10, print: 2 } as const;
-export const size = { tap: 44, btnSm: 32, btn: 44, btnLg: 52 } as const;
+export const size = { tap: 44, btnSm: 36, btn: 44, btnLg: 52 } as const;
 /** The page's side margin: 16, and 20 from 428 points wide */
 export const margin = (width: number) => (width >= 428 ? 20 : 16);
 

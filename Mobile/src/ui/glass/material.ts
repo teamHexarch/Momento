@@ -38,9 +38,9 @@ export type GlassSpec = {
 /** The pane's colour in its middle: what the view shows before the shader draws, and what glass on top of it sits on */
 export function glassColor({ variant, c, surface, color }: Pick<GlassSpec, 'variant' | 'c' | 'surface' | 'color'>): string {
   const under = rgba(surface);
-  if (variant === 'primary' || variant === 'tinted' || variant === 'danger') return css(rgba(tintOf(variant, c, color)));
-  const cover = variant === 'menu' ? c.lg.menuCover : variant === 'card' ? 0.85 : c.lg.cover;
-  const wash = color ?? (variant === 'menu' ? c.lg.menu : variant === 'card' ? c.lg.card : c.lg.tint);
+  if (variant === 'tinted' || variant === 'danger') return css(rgba(tintOf(variant, c, color)));
+  const cover = variant === 'primary' ? c.lg.accentCover : variant === 'menu' ? c.lg.menuCover : variant === 'card' ? 0.85 : c.lg.cover;
+  const wash = color ?? (variant === 'primary' ? c.lg.accent : variant === 'menu' ? c.lg.menu : variant === 'card' ? c.lg.card : c.lg.tint);
   if (under[3] < 1) return css(withAlpha(wash, under[3]));
   return css(mix(under, rgba(wash), cover));
 }
@@ -56,11 +56,13 @@ function tintOf(variant: GlassVariant, c: Palette, color?: string) {
  */
 export function glassWash(variant: GlassVariant, c: Palette, color?: string): Rgba {
   const night = c.scheme === 'dark';
-  if (variant === 'primary' || variant === 'tinted' || variant === 'danger') return withAlpha(tintOf(variant, c, color), night ? 0.82 : 0.7);
+  if (variant === 'primary') return withAlpha(color ?? c.lg.accent, c.lg.accentCover);
+  if (variant === 'tinted' || variant === 'danger') return withAlpha(tintOf(variant, c, color), night ? 0.82 : 0.7);
   if (variant === 'menu') return withAlpha(color ?? c.lg.menu, c.lg.menuCover);
-  if (variant === 'bar') return withAlpha(color ?? c.lg.bar, night ? 0.22 : 0.2);
+  if (variant === 'bar') return withAlpha(color ?? c.lg.bar, night ? 0.4 : 0.68);
   if (variant === 'card') return withAlpha(color ?? c.lg.card, night ? 0.5 : 0.42);
-  return withAlpha(color ?? (night ? c.lg.card : c.lg.tint), night ? 0.3 : 0.28);
+  // every other button: clear glass, a little white by day and a little teal at night
+  return withAlpha(color ?? c.lg.tint, night ? 0.1 : 0.42);
 }
 
 export function glassUniforms({ variant, c, surface, color, width, height, radius, px }: GlassSpec) {
@@ -69,12 +71,13 @@ export function glassUniforms({ variant, c, surface, color, width, height, radiu
   const r = Math.max(0, Math.min(radius, width / 2, height / 2));
   const short = Math.min(width, height) / 2;
   const big = variant === 'card' || variant === 'menu' || short > 40;
-  const bead = variant === 'primary' || variant === 'tinted' || variant === 'danger';
+  const bead = variant === 'tinted' || variant === 'danger';
+  const main = variant === 'primary';
   const lum = 0.2126 * under[0] + 0.7152 * under[1] + 0.0722 * under[2];
   const t = Math.min(Math.max((lum - 0.25) / 0.35, 0), 1);
   const small = width / Math.max(height, 1) <= 2.2;
   // the website's rim: white, brightest at the top and the bottom; fainter on coloured glass and at night
-  const rim: [number, number, number] = bead ? [0.9, 0.25, 0.5] : night ? [0.5, 0.14, 0.3] : [1, 0.45, 0.9];
+  const rim: [number, number, number] = bead ? [0.9, 0.25, 0.5] : night ? (main ? [0.75, 0.3, 0.5] : [0.6, 0.22, 0.4]) : [1, 0.6, 0.95];
   return {
     shader: {
       uSize: [width, height],
@@ -92,7 +95,7 @@ export function glassUniforms({ variant, c, surface, color, width, height, radiu
       uColor: glassWash(variant, c, color),
       uRim: rim,
       uRimW: 1.5,
-      uOutline: night ? [0, 0, 0, 0.3] : [11 / 255, 42 / 255, 46 / 255, bead ? 0.18 : 0.1],
+      uOutline: night ? [0, 0, 0, 0.3] : [11 / 255, 42 / 255, 46 / 255, bead || main ? 0.18 : 0.12],
       uOutlineW: 0.6,
       uSheen: bead ? 0.12 : night ? 0.08 : 0.3,
       uGloss: bead ? 1 : variant === 'menu' ? 0.1 : night ? 0.2 : 0.35,

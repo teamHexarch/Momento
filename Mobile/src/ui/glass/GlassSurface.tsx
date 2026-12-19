@@ -62,11 +62,8 @@ export type GlassSurfaceProps = Omit<PressableProps, 'style' | 'children'> & {
  * is a button: it swells, lights where the finger is and springs back. The shader draws once at rest.
  */
 export function GlassSurface(props: GlassSurfaceProps) {
-  const { c } = useTheme();
-  const around = useContext(Under);
-  // a card straight on the water is liquid glass; a card on a sheet or another card stays a plain, solid card
-  if (props.variant !== 'card') return <Pane {...props} />;
-  return onWater(props, around, c.lg.bar) ? <Pane radius={radii.card} swell={false} {...props} /> : <Card {...props} />;
+  // cards are plain views, as the website's are now: the water behind them stays the live water
+  return props.variant === 'card' ? <Card {...props} /> : <Pane {...props} />;
 }
 
 /** Glass straight on the page's water (or on the dock, which shows it) bends it; glass on a card or a sheet bends that */
@@ -202,27 +199,20 @@ function Pane({
 }
 
 /**
- * The website's card glass: nearly solid, with a thick bright rim. Plain views, no canvas: a canvas the size of a tall
- * card costs far more memory than it shows.
+ * The website's card: a see-through sheen with a thin lit edge, over the live water (or over the window it is on).
+ * Plain views, no canvas: a canvas the size of a tall card costs far more memory than it shows.
  */
 function Card({ radius = radii.card, surface, color, shadow = true, style, children, onPress, ...rest }: GlassSurfaceProps) {
   const { c } = useTheme();
   const around = useContext(Under);
+  // what lies on the card goes by this solid colour
   const fill = glassColor({ variant: 'card', c, surface: surface ?? around ?? c.ground, color });
-  // Straight on the water, the card is the website's GlassCard: a wash of its colour the water shows through. On
-  // anything else (a sheet, another card) it stays solid. What lies on it still goes by the solid colour
-  const onWater = surface === undefined && !around && !color;
-  const [r, g, b] = rgba(c.lg.card);
-  const face = onWater ? `rgba(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)},${c.lg.see.card})` : fill;
-  const night = c.scheme === 'dark';
-  const rim = [
-    `inset 0px 0px 0px 1.5px rgba(255,255,255,${c.lg.cardBorder * (night ? 0.8 : 1)})`,
-    `inset 0px 0px 0px 2.5px rgba(11,42,46,${c.lg.cardOutline * 0.6})`,
-    night ? 'inset 0px 0px 14px 3px rgba(255,255,255,0.05)' : 'inset 0px 0px 14px 3px rgba(11,42,46,0.06)',
-    `inset 0px -6px 10px -6px rgba(255,255,255,${night ? 0.12 : 0.9})`,
-    ...(shadow ? [c.css.cardGlassShadow] : []),
-  ].join(', ');
-  const box: StyleProp<ViewStyle> = [{ borderRadius: radius, backgroundColor: face, boxShadow: rim }, style];
+  const box: StyleProp<ViewStyle> = [{
+    borderRadius: radius,
+    backgroundColor: color ? fill : surface,
+    backgroundImage: color ? undefined : c.lg.cardFace,
+    boxShadow: shadow ? c.lg.cardRim : c.lg.cardRim.split(', 0px 18px')[0],
+  }, style];
   const body = <Under.Provider value={fill}><Wash.Provider value={null}>{children}</Wash.Provider></Under.Provider>;
   if (!onPress) return <View {...(rest as object)} style={box}>{body}</View>;
   return (

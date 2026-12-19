@@ -71,7 +71,7 @@ const HUD = { surface: 'rgba(10,26,31,0.6)', color: '#0A1A1F' };
 /**
  * A round icon-only button: a 44 glass circle (header, toolbars). `size` is the icon's. `bare` drops the glass, for
  * rows and lists (the default under 20), since every pane of glass costs a little. A white icon gets dark see-through
- * glass, for buttons over photos. `active` fills it like the primary button (a bookmark that is on).
+ * glass, for buttons over photos. `active` fills it teal (a bookmark that is on).
  */
 export function IconButton({ name, onPress, label, color, size: s = 22, badge, style, diameter = size.tap, bare = s < 20, active, disabled }: {
   name: IconName; onPress?: (e: GestureResponderEvent) => void; label: string; color?: string; size?: number; badge?: number; style?: StyleProp<ViewStyle>;
@@ -82,7 +82,7 @@ export function IconButton({ name, onPress, label, color, size: s = 22, badge, s
   const press = (e: GestureResponderEvent) => { tick(); onPress?.(e); };
   const body = (
     <>
-      <Icon name={name} size={s} color={color ?? (active ? c.lg.accentInk : c.ink)} />
+      <Icon name={name} size={s} color={color ?? (active ? c.lg.controlInk : c.ink)} />
       {!!badge && (
         <View style={[styles.badge, { backgroundColor: c.cherry }]}>
           <Text variant="caption" style={styles.badgeText}>{badge > 99 ? '99+' : badge}</Text>
@@ -103,7 +103,7 @@ export function IconButton({ name, onPress, label, color, size: s = 22, badge, s
     );
   }
   return (
-    <GlassSurface {...a11y} {...(over ? HUD : null)} variant={active ? 'primary' : 'clear'} disabled={disabled} onPress={press} style={[box, style]}>
+    <GlassSurface {...a11y} {...(over ? HUD : null)} {...(active ? { color: c.lg.control } : null)} variant={active ? 'tinted' : 'clear'} disabled={disabled} onPress={press} style={[box, style]}>
       {body}
     </GlassSurface>
   );

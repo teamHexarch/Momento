@@ -38,7 +38,6 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const { c, still } = useTheme();
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
-  const night = c.scheme === 'dark';
   const { user } = useAccount();
   // Signed in, the app opens on your albums (the first tab, index) and Create has its own tab (Audit #2, Issue 1).
   // Signed out, the first tab is the welcome, and Create is there too. While the account check runs it's the signed-in dock, as most who open
@@ -177,9 +176,9 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
                 pointerEvents="none"
                 style={[styles.pill, {
                   width: slot,
-                  // a lighter drop of glass on the dock for the page you're on, still showing through
-                  backgroundColor: night ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.42)',
-                  boxShadow: `0px 1px 4px rgba(14,42,40,0.12), inset 0px 1px 0px rgba(255,255,255,${night ? 0.3 : 0.95}), inset 0px 0px 0px 1px rgba(255,255,255,${night ? 0.16 : 0.7})`,
+                  backgroundColor: c.lg.selected.fill,
+                  backgroundImage: c.lg.selected.sheen,
+                  boxShadow: c.lg.selected.rim,
                 }, pill]}
               />
             )}
