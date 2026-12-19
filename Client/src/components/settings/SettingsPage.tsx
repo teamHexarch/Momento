@@ -20,7 +20,7 @@ export default function SettingsPage() {
               <section className="s-group" style={{ '--d': '.22s' } as CSSProperties} aria-labelledby="g-you">
                 <h2 id="g-you">Your details</h2>
                 {/* Signed out (QA MOM-024/034): one card instead of account controls that can't work */}
-                <div className="s-list panel s-signed-out" id="signedOutCard" hidden>
+                <div className="s-list panel s-signed-out" id="signedOutCard">
                   <div className="s-item"><div className="s-line"><span className="s-text"><b>Log in to manage your profile</b><small>Your name, photo, email and password are kept with your account.</small></span><a className="btn btn-dark" href="/?login=1">Log in</a></div></div>
                 </div>
                 <div className="s-list panel" id="youList">

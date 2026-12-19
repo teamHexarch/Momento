@@ -1626,7 +1626,8 @@ export default function start() {
         const params = new URLSearchParams(location.search), groupCode = params.get('group');
         if (groupCode) { params.delete('group'); history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : '') + (location.hash || '#groups')); }
         try { user = await Momento.sessionReady; }
-        catch (err) { say('Couldn’t reach Momento. Check your connection, then reload the page.', true); return; }
+        catch (err) { body.querySelector('.gr-pre')?.remove(); say('Couldn’t reach Momento. Check your connection, then reload the page.', true); return; }
+        body.querySelector('.gr-pre')?.remove();   // (the signed-out card the page came with: see .gr-pre in events.css)
         if (!user) {
           body.removeAttribute('aria-busy');
           body.innerHTML = '<div class="panel gr-guest"><h3>Your friends, your albums</h3><p>Make a group for the people you see most, and every album you share with it shows up for all of them.</p><button class="btn btn-dark" type="button" data-guest-groups>Log in to see your groups</button></div>';

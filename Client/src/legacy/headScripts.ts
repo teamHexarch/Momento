@@ -57,6 +57,21 @@ const bootTemplate = `
   try {
     if (sessionStorage.getItem('momento-account')) root.classList.add('has-account');
     else if (sessionStorage.getItem('momento-guest') === '1') root.classList.add('is-guest');
+    // Not this tab, but this browser has had an account here before (kept by AccountProvider, wiped on log out): the page
+    // may be someone's, so it doesn't draw its signed-out version first (html.was-in). With neither hint it is drawn
+    else if (localStorage.getItem('momento-was-in') === '1') root.classList.add('was-in');
+  } catch (e) {}
+
+  // Social and Settings: their pieces rise in (html.is-ready) as soon as the page is on screen, not once every script has
+  // loaded and the page has been hydrated, which on a slow phone is seconds later and left the page empty meanwhile.
+  // (Two frames after the page's first one, so the rise still plays; the page's own script adding is-ready later changes
+  // nothing.) Not while an intro veil is up: that lifts it itself
+  try {
+    if (root.dataset.page === 'social' || root.dataset.page === 'settings') {
+      const open = () => requestAnimationFrame(() => requestAnimationFrame(() => { if (!root.classList.contains('intro-on')) root.classList.add('is-ready'); }));
+      const seen = () => (document.querySelector('main.page') ? open() : requestAnimationFrame(seen));
+      requestAnimationFrame(seen);
+    }
   } catch (e) {}
 
   // Pages opened straight from the folder (file://) can't cross-fade into each other, so the page

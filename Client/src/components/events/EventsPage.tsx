@@ -41,6 +41,9 @@ export default function EventsPage() {
               <p className="gr-status" id="grStatus" role="status"></p>
               <div className="gr-body" id="grBody" aria-label="Your groups" aria-busy="true">
                 <div className="panel gr-loading" aria-hidden="true"></div>
+                {/* The signed-out card, ready in the page: drawn (css) when nobody is known to be signed in, so it doesn't
+                    wait for the scripts. The page script replaces the body with the same card, or removes this one. */}
+                <div className="panel gr-guest gr-pre"><h3>Your friends, your albums</h3><p>Make a group for the people you see most, and every album you share with it shows up for all of them.</p><button className="btn btn-dark" type="button" data-guest-groups>Log in to see your groups</button></div>
               </div>
             </section>
 
