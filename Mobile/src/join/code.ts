@@ -46,3 +46,10 @@ export function parseScan(raw: string): Scanned | null {
   const code = normaliseCode(text);
   return code.length === CODE_LENGTH ? { kind: 'album', code } : null;
 }
+
+/** The code in a field that held `before` and now holds `text`: its letters, or the code of a link pasted in, also after some letters */
+export function typedCode(text: string, before = ''): string {
+  const pasted = before && text.startsWith(before) ? text.slice(before.length) : '';
+  const hit = parseScan(text) ?? (pasted.length >= CODE_LENGTH ? parseScan(pasted) : null);
+  return (hit ? hit.code : normaliseCode(text)).slice(0, CODE_LENGTH);
+}

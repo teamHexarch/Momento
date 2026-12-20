@@ -8,6 +8,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { COVER_PAD } from '@/albums/AlbumCover';
 import { displayCode, normaliseCode } from '@/join/code';
+import { takeFound } from '@/join/lookup';
 import { currentLocation, LocationError } from '@/join/location';
 import { store } from '@/store';
 import { Button } from '@/ui/Button';
@@ -33,13 +34,16 @@ export default function JoinScreen() {
   const { t } = useI18n();
   const { user } = useAccount();
   const { toast, fail } = useFeedback();
-  const [album, setAlbum] = useState<AlbumPreview | null>(null);
+  const [album, setAlbum] = useState<AlbumPreview | null>(() => takeFound<AlbumPreview>(code));
   const [group, setGroup] = useState<GroupPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [waiting, setWaiting] = useState(false);
 
+  const here = !!album;
   useEffect(() => {
+    // Home has looked it up already
+    if (here) return;
     let off = false;
     (async () => {
       try {
@@ -54,7 +58,7 @@ export default function JoinScreen() {
       }
     })();
     return () => { off = true; };
-  }, [code, params.kind, t]);
+  }, [code, params.kind, t]); // eslint-disable-line react-hooks/exhaustive-deps -- `here` only as the page opens
 
   const needLogin = () => {
     store.set('pending-join', JSON.stringify({ code, kind: group ? 'group' : 'album' }));

@@ -80,6 +80,7 @@ export function AppHeader({ home }: { home?: boolean }) {
     signedOut && { icon: 'userPlus', label: t('Sign up'), onPress: () => router.push('/signup') },
     signedOut && 'separator',
     { icon: 'info', label: t('How it works'), onPress: () => router.push('/how-it-works') },
+    signedOut && { icon: 'image', label: t('Sample album'), onPress: () => go('/sample') },
     { icon: 'help', label: t('Help and support'), onPress: () => go('/support') },
     !dev && devMode.offered() && 'separator',
     !dev && devMode.offered() && { icon: 'zap', label: t('Dev mode'), onPress: enterDev },
