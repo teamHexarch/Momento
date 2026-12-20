@@ -74,3 +74,35 @@ test('colours are read like CSS', () => {
   assert.deepEqual(rgba('#FFF'), [1, 1, 1, 1]);
   assert.deepEqual(rgba('rgba(255,0,0,0.5)'), [1, 0, 0, 0.5]);
 });
+
+test('the lens at rest on an option shows its icon once: no coloured or dark copy along its rim', () => {
+  const effect = compile(LENS);
+  const names = Array.from({ length: effect.getUniformCount() }, (_, i) => effect.getUniformName(i));
+  const picture = (draw: (k: { clear: (c: number[]) => void; drawRect: (r: number[], p: unknown) => void }) => void) => {
+    const s = kit.MakeSurface(200, 200)!;
+    draw(s.getCanvas());
+    return s.makeImageSnapshot().makeShaderOptions(kit.TileMode.Decal, kit.TileMode.Decal, kit.FilterMode.Linear, kit.MipmapMode.None);
+  };
+  const water = picture((k) => k.clear([0.8, 0.85, 0.82, 1]));
+  const none = picture((k) => k.clear([0, 0, 0, 0]));
+  // an icon's bar across the middle of the option, high up, in the theme's dark green
+  const bar = picture((k) => { const p = new kit.Paint(); p.setColor([0.08, 0.2, 0.18, 1]); k.clear([0, 0, 0, 0]); k.drawRect([60, 10, 96, 14], p); });
+  for (const open of [1, 0.7, 0.4]) {
+    const half = [39 * (1 + 0.12 * open), 25 * (1 + 0.35 * open)];
+    const values: Record<string, number | number[]> = {
+      ...NO_DOCK, ...lensLook(shore, 1), uWater: 1, uOrigin: [0, 0], uTexScale: 1, uTexSize: [200, 200],
+      uRow: [22, 22], uLabelScale: 1, uCenter: [100, 47], uHalf: half, uOpen: open, uSize: [200, 124], ...NO_TRACK, ...railLook(shore),
+    };
+    const paint = new kit.Paint();
+    paint.setShader(effect.makeShaderWithChildren(new Float32Array(names.flatMap((n) => values[n]!)), [water, bar, none]));
+    const s = kit.MakeSurface(200, 124)!;
+    s.getCanvas().clear([0.9, 0.94, 0.91, 1]);
+    s.getCanvas().drawPaint(paint);
+    const px = s.makeImageSnapshot().readPixels(0, 0, { width: 200, height: 124, colorType: kit.ColorType.RGBA_8888, alphaType: kit.AlphaType.Unpremul, colorSpace: kit.ColorSpace.SRGB }) as Uint8Array;
+    // inside the glass, in the eighth nearest its top and bottom
+    for (const from of [47 - half[1]! + 1, 47 + half[1]! - 6]) for (let y = Math.ceil(from); y < from + 5; y++) for (let x = 85; x < 115; x++) {
+      const [r, g, b] = [px[(y * 200 + x) * 4]!, px[(y * 200 + x) * 4 + 1]!, px[(y * 200 + x) * 4 + 2]!];
+      assert.ok(r > 120 && g - r < 25 && b - r < 25, `open ${open} at ${x},${y}: ${r},${g},${b}`);
+    }
+  }
+});

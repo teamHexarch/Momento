@@ -98,7 +98,7 @@ export function AlbumsScreen() {
 
       <View style={styles.part}>
         <Segmented<Filter>
-          label={t('My albums')} value={filter} onChange={setFilter} hug
+          label={t('My albums')} value={filter} onChange={setFilter} hug style={styles.filters}
           options={[{ value: 'all', label: t('All') }, { value: 'hosting', label: t('Hosting') }, { value: 'joined', label: t('Joined') }, { value: 'saved', label: t('Bookmarked') }]}
         />
         <View style={styles.tools}>
@@ -151,6 +151,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3], marginTop: space[2] },
   action: { flexGrow: 1 },
   part: { gap: space[3] },
+  filters: { alignSelf: 'stretch' },
   rows: { paddingHorizontal: 0, paddingVertical: space[1] },
   tools: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   search: { flex: 1 },

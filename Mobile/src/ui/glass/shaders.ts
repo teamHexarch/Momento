@@ -322,7 +322,7 @@ half3 pane(float2 xy) {
   return mix(sea, col, half(cover));
 }
 
-// the raised button, a glossy bead with its icon, laid over what is under it
+// the raised button, a glossy bead, laid over what is under it (its icon is ink, below)
 half3 bead(float2 xy, half3 under) {
   float2 p = xy - uBead.xy;
   float r = uBead.z;
@@ -345,8 +345,6 @@ half3 bead(float2 xy, half3 under) {
   col = mix(col, mix(body, half3(1.0), 0.55), half(clamp(smoothstep(0.55, 1.0, down) * exp(-inside / 9.0) * 0.75, 0.0, 1.0)));
   col = mix(col, half3(1.0), half(clamp((refl + s1 + s2) * uPaneGloss, 0.0, 1.0)));
   col = mix(col, half3(1.0), half(clamp((d + 1.5) / uPx + 0.5, 0.0, 1.0) * mix(0.25, 0.8, smoothstep(0.15, 1.0, abs(p.y) / r))));
-  half4 m = mark.eval((p + uMarkSize * 0.5) * uMarkScale);
-  col = col * (1.0 - m.a) + m.rgb;
   return mix(under, col, half(cover));
 }
 
@@ -374,12 +372,19 @@ half4 word(float2 xy) {
   return mix(w, half4(half3(uInkOn.rgb) * w.a, w.a), half(uInkOn.a * strip(xy, uFill)));
 }
 
-// everything under the glass at a point: the control, or the bar it lies in, its words, and the raised button
+// what is under the glass at a point, but for what's written on it: the control or the bar it lies in, the raised button
 half3 under(float2 at) {
   half3 col = uPane.z > 0.0 ? rail(at, pane(at)) : back(at);
-  half4 w = word(at);
-  col = col * (1.0 - w.a) + w.rgb;
   return uBead.z > 0.0 ? bead(at, col) : col;
+}
+
+// and what's written there: the words and icons, or the icon on the raised button
+half4 ink(float2 at) {
+  half4 w = word(at);
+  if (uBead.z <= 0.0) return w;
+  float2 p = at - uBead.xy;
+  half4 m = mark.eval((p + uMarkSize * 0.5) * uMarkScale);
+  return mix(w, m, half(clamp(0.5 - (length(p) - uBead.z) / uPx, 0.0, 1.0)));
 }
 
 // the engine darkens linear colour; on sRGB values the same factor is k^(1/2.2)
@@ -423,7 +428,9 @@ half4 main(float2 xy) {
   float2 grad = float2(rise(local + float2(e, 0.0), b, r, bevel) - h, rise(local + float2(0.0, e), b, r, bevel) - h) / e;
   float3 normal = normalize(float3(-grad * 42.0, 1.0));
   float edge = 1.0 - smoothstep(0.0, bevel * 0.35, -dist);
-  float2 dir = normalize(float2(box(local + float2(e, 0.0), b, r) - dist, box(local + float2(0.0, e), b, r) - dist) + 1e-6);
+  // (along the middle no edge is nearer than another: there is no way to point, and nothing to divide by)
+  float2 away = float2(box(local + float2(e, 0.0), b, r) - dist, box(local + float2(0.0, e), b, r) - dist);
+  float2 dir = length(away) > 0.001 ? normalize(away) : float2(0.0);
 
   // it magnifies the middle, bends inwards at the rim and splits the colours slightly
   float2 magnified = local / (0.12 * pc * h + 1.0);
@@ -435,6 +442,11 @@ half4 main(float2 xy) {
     col.r = under(uCenter + (magnified + bend * (1.0 + split)) * unit).r;
     col.b = under(uCenter + (magnified + bend * (1.0 - split)) * unit).b;
   }
+  // What's written bends with it, but never splits into colours, and isn't mirrored along the top and bottom rims: at
+  // rest on an option those caught a squashed copy of its own icon and word, as bright green and blue lines. The site's
+  // lens has plainer words to pass over
+  half4 w = ink(uCenter + (magnified + bend) * unit) * half(1.0 - smoothstep(0.04, 0.3, edge * max(abs(dir.y), 1.0 - pc)));
+  col = col * (1.0 - w.a) + w.rgb;
 
   // the reflection over the top
   float top = (1.0 - smoothstep(-0.05, 0.75, ny)) * (1.0 - nx * 0.12) * 0.3 * pc * 0.6 + 0.02 * pc;

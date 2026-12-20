@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { I18nManager, StyleSheet, View } from 'react-native';
 import Animated, {
-  useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withSequence, withSpring, withTiming,
+  useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withSpring, withTiming,
 } from 'react-native-reanimated';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -9,10 +9,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { useAccount } from '@/auth/AccountProvider';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, motion, radius, space } from '@/theme/tokens';
+import { fonts, motion, pillCorner, radius, space } from '@/theme/tokens';
 import { useI18n } from '@/i18n';
 import { DOCK, dockBottom } from './bars';
 import { GlassSurface } from './glass';
+import { GLIDE } from './glass/drag';
 import { GlassLens, usePicture } from './glass/GlassLens';
 import { railStyle, TRAVEL } from './glass/lens';
 import { tick } from './haptics';
@@ -63,7 +64,6 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const slot = width / tabs.length;
   const x = useSharedValue(0);
   const shown = useSharedValue(0);
-  const lens = useSharedValue(0);
   const placed = useRef({ at: -1, slot: 0 });
 
   // the lens: its middle on the row, and how open it is (0 = only the resting pill shows)
@@ -89,7 +89,6 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
     if (still || placed.current.at < 0 || placed.current.slot !== slot) x.value = to;
     else if (placed.current.at !== at) {
       x.value = withSpring(to, motion.spring.lensSlide);
-      lens.value = withSequence(withTiming(1, { duration: 120 }), withDelay(100, withSpring(0, motion.spring.lensOpen)));
     }
     placed.current = { at, slot };
   }, [at, slot, still]);
@@ -97,7 +96,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const pill = useAnimatedStyle(() => ({
     // the lens takes the pill's place while it's out
     opacity: shown.value * (1 - Math.min(Math.max((open.value - 0.2) * 4, 0), 1)),
-    transform: [{ translateX: x.value }, { scaleX: 1 + 0.06 * lens.value }, { scaleY: 1 + 0.14 * lens.value }],
+    transform: [{ translateX: x.value }],
   }));
 
   const go = (name: string) => {
@@ -120,7 +119,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
     'worklet';
     const lo = slot / 2;
     const hi = width - slot / 2;
-    lensX.value = withSpring(Math.min(Math.max(x, lo), hi), { damping: 26, stiffness: 520, mass: 0.6 });
+    lensX.value = withSpring(Math.min(Math.max(x, lo), hi), GLIDE.follow);
   };
   const choose = (i: number) => go(tabs[i]!.name);
   const pan = usePanGesture({
@@ -142,6 +141,12 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
       finger.value = { x: e.x, slot: i };
       if (!still) follow(e.x);
     },
+    onTouchesUp: (e) => {
+      'worklet';
+      // where it lifts counts: a flick's last stretch comes with no move of its own
+      const p = e.changedTouches[0];
+      if (p && finger.value.slot >= 0) finger.value = { x: p.x, slot: slotAt(p.x) };
+    },
     onFinalize: (e) => {
       'worklet';
       const i = e.canceled && finger.value.slot < 0 ? -1 : finger.value.slot;
@@ -151,7 +156,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
         scheduleOnRN(choose, i);
       }
       // it rests a moment on the tab, then sinks back into the pill
-      open.value = withDelay(140, withSpring(0, motion.spring.lensOpen));
+      open.value = withDelay(GLIDE.rest, withSpring(0, motion.spring.lensOpen));
     },
   });
 
@@ -235,9 +240,9 @@ const styles = StyleSheet.create({
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space[4] },
   wrap: { width: '100%', maxWidth: 520, alignSelf: 'center', paddingTop: RAISE },
   dock: { padding: PAD, borderRadius: radius.pill },
-  sheen: { borderRadius: radius.pill },
+  sheen: { borderRadius: pillCorner(ITEM + PAD * 2) },
   row: { flexDirection: 'row' },
-  pill: { position: 'absolute', top: 0, bottom: 0, start: 0, borderRadius: radius.pill },
+  pill: { position: 'absolute', top: 0, bottom: 0, start: 0, borderRadius: pillCorner(ITEM) },
   ink: { flex: 1, flexDirection: 'row' },
   item: { flex: 1, height: ITEM, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: radius.pill },
   lens: { start: PAD - OUT, top: RAISE + PAD - OUT },

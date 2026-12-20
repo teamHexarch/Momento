@@ -197,6 +197,12 @@ export const type = {
 
 /** The 4-point grid */
 export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 12: 48, 16: 64, 20: 80, 24: 96 } as const;
+/**
+ * The corners of a pill this tall that has a line along its rim (c.lg.selected, c.lg.rail): a hair short of a half
+ * circle. At an exact one Android draws the rim in two halves, and whenever the pill, or the window it is in, is scaled
+ * by a fraction, their join shows as a fine bright line across the middle
+ */
+export const pillCorner = (height: number) => height / 2 - 0.5;
 export const radius = { pill: 999, popup: 32, card: 28, menu: 22, row: 20, group: 14, chip: 10, print: 2 } as const;
 export const size = { tap: 44, btnSm: 36, btn: 44, btnLg: 52 } as const;
 /**
