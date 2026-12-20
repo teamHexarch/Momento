@@ -23,6 +23,7 @@ const ALLOWED: Record<string, [string, string][]> = {
   // measured on the screen, from its left (see the comments there)
   'src/ui/Menu.tsx': [['let place = { left: 0', 'a place on the screen, given as SCREEN_LEFT below'], ['      left: Math.min(', 'the same']],
   'src/ui/Segmented.tsx': [["I18nManager.isRTL ? { right: 0 } : { left: 0 }", 'the pill is placed from the left in both directions']],
+  'src/ui/TabBar.tsx': [['I18nManager.isRTL ? { right: 0 } : { left: 0 }', 'the pill is placed from the left in both directions']],
   'src/ui/Backdrop.tsx': [["canvas: { position: 'absolute', left: 0, top: 0", 'a picture of the page, inside a left-to-right box']],
   // the Events globe and map are being rewritten elsewhere; with Android's swap these already mirror
   'src/events/globe/Globe.tsx': [['I18nManager.isRTL ? { right: 0 } : { left: 0 }', 'markers placed from the left, as Segmented']],

@@ -31,6 +31,8 @@ const COVERED_FPS = 10;
  */
 const clock = makeMutable(20);
 const moved = makeMutable(0);
+/** how many sliding lenses are out: the water waits for them, as for scrolling, so the frames go to the glass that moves */
+export const lensesOut = makeMutable(0);
 /** 1 while a window is on its way out: the water it uncovers is drawn in full again before it shows */
 export const uncovering = makeMutable(0);
 
@@ -38,8 +40,8 @@ export const uncovering = makeMutable(0);
 export function WaterClock() {
   const { still } = useTheme();
   const frame = useFrameCallback((info) => {
-    // the frames go to the scrolling while a page moves
-    if (performance.now() - moved.value < 150) return;
+    // the frames go to the scrolling while a page moves, and to the glass while it slides
+    if (lensesOut.value > 0 || performance.now() - moved.value < 150) return;
     clock.value += (Math.min(info.timeSincePreviousFrame ?? 0, 100) / 1000) * SPEED;
   }, false);
   useEffect(() => { frame.setActive(!still); }, [frame, still]);

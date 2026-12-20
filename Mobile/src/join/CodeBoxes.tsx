@@ -1,5 +1,5 @@
-import { useRef, useState, type ComponentRef } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts } from '@/theme/tokens';
@@ -7,11 +7,27 @@ import { Text } from '@/ui/Text';
 import { CODE_LENGTH, normaliseCode, parseScan } from './code';
 
 /** Seven boxes for the code (3 – 4, like K7Q-48DM), over one hidden text field. Used by Scan and by Home */
-export function CodeBoxes({ value, onChange, onDone }: { value: string; onChange: (v: string) => void; onDone: (v: string) => void }) {
+export function CodeBoxes({ value, onChange, onDone, autoFocus }: {
+  value: string; onChange: (v: string) => void; onDone: (v: string) => void;
+  /** ready to type in as it appears, with the keyboard up */
+  autoFocus?: boolean;
+}) {
   const { c } = useTheme();
   const { t } = useI18n();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = useState(false);
+  useEffect(() => {
+    if (!autoFocus) return;
+    // Android brings no keyboard to a pop-up whose window isn't the one in front yet, and doesn't say so: ask again
+    // until it is up (not for ever: with a real keyboard it never is)
+    let tries = 0;
+    const timer = setInterval(() => {
+      if (Keyboard.isVisible() || ++tries > 5) { clearInterval(timer); return; }
+      input.current?.blur();
+      input.current?.focus();
+    }, 280);
+    return () => clearInterval(timer);
+  }, [autoFocus]);
   const chars = value.split('');
   return (
     <Pressable onPress={() => input.current?.focus()} style={styles.all} accessibilityLabel={t('Album code')} accessibilityHint={t('Codes are 7 letters and numbers, like K7Q-48DM.')}>
@@ -43,6 +59,7 @@ export function CodeBoxes({ value, onChange, onDone }: { value: string; onChange
         autoCorrect={false}
         autoComplete="off"
         returnKeyType="go"
+        submitBehavior="submit"
         maxLength={64}
         style={styles.hidden}
         accessibilityLabel={t('Album code')}

@@ -165,7 +165,8 @@ function Pane({
   const solid = surface === undefined || !surface.startsWith('rgba');
   const box: StyleProp<ViewStyle> = [
     { borderRadius: r },
-    solid && !through && { backgroundColor: fill },
+    // a pop-up stands over the page's words and pictures: should its glass miss a frame, they mustn't show through
+    solid && (!through || variant === 'menu') && { backgroundColor: fill },
     // the website's soft drop shadow: below the pane, never a dark haze round its edge
     shadow && solid && { boxShadow: dropShadow(variant, c.scheme === 'dark') },
     disabled && styles.off,

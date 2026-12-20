@@ -7,11 +7,12 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, motion, pillCorner, radius, space } from '@/theme/tokens';
 import { useGround } from './glass';
 import { GlassLens, hasLens, usePicture } from './glass/GlassLens';
-import { dragIntent, GLIDE } from './glass/drag';
+import { dragIntent, LAND, widthAt } from './glass/drag';
 import { railStyle, TRAVEL } from './glass/lens';
 import { tick } from './haptics';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
+import { useLanding } from './useLanding';
 
 export type Segment<T extends string> = { value: T; label: string; icon?: IconName; count?: number; accessibilityLabel?: string };
 type Box = { x: number; width: number };
@@ -55,7 +56,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, h
     else if (taken.current !== at) {
       x.value = withSpring(box.x, motion.spring.lensSlide);
       width.value = withSpring(box.width, motion.spring.lensSlide);
-      lens.value = withSequence(withTiming(1, { duration: 120 }), withDelay(100, withSpring(0, motion.spring.lensOpen)));
+      lens.value = withSequence(withTiming(1, { duration: 120 }), withDelay(LAND - 120, withSpring(0, motion.spring.lensOpen)));
     }
     taken.current = -1;
     shown.current = at;
@@ -64,11 +65,13 @@ export function Segmented<T extends string>({ options, value, onChange, label, h
 
   const select = (v: T) => { if (v !== value) { tick(); onChange(v); } };
   const home = box ?? { x: 0, width: 0 };
+  const { land, cancel } = useLanding();
   const drop = (i: number) => {
     const o = options[i];
-    if (!o || o.value === value) return;
-    taken.current = i;
-    select(o.value);
+    if (!o) return;
+    if (o.value === value) { cancel(); return; }
+    tick();
+    land(() => { taken.current = i; onChange(o.value); }, still ? 0 : LAND);
   };
 
   // the option nearest a point, and the lens brought there: it takes that option's width as it comes to it
@@ -80,12 +83,11 @@ export function Segmented<T extends string>({ options, value, onChange, label, h
   };
   const follow = (at: number) => {
     'worklet';
-    const i = nearest(at);
-    const w = places[i]!.width;
-    const first = Math.min(...places.map((p) => p.x));
-    const end = Math.max(...places.map((p) => p.x + p.width));
-    x.value = withSpring(Math.min(Math.max(at - w / 2, first), end - w), GLIDE.follow);
-    width.value = withSpring(w, GLIDE.follow);
+    const mids = places.map((p) => p.x + p.width / 2);
+    const mid = Math.min(Math.max(at, Math.min(...mids)), Math.max(...mids));
+    const w = widthAt(mid, places);
+    x.value = withSpring(mid - w / 2, motion.spring.lensFollow);
+    width.value = withSpring(w, motion.spring.lensFollow);
   };
 
   // The bottom bar's gesture, on a page that scrolls: the glass swells out of the chosen one and comes to the finger as
@@ -139,7 +141,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, h
         x.value = withSpring(to.x, motion.spring.lensSlide);
         width.value = withSpring(to.width, motion.spring.lensSlide);
       }
-      lens.value = withDelay(doing.value === 'touch' ? 0 : GLIDE.rest, withSpring(0, motion.spring.lensOpen));
+      lens.value = withDelay(doing.value === 'touch' ? 0 : LAND, withSpring(0, motion.spring.lensOpen));
       if (doing.value !== 'touch' && i >= 0) scheduleOnRN(drop, i);
     },
   });
@@ -157,7 +159,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, h
     const total = options.reduce((sum, o) => sum + boxes[o.value]!.width, gaps);
     if (total > inner + 1) setFit(Math.max(0.6, ((inner - gaps) / (total - gaps)) * 0.99));
   }, [boxes, hug, fit, inner, words, fontScale]);
-  const { ref: inkRef, picture } = usePicture(inner, [value, words, c, fit]);
+  const { ref: inkRef, picture } = usePicture(inner, [words, c, fit]);
   const place = useDerivedValue(() => {
     const grow = Math.max(lens.value, 0);
     return { x: x.value - PAD + width.value / 2, y: (size.height - PAD * 2) / 2, w: (width.value / 2) * (1 + TRAVEL.w * grow), h: ((size.height - PAD * 2) / 2) * (1 + TRAVEL.h * grow) };

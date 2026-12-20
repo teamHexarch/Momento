@@ -13,3 +13,11 @@ export const samplePhotos: Record<number, number> = {
   1047: require('../../assets/sample/1047.webp'),
   1062: require('../../assets/sample/1062.webp'),
 };
+
+/** Four of them large enough for Home's one big picture, in the order it shows them */
+export const largePhotos: number[] = [
+  require('../../assets/sample/large/1012.webp'),
+  require('../../assets/sample/large/1011.webp'),
+  require('../../assets/sample/large/1025.webp'),
+  require('../../assets/sample/large/1027.webp'),
+];

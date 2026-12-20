@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type DependencyList } from 'react';
 import { PixelRatio, StyleSheet, type StyleProp, type View, type ViewStyle } from 'react-native';
-import Animated, { measure, useAnimatedRef, useDerivedValue, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { measure, runOnUI, useAnimatedReaction, useAnimatedRef, useDerivedValue, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { Canvas, FilterMode, Fill, ImageShader, makeImageFromView, MipmapMode, Shader, Skia, type SkImage } from '@shopify/react-native-skia';
 import { useTheme } from '@/theme/ThemeProvider';
 import { motion } from '@/theme/tokens';
-import { waterTex } from '../Backdrop';
+import { lensesOut, waterTex } from '../Backdrop';
 import { dockLook, flatLook, lensLook, NO_DOCK, NO_TRACK, railLook } from './lens';
 import { rgba, type Rgba } from './material';
 import { LENS } from './shaders';
@@ -20,7 +20,10 @@ export type LensPlace = { x: number; y: number; w: number; h: number };
 export type LensFill = { box: readonly [number, number, number, number]; alpha: number };
 export type Picture = { image: SkImage | null; scale: SharedValue<number> };
 
-/** A picture of a control's words and icons for the lens to magnify, taken again when `deps` change */
+/**
+ * A picture of a control's words and icons for the lens to magnify, taken again when `deps` change: how they look, never
+ * which is chosen (they look the same), or it would be taken just as the glass settles
+ */
 export function usePicture(width: number, deps: DependencyList) {
   const ref = useRef<ComponentRef<typeof View>>(null);
   const [image, setImage] = useState<SkImage | null>(null);
@@ -90,6 +93,14 @@ export function GlassLens({ width, height, out, place, open, shown, ground, pict
     uInkOn: inkOn ? rgba(inkOn) : NONE,
   }), [c, ground, out, width, height, tx, ty, tw, th, track?.color, inkOn, px, py, pw, ph, bx, by, br, dock?.markSize]); // eslint-disable-line react-hooks/exhaustive-deps
   const paint = useMemo(() => (fillColor ? rgba(fillColor) : NONE), [fillColor]);
+
+  const counted = useSharedValue(false);
+  useAnimatedReaction(() => open.value > 0.01, (now) => {
+    if (now === counted.value) return;
+    counted.value = now;
+    lensesOut.value += now ? 1 : -1;
+  });
+  useEffect(() => () => { runOnUI(() => { 'worklet'; if (counted.value) { counted.value = false; lensesOut.value -= 1; } })(); }, [counted]);
 
   const markScale = dock?.mark.scale;
   const uniforms = useDerivedValue(() => {

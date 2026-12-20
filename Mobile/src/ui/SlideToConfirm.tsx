@@ -98,7 +98,7 @@ export function SlideToConfirm({ label, onConfirm, color, ink = '#FFFFFF', disab
       const way = x.value / travel;
       if (way >= THRESHOLD || (way >= FLICK.from && dir * e.velocityX >= FLICK.speed)) {
         locked.value = true;
-        x.value = withSpring(travel, motion.spring.drag);
+        x.value = withSpring(travel, motion.spring.lensFollow);
         scheduleOnRN(confirm);
       }
     },

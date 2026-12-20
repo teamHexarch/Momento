@@ -243,10 +243,10 @@ export const motion = {
     press: spring(16, 0.85),
     hover: spring(15, 0.95),
     slide: spring(16, 0.92),
-    /** the sliding lens alone keeps the website's own springs: travelling, and opening */
-    lensSlide: spring(14, 0.75),
-    lensOpen: spring(16, 0.6),
-    drag: spring(40, 0.999),
+    /** the sliding lens: to a place (there in about a third of a second), open or shut, and after a finger. None overshoots */
+    lensSlide: spring(20, 1),
+    lensOpen: spring(22, 1),
+    lensFollow: spring(34, 1),
     dropletOut: spring(5, 0.72),
     dropletIn: spring(13, 0.7),
     budBody: spring(9, 0.6),

@@ -8,7 +8,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
 import { useBackdropScroll } from '@/ui/Backdrop';
 import { homeTop, useBarSpace } from '@/ui/bars';
-import { GuestHome, type Phase } from './GuestHome';
+import { GuestHome, HOME_PAD, type Phase } from './GuestHome';
 import { Intro } from './Intro';
 import { MyHome, useHome } from './MyHome';
 import { PageScroll } from './scroll';
@@ -41,7 +41,7 @@ export default function HomeScreen() {
       <View style={styles.fill}>
         <Animated.ScrollView
           ref={ref} {...backdrop} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingTop: bars.top + space[4], paddingBottom: bars.bottom + 24 }}
+          contentContainerStyle={{ paddingTop: bars.top + (signedIn ? space[4] : HOME_PAD.top), paddingBottom: bars.bottom + (signedIn ? 24 : HOME_PAD.bottom) }}
           refreshControl={signedIn ? (
             <RefreshControl refreshing={home.refreshing} onRefresh={home.refresh} tintColor={c.ink3} colors={[c.tide]} progressBackgroundColor={c.print} progressViewOffset={bars.top} />
           ) : undefined}

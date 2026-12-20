@@ -1,10 +1,23 @@
-/** How the sliding glass moves under a finger, the same on the bottom bar and on every row of options */
-export const GLIDE = {
-  /** following the finger */
-  follow: { damping: 26, stiffness: 520, mass: 0.6 },
-  /** it rests this long on what was chosen, then sinks back */
-  rest: 140,
-};
+/** When the sliding glass, let go, has come to its place (ms): it sinks into the pill then, and the work a choice brings starts */
+export const LAND = 200;
+
+/**
+ * How wide the glass is with its middle at `at`, on options of these middles and widths in any order: as wide as the one
+ * it is over, and on the way from one to the next, gradually in between
+ */
+export function widthAt(at: number, options: readonly { x: number; width: number }[]) {
+  'worklet';
+  let before: { mid: number; width: number } | null = null;
+  let after: { mid: number; width: number } | null = null;
+  for (const o of options) {
+    const mid = o.x + o.width / 2;
+    if (mid <= at && (!before || mid > before.mid)) before = { mid, width: o.width };
+    if (mid >= at && (!after || mid < after.mid)) after = { mid, width: o.width };
+  }
+  if (!before || !after) return (before ?? after)?.width ?? 0;
+  const share = after.mid > before.mid ? (at - before.mid) / (after.mid - before.mid) : 0;
+  return before.width + (after.width - before.width) * share;
+}
 
 /**
  * What a finger on a row of options that lies in a scrolling page is doing, from how far it has gone (points) and for

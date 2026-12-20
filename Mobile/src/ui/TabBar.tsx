@@ -13,12 +13,13 @@ import { fonts, motion, pillCorner, radius, space } from '@/theme/tokens';
 import { useI18n } from '@/i18n';
 import { DOCK, dockBottom } from './bars';
 import { GlassSurface } from './glass';
-import { GLIDE } from './glass/drag';
+import { LAND } from './glass/drag';
 import { GlassLens, usePicture } from './glass/GlassLens';
 import { railStyle, TRAVEL } from './glass/lens';
 import { tick } from './haptics';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
+import { useLanding } from './useLanding';
 
 const { item: ITEM, pad: PAD, raise: RAISE } = DOCK;
 const SCAN = 52;
@@ -62,11 +63,11 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
 
   const [width, setWidth] = useState(0);
   const slot = width / tabs.length;
-  const x = useSharedValue(0);
   const shown = useSharedValue(0);
   const placed = useRef({ at: -1, slot: 0 });
 
-  // the lens: its middle on the row, and how open it is (0 = only the resting pill shows)
+  // the lens and the pill are one thing: their middle on the row, from its left in every language, and how open the lens
+  // is (0 = only the resting pill shows)
   const lensX = useSharedValue(0);
   const open = useSharedValue(0);
   const finger = useSharedValue({ x: 0, slot: -1 });
@@ -83,30 +84,29 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
     const visible = at >= 0 && current !== 'scan' ? 1 : 0;
     shown.value = still ? visible : withTiming(visible, { duration: motion.navFade });
     if (at < 0) return;
-    if (open.value < 0.01) lensX.value = center(at);
-    const to = (I18nManager.isRTL ? -1 : 1) * at * slot;
-    // slide only when the choice changed; a new width just places it
-    if (still || placed.current.at < 0 || placed.current.slot !== slot) x.value = to;
-    else if (placed.current.at !== at) {
-      x.value = withSpring(to, motion.spring.lensSlide);
-    }
+    // slide only when the choice changed; a new width just places it. After a touch it is there, or on its way, already
+    if (still || placed.current.at < 0 || placed.current.slot !== slot) lensX.value = center(at);
+    else if (placed.current.at !== at && finger.value.slot < 0) lensX.value = withSpring(center(at), motion.spring.lensSlide);
     placed.current = { at, slot };
   }, [at, slot, still]);
 
   const pill = useAnimatedStyle(() => ({
     // the lens takes the pill's place while it's out
     opacity: shown.value * (1 - Math.min(Math.max((open.value - 0.2) * 4, 0), 1)),
-    transform: [{ translateX: x.value }],
+    transform: [{ translateX: lensX.value - slot / 2 }],
   }));
 
+  const { land, cancel } = useLanding();
+  const built = useRef(new Set<string>());
+  if (current) built.current.add(current);
   const go = (name: string) => {
     const route = state.routes.find((r) => r.name === name);
     if (!route) return;
     const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-    if (name !== current && !event.defaultPrevented) {
-      tick();
-      navigateToTab(route.key);
-    }
+    if (name === current || event.defaultPrevented) { if (at >= 0) lensX.value = withSpring(center(at), motion.spring.lensSlide); cancel(); return; }
+    tick();
+    // a page not built yet waits for the glass to land; one that is there already opens at once
+    land(() => navigateToTab(route.key), still || built.current.has(name) ? 0 : LAND);
   };
 
   // which tab lies under a point of the row
@@ -119,7 +119,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
     'worklet';
     const lo = slot / 2;
     const hi = width - slot / 2;
-    lensX.value = withSpring(Math.min(Math.max(x, lo), hi), GLIDE.follow);
+    lensX.value = withSpring(Math.min(Math.max(x, lo), hi), motion.spring.lensFollow);
   };
   const choose = (i: number) => go(tabs[i]!.name);
   const pan = usePanGesture({
@@ -156,12 +156,12 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
         scheduleOnRN(choose, i);
       }
       // it rests a moment on the tab, then sinks back into the pill
-      open.value = withDelay(GLIDE.rest, withSpring(0, motion.spring.lensOpen));
+      open.value = withDelay(LAND, withSpring(0, motion.spring.lensOpen));
     },
   });
 
   // a picture of the tabs' icons and words, for the lens to magnify; taken again when they change
-  const { ref: inkRef, picture } = usePicture(width, [current, c, t, signedOut]);
+  const { ref: inkRef, picture } = usePicture(width, [c, t, signedOut]);
   const { ref: markRef, picture: mark } = usePicture(slot > 0 ? MARK : 0, [c]);
   const place = useDerivedValue(() => {
     const grow = Math.max(open.value, 0);
@@ -180,7 +180,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
             {slot > 0 && (
               <Animated.View
                 pointerEvents="none"
-                style={[styles.pill, {
+                style={[styles.pill, I18nManager.isRTL ? { right: 0 } : { left: 0 }, {
                   width: slot,
                   backgroundColor: c.lg.selected.fill,
                   backgroundImage: c.lg.selected.sheen,
@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
   dock: { padding: PAD, borderRadius: radius.pill },
   sheen: { borderRadius: pillCorner(ITEM + PAD * 2) },
   row: { flexDirection: 'row' },
-  pill: { position: 'absolute', top: 0, bottom: 0, start: 0, borderRadius: pillCorner(ITEM) },
+  pill: { position: 'absolute', top: 0, bottom: 0, borderRadius: pillCorner(ITEM) },
   ink: { flex: 1, flexDirection: 'row' },
   item: { flex: 1, height: ITEM, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: radius.pill },
   lens: { start: PAD - OUT, top: RAISE + PAD - OUT },
