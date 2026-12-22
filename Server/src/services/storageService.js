@@ -22,23 +22,25 @@ export async function savePhoto(albumId, inputBuffer, opts) {
 }
 
 // Stores a photo sanitizePhoto has already checked: the original, its thumbnail and its preview, all at once
-export async function storePhoto(albumId, { buffer, mimeType, size, thumbnail, mini, preview, previewMimeType, ext }) {
+export async function storePhoto(albumId, { buffer, mimeType, size, thumbnail, mini, view, preview, previewMimeType, ext }) {
   const key = `${albumId}/${crypto.randomUUID()}${ext || EXT[mimeType] || ''}`;
   const thumbnailKey = `${key}.thumb.webp`;
   const miniKey = mini ? `${key}.mini.webp` : undefined;
+  const viewKey = view ? `${key}.view.webp` : undefined;
   const previewKey = `${key}.preview${EXT[previewMimeType]}`;
   try {
     await Promise.all([
       driver.save(key, buffer, mimeType, { tier: true }),
       driver.save(thumbnailKey, thumbnail, 'image/webp'),
       miniKey && driver.save(miniKey, mini, 'image/webp'),
+      viewKey && driver.save(viewKey, view, 'image/webp'),
       driver.save(previewKey, preview, previewMimeType),
     ]);
   } catch (err) {
-    await Promise.allSettled([driver.remove(key), driver.remove(thumbnailKey), miniKey && driver.remove(miniKey), driver.remove(previewKey)]);
+    await Promise.allSettled([driver.remove(key), driver.remove(thumbnailKey), miniKey && driver.remove(miniKey), viewKey && driver.remove(viewKey), driver.remove(previewKey)]);
     throw err;
   }
-  return { storageKey: key, thumbnailKey, miniKey, previewKey, previewMimeType, mimeType, size };
+  return { storageKey: key, thumbnailKey, miniKey, viewKey, previewKey, previewMimeType, mimeType, size };
 }
 
 // Makes the 320px mini for a photo from before minis existed (the backfill job, scripts/makeMinis.js):
@@ -53,6 +55,28 @@ export async function addMini(photo) {
   await driver.save(key, mini, 'image/webp');
   await photo.constructor.updateOne({ _id: photo._id }, { $set: { miniKey: key } });
   return key;
+}
+
+// The 1600px viewer picture for a photo from before views existed: made the first time the viewer asks for it (ensureView),
+// or ahead of time by the backfill job (scripts/makeMinis.js). null when the photo can't have one (a moving picture).
+const viewJobs = new Map();
+export function ensureView(photo) {
+  if (photo.viewKey) return Promise.resolve(photo.viewKey);
+  if (viewJobs.has(photo.storageKey)) return viewJobs.get(photo.storageKey);
+  const job = (async () => {
+    const { makeView } = await import('./imageService.js');
+    const stream = await driver.open(photo.previewKey || photo.storageKey);
+    const chunks = [];
+    for await (const chunk of stream) chunks.push(chunk);
+    const view = await makeView(Buffer.concat(chunks));
+    if (!view) return null;
+    const key = `${photo.storageKey}.view.webp`;
+    await driver.save(key, view, 'image/webp');
+    await photo.constructor.updateOne({ _id: photo._id }, { $set: { viewKey: key } });
+    return key;
+  })().finally(() => viewJobs.delete(photo.storageKey));
+  viewJobs.set(photo.storageKey, job);
+  return job;
 }
 
 // Any other file (profile photos): saved and removed by key
@@ -94,8 +118,8 @@ export function ensureThumbnail(photo) {
   return job;
 }
 
-// Every file one photo has in storage: the original, its thumbnail, mini and preview
-export const filesOf = (key) => [`${key}.thumb.webp`, `${key}.mini.webp`, `${key}.preview.jpg`, `${key}.preview.webp`, key];
+// Every file one photo has in storage: the original, its thumbnail, mini, view and preview
+export const filesOf = (key) => [`${key}.thumb.webp`, `${key}.mini.webp`, `${key}.view.webp`, `${key}.preview.jpg`, `${key}.preview.webp`, key];
 export const deletePhoto = (key) => driver.removeMany(filesOf(key));
 
 // Deletes many photos' files with as few requests as possible (S3: 1,000 files per request)

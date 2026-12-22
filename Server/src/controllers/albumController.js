@@ -579,7 +579,7 @@ function photoJsonFor(req, withHidden, hiddenSet) {
   return (p) => {
     const mine = p.uploader?._id.equals(req.user._id);
     return {
-      id: p.id, url: photoUrl(p.id), thumbnailUrl: thumbnailUrl(p.id), ...miniOf(p), downloadUrl: `${photoUrl(p.id)}/download`, by: mine ? 'You' : firstName(p.uploader?.name), mine, at: p.createdAt,
+      id: p.id, url: photoUrl(p.id), viewUrl: `${photoUrl(p.id)}?size=view`, thumbnailUrl: thumbnailUrl(p.id), ...miniOf(p), downloadUrl: `${photoUrl(p.id)}/download`, by: mine ? 'You' : firstName(p.uploader?.name), mine, at: p.createdAt,
       // Bookmarked: private, just yours (liked is its old name)
       bookmarked: (p.likes || []).some((id) => id.equals(req.user._id)), liked: (p.likes || []).some((id) => id.equals(req.user._id)),
       reactions: reactionCounts(p), reaction: myReaction(p, req.user._id),

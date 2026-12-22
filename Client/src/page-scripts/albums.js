@@ -561,7 +561,7 @@ export default function start() {
       }
       showModal(albumModal);
       // The first photos are fetched while the grid is looked at, so the one tapped first is usually in already (not on Data saver)
-      if (!navigator.connection?.saveData) (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => { for (let n = 0; n < 3; n++) cacheImg(a.photoItems?.[n]?.url); });
+      if (!navigator.connection?.saveData) (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => { for (let n = 0; n < 3; n++) cacheImg(a.photoItems?.[n]?.viewUrl || a.photoItems?.[n]?.url); });
       syncAddress();
       document.dispatchEvent(new CustomEvent('momento:album', { detail: a }));
       startAlbumLive(a);
@@ -669,7 +669,7 @@ export default function start() {
       if (!t || t.dataset.n == null) return;
       const n = +t.dataset.n;
       clearTimeout(tileT);
-      tileT = setTimeout(() => { const u = M.a?.photoItems?.[n]; if (u && u.url) cacheImg(u.url, high ? 'high' : 'low'); }, high ? 0 : 70);
+      tileT = setTimeout(() => { const u = M.a?.photoItems?.[n]; if (u && (u.viewUrl || u.url)) cacheImg(u.viewUrl || u.url, high ? 'high' : 'low'); }, high ? 0 : 70);
     };
     thumbsEl.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') tileWarm(e, false); });
     thumbsEl.addEventListener('pointerdown', (e) => tileWarm(e, true));
@@ -1922,7 +1922,9 @@ export default function start() {
     const Z = { s: 1, x: 0, y: 0, fit: null, max: 6, raf: 0, tick: 0, anim: null, fling: null };
     let gz = null, g = null, lastTap = null, tapTimer = 0;
     const fingers = new Map();
-    const urlAt = (i) => { const p = M.a?.photoItems?.[i]; return p ? (p.url || pic(M.a.pics[i], 1600, 1000)) : ''; };
+    // The viewer opens each photo as the 1600px "view" picture (a third of the size of the full one, so a swipe lands quickly even on
+    // a slow connection); zooming in swaps in the full-size one (sharpen). An older server sends no viewUrl: then it is the full one
+    const urlAt = (i) => { const p = M.a?.photoItems?.[i]; return p ? (p.viewUrl || p.url || pic(M.a.pics[i], 1600, 1000)) : ''; };
     const sideOff = () => innerWidth + SLIDE_GAP;
     // Photos already fetched and decoded, kept (the last few dozen) so moving back and forth never waits or
     // flickers. A photo that's ready swaps in on the very next frame
@@ -1987,6 +1989,7 @@ export default function start() {
         if (seq !== vwSeq) return;
         vwImg.style.width = ''; vwImg.style.height = ''; vwImg.style.opacity = ''; vwImg.src = url; vwImg.alt = alt;
         if (isZoomed()) zRefit();
+        sharpenSoon();
         if (late) { setAmbient(thumbAt(i)); if (!still) vwImg.animate({ opacity: [0, 1] }, { duration: 160, easing: 'ease-out' }); }
       };
       if (isReady(url)) { show(false); return; }
@@ -2320,9 +2323,28 @@ export default function start() {
       const z = isZoomed();
       if (viewer.classList.contains('is-zoomed') !== z) {
         viewer.classList.toggle('is-zoomed', z); vwStage.classList.toggle('is-zoomed', z);
-        if (z) { vwHint.hidden = true; if (openPick) closePicker(false); }
+        if (z) { vwHint.hidden = true; if (openPick) closePicker(false); sharpen(false); }
       }
       paintZoom();
+    }
+    // A photo showing its 1600px picture gets the full-size one put in its place once that is fetched and decoded (the same shape,
+    // so nothing moves): at once when someone zooms in, and, on a big sharp screen only (its short side is 1750 device pixels or more), a moment
+    // after the photo has settled, never on Data saver or a slow connection. The photo itself is never held up by it.
+    let sharpT = 0;
+    function sharpen(always = true) {
+      const i = M.i, p = M.a?.photoItems?.[i];
+      if (!p || !p.viewUrl || !p.url || p.viewUrl === p.url) return;
+      const abs = (u) => new URL(u, location.href).href;
+      if (vwImg.currentSrc !== abs(p.viewUrl)) return;
+      cacheImg(p.url, 'high').p.then(() => {
+        if (M.i === i && !sliding && (always || isZoomed()) && vwImg.currentSrc === abs(p.viewUrl) && isReady(p.url)) vwImg.src = p.url;
+      });
+    }
+    function sharpenSoon() {
+      clearTimeout(sharpT);
+      const c = navigator.connection;
+      if (c?.saveData || /(^|-)[23]g$/.test(c?.effectiveType || '') || Math.min(innerWidth, innerHeight) * (devicePixelRatio || 1) < 1750) return;   // (a phone's 1600px is plenty)
+      sharpT = setTimeout(() => sharpen(true), 700);
     }
     const zQueue = () => { if (!Z.raf) Z.raf = requestAnimationFrame(zDraw); };
     // While the photo moves it's kept on its own layer; once it rests it's drawn again, sharp at the new size
