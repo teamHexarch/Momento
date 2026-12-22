@@ -69,8 +69,26 @@ export default function start() {
       const arch = list, counts = { all: arch.length, host: arch.filter((a) => a.role === 'host').length };
       counts.guest = counts.all - counts.host;
       counts.group = arch.filter((a) => a.group).length;
-      document.querySelectorAll('.tab').forEach((t) => { const s = t.querySelector('small'); if (s) s.textContent = counts[t.dataset.filter] > 99 ? '99+' : counts[t.dataset.filter]; });
+      document.querySelectorAll('.tab').forEach((t) => { const s = t.querySelector('small'); if (s) s.textContent = num(counts[t.dataset.filter]); });
+      fitTabs();
     }
+    // The whole number always shows. When the five filters and their counts don't fit the bar, only the chosen filter keeps its
+    // count (the others show their names), and past that the row scrolls sideways: nothing is ever cut to "99+"
+    let fitRaf = 0;
+    function fitTabs() {
+      cancelAnimationFrame(fitRaf);
+      fitRaf = requestAnimationFrame(() => {
+        const bar = document.querySelector('.tools');
+        const row = bar && (bar.querySelector('glass-tabs') || bar.querySelector('.tabs'));
+        if (!row) return;
+        bar.removeAttribute('data-tight');
+        const find = bar.querySelector('glass-search') || bar.querySelector('.search');
+        // (also when the search box would be squeezed too narrow to read its hint)
+        if (row.scrollWidth > row.clientWidth + 1 || (find && find.getBoundingClientRect().width < 168)) bar.setAttribute('data-tight', '');
+      });
+    }
+    new ResizeObserver(fitTabs).observe(document.querySelector('.tools'));
+    [1200, 3000].forEach((ms) => setTimeout(fitTabs, ms));   // (the library's tab bar arrives a moment after the page)
     sumUp(true);
 
     const liveEl = document.getElementById('live');
@@ -3149,7 +3167,7 @@ export default function start() {
     // The numbers on the toolbar button come with the album list
     function updateBinBadge() {
       const n = binCounts.trash;
-      binBadge.textContent = n > 99 ? '99+' : String(n);
+      binBadge.textContent = num(n);
       binBadge.hidden = !n;
       binBtn.setAttribute('aria-label', n ? `Recently deleted, ${plural(n, 'photo', 'photos')}` : 'Recently deleted');
     }
@@ -3174,8 +3192,8 @@ export default function start() {
       const deleted = BIN.tab === 'deleted', list = BIN.photos;
       binTabs[0].hidden = !canRecover();
       binTabs.forEach((t) => t.setAttribute('aria-selected', t.dataset.tab === BIN.tab));
-      binTabs[0].querySelector('small').textContent = (BIN.deleted?.length > 99 ? '99+' : BIN.deleted?.length) || '';
-      binTabs[1].querySelector('small').textContent = (BIN.hiddenList?.length > 99 ? '99+' : BIN.hiddenList?.length) || '';
+      binTabs[0].querySelector('small').textContent = num(BIN.deleted?.length || 0) === '0' ? '' : num(BIN.deleted.length);
+      binTabs[1].querySelector('small').textContent = num(BIN.hiddenList?.length || 0) === '0' ? '' : num(BIN.hiddenList.length);
       // read out as "Deleted, 1 item", not "Deleted1" (QA MOM-053)
       [[binTabs[0], 'Deleted', (BIN.deleted?.length || 0) + (BIN.albums?.length || 0)], [binTabs[1], 'Hidden by you', BIN.hiddenList?.length || 0]]
         .forEach(([tab, name, n]) => { if (n) tab.setAttribute('aria-label', `${name}, ${plural(n, 'item', 'items')}`); else tab.removeAttribute('aria-label'); });
