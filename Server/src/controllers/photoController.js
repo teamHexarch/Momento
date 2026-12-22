@@ -8,7 +8,7 @@ import { hasGroupAccess } from '../services/groupAccess.js';
 import { avatarOf, AVATAR_FIELDS } from '../services/avatarService.js';
 import { config } from '../config/env.js';
 import { notify, unnotify } from '../services/notifyService.js';
-import { sendPhoto, deletePhoto, ensureThumbnail } from '../services/storageService.js';
+import { sendPhoto, deletePhoto, ensureThumbnail, ensureView } from '../services/storageService.js';
 import { PhotoComment, MAX_COMMENTS_PER_PHOTO } from '../models/PhotoComment.js';
 import { cleanText, LIMITS } from '../utils/text.js';
 import { inBin } from '../services/albumBin.js';
@@ -46,8 +46,13 @@ export async function file(req, res) {
     if (!(await sendPhoto(res, photo.miniKey, 'image/webp'))) throw new HttpError(404, 'Photo file is missing.');
     return;
   }
+  // ?size=view: the 1600px picture the viewer shows (made now for an older photo; a moving picture gets its preview)
+  if (req.query.size === 'view') {
+    const viewKey = photo.viewKey || await ensureView(photo).catch(() => null);
+    if (viewKey && await sendPhoto(res, viewKey, 'image/webp')) return;
+  }
   const thumbnail = (req.query.size === 'thumb' || req.query.size === 'mini') && await ensureThumbnail(photo);
-  const preview = req.query.size !== 'original' && photo.previewKey;
+  const preview = req.query.size !== 'original' && photo.previewKey;   // (also what ?size=view falls back to)
   if (!(await sendPhoto(res, thumbnail || preview || photo.storageKey, thumbnail ? 'image/webp' : preview ? photo.previewMimeType : photo.mimeType))) throw new HttpError(404, 'Photo file is missing.');
 }
 

@@ -111,6 +111,10 @@ questions and prompts 160. (Server/src/utils/text.js `LIMITS`.)
 
 ## Recently deleted (the bin)
 
+- Photo viewer picture: each photo in `GET /api/albums/:id` also has `viewUrl` (`/api/photos/:id?size=view`), a 1600px WebP, about a
+  third of the size of `url` (the 2560px preview), which the viewer opens first; `url` is fetched when someone zooms in. A photo from before
+  views existed gets its view made the first time it is asked for (`scripts/makeMinis.js` makes them all ahead of time); a moving picture
+  (GIF, animated WebP) has none: `?size=view` sends its preview. Without `viewUrl` (an older server) clients use `url`.
 - `GET /api/trash[?album=]` → `{ photos: [{ id, albumId, albumName, url, thumbnailUrl, miniUrl?, downloadUrl, host, deletedBy, deletedAt, purgeAt }] }`:
   every deleted photo in albums you host (`host: true`), and in other albums the ones you added **and** deleted yourself.
   `deletedBy` is `"You"` or the first name of whoever deleted it (the host sees guests' deletions).

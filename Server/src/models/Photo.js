@@ -8,6 +8,8 @@ const photoSchema = new mongoose.Schema({
   thumbnailKey: String,
   // The 320px-wide mini for grids (photos from before minis get one from scripts/makeMinis.js)
   miniKey: String,
+  // The 1600px picture the viewer shows (made on first use for older photos; none for a moving picture)
+  viewKey: String,
   previewKey: String,
   previewMimeType: String,
   originalName: { type: String, default: '' },

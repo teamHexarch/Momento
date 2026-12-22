@@ -49,6 +49,7 @@ export type Reactions = Record<string, number>;
 export type Photo = {
   id: string; url: string; thumbnailUrl: string;
   /** a 320px thumbnail for grids; may be missing (fall back to thumbnailUrl) */ miniUrl?: string;
+  /** the 1600px picture the photo viewer opens first (url is the 2560px one, used when zooming in) */ viewUrl?: string;
   downloadUrl?: string; by: string; mine?: boolean; at?: string;
   likes?: number; liked?: boolean; likedAt?: string; bookmarked?: boolean; reactions?: Reactions; reaction?: string | null;
 };

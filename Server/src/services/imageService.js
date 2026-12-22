@@ -77,6 +77,17 @@ export const MINI_WIDTH = 320;
 export const makeMini = (input) => sharp(input, { limitInputPixels: MAX_PIXELS }).autoOrient()
   .resize({ width: MINI_WIDTH, withoutEnlargement: true }).webp({ quality: 75 }).toBuffer();
 
+// The 1600px "view" picture the photo viewer shows (the 2560px preview is only fetched once someone zooms in): about a
+// third of the preview's size, so a swipe lands quickly even on a slow connection. From the upright, metadata-free
+// preview, WebP at quality 78. A moving picture (GIF, animated WebP) has none: its preview is used.
+export const VIEW_EDGE = 1600;
+export async function makeView(input) {
+  const image = sharp(input, { limitInputPixels: MAX_PIXELS, animated: true });
+  if (((await image.metadata()).pages || 1) > 1) return null;
+  return sharp(input, { limitInputPixels: MAX_PIXELS }).autoOrient()
+    .resize({ width: VIEW_EDGE, height: VIEW_EDGE, fit: 'inside', withoutEnlargement: true }).webp({ quality: 78 }).toBuffer();
+}
+
 // Validate the full image before preserving original bytes for downloads.
 // Generated previews apply orientation and discard private metadata.
 // The decoder detects the format from bytes, never the filename or client MIME (a RAW must also start
@@ -216,10 +227,11 @@ export async function sanitizePhoto(input, { name = '', inPlace = false } = {}) 
     const thumbnail = await sharp(preview).resize({ width: 600, height: 600, fit: 'inside', withoutEnlargement: true }).webp({ quality: 75 }).toBuffer();
     // The mini (320px wide, same shape) for grids and strips, where the 600px thumbnail is far bigger than shown
     const mini = await makeMini(preview);
+    const view = animated ? undefined : await makeView(preview);
     // A camera RAW: the JPEG preview becomes the photo itself (the RAW is not kept)
-    if (raw) return { buffer: preview, mimeType: 'image/jpeg', size: preview.length, thumbnail, mini, preview, previewMimeType: TYPES[format], raw, rawDropped: true, ext: '.jpg', takenAt };
+    if (raw) return { buffer: preview, mimeType: 'image/jpeg', size: preview.length, thumbnail, mini, view, preview, previewMimeType: TYPES[format], raw, rawDropped: true, ext: '.jpg', takenAt };
     const mimeType = source !== buffer ? 'image/heif' : TYPES[metadata.format] || (metadata.compression === 'av1' ? 'image/avif' : 'image/heif');
-    return { buffer, mimeType, size: buffer.length, thumbnail, mini, preview, previewMimeType: TYPES[format], raw, ext: '', takenAt };
+    return { buffer, mimeType, size: buffer.length, thumbnail, mini, view, preview, previewMimeType: TYPES[format], raw, ext: '', takenAt };
   } catch (error) {
     // Logged (not the file name: it can be personal), so a kind of photo that keeps failing can be found and fixed
     console.warn('Photo unreadable (%s, %d bytes, header %s): %s', extOf(name) || 'no extension', input.length,
