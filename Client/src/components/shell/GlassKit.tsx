@@ -837,6 +837,24 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
     const nearest = (t: EventTarget | null) => { const e = t instanceof Element ? t : null; return e?.closest('[data-kit="clear"]') ?? e?.closest('.acct')?.querySelector('.acct-btn') ?? null; };
     const over = (e: Event) => wake(nearest(e.target));
     const out = (e: Event) => sleepSoon(nearest(e.target));
+    // A click on a dropdown's label (Share with) opened the browser's own list of the hidden original select, over the glass one:
+    // it only moves focus to the glass button now, as a label does for any field
+    const labelClick = (e: MouseEvent) => {
+      const t = e.target as Element | null;
+      if (!t || t.closest('glass-select')) return;
+      const label = t.closest('label');
+      if (!label || !label.querySelector('select[data-kit="select"]')) return;
+      e.preventDefault();
+      label.querySelector<HTMLElement>('glass-select [role="combobox"], glass-select button')?.focus();
+    };
+    document.addEventListener('click', labelClick, true);
+    // the teal a form's dropdown button is lifted to (liquid.css): colours only, so the glass keeps its own shape and transparency
+    if (!document.getElementById('kit-teal-filter')) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.id = 'kit-teal-filter'; svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.setAttribute('aria-hidden', 'true'); svg.style.position = 'absolute';
+      svg.innerHTML = '<filter id="kit-teal" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope=".8" intercept=".11"/><feFuncG type="linear" slope=".8" intercept=".32"/><feFuncB type="linear" slope=".8" intercept=".38"/></feComponentTransfer></filter>';
+      document.body.appendChild(svg);
+    }
     document.addEventListener('pointerover', over, { capture: true, passive: true });
     document.addEventListener('pointerdown', over, { capture: true, passive: true });
     document.addEventListener('focusin', over, { capture: true, passive: true });
@@ -956,7 +974,7 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
       scan();
     };
     const wait = setTimeout(begin, 0);
-    return () => { for (const t of sleepers.values()) clearTimeout(t); for (const [n, f] of [['pointerover', over], ['pointerdown', over], ['focusin', over], ['pointerout', out], ['focusout', out]] as const) document.removeEventListener(n, f, { capture: true }); clearTimeout(wait); clearTimeout(waiting); cancelAnimationFrame(queued); near.disconnect(); grown.disconnect(); windows.disconnect(); themed.disconnect(); document.removeEventListener('scroll', scrolling, { capture: true }); };
+    return () => { for (const t of sleepers.values()) clearTimeout(t); for (const [n, f] of [['pointerover', over], ['pointerdown', over], ['focusin', over], ['pointerout', out], ['focusout', out]] as const) document.removeEventListener(n, f, { capture: true }); clearTimeout(wait); clearTimeout(waiting); cancelAnimationFrame(queued); document.removeEventListener('click', labelClick, true); near.disconnect(); grown.disconnect(); windows.disconnect(); themed.disconnect(); document.removeEventListener('scroll', scrolling, { capture: true }); };
   }, []);
 
   // Clear everywhere: enough tint to read as glass on a flat window. Frost (blur) only where words must stay readable
