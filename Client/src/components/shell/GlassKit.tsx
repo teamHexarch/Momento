@@ -837,6 +837,17 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
     const nearest = (t: EventTarget | null) => { const e = t instanceof Element ? t : null; return e?.closest('[data-kit="clear"]') ?? e?.closest('.acct')?.querySelector('.acct-btn') ?? null; };
     const over = (e: Event) => wake(nearest(e.target));
     const out = (e: Event) => sleepSoon(nearest(e.target));
+    // A click on a dropdown's label (Share with) opened the browser's own list of the hidden original select, over the glass one:
+    // it only moves focus to the glass button now, as a label does for any field
+    const labelClick = (e: MouseEvent) => {
+      const t = e.target as Element | null;
+      if (!t || t.closest('glass-select')) return;
+      const label = t.closest('label');
+      if (!label || !label.querySelector('select[data-kit="select"]')) return;
+      e.preventDefault();
+      label.querySelector<HTMLElement>('glass-select [role="combobox"], glass-select button')?.focus();
+    };
+    document.addEventListener('click', labelClick, true);
     document.addEventListener('pointerover', over, { capture: true, passive: true });
     document.addEventListener('pointerdown', over, { capture: true, passive: true });
     document.addEventListener('focusin', over, { capture: true, passive: true });
@@ -956,7 +967,7 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
       scan();
     };
     const wait = setTimeout(begin, 0);
-    return () => { for (const t of sleepers.values()) clearTimeout(t); for (const [n, f] of [['pointerover', over], ['pointerdown', over], ['focusin', over], ['pointerout', out], ['focusout', out]] as const) document.removeEventListener(n, f, { capture: true }); clearTimeout(wait); clearTimeout(waiting); cancelAnimationFrame(queued); near.disconnect(); grown.disconnect(); windows.disconnect(); themed.disconnect(); document.removeEventListener('scroll', scrolling, { capture: true }); };
+    return () => { for (const t of sleepers.values()) clearTimeout(t); for (const [n, f] of [['pointerover', over], ['pointerdown', over], ['focusin', over], ['pointerout', out], ['focusout', out]] as const) document.removeEventListener(n, f, { capture: true }); clearTimeout(wait); clearTimeout(waiting); cancelAnimationFrame(queued); document.removeEventListener('click', labelClick, true); near.disconnect(); grown.disconnect(); windows.disconnect(); themed.disconnect(); document.removeEventListener('scroll', scrolling, { capture: true }); };
   }, []);
 
   // Clear everywhere: enough tint to read as glass on a flat window. Frost (blur) only where words must stay readable
