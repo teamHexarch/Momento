@@ -69,16 +69,21 @@ export default function start() {
       const arch = list, counts = { all: arch.length, host: arch.filter((a) => a.role === 'host').length };
       counts.guest = counts.all - counts.host;
       counts.group = arch.filter((a) => a.group).length;
-      document.querySelectorAll('.tab').forEach((t) => { const s = t.querySelector('small'); if (s) s.textContent = counts[t.dataset.filter]; });
+      document.querySelectorAll('.tab').forEach((t) => { const s = t.querySelector('small'); if (s) s.textContent = counts[t.dataset.filter] > 99 ? '99+' : counts[t.dataset.filter]; });
     }
     sumUp(true);
 
     const liveEl = document.getElementById('live');
     liveEl.classList.add('is-pending');
-    liveEl.innerHTML = '<div class="live-media" aria-hidden="true"></div><div class="live-actions" aria-hidden="true"><span class="btn live-ghost"></span><span class="btn live-ghost"></span></div>';
+    // (the page already holds this placeholder, and the welcome for someone not signed in beside it: left as they are)
+    if (!liveEl.querySelector('.live-media')) liveEl.innerHTML = '<div class="live-media" aria-hidden="true"></div><div class="live-actions" aria-hidden="true"><span class="btn live-ghost"></span><span class="btn live-ghost"></span></div>';
     // The placeholder gives way once: to the real card (faded up), or to nothing (faded out, then hidden)
     let liveTimer = 0;
     function liveSettle(show) {
+      // The welcome that came with the page stays while nobody is known to be signed in: this is called with "nothing to feature" before
+      // the server has said who is here, and clearing the card then (to put the same one back a moment later) moved the whole page
+      const rc = document.documentElement.classList;
+      if (!show && liveEl.querySelector('.guest-pre') && (rc.contains('is-guest') || !(rc.contains('has-account') || rc.contains('was-in')))) return;
       const first = liveEl.classList.contains('is-pending');
       liveEl.classList.remove('is-pending');
       clearTimeout(liveTimer);
@@ -182,7 +187,7 @@ export default function start() {
           <span class="info">
             <span class="name">${esc(a.name)}</span>
             <span class="when">${esc([fmtDate(a.date), a.place].filter(Boolean).join(', '))}</span>
-            <span class="foot-row">${a.guests > 1 ? `<span>${num(a.photos)} ${a.photos === 1 ? 'photo' : 'photos'} from ${a.guests - 1} ${a.guests - 1 === 1 ? 'guest' : 'guests'}</span>` : `<span>${a.photos ? `${num(a.photos)} photos so far` : 'Waiting for the first photos'}${a.code ? `, code ${a.code}` : ''}</span>`}${a.group ? `<span class="grp" title="Shared with ${esc(a.group.name)}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.8" cy="9.5" r="2.5"/><path d="M15.6 14.6c2.4-.2 4.3 1.3 4.9 4.4"/></svg>${esc(a.group.name)}</span>` : ''}<span class="role${a.role === 'host' ? ' host' : ''}"${a.role !== 'host' && a.hostName ? ` title="Host: ${esc(a.hostName)}"` : ''}>${a.role === 'host' ? 'You’re hosting' : a.hostName ? 'Host: ' + esc(a.hostName) : 'Joined'}${pipHtml(a)}</span></span>
+            <span class="foot-row">${a.guests > 1 ? `<span>${num(a.photos)} ${a.photos === 1 ? 'photo' : 'photos'} from ${a.guests - 1} ${a.guests - 1 === 1 ? 'guest' : 'guests'}</span>` : `<span>${a.photos ? `${num(a.photos)} photos so far` : 'Waiting for the first photos'}${a.code ? `, code ${a.code}` : ''}</span>`}<span class="chips">${a.group ? `<span class="grp" title="Shared with ${esc(a.group.name)}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.8" cy="9.5" r="2.5"/><path d="M15.6 14.6c2.4-.2 4.3 1.3 4.9 4.4"/></svg>${esc(a.group.name)}</span>` : ''}<span class="role${a.role === 'host' ? ' host' : ''}"${a.role !== 'host' && a.hostName ? ` title="Host: ${esc(a.hostName)}"` : ''}>${a.role === 'host' ? 'You’re hosting' : a.hostName ? 'Host: ' + esc(a.hostName) : 'Joined'}${pipHtml(a)}</span></span></span>
           </span>
         </span>`;
       el.cover = el.querySelector('.cover');
@@ -196,6 +201,8 @@ export default function start() {
         else { img.addEventListener('load', on, { once: true }); img.addEventListener('error', on, { once: true }); }
       }
       el.querySelector('.album-hit').addEventListener('click', () => openAlbum(a.id, 0, el.img));
+      // (and a click anywhere else on the card, whatever sits above the open button: the bookmark keeps its own)
+      el.addEventListener('click', (e) => { if (e.defaultPrevented || e.target.closest('.album-hit, .bookmark')) return; openAlbum(a.id, 0, el.img); });
       el.querySelector('.bookmark').addEventListener('click', (e) => { e.stopPropagation(); toggleSave(a); });
       lightUp(el.querySelector('.frame'));
       return el;
@@ -535,6 +542,8 @@ export default function start() {
         try { albumFiles.click(); } catch {}
       }
       showModal(albumModal);
+      // The first photos are fetched while the grid is looked at, so the one tapped first is usually in already (not on Data saver)
+      if (!navigator.connection?.saveData) (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => { for (let n = 0; n < 3; n++) cacheImg(a.photoItems?.[n]?.url); });
       syncAddress();
       document.dispatchEvent(new CustomEvent('momento:album', { detail: a }));
       startAlbumLive(a);
@@ -918,6 +927,12 @@ export default function start() {
       if (M.focus) { M.focus = null; document.getElementById('abFocus')?.remove(); }
       if ('filter' in next) photoFilter = next.filter;
       if ('who' in next) photoWho = next.who;
+      // Only the filter changed: the chips stay as they are (their pressed state moves) rather than being rebuilt, and the grid follows
+      if ('filter' in next && !('who' in next) && filtersEl.querySelector('[data-filter]')) {
+        filtersEl.querySelectorAll('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === photoFilter)));
+        applyPhotoFilter();
+        return;
+      }
       paintPhotoTools(M.a);
     }
     filtersEl.addEventListener('click', (e) => { const b = e.target.closest('[data-filter]'); if (b) setFilter({ filter: b.dataset.filter }); });
@@ -3157,8 +3172,8 @@ export default function start() {
       const deleted = BIN.tab === 'deleted', list = BIN.photos;
       binTabs[0].hidden = !canRecover();
       binTabs.forEach((t) => t.setAttribute('aria-selected', t.dataset.tab === BIN.tab));
-      binTabs[0].querySelector('small').textContent = BIN.deleted?.length || '';
-      binTabs[1].querySelector('small').textContent = BIN.hiddenList?.length || '';
+      binTabs[0].querySelector('small').textContent = (BIN.deleted?.length > 99 ? '99+' : BIN.deleted?.length) || '';
+      binTabs[1].querySelector('small').textContent = (BIN.hiddenList?.length > 99 ? '99+' : BIN.hiddenList?.length) || '';
       // read out as "Deleted, 1 item", not "Deleted1" (QA MOM-053)
       [[binTabs[0], 'Deleted', (BIN.deleted?.length || 0) + (BIN.albums?.length || 0)], [binTabs[1], 'Hidden by you', BIN.hiddenList?.length || 0]]
         .forEach(([tab, name, n]) => { if (n) tab.setAttribute('aria-label', `${name}, ${plural(n, 'item', 'items')}`); else tab.removeAttribute('aria-label'); });
@@ -3906,15 +3921,24 @@ export default function start() {
           document.querySelector('.tools').parentElement.hidden = true;
           const live = document.getElementById('live');
           live.classList.add('is-guest');
-          live.innerHTML = `<div class="guest-in">
+          const pre = live.querySelector('.guest-pre');
+          if (pre) {
+            // the welcome came with the page (and has been showing since the first paint): it stays as it is, the stand-ins around it go
+            live.querySelectorAll(':scope > :not(.guest-pre)').forEach((x) => x.remove());
+            pre.classList.remove('guest-pre');
+            live.classList.remove('is-pending'); live.hidden = false;
+            clearTimeout(liveTimer);
+          } else {
+            live.innerHTML = `<div class="guest-in">
             <h2 id="liveTitle">Your albums will live here</h2>
             <p>Join an album with its code or QR code, find a public event near you, or create one for your own event. You’ll log in or sign up when you’re ready.</p>
             <div class="guest-acts">
               <a class="btn btn-light" href="events#events">Events near you</a>
             </div>
           </div>`;
+          }
           live.querySelectorAll('.btn').forEach((b) => rollButton?.(b));
-          liveSettle(true);
+          if (!pre) liveSettle(true);
           if (params.get('join')) location.replace('events?join=' + encodeURIComponent(params.get('join')));
           return;
         }

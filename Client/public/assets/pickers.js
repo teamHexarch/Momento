@@ -121,8 +121,12 @@
 
   function emit(input, v) {
     input.value = v;   // (through the field's own setter, which also swaps the placeholder in and out)
+    const was = input.type;
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.dispatchEvent(new Event('change', { bubbles: true }));
+    // A page built by React (Create album) has it put type="date" back on the field after every change event it hears,
+    // which made the field a native date box again and lost the words it showed: the field is put back as it was
+    if (input.type !== was) { input.type = was; input.readOnly = true; input.value = input.value; }
   }
   const dayOk = (input, d) => {
     const min = parseDate(input.min), max = parseDate(input.max);
@@ -348,9 +352,14 @@
   function place() {
     if (!cur) return;
     const { input, el } = cur;
-    const r = input.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, gap = 8, edge = 8;
+    el.style.maxHeight = '';
+    const r = input.getBoundingClientRect(), w = el.offsetWidth, full = el.offsetHeight, gap = 8, edge = 8;
     const below = innerHeight - r.bottom - gap - edge, above = r.top - gap - edge;
-    let top = below >= h || below >= above ? r.bottom + gap : r.top - gap - h;
+    const down = below >= full || below >= above;
+    // taller than the room on its side (a short window, or a zoomed page): it keeps to that room and scrolls, so it never sits over the field
+    const h = Math.max(Math.min(full, down ? below : above), 140);
+    if (h < full) { el.style.maxHeight = h + 'px'; el.style.overflowY = 'auto'; }
+    let top = down ? r.bottom + gap : r.top - gap - h;
     top = Math.max(edge, Math.min(top, innerHeight - h - edge));
     const left = Math.max(edge, Math.min(r.left, innerWidth - w - edge));
     el.style.top = top + 'px'; el.style.left = left + 'px';

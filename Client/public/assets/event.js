@@ -102,8 +102,17 @@
     details.ev-more > summary small { margin-left: auto; font-size: .8rem; font-weight: 550; color: var(--slate, #2F4F48); text-align: right; }
     details.ev-more > summary svg { flex: none; color: var(--slate, #2F4F48); transition: transform .4s var(--spring, cubic-bezier(.34, 1.4, .64, 1)); }
     details.ev-more[open] > summary svg { transform: rotate(180deg); }
-    details.ev-more > summary:hover { background: rgba(70, 98, 91, .1); }
-    details.ev-more > summary:active { background: rgba(70, 98, 91, .18); }
+    /* the pointer lights the whole box (closed), or its whole top row (open), not a smaller shape inside it */
+    details.ev-more { transition: background-color .2s ease; }
+    details.ev-more:not([open]):has(> summary:hover) { background: rgba(70, 98, 91, .15); }
+    details.ev-more:not([open]):has(> summary:active) { background: rgba(70, 98, 91, .22); }
+    details.ev-more[open] > summary { border-radius: var(--r-group, 16px) var(--r-group, 16px) 0 0; }
+    :root[data-theme="dark"] details.ev-more:not([open]):has(> summary:hover) { background: rgba(255, 255, 255, .13); }
+    :root[data-theme="dark"] details.ev-more:not([open]):has(> summary:active) { background: rgba(255, 255, 255, .2); }
+    :root[data-theme="dark"] details.ev-more > summary:hover { background: rgba(255, 255, 255, .13); }
+    details.ev-more > summary:hover { background: rgba(70, 98, 91, .15); }
+    details.ev-more > summary:active { background: rgba(70, 98, 91, .22); }
+    details.ev-more:not([open]) > summary:is(:hover, :active) { background: none; }
     details.ev-more > summary:focus-visible { outline: 2px solid var(--dusk, #14332E); outline-offset: 2px; }
     .ev-more-body { display: grid; gap: 1.1rem; padding: .3rem 1rem 1rem; }
     /* Who can join: invite only, or public (listed on the Events map) */

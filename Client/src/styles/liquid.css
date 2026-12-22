@@ -36,6 +36,10 @@ html:root:root:root:root:root:root [data-kit="field"] { position: relative; z-in
 html:root:root:root:root:root:root:root:root:root:root :is([data-kit="switch"], [data-kit="select"], [data-kit="tabs"], [data-kit="navtabs"], [data-kit="dropdown"], [data-kit="search"], [data-kit="input"], [data-kit="pick"], [data-kit="more"], [data-kit="action"]) {
   position: absolute !important; width: 1px !important; height: 1px !important; margin: -1px !important; padding: 0 !important; overflow: hidden !important; clip-path: inset(50%) !important; border: 0 !important; min-height: 0 !important;
 }
+/* The page's own bar, kept for its code, is not just clipped to a pixel but invisible: its active item (an aqua pill with the page's name) has a
+   backdrop-filter and a fade of its own, and while the page was arriving it showed outside the 1 px clip, as a second small "Social" pill
+   under the real bar for a moment (report 3) */
+html:root:root:root:root:root:root:root:root:root:root:root:root [data-kit="navtabs"], html:root:root:root:root:root:root:root:root:root:root:root:root [data-kit="navtabs"] * { visibility: hidden !important; pointer-events: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 glass-switch, glass-select { display: inline-flex; flex: none; }
 .s-row glass-switch { order: 1; }
 glass-select { display: block; width: 100%; }
@@ -196,8 +200,19 @@ html:root:root:root:root:root:root[data-glass] :is(glass-pick, glass-more)[data-
 glass-pick[data-over] .kit-select { width: 100%; height: 100%; min-width: 0; }
 /* a menu is the library's liquid and nothing else: any fill or edge of ours showed as a box before the liquid arrived */
 html:root:root:root:root:root:root:root:root:root[data-glass] [data-glass-popup] { border: 0 !important; color: var(--ink) !important; }
+/* A menu is a pop-over, and the browser's own pop-over style is a thick black border and a focus ring (medium solid CanvasText). Before the
+   library has marked the menu (data-glass-popup) and drawn its glass, that was all there was for a frame or two: a black outline round an empty
+   shape, in light mode, before the menu filled in (report 3). A menu has no border of its own, ever */
+html :is([popover], [data-glass-popup], [role="menu"]:not(.ab-menu, .nav-menu, .acct-menu)) { border: 0; outline: 0; }
+html [popover]:focus, html [popover]:focus-visible, html [data-glass-popup]:focus-visible { outline: 0; }
+
 /* ---------- The pointer shows in menus: they open above the page's own pointer, which was left underneath ---------- */
 html:root:root:root:root:root:root:root:root [data-glass-popup], html:root:root:root:root:root:root:root:root [data-glass-popup] * { cursor: pointer !important; }
+
+/* The clear (x) beside a field is a droplet of glass like the buttons: it swells under the pointer and gives under a press */
+html:root:root:root:root:root button[data-glass-drop][aria-label="Clear"] { transition: scale .35s cubic-bezier(.3, 1.7, .5, 1), filter .2s ease; }
+@media (hover: hover) { html:root:root:root:root:root button[data-glass-drop][aria-label="Clear"]:hover { scale: 1.12; filter: brightness(1.18) saturate(1.1); } }
+html:root:root:root:root:root button[data-glass-drop][aria-label="Clear"]:active { scale: .92; transition-duration: .12s; }
 
 /* ---------- Segmented bars: the library's Tabs as they come ---------- */
 .ab-tools glass-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
@@ -254,6 +269,8 @@ html:root[data-glass][data-theme="dark"] {
    which showed as two edges. Their colour is given to the glass (--glass-tint, and the tint in GlassKit.tsx) */
 html:root:root:root:root[data-glass] [data-kit="clear"] { --glass-tint: #ffffff; }
 html:root:root:root:root[data-glass][data-theme="dark"] [data-kit="clear"] { --glass-tint: #8fdccb; }
+/* (a window's buttons: deep teal glass, so white words stay readable whatever water is behind) */
+html:root:root:root:root:root[data-glass][data-theme="dark"] :is(.auth-card, .modal-card, .acct-card, .vgate-card) [data-kit="clear"]:not(.btn-dark, .auth-submit, .vgate-primary, .btn-main) { --glass-tint: #1f5560; }
 
 /* menus: the library's own see-through frosted glass and nothing else (any edge or blur of ours stayed behind as a box
    while the liquid closed). A filter on what the liquid draws lets more of the page through, lights it and rims it (black
@@ -283,8 +300,9 @@ html:root:root:root:root:root:root:root:root:root:root:root:root:root:is([data-g
 
 /* words on a photo: dark frosted glass, readable on any picture */
 html:root:root:root:root:root:root:root:root:root:root:root :is(.cover .tag, .live-media .tag, .live-media .live-pill) {
-  background: linear-gradient(180deg, rgba(40, 66, 72, .66), rgba(8, 24, 30, .7)) !important; border: 1px solid rgba(255, 255, 255, .34) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), 0 6px 14px -8px rgba(0, 0, 0, .7) !important;
+  /* (firm enough that white words read on a white photo: it was .66/.7, and Live now washed out on a bright cover) */
+  background: linear-gradient(180deg, rgba(30, 52, 58, .88), rgba(6, 18, 24, .92)) !important; border: 1px solid rgba(255, 255, 255, .42) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 6px 14px -8px rgba(0, 0, 0, .7) !important;
   -webkit-backdrop-filter: blur(12px) saturate(1.5) !important; backdrop-filter: blur(12px) saturate(1.5) !important;
 }
 html:root:root:root:root:root:root:root:root:root:root:root :is(.cover .tag, .live-media .tag, .live-media .live-pill),
@@ -386,8 +404,9 @@ html:root:root:root:root:root:root:root:root:root:root:root:root[data-theme="dar
 html:root:root:root:root:root:root:root:root:root:root:root:root .header .nav .nav-item:not([aria-current="page"], .active):hover { background: rgba(255, 255, 255, .5) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .7) !important; }
 html:root:root:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] .header .nav .nav-item:not([aria-current="page"], .active):hover { background: rgba(143, 220, 203, .16) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2) !important; }
 
-/* ---------- Dropdown buttons (Share with, Who can join): teal glass, not black with a red edge ---------- */
-html:root:root:root:root:root:root:root:root:root:root[data-glass][data-theme="dark"] glass-select [data-glass-anchor] > canvas { filter: contrast(.66) brightness(1.3) sepia(.6) hue-rotate(128deg) saturate(2); }
+/* ---------- Dropdown buttons (Share with, Who can join): slate-teal glass like the text fields, not black with a red edge, and not green
+   (the user: no green borders, report 3) ---------- */
+html:root:root:root:root:root:root:root:root:root:root[data-glass][data-theme="dark"] glass-select [data-glass-anchor] > canvas { filter: contrast(.66) brightness(1.2) sepia(.6) hue-rotate(165deg) saturate(1.3); }
 
 /* ---------- Text fields: they take the window's own colour (the blurred page behind showed through as smears) ---------- */
 html:root:root:root[data-glass] :is(glass-input, glass-places) [data-glass-host] { --glass-tint: #ffffff; }
@@ -453,6 +472,15 @@ html:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-c
 
 /* the tab row scrolls sideways when it must, never up and down */
 :is(.tools, .ab-tools) glass-tabs { overflow-y: hidden; overscroll-behavior: contain; touch-action: pan-x; }
+/* The bar's rim and soft shadow reach past its edge, and the holder that scrolls cuts at its own box: in light mode that showed as a
+   square behind the rounded bar. The holder is larger by that reach (and pulled back by the same margin, so nothing moves); clicks
+   still land only on the bar */
+:is(.tools, .ab-tools) glass-tabs { padding: 14px; margin: -14px; pointer-events: none; }
+:is(.tools, .ab-tools) glass-tabs > * { pointer-events: auto; }
+/* Counts stop at 99+ (albums.js), and on a narrow phone only the chosen filter shows one, so a long list never breaks the bar (report 3) */
+@media (max-width: 520px) {
+  .tools glass-tabs [role="radio"][aria-checked="false"] small { display: none; }
+}
 
 /* the small dot on a tool icon (saved albums) was dark green on a dark bar: light enough to see in both themes */
 :root[data-theme="dark"] .tool-dot { background: #7cf0cf; box-shadow: 0 0 0 2px rgba(8, 36, 40, .95), 0 0 10px rgba(124, 240, 207, .75); }
@@ -595,7 +623,8 @@ html:root:root main table { max-width: 100%; }
    doesn't fit scrolls inside itself, never the page */
 @media (max-width: 360px) {
   html:root:root:root:root:root:root:root:root:root:root glass-tabs [role="radio"] { padding-inline: .5rem !important; font-size: .8rem !important; gap: .25rem !important; }
-  html:root:root:root:root:root:root:root:root:root:root glass-tabs [role="radio"] svg { display: none !important; }
+  /* (not the Bookmarked tab: its name is hidden on a phone, so its icon is all it has. On a 360 px phone it was an empty 16 px gap) */
+  html:root:root:root:root:root:root:root:root:root:root glass-tabs [role="radio"]:not(:has(.tab-label)) svg { display: none !important; }
   glass-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 }
 

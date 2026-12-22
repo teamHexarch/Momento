@@ -609,6 +609,9 @@
     .so-sec[hidden] { display: none; }
     .so-sec-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 1.5rem; margin-bottom: 1.4rem; }
     .so-h2 { margin: 0; font-size: clamp(1.7rem, 3.2vw, 2.3rem); line-height: 1.05; font-weight: 700; letter-spacing: -.04em; }
+    /* A heading with a count (Needs you 4, Events you host 6): the count is centred on the words' height, not floated above or below them */
+    .so-h2:has(> :is(.so-count, .ea-total):not(:empty)) { display: flex; align-items: center; flex-wrap: wrap; gap: .1rem .6rem; }
+    .so-h2 > :is(.so-count, .ea-total) { margin-left: 0; vertical-align: baseline; flex: none; }
     .so-sec-lede { max-width: 34rem; margin: .55rem 0 0; color: var(--slate); line-height: 1.6; }
     .so-end { height: var(--s5); }
 

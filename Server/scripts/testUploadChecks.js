@@ -47,6 +47,8 @@ const nsfw = { useClassifier: (fn) => rk.useDetector(fn) };
 nsfw.useClassifier(async () => SURE);
 // The stand-in for the ages of the faces in a photo (the minors check): adults unless a test says otherwise
 const ADULTS = [{ low: 24, high: 32 }];
+// (albums are made for today: with a fixed date the test aged, and joining a month-old album waits for the host)
+const today = new Date().toISOString().slice(0, 10);
 rk.useAgeDetector(async () => ADULTS);
 
 try {
@@ -70,7 +72,7 @@ try {
   await request('/api/admin/moderation', 404, staffLogin);   // not on the admin team yet: it doesn't even exist
   const { withDevMode } = await import('./devModeTestKit.js');
   const staff = await withDevMode(origin, staffLogin);
-  const { album } = await (await request('/api/albums', 201, cookie, 'POST', { kind: 'album', name: 'Moderation test', date: '2026-11-21' })).json();
+  const { album } = await (await request('/api/albums', 201, cookie, 'POST', { kind: 'album', name: 'Moderation test', date: today })).json();
   const url = '/api/albums/' + album.id;
   let shade = 0;
   const form = async (...names) => {
@@ -210,7 +212,7 @@ try {
   const first = (await (await request(url + '/photos', 201, cookie, 'POST', sameForm())).json()).checks[0];
   await request('/api/auth/moderation/' + first.id + '/review', 200, cookie, 'POST', {});
   await request('/api/admin/moderation/' + first.id, 200, staff, 'POST', { allow: true, severity: 15 });
-  const { album: other } = await (await request('/api/albums', 201, cookie, 'POST', { kind: 'album', name: 'Second album', date: '2026-11-22' })).json();
+  const { album: other } = await (await request('/api/albums', 201, cookie, 'POST', { kind: 'album', name: 'Second album', date: today })).json();
   const again = await (await request('/api/albums/' + other.id + '/photos', 201, cookie, 'POST', sameForm())).json();
   assert.equal(again.photos.length, 1, 'staff approved this exact file: published without another review');
   assert.equal(again.declined, 0);

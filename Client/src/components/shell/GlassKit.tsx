@@ -275,7 +275,7 @@ function Tabs({ list }: { list: HTMLElement }) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => { if (gliding !== null && gliding === chosen) setGliding(null); }, [chosen, gliding]);
   useEffect(() => () => clearTimeout(timer.current), []);
-  const slow = list.getAttribute('role') !== 'tablist';   // choosing a distance or a filter redraws a map or a grid
+  const slow = list.matches('#evRange');   // choosing a distance redraws a map: the lens gets a head start. Everything else takes effect at once, the lens gliding as it does
   // Light / Dark / System: the lens arrives first, then the page changes colour, so the glass never travels in the old
   // theme's colour across a page that has already turned (the switch read as a jolt)
   const theming = list.matches('.acct-seg');
@@ -934,6 +934,9 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
             // a wide button (its width is over six times its height: Add photos) does not swell or follow a drag: scaled that far the
             // ends bulge past the edge and show a second, curvier outline
             ...(wideOf(m.el) ? { swell: false, pull: false } : {}),
+            // in a dark window the glass is firmly tinted too (liquid.css gives it a deep teal): left at the page's 0.15 it picked up a
+            // bright patch of the water behind the dim and went milky under white words (Add photo, Show QR code, Copy link)
+            ...(dark && m.el.closest(WINDOWS) ? { tint: 0.6 } : {}),
             ...(m.el.matches(MAIN) ? { tint: MAIN_TINT(dark), optics: mainOptics } : {}),
             ...(!dark && m.el.closest(WINDOWS) ? { tint: 0.62 } : {}),
           })) :

@@ -254,7 +254,7 @@
     #years.is-loading:empty + .years-ghost { display: block; min-height: 100svh; margin-bottom: var(--s5); }
     /* The footer waits out of sight while the stand-ins hold the room: a visitor who turns out to be signed out
        loses them at once, and the footer would jump a screen up into view (a layout shift); now it simply appears */
-    :root:not(.is-guest) body:has(#years.is-loading:empty) .site-foot { visibility: hidden; }
+    :root:is(.has-account, .was-in):not(.is-guest) body:has(#years.is-loading:empty) .site-foot { visibility: hidden; }
     .ghost-head { display: block; width: 6.5rem; height: 2.3rem; margin-bottom: var(--s2); border-radius: 12px; background: rgba(70, 98, 91, .12); }
     .ghost-card { display: block; padding: 8px 8px 1rem; }
     .ghost-card i { display: block; aspect-ratio: 4 / 3; border-radius: 21px; background: rgba(70, 98, 91, .12); }
@@ -385,14 +385,25 @@
        than Chrome draws them, squeezed this group to 100px and its icons spilled out past the window's edge (QA: Recently deleted) */
     .tools-end { display: flex; flex: none; align-items: center; gap: .35rem; min-width: 0; margin-left: auto; }
     .tools > .search { flex: none; }
+    /* A wide bar: the search, the filters and the two icons in three equal-weight places, so the filters sit in the middle and
+       both ends are the same width (the filters give way first when the window is tight) */
+    @media (min-width: 901px) {
+      .tools { display: grid; grid-template-columns: minmax(8rem, 1fr) minmax(0, auto) minmax(6.5rem, 1fr); align-items: center; gap: var(--s2); }
+      .tools > :is(.search, glass-search) { justify-self: start; width: 100%; max-width: 20rem; }
+      .tools > glass-search > div { width: 100%; }
+      .tools > :is(.tabs, glass-tabs) { justify-self: center; min-width: 0; max-width: 100%; }
+      .tools > .tools-end { justify-self: end; margin-left: 0; }
+    }
     .tool-icon { position: relative; display: grid; place-items: center; flex: none; width: 2.8rem; height: 2.8rem; padding: 0; border-radius: 50%; color: var(--slate); cursor: pointer; transition: transform .3s var(--spring); }
     .tool-icon:hover { color: var(--dusk); }
 
 
+    /* Recently deleted: a small red point, not the number (it covered the icon; the count is in the button's name and tooltip) */
     .tool-badge {
-      position: absolute; top: .1rem; right: .05rem; min-width: 1.15rem; height: 1.15rem; padding: 0 .3rem; box-sizing: border-box; border-radius: 100px;
-      background: var(--pick); color: #fff; font-size: .7rem; font-weight: 700; line-height: 1.15rem; text-align: center; font-variant-numeric: tabular-nums;
+      position: absolute; top: .55rem; right: .6rem; width: .62rem; height: .62rem; padding: 0; box-sizing: border-box; border-radius: 50%;
+      background: #E5484D; box-shadow: 0 0 0 2px var(--paper); color: transparent; font-size: 0; line-height: 0; overflow: hidden;
     }
+    :root[data-theme="dark"] .tool-badge { background: #FF6369; box-shadow: 0 0 0 2px rgba(8, 36, 40, .95); }
     .tool-badge[hidden] { display: none; }
     .tool-dot { position: absolute; top: .6rem; right: .62rem; width: .55rem; height: .55rem; border-radius: 50%; background: var(--pick); box-shadow: 0 0 0 2px var(--paper); }
     .tool-dot[hidden] { display: none; }
@@ -426,7 +437,7 @@
     .album .frame .bookmark { pointer-events: auto; min-width: 44px; min-height: 44px; }
     .album:has(.album-hit:focus-visible) { outline: 2px solid var(--focus-ring, var(--dusk)); outline-offset: 5px; }
     .frame {
-      display: block; box-sizing: border-box; height: 100%; --radius: 28px; padding: 8px 8px 0; opacity: 0; translate: 0 14px;
+      display: flex; flex-direction: column; box-sizing: border-box; height: 100%; --radius: 28px; padding: 8px 8px 0; opacity: 0; translate: 0 14px;
       transition: opacity .35s ease, translate .5s var(--out), transform .4s var(--spring);
     }
     .album.is-in .frame { opacity: 1; translate: 0 0; }
@@ -452,6 +463,10 @@
     .tag.kind svg { flex: none; }
     /* Where the album is in its life: live, closing soon, or kept */
     .tag.status { display: inline-flex; align-items: center; gap: .45rem; }
+    /* Live now: a little larger and bolder than the other tags, with a bigger dot (the pill itself is the firm dark glass of liquid.css,
+       "words on a photo"), so it is the first thing read on a cover, bright photo or dark (report 3) */
+    :root:root .tag.status.live { padding: .34rem .8rem .34rem .65rem; font-size: .8rem; font-weight: 750; letter-spacing: .005em; }
+    :root:root .tag.status.live i { width: 9px; height: 9px; background: #FF7A45; }
     .tag.status i { width: 7px; height: 7px; border-radius: 50%; background: var(--copper); }
     .tag.live i { }
     /* The pulse ring is a pseudo-element animating transform and opacity (compositor only), not a repainting box-shadow */
@@ -468,7 +483,9 @@
     /* Solid enough to read on the dark card (the .foot-row prefix beats the daylight-object tokens) */
     :root[data-theme="dark"] .foot-row .role:not(.host) { background: rgba(255,255,255,.14); color: #EEF3F2; }
     :root[data-theme="dark"] .foot-row .role.host { background: rgba(232, 242, 240,.3); color: #F5FBFA; box-shadow: inset 0 0 0 1px rgba(232, 242, 240,.4); }
-    .info { display: block; min-width: 0; padding: 1rem .6rem 1.1rem; }
+    /* (the daylight-object tokens of design.css gave "You're hosting" dark green words on this dark pill: full white, report 3) */
+    :root:root[data-theme="dark"] .foot-row :is(.role, .grp), :root:root[data-theme="dark"] .foot-row :is(.role, .grp) * { color: #FFFFFF !important; }
+    .info { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; padding: 1rem .6rem 1.1rem; }
     /* Names and places stay inside the card: an unbroken name breaks, and anything past two lines is cut with "…" */
     .album { min-width: 0; }
     .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 1.2rem; font-weight: 650; letter-spacing: -.025em; line-height: 1.25; overflow-wrap: anywhere; }
@@ -481,11 +498,28 @@
     .grp { display: inline-flex; align-items: center; gap: .3rem; max-width: 12rem; padding: .22rem .6rem; border-radius: 100px; background: rgba(111,152,150,.16); color: #3F6664; font-size: .75rem; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .grp svg { flex: none; }
     :root[data-theme="dark"] .grp { background: rgba(160,205,200,.16); color: #BFE0DC; }
-    .foot-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; margin-top: .9rem; color: var(--stone); font-size: .86rem; }
+    /* The foot of a card: the photo count, then the group and host chips on one line (never wrapping to a third), so the cards of
+       a row end the same way whatever they hold; it sits at the bottom of the card, under any shorter name or date */
+    .foot-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; margin-top: auto; padding-top: .9rem; color: var(--stone); font-size: .86rem; }
+    .foot-row .chips { display: flex; flex-wrap: nowrap; align-items: center; gap: .4rem; min-width: 0; }
+    .foot-row .chips > .grp { flex: 0 1 auto; min-width: 0; }
+    .foot-row .chips > .role { flex: 0 1 auto; min-width: 0; margin-left: 0; }
     .foot-row .faces i { width: 1.6rem; height: 1.6rem; font-size: .66rem; --ring: #F5F9F8; }
 
     /* My albums, for visitors who haven't logged in */
     .live.is-guest { display: grid; align-content: center; min-height: 0; }
+    /* Nobody known to be signed in (html.is-guest, or neither has-account nor was-in, set before the first paint): the page is laid out the way
+       the script leaves it once the server has said so, from the first paint: the welcome card, no album tools, no stand-ins. A signed-in
+       person (the hint, or the server's answer, which flips the classes) never sees it */
+    .guest-pre, .lede-guest { display: none; }
+    :root:is(.is-guest, :not(.has-account):not(.was-in)) .guest-pre { display: grid; }
+    :root:is(.is-guest, :not(.has-account):not(.was-in)) .lede-guest { display: inline; }
+    :root:is(.is-guest, :not(.has-account):not(.was-in)) .lede-maybe { display: none; }
+    :root:is(.is-guest, :not(.has-account):not(.was-in)) .live.is-pending { display: grid; align-content: center; min-height: 0; }
+    /* (it only rises with the page, it doesn't fade in: the browser counts text as shown when its fade ends, and this is the biggest text in view) */
+    :root:is(.is-guest, :not(.has-account):not(.was-in)) #live.intro { opacity: 1; }
+    :root:is(.is-guest, :not(.has-account):not(.was-in)) .live.is-pending > :is(.live-media, .live-actions) { display: none; }
+    :root:is(.is-guest, :not(.has-account):not(.was-in)) :is(.pulse, section[aria-label="All your albums"], .years-ghost) { display: none !important; }
     .guest-in { display: grid; gap: .7rem; padding: clamp(1.4rem, 3vw, 2.2rem); }
     .guest-in h2 { margin: 0; font-size: clamp(1.4rem, 2.6vw, 1.9rem); letter-spacing: -.025em; }
     .guest-in p { margin: 0; max-width: 34rem; color: var(--slate); line-height: 1.6; }
@@ -1253,7 +1287,9 @@
       .tab { flex: 1 0 auto; justify-content: center; }
       /* (the search is first in the markup, for the desktop bar; here the filters take the first row) */
       .tools > :is(.tabs, glass-tabs) { order: 0; }
-      .tools > .search { order: 1; flex: 1 1 0; width: auto; min-width: 0; }
+      .tools > glass-tabs { flex: 1 1 100%; }
+      .tools > :is(.search, glass-search) { order: 1; flex: 1 1 0; width: auto; min-width: 0; max-width: none; }
+      .tools > glass-search > div { width: 100%; }
       .tools-end { order: 2; width: auto; margin-left: 0; }
       .hint { display: none; }
       /* No one-word last lines in the "Waiting on you" rows */
@@ -1287,14 +1323,16 @@
          They share the width evenly; the spare room grows each tab instead of padding them apart */
       .tabs { overflow: visible; }
       .tab { flex: 1 1 auto; gap: .3rem; padding: .6rem .4rem; }
-      .tools { position: static; top: auto; }   /* (the glass makes it positioned: no sticky offset left behind) */
+      /* Not static: the glass draws its rim in an ::after that fills its positioned parent, and with nothing positioned it filled
+         the whole page, which showed as rounded corners and edge lines round the top of the page (MOM-3, report 3) */
+      .tools { position: relative; top: auto; }
       /* Two albums across: a slimmer frame and smaller type */
       .frame { --radius: 22px; padding: 6px 6px 0; }
       .cover { border-radius: 16px; }
       .name { font-size: 1.02rem; }
       .when { font-size: .84rem; }
       .info { padding: .7rem .4rem .85rem; }
-      .foot-row { gap: .35rem .5rem; margin-top: .55rem; font-size: .78rem; }
+      .foot-row { gap: .35rem; padding-top: .55rem; font-size: .78rem; }
       .tag { top: 8px; left: 8px; box-sizing: border-box; max-width: calc(100% - 3.4rem); overflow: hidden; padding: .22rem .55rem; font-size: .7rem; white-space: nowrap; text-overflow: ellipsis; }
       .bookmark { top: .3rem; right: .3rem; width: 44px; height: 44px; }
       .pulse .panel { padding: 1.4rem 1.1rem .9rem; }

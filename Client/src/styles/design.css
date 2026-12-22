@@ -818,3 +818,10 @@ html { scroll-padding-top: 6.5rem; }
 .sp-field-error { display: block; margin-top: .3rem; font-size: .84rem; font-weight: 500; color: var(--danger, #B3261E); }
 :root[data-theme="dark"] .sp-field-error { color: #FF8A80; }
 .auth-field-error[hidden] { display: none; }
+/* ---------- Two buttons side by side are one size (report 3: Send code / Cancel) ----------
+   The same height, type and padding, sharing the row between them, wherever a form or window ends in a pair */
+:root:root:root :is(.s-form-acts, .modal-actions, .vgate-actions) { display: flex; align-items: stretch; flex-wrap: wrap; }
+:root:root:root :is(.s-form-acts, .modal-actions, .vgate-actions) > :is(button, .btn, a) {
+  flex: 1 1 0; min-width: 7.5rem; height: 2.75rem; min-height: 2.75rem; padding: 0 1.15rem; box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center; font-size: .92rem; font-weight: 650; line-height: 1;
+}
