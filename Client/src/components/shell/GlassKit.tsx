@@ -397,12 +397,12 @@ function Dropdown({ trigger, host, anchor, hoverRoot, hoverOn }: { trigger: HTML
         // following something drawn elsewhere (a tab): its box, measured from the holder's corner
         const a = seen.getBoundingClientRect(), o = host.offsetParent.getBoundingClientRect();
         s.left = `${a.left - o.left}px`; s.top = `${a.top - o.top}px`; s.width = `${a.width}px`; s.height = `${a.height}px`;
-        cutAt(s, a.height);
+        cutAt(s, a.width, a.height);
         return;
       }
       s.left = `${trigger.offsetLeft}px`; s.top = `${trigger.offsetTop}px`;
       s.width = `${trigger.offsetWidth}px`; s.height = `${trigger.offsetHeight}px`;
-      cutAt(s, trigger.offsetHeight);
+      cutAt(s, trigger.offsetWidth, trigger.offsetHeight);
     };
     place();
     const again = setInterval(place, 300);
@@ -505,15 +505,18 @@ function Live({ id, store, children }: { id: number; store: { has: (id: number) 
   return on ? <>{children}</> : null;
 }
 
-/** Where the button under an unseen trigger ends, measured on the open list's glass (which starts 28px before the
- *  button): liquid.css draws nothing of that glass above this line */
-const cutAt = (s: CSSStyleDeclaration, height: number) => s.setProperty('--kit-cut', `${height + 28}px`);
+/** Where the button ends, and where its middle is, measured on the open list's glass (which starts 28px before the
+ *  button): liquid.css draws nothing of that glass above the first, and closes it towards the two */
+const cutAt = (s: CSSStyleDeclaration, width: number, height: number) => {
+  s.setProperty('--kit-cut', `${height + 28}px`);
+  s.setProperty('--kit-half', `${width / 2 + 28}px`);
+};
 
 /** The same for a trigger that is seen: its height is read as it is about to open (a piece in a closed window has none) */
 function useCut(host: HTMLElement | null) {
   useEffect(() => {
     if (!host) return;
-    const set = () => { if (host.offsetHeight) cutAt(host.style, host.offsetHeight); };
+    const set = () => { if (host.offsetHeight) cutAt(host.style, host.offsetWidth, host.offsetHeight); };
     host.addEventListener('pointerdown', set, true);
     host.addEventListener('keydown', set, true);
     return () => { host.removeEventListener('pointerdown', set, true); host.removeEventListener('keydown', set, true); };
@@ -527,7 +530,7 @@ function useOver(host: HTMLElement, button: HTMLElement) {
       const s = host.style;
       s.left = `${button.offsetLeft}px`; s.top = `${button.offsetTop}px`;
       s.width = `${button.offsetWidth}px`; s.height = `${button.offsetHeight}px`;
-      cutAt(s, button.offsetHeight);
+      cutAt(s, button.offsetWidth, button.offsetHeight);
       s.display = button.offsetWidth ? '' : 'none';
     };
     place();
