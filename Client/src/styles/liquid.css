@@ -406,7 +406,7 @@ html:root:root:root:root:root:root:root:root:root:root:root:root[data-theme="dar
 
 /* ---------- Dropdown buttons (Share with, Who can join): slate-teal glass like the text fields, not black with a red edge, and not green
    (the user: no green borders, report 3) ---------- */
-html:root:root:root:root:root:root:root:root:root:root[data-glass][data-theme="dark"] glass-select [data-glass-anchor] > canvas { filter: contrast(.66) brightness(1.2) sepia(.6) hue-rotate(165deg) saturate(1.3); }
+html:root:root:root:root:root:root:root:root:root:root[data-glass][data-theme="dark"] :is(glass-select, glass-pick) [data-glass-anchor] > canvas { filter: contrast(.66) brightness(1.2) sepia(.6) hue-rotate(165deg) saturate(1.3); }
 
 /* ---------- Text fields: they take the window's own colour (the blurred page behind showed through as smears) ---------- */
 html:root:root:root[data-glass] :is(glass-input, glass-places) [data-glass-host] { --glass-tint: #ffffff; }

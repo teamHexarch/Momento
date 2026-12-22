@@ -602,6 +602,8 @@ html:root:root.is-arriving .page-wrap { animation: nav-fade-in .16s linear both;
 
 /* The unread count sits on top of the bell's glass: its rim (the ring drawn at z-index 2) was crossing over the badge */
 :root:root .inbox-btn .inbox-pip { z-index: 4; }
+/* The red dot on the profile button sits above the button's own ring and glass (the ring was drawn over its edge, report 3) */
+:root:root .acct-btn .inbox-pip-acct { z-index: 8; }
 
 /* ---------- Messages under fields and for failed requests (PDF p. 6, "Form fields") ----------
    Success: a green check and the words ("Album found"). Error: a red warning triangle and the words ("Enter a full email

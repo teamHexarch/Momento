@@ -892,6 +892,26 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
     };
     const windows = new MutationObserver(behind);
     windows.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+    // A window that fits doesn't scroll. The glass of its buttons is drawn on canvases that reach a few pixels past them, and past the
+    // window's foot, and a window that scrolls counted that as more to scroll to (the card moved under the wheel, with nothing there).
+    // Each open window's real height (canvases set aside) is compared with its room: it scrolls only when its words don't fit (report 3)
+    const watched = new WeakSet<Element>();
+    const fit = (card: HTMLElement) => {
+      if (getComputedStyle(card).overflowY === 'hidden' && card.dataset.fit === undefined) return;   // not one that scrolls
+      const canvases = [...card.querySelectorAll<HTMLElement>('canvas')];
+      canvases.forEach((c) => { c.style.display = 'none'; });
+      const need = card.scrollHeight;
+      canvases.forEach((c) => { c.style.display = ''; });
+      card.dataset.fit = need <= card.clientHeight + 1 ? '1' : '';
+    };
+    const fitWindows = () => {
+      for (const card of document.querySelectorAll<HTMLElement>('dialog[open] :is(.acct-card, .auth-card, .vgate-card)')) {
+        if (!watched.has(card)) { watched.add(card); new ResizeObserver(() => fit(card)).observe(card); }
+        fit(card);
+      }
+    };
+    new MutationObserver(() => { setTimeout(fitWindows, 150); setTimeout(fitWindows, 700); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+    addEventListener('resize', fitWindows);
     const grown = new MutationObserver(() => { if (started && !queued) queued = requestAnimationFrame(scan); });
     grown.observe(document.body, { childList: true, subtree: true });
     // after the page scripts have built their controls and dressed the buttons

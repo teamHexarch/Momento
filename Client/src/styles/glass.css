@@ -726,6 +726,21 @@ body { overflow-wrap: break-word; }
   padding: 16px 0; box-sizing: border-box; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
 }
 #mCreate > .acct-card { flex: none; margin: auto; max-height: none; overflow: visible; }
+/* a window whose words fit does not scroll (GlassKit.tsx sets data-fit) */
+:is(.acct-card, .auth-card, .vgate-card)[data-fit="1"] { overflow-y: hidden; }
+/* With a mouse the window itself never scrolls: the library's glass canvas for the card reaches a few hundred px below it, and that counted as
+   page to scroll (the window moved when the wheel turned, though everything fitted). The card keeps to the screen, and when its words don't
+   fit they scroll inside it, fading out before the rounded edge, the Close button pinned (report 3). Touch screens keep the old way:
+   the whole sheet scrolls, which the keyboard handling above relies on */
+@media (hover: hover) and (pointer: fine) {
+  #mCreate[open] { overflow: hidden; }
+  #mCreate > .acct-card { max-height: calc(100dvh - 32px); display: flex; flex-direction: column; padding: 0; }
+  #mCreate > .acct-card > .acct-x { z-index: 3; }
+  #mCreate > .acct-card > .m-view {
+    flex: 1 1 auto; min-height: 0; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; padding: 2rem 1.9rem 1.5rem;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
+  }
+}
 .acct-card {
   position: relative; width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; box-sizing: border-box; margin: 0;
   padding: 2rem 1.9rem 1.5rem; border-radius: var(--r-card); color: var(--dusk); font-family: var(--font-main);
