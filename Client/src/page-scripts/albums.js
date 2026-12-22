@@ -2133,7 +2133,7 @@ export default function start() {
       viewer.showModal();
       vwFilm._shown = false; paintFilm();
       showSwipeHint();
-      if (!finePointer) viewer.focus({ preventScroll: true });   // no ring on a button, and the keys still work (audit 13)
+      viewer.focus({ preventScroll: true });   // nothing is highlighted when the viewer opens (no ring on a button), and the keys still work (audit 13)
       if (still) return;
       // The dark fades up, the bars follow, and the photo grows out of the album's photo into place
       vwBg.animate({ opacity: [0, 1] }, { duration: 320, easing: 'ease-out' });
@@ -2360,6 +2360,8 @@ export default function start() {
       if (vwZoomFit.textContent !== text) vwZoomFit.textContent = text;
       const outOff = lv <= 1.01, inOff = lv >= Z.max - .01;
       if (vwZoomOut.disabled !== outOff) vwZoomOut.disabled = outOff;
+      // "Fit" does nothing while the photo already fits: Tab passes over it (it was the first stop, with a ring, as soon as the viewer opened)
+      const fitTab = outOff ? -1 : 0; if (vwZoomFit.tabIndex !== fitTab) vwZoomFit.tabIndex = fitTab;
       if (vwZoomIn.disabled !== inOff) vwZoomIn.disabled = inOff;
     }
     function setZoom(lv, x = innerWidth / 2, y = innerHeight / 2, animate = false) {

@@ -49,7 +49,14 @@ export default function AuthDialog() {
           <section id="deviceStep" hidden>
             <h2 id="deviceTitle">Three devices are logged in</h2>
             <p className="auth-sub" id="deviceHelp"></p>
-            <label className="auth-field" id="deviceCodeField" hidden><span>Email verification code</span><input id="deviceCode" inputMode="numeric" autoComplete="one-time-code" maxLength={6} /></label>
+            <div className="auth-field" id="deviceCodeField" hidden>
+              <span id="deviceCodeLabel">Email verification code</span>
+              {/* One box for each of the six digits (like the join code); #deviceCode keeps the whole code for the form */}
+              <div className="otp auth-otp" id="deviceOtp" role="group" aria-labelledby="deviceCodeLabel">
+                {[1, 2, 3, 4, 5, 6].map((n) => <input key={n} type="text" inputMode="numeric" pattern="[0-9]*" maxLength={6} autoComplete={n === 1 ? 'one-time-code' : 'off'} placeholder="•" aria-label={`Digit ${n} of 6`} />)}
+              </div>
+              <input id="deviceCode" type="hidden" />
+            </div>
             <div id="deviceChoices"></div>
             <p className="auth-error" id="deviceError" role="alert"></p>
             <button className="auth-alt auth-submit" type="button" id="deviceAction"></button>

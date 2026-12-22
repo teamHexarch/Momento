@@ -254,7 +254,8 @@
     document.body.append(d);
     d.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
       const to = next || here();
-      location.href = `/?login=1${b.dataset.go === 'signup' ? '&signup=1' : ''}&next=${encodeURIComponent(to)}`;
+      // (Log in says so: a page that came from an invite opens on Sign up unless the person chose Log in)
+      location.href = `/?login=1${b.dataset.go === 'signup' ? '&signup=1' : '&mode=login'}&next=${encodeURIComponent(to)}`;
     }));
     d.querySelector('[data-close]').addEventListener('click', () => d.close());
     d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
