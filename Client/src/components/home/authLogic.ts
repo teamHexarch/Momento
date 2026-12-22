@@ -271,6 +271,28 @@ export function setUpAuth(): () => void {
   const deviceAction = $<HTMLButtonElement>('deviceAction');
   const deviceCode = $<HTMLInputElement>('deviceCode');
   const codeField = $('deviceCodeField');
+  // The six boxes: typing moves on, backspace moves back, a pasted code (or the one the browser offers from the email) fills them all;
+  // #deviceCode holds the joined digits, which is what deviceRequest sends
+  const otp = $('deviceOtp'), tiles = [...otp.querySelectorAll<HTMLInputElement>('input')];
+  const syncTiles = () => { deviceCode.value = tiles.map((t) => t.value).join(''); tiles.forEach((t) => t.classList.toggle('is-filled', !!t.value)); otp.classList.remove('is-error'); };
+  const setCode = (v: string) => { const d = v.replace(/\D/g, '').slice(0, 6); tiles.forEach((t, i) => { t.value = d[i] || ''; }); syncTiles(); };
+  const focusTile = () => (tiles.find((t) => !t.value) || tiles[tiles.length - 1]).focus();
+  const fillFrom = (i: number, text: string) => {
+    const d = (tiles.slice(0, i).map((t) => t.value).join('') + text.replace(/\D/g, '')).slice(0, 6);
+    tiles.forEach((t, k) => { t.value = d[k] || ''; }); syncTiles();
+    tiles[Math.min(d.length, tiles.length - 1)].focus();
+  };
+  tiles.forEach((tile, i) => {
+    on(tile, 'input', () => fillFrom(i, tile.value));
+    on(tile, 'focus', () => tile.select());
+    on(tile, 'paste', (e: ClipboardEvent) => { e.preventDefault(); const text = e.clipboardData?.getData('text') || ''; fillFrom(text.replace(/\D/g, '').length >= tiles.length ? 0 : i, text); });   // (a whole code replaces what is there, wherever it is pasted)
+    on(tile, 'keydown', (e: KeyboardEvent) => {
+      if (e.key === 'Backspace' && !tile.value && i > 0) { e.preventDefault(); tiles[i - 1].value = ''; tiles[i - 1].focus(); syncTiles(); }
+      else if (e.key === 'ArrowLeft' && i > 0) { e.preventDefault(); tiles[i - 1].focus(); }
+      else if (e.key === 'ArrowRight' && i < tiles.length - 1) { e.preventDefault(); tiles[i + 1].focus(); }
+      else if (e.key === 'Enter') { e.preventDefault(); deviceAction.click(); }
+    });
+  });
   const resend = $<HTMLButtonElement>('deviceResend');
   const choices = $('deviceChoices');
   const deviceError = $('deviceError');
@@ -279,7 +301,8 @@ export function setUpAuth(): () => void {
     if (!err.challenge || !dialog.open) { showError(err.message); return; }
     challenge = err.challenge;
     ticket = null;
-    field('password').value = deviceCode.value = '';
+    field('password').value = '';
+    setCode('');
     choices.replaceChildren();
     codeField.hidden = resend.hidden = true;
     body.hidden = true;
@@ -310,8 +333,8 @@ export function setUpAuth(): () => void {
         deviceHelp.textContent = 'Enter the six-digit code sent to your account email.';
         deviceAction.textContent = 'Verify code';
         codeField.hidden = resend.hidden = false;
-        deviceCode.value = '';
-        deviceCode.focus();
+        setCode('');
+        focusTile();
       } else if (step === 'verify') {
         ticket = result.ticket ?? null;
         codeField.hidden = resend.hidden = true;
@@ -333,7 +356,7 @@ export function setUpAuth(): () => void {
         M().account.set(result.user);
         location.href = destination();
       }
-    } catch (err) { if (current === challenge) deviceError.textContent = (err as Error).message; }
+    } catch (err) { if (current === challenge) { deviceError.textContent = (err as Error).message; if (step === 'verify') { otp.classList.remove('is-shake'); otp.classList.add('is-error'); void otp.offsetWidth; otp.classList.add('is-shake'); focusTile(); } } }
     finally { if (current === challenge) { deviceAction.disabled = !!ticket && !choices.childElementCount; resend.disabled = false; } }
   }
   on(deviceAction, 'click', () => deviceRequest(ticket ? 'replace' : codeField.hidden ? 'code' : 'verify'));
@@ -627,7 +650,7 @@ export function setUpAuth(): () => void {
     if (verifyToken) {
       openAuth({ mode: 'login' });
       M().toast('Log in to confirm your email', 'Use the password you chose when you signed up.');
-    } else if (new URLSearchParams(location.search).has('login')) openAuth({ mode: fromInvite || new URLSearchParams(location.search).has('signup') ? 'signup' : 'login' });
+    } else if (new URLSearchParams(location.search).has('login')) { const q = new URLSearchParams(location.search); openAuth({ mode: q.has('signup') ? 'signup' : q.get('mode') === 'login' ? 'login' : fromInvite ? 'signup' : 'login' }); }
     if (resetToken) openReset(resetToken);
     else if (approveToken) openApprove(approveToken);
     // The confirm link from the new address lands here (the move logged every device out, so ?login opens Log in)

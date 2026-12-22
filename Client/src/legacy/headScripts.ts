@@ -67,7 +67,7 @@ const bootTemplate = `
   // (Two frames after the page's first one, so the rise still plays; the page's own script adding is-ready later changes
   // nothing.) Not while an intro veil is up: that lifts it itself
   try {
-    if (root.dataset.page === 'social' || root.dataset.page === 'settings') {
+    if (root.dataset.page === 'social' || root.dataset.page === 'settings' || root.dataset.page === 'albums') {
       const open = () => requestAnimationFrame(() => requestAnimationFrame(() => { if (!root.classList.contains('intro-on')) root.classList.add('is-ready'); }));
       const seen = () => (document.querySelector('main.page') ? open() : requestAnimationFrame(seen));
       requestAnimationFrame(seen);

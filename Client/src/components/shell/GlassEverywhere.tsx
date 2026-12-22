@@ -19,8 +19,21 @@ export default function GlassEverywhere() {
     if (!full && (!gl || software)) return;
     setCardsOnly(!full);
     // the library's code and the graphics program it draws with are fetched side by side; neither holds up the page
-    Promise.all([import('./GlassKit'), warmGlass()]).then(([m]) => { if (!gone) setKit(() => m.default); });
-    return () => { gone = true; };
+    // (a connection that has dropped by the time it is asked for leaves the page as it is, plain, rather than reporting an error)
+    const start = () => { Promise.all([import('./GlassKit'), warmGlass()]).then(([m]) => { if (!gone) setKit(() => m.default); }).catch(() => {}); };
+    if (full) { start(); return () => { gone = true; }; }
+    // A phone or tablet draws only its tab bars with the library, so it can wait until the page is usable: after the page has loaded
+    // and been left alone for a moment, or at the first touch or scroll, whichever comes first (the library's 330 KB of script otherwise
+    // runs for a second and a half on a slow phone while the page is still starting up)
+    let began = false;
+    const go = () => { if (began) return; began = true; cleanup(); start(); };
+    const events = ['pointerdown', 'touchstart', 'scroll', 'keydown'] as const;
+    const wait = () => { timer = window.setTimeout(() => ('requestIdleCallback' in window ? (window as any).requestIdleCallback(go, { timeout: 3000 }) : go()), 2500); };
+    let timer = 0;
+    const cleanup = () => { events.forEach((e) => removeEventListener(e, go)); removeEventListener('load', wait); clearTimeout(timer); };
+    events.forEach((e) => addEventListener(e, go, { passive: true, once: true }));
+    if (document.readyState === 'complete') wait(); else addEventListener('load', wait, { once: true });
+    return () => { gone = true; cleanup(); };
   }, []);
   return Kit ? <Kit cardsOnly={cardsOnly} /> : null;
 }

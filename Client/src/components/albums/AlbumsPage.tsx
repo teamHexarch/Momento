@@ -11,7 +11,7 @@ export default function AlbumsPage() {
             <div>
               <span className="mask"><h1 className="title ink rise" data-text="My albums">My albums</h1></span>
               {/* (in the page from the start, so the line is already there: filling it later pushed everything below down) */}
-              <p className="lede intro" id="lede" style={{ '--d': '.3s' } as CSSProperties}>Loading your albums…</p>
+              <p className="lede intro" id="lede" style={{ '--d': '.3s' } as CSSProperties}><span className="lede-maybe">Loading your albums…</span><span className="lede-guest">Every event you’re part of, in one place.</span></p>
               <div className="hero-acts intro" style={{ '--d': '.4s' } as CSSProperties}>
                 <button className="btn btn-dark" type="button" data-create=""><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Create an album</button>
                 <a className="btn btn-light" href="events#join"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" /><path d="M10 16l4-4-4-4M14 12H4" /></svg>Join with a code</a>
@@ -20,6 +20,13 @@ export default function AlbumsPage() {
             {/* Starts as its placeholder (the same markup albums.js gives it), so the hero is its full height from the first
                 paint: empty, the card had no height and everything below moved down when it was filled */}
             <article className="live panel intro is-pending" id="live" style={{ '--d': '.5s' } as CSSProperties} aria-labelledby="liveTitle">
+              {/* The welcome for someone who isn't signed in, ready in the page: shown by css while nobody is known to be signed in (the page script
+                  swaps in the same card), so the biggest text on the page doesn't wait for the scripts */}
+              <div className="guest-in guest-pre">
+                <h2 id="liveTitle">Your albums will live here</h2>
+                <p>Join an album with its code or QR code, find a public event near you, or create one for your own event. You’ll log in or sign up when you’re ready.</p>
+                <div className="guest-acts"><a className="btn btn-light" href="events#events">Events near you</a></div>
+              </div>
               <div className="live-media" aria-hidden="true"></div>
               <div className="live-actions" aria-hidden="true"><span className="btn live-ghost"></span><span className="btn live-ghost"></span></div>
             </article>

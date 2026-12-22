@@ -602,6 +602,8 @@ html:root:root.is-arriving .page-wrap { animation: nav-fade-in .16s linear both;
 
 /* The unread count sits on top of the bell's glass: its rim (the ring drawn at z-index 2) was crossing over the badge */
 :root:root .inbox-btn .inbox-pip { z-index: 4; }
+/* The red dot on the profile button sits above the button's own ring and glass (the ring was drawn over its edge, report 3) */
+:root:root .acct-btn .inbox-pip-acct { z-index: 8; }
 
 /* ---------- Messages under fields and for failed requests (PDF p. 6, "Form fields") ----------
    Success: a green check and the words ("Album found"). Error: a red warning triangle and the words ("Enter a full email
@@ -818,3 +820,10 @@ html { scroll-padding-top: 6.5rem; }
 .sp-field-error { display: block; margin-top: .3rem; font-size: .84rem; font-weight: 500; color: var(--danger, #B3261E); }
 :root[data-theme="dark"] .sp-field-error { color: #FF8A80; }
 .auth-field-error[hidden] { display: none; }
+/* ---------- Two buttons side by side are one size (report 3: Send code / Cancel) ----------
+   The same height, type and padding, sharing the row between them, wherever a form or window ends in a pair */
+:root:root:root :is(.s-form-acts, .modal-actions, .vgate-actions) { display: flex; align-items: stretch; flex-wrap: wrap; }
+:root:root:root :is(.s-form-acts, .modal-actions, .vgate-actions) > :is(button, .btn, a) {
+  flex: 1 1 0; min-width: 7.5rem; height: 2.75rem; min-height: 2.75rem; padding: 0 1.15rem; box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center; font-size: .92rem; font-weight: 650; line-height: 1;
+}

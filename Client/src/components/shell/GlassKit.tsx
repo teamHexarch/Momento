@@ -275,7 +275,7 @@ function Tabs({ list }: { list: HTMLElement }) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => { if (gliding !== null && gliding === chosen) setGliding(null); }, [chosen, gliding]);
   useEffect(() => () => clearTimeout(timer.current), []);
-  const slow = list.getAttribute('role') !== 'tablist';   // choosing a distance or a filter redraws a map or a grid
+  const slow = list.matches('#evRange');   // choosing a distance redraws a map: the lens gets a head start. Everything else takes effect at once, the lens gliding as it does
   // Light / Dark / System: the lens arrives first, then the page changes colour, so the glass never travels in the old
   // theme's colour across a page that has already turned (the switch read as a jolt)
   const theming = list.matches('.acct-seg');
@@ -892,6 +892,26 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
     };
     const windows = new MutationObserver(behind);
     windows.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+    // A window that fits doesn't scroll. The glass of its buttons is drawn on canvases that reach a few pixels past them, and past the
+    // window's foot, and a window that scrolls counted that as more to scroll to (the card moved under the wheel, with nothing there).
+    // Each open window's real height (canvases set aside) is compared with its room: it scrolls only when its words don't fit (report 3)
+    const watched = new WeakSet<Element>();
+    const fit = (card: HTMLElement) => {
+      if (getComputedStyle(card).overflowY === 'hidden' && card.dataset.fit === undefined) return;   // not one that scrolls
+      const canvases = [...card.querySelectorAll<HTMLElement>('canvas')];
+      canvases.forEach((c) => { c.style.display = 'none'; });
+      const need = card.scrollHeight;
+      canvases.forEach((c) => { c.style.display = ''; });
+      card.dataset.fit = need <= card.clientHeight + 1 ? '1' : '';
+    };
+    const fitWindows = () => {
+      for (const card of document.querySelectorAll<HTMLElement>('dialog[open] :is(.acct-card, .auth-card, .vgate-card)')) {
+        if (!watched.has(card)) { watched.add(card); new ResizeObserver(() => fit(card)).observe(card); }
+        fit(card);
+      }
+    };
+    new MutationObserver(() => { setTimeout(fitWindows, 150); setTimeout(fitWindows, 700); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+    addEventListener('resize', fitWindows);
     const grown = new MutationObserver(() => { if (started && !queued) queued = requestAnimationFrame(scan); });
     grown.observe(document.body, { childList: true, subtree: true });
     // after the page scripts have built their controls and dressed the buttons
@@ -934,6 +954,9 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
             // a wide button (its width is over six times its height: Add photos) does not swell or follow a drag: scaled that far the
             // ends bulge past the edge and show a second, curvier outline
             ...(wideOf(m.el) ? { swell: false, pull: false } : {}),
+            // in a dark window the glass is firmly tinted too (liquid.css gives it a deep teal): left at the page's 0.15 it picked up a
+            // bright patch of the water behind the dim and went milky under white words (Add photo, Show QR code, Copy link)
+            ...(dark && m.el.closest(WINDOWS) ? { tint: 0.6 } : {}),
             ...(m.el.matches(MAIN) ? { tint: MAIN_TINT(dark), optics: mainOptics } : {}),
             ...(!dark && m.el.closest(WINDOWS) ? { tint: 0.62 } : {}),
           })) :

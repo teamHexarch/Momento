@@ -126,8 +126,9 @@ export const SettingsDialog = forwardRef<OpenHandle, { onSettingsPage: boolean }
 
   return (
     <ShellDialog id="acctSettings" ref={dlg}>
-      <form className="acct-card" noValidate ref={form} onSubmit={submit}>
+      <form className="acct-card acct-split" noValidate ref={form} onSubmit={submit}>
         <button className="acct-x" type="button" aria-label="Close" data-close="">{ICON.close()}</button>
+        <div className="acct-scroll">
         <h2 id="acctSettingsTitle">Account settings</h2>
         <p className="acct-sub">Update your photo, name and email notification preferences.</p>
         <div className="acct-photo">
@@ -148,6 +149,7 @@ export const SettingsDialog = forwardRef<OpenHandle, { onSettingsPage: boolean }
         <a className="acct-adv" href="settings" hidden={onSettingsPage}><span className="acct-adv-ic">{ICON.settings()}</span><span><b>Advanced settings</b><small>Password, permissions, notifications and storage</small></span>{ICON.chev()}</a>
         <p className={status.bad ? 'acct-status is-error' : 'acct-status'} role="status">{status.msg}</p>
         <div className="acct-actions"><button className="acct-ghost" type="button" data-close="">Cancel</button><button className="acct-primary" type="submit">Save changes</button></div>
+        </div>
       </form>
     </ShellDialog>
   );
