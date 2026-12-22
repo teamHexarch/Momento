@@ -914,3 +914,33 @@ html:root:root:root:root:root:root:root input[data-kit="field"] { -webkit-backdr
 }
 
 html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:not([data-theme="dark"]) .ab-more > canvas { filter: brightness(.35) !important; }
+
+/* ---------- Round 9: no squares around a list's button, no box left behind ---------- */
+/* The frosted backing behind a list's words is one full-size rectangle: it goes the moment the list starts to close,
+   or it stayed behind while the liquid shrank back into its button */
+html:root:root:root[data-glass] [data-glass-popup][data-ending-style]::before { animation: none; opacity: 0; }
+
+/* As a list opens the library splits the drawing at the button's box: the button's canvas paints inside it, the list's
+   canvas outside, and the join showed as a square round the button (the list's canvas wears our see-through filter and
+   rim, the button's does not; and an unseen trigger, lying over a tab or a header button, painted no inside at all).
+   So the split is undone: the button's canvas keeps its whole drawing, and the list's glass starts, softly, below the
+   button and nowhere else. (--kit-cut: where the button ends on that canvas, which starts 28px above the button.) */
+html:root:root:root[data-glass] :is(glass-menu, glass-pick, glass-select) [data-glass-anchor] > canvas { clip-path: none !important; }
+html:root:root:root[data-glass] :is(glass-menu, glass-pick, glass-select) [data-glass-popup] > canvas {
+  clip-path: none !important;
+  -webkit-mask-image: linear-gradient(180deg, transparent calc(var(--kit-cut, 68px) - 8px), #000 calc(var(--kit-cut, 68px) + 4px));
+  mask-image: linear-gradient(180deg, transparent calc(var(--kit-cut, 68px) - 8px), #000 calc(var(--kit-cut, 68px) + 4px));
+}
+/* (a list that opens upwards: the same, from the canvas's foot, which ends 56px below the button) */
+html:root:root:root[data-glass] :is(glass-menu, glass-pick, glass-select) [data-glass-popup][data-side="top"] > canvas {
+  -webkit-mask-image: linear-gradient(0deg, transparent calc(var(--kit-cut, 68px) + 20px), #000 calc(var(--kit-cut, 68px) + 32px));
+  mask-image: linear-gradient(0deg, transparent calc(var(--kit-cut, 68px) + 20px), #000 calc(var(--kit-cut, 68px) + 32px));
+}
+
+/* The distance choices on Social, where Use my location goes under them: they fill their row, as wide as that button
+   (at their own width they sat to the left of a wider card) */
+@media (max-width: 600px) {
+  .ev-scanbar > glass-tabs { flex: 1 1 100%; justify-content: stretch; }
+  .ev-scanbar > glass-tabs [role="radiogroup"] { width: 100%; }
+  html:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) .ev-scanbar > glass-tabs [role="radio"] { flex: 1 1 0; min-width: 0; padding-inline: .3rem; justify-content: center; }
+}
