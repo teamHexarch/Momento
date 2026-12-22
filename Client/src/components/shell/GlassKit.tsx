@@ -154,6 +154,7 @@ function prepare(el: HTMLElement, kind: Kind, id: number): Mount {
     under.setAttribute('aria-hidden', 'true');
     under.dataset.kit = 'under';
     el.before(under);
+    positioned(el.parentElement as HTMLElement);   // (so it scrolls with the field: in a form that scrolls it stayed behind, report 5)
     el.dataset.kit = 'field';
     mount.host = under;
   } else if (kind === 'input') {
@@ -246,6 +247,9 @@ function Under({ field, host, children }: { field: HTMLElement; host: HTMLElemen
       s.width = `${field.offsetWidth}px`; s.height = `${field.offsetHeight}px`;
       s.borderRadius = getComputedStyle(field).borderRadius;
       s.display = field.offsetWidth ? '' : 'none';
+      // a date or time field wears its calendar or clock on the glass (the field's own background picture is cleared by the kit)
+      const kind = field.classList.contains('mp-on') ? field.dataset.mpKind ?? '' : '';
+      if (host.dataset.icon !== kind) { if (kind) host.dataset.icon = kind; else delete host.dataset.icon; }
     };
     place();
     // windows slide and forms open rows without resizing the field: look again while it is mounted
@@ -911,8 +915,31 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
         fit(card);
       }
     };
-    new MutationObserver(() => { setTimeout(fitWindows, 150); setTimeout(fitWindows, 700); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
-    addEventListener('resize', fitWindows);
+    // Create an album, with a mouse: the window never scrolls. If its words don't fit the screen's height it tightens (data-compact 1, then 2:
+    // less air between the fields) until they do; only a very short window still scrolls inside (report 5)
+    const watchedViews = new WeakSet<Element>();
+    let compactRaf = 0;
+    const compact = () => {
+      cancelAnimationFrame(compactRaf);
+      compactRaf = requestAnimationFrame(() => {
+        const dlg = document.getElementById('mCreate') as HTMLDialogElement | null;
+        if (!dlg) return;
+        const views = [...dlg.querySelectorAll<HTMLElement>(':scope > .acct-card > .m-view')];
+        if (!dlg.open || !matchMedia('(hover: hover) and (pointer: fine)').matches) { dlg.removeAttribute('data-compact'); return; }
+        for (const v of views) if (!watchedViews.has(v)) { watchedViews.add(v); const ro = new ResizeObserver(compact); [...v.children].forEach((c) => ro.observe(c)); }
+        const canvases = [...dlg.querySelectorAll<HTMLElement>('canvas')];
+        canvases.forEach((c) => { c.style.display = 'none'; });
+        for (const level of ['', '1', '2']) {
+          if (level) dlg.setAttribute('data-compact', level); else dlg.removeAttribute('data-compact');
+          if (views.every((v) => !v.offsetParent || v.scrollHeight <= v.clientHeight + 1)) break;
+        }
+        // (a window that fits does not scroll: the glass canvases reaching past its foot counted as more to scroll)
+        for (const v of views) v.dataset.fit = v.scrollHeight <= v.clientHeight + 1 ? '1' : '';
+        canvases.forEach((c) => { c.style.display = ''; });
+      });
+    };
+    new MutationObserver(() => { setTimeout(fitWindows, 150); setTimeout(fitWindows, 700); [100, 400, 900, 1600, 2600].forEach((ms) => setTimeout(compact, ms)); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+    addEventListener('resize', () => { fitWindows(); compact(); });
     const grown = new MutationObserver(() => { if (started && !queued) queued = requestAnimationFrame(scan); });
     grown.observe(document.body, { childList: true, subtree: true });
     // after the page scripts have built their controls and dressed the buttons
@@ -957,8 +984,8 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
             ...(wideOf(m.el) ? { swell: false, pull: false } : {}),
             // in a dark window the glass is firmly tinted too (liquid.css gives it a deep teal): left at the page's 0.15 it picked up a
             // bright patch of the water behind the dim and went milky under white words (Add photo, Show QR code, Copy link)
-            ...(dark && m.el.closest(WINDOWS) ? { tint: 0.6 } : {}),
-            ...(m.el.matches(MAIN) ? { tint: dark && m.el.closest('.gd-card') ? 0.6 : MAIN_TINT(dark), optics: mainOptics } : {}),
+            ...(dark && m.el.closest(WINDOWS) ? { tint: m.el.closest('.gd-card') ? 0.85 : 0.6 } : {}),
+            ...(m.el.matches(MAIN) ? { tint: dark && m.el.closest('.gd-card') ? 0.85 : MAIN_TINT(dark), optics: mainOptics } : {}),
             ...(!dark && m.el.closest(WINDOWS) ? { tint: 0.62 } : {}),
           })) :
           m.kind === 'card' ? glass({ swell: false, pull: false, tint: 0.05, blur: 1, optics: cardOptics }) :
