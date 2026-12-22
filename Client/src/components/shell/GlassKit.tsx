@@ -56,7 +56,7 @@ const PLACES = '#evSearch';
 // These keep their own look (header controls, and the language button): the library's menu grows from a clear layer over them
 // The FAQ's plus stays live (it answers the pointer anywhere on its question), and so do the header's buttons
 // windows over the page: in light mode their surface is near white, so the glass on it is white too
-const WINDOWS = '.auth-card, .modal-card, .acct-card, .vgate-card';
+const WINDOWS = '.auth-card, .modal-card, .acct-card, .vgate-card, .gd-card';
 // The main button of a view (Create an album, Sign up, Create account, a form's send button) is denser glass with a brighter edge,
 // the same label colour as every other button (QA MOM-025/026: three levels, told apart by the glass alone)
 const MAIN = '.btn-dark, .header .auth-out .btn-pearl, .auth-submit, .vgate-primary, .btn-main';
@@ -410,7 +410,7 @@ function Dropdown({ trigger, host, anchor, hoverRoot, hoverOn }: { trigger: HTML
   const at = (anchor?.() ?? trigger).getBoundingClientRect();
   const room = Math.max(160, Math.min(336, Math.max(at.top, innerHeight - at.bottom) - 32));
   return (
-    <GlassDropdownMenu modal={false} open={open}
+    <GlassDropdownMenu modal={false} tempo="default" open={open}
       onOpenChange={(next) => {
         // a click just after hovering opened it keeps it open
         if (!next && split && performance.now() - hoveredAt.current < 500) return;
@@ -523,7 +523,7 @@ function Pick({ trigger, host }: { trigger: HTMLElement; host: HTMLElement }) {
   const items = () => [...menu.querySelectorAll<HTMLElement>('.ab-item')];
   const state = useRead(() => items().map((el, i) => ({ value: String(i), label: (el.textContent ?? '').trim(), on: el.getAttribute('aria-checked') === 'true' })), [menu]);
   return (
-    <GlassSelect label="" className="kit-select" options={state.map(({ value, label }) => ({ value, label }))} value={state.find((o) => o.on)?.value ?? null}
+    <GlassSelect label="" tempo="default" className="kit-select" options={state.map(({ value, label }) => ({ value, label }))} value={state.find((o) => o.on)?.value ?? null}
       onValueChange={(v) => { if (v !== null) items()[Number(v)]?.click(); }} />
   );
 }
@@ -535,7 +535,7 @@ function More({ trigger, host }: { trigger: HTMLElement; host: HTMLElement }) {
   const rows = () => [...menu.querySelectorAll<HTMLElement>('.ab-item, hr')];
   const list = useRead(() => rows().map((el) => ({ line: el.matches('hr'), html: el.innerHTML, hidden: el.hidden, red: el.matches('.album-remove') })), [menu]);
   return (
-    <GlassMenu modal={false}>
+    <GlassMenu modal={false} tempo="default">
       <GlassMenuTrigger className="w-12 px-0" aria-label={trigger.getAttribute('aria-label') ?? 'More options'}><Copy className="kit-face" from={trigger} seen={trigger.innerHTML} /></GlassMenuTrigger>
       <GlassMenuContent align="end" side="bottom" className="kit-menu">
         {list.map((row, i) => row.hidden ? null : row.line ? <GlassMenuSeparator key={i} /> : (
@@ -665,7 +665,7 @@ function Picker({ original, host }: { original: HTMLSelectElement; host: HTMLEle
     return () => { seen.disconnect(); original.removeEventListener('change', sync); clearInterval(again); };
   }, [original]);
   return (
-    <GlassSelect label="" className="kit-select" options={state.options} value={state.value} disabled={state.off}
+    <GlassSelect label="" tempo="default" className="kit-select" options={state.options} value={state.value} disabled={state.off}
       onValueChange={(next) => {
         if (next === null || next === original.value) return;
         original.value = next;
@@ -714,7 +714,8 @@ if (typeof window !== 'undefined' && !(window as unknown as { __domGuard?: boole
 
 // Neighbouring buttons stay separate: melted together they showed as bumps on their edges
 COHESION.on = false;
-// Lists open in a quarter of a second and shut in a fifth (the library's own quick timings)
+// Labels and icons that change play quickly; every list and menu (selects, the "..." menu, the account and language menus) opens
+// at the library's full tempo (tempo="default" on each): it swells out of its button, holds on by a neck that thins and snaps
 setGlassTempo('quick');
 // Every button answers the pointer the same way: a liquid swell with one soft bounce (the library's own bounces more)
 Object.assign(SPRINGS.hoverX, { omega: 16, zeta: 0.55 });
@@ -957,7 +958,7 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
             // in a dark window the glass is firmly tinted too (liquid.css gives it a deep teal): left at the page's 0.15 it picked up a
             // bright patch of the water behind the dim and went milky under white words (Add photo, Show QR code, Copy link)
             ...(dark && m.el.closest(WINDOWS) ? { tint: 0.6 } : {}),
-            ...(m.el.matches(MAIN) ? { tint: MAIN_TINT(dark), optics: mainOptics } : {}),
+            ...(m.el.matches(MAIN) ? { tint: dark && m.el.closest('.gd-card') ? 0.6 : MAIN_TINT(dark), optics: mainOptics } : {}),
             ...(!dark && m.el.closest(WINDOWS) ? { tint: 0.62 } : {}),
           })) :
           m.kind === 'card' ? glass({ swell: false, pull: false, tint: 0.05, blur: 1, optics: cardOptics }) :

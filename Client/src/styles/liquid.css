@@ -82,6 +82,10 @@ html:root[data-glass] [data-glass-popup] { color: var(--ink); }
 glass-search { display: block; position: relative; z-index: 30; flex: 0 0 min(320px, 34vw); width: min(320px, 34vw); height: 48px; }
 html:root:root glass-search [data-glass-host] { font-size: .95rem; }
 glass-search > * { width: 100%; }
+glass-search [class~="h-12"] { height: 48px !important; }
+glass-search [data-slot="command-input"] { line-height: normal; }
+/* (the row sits in the box's padding area, 1px below the border: pulled up so the icon and the words are centred on the pill) */
+glass-search [data-glass-host] > div.absolute { top: -1px !important; }
 html:root:root:root:root:root:root glass-search input { border: 0 !important; outline: none !important; background: transparent !important; box-shadow: none !important; font-family: var(--font-main); }
 /* other search boxes: the focus ring goes round the pill, not square round the words */
 html:root:root:root:root:root:root[data-glass] :is(.rx-search, .ev-search) input:focus-visible { outline: none; box-shadow: none; }
@@ -120,7 +124,7 @@ html:root[data-glass] .acct:has(glass-menu) .acct-menu { display: none !importan
 .kit-menu .kit-head b { display: block; }
 
 /* ---------- Tab row: air above and below the search ---------- */
-html:root:root:root:root[data-glass] .tools { padding-block: .7rem; }
+html:root:root:root:root[data-glass] .tools { padding: .75rem .9rem; }
 
 /* (all five filters inside the bar in a narrow window) */
 @media (max-width: 600px) {
@@ -196,7 +200,9 @@ html:root:root:root:root:root:root:root:root[data-glass] [data-kit="clear"] { --
 
 /* ---------- Nothing black: the button under a list is the same clear glass; the list itself is clear frost ---------- */
 glass-pick[data-over], glass-more[data-over] { position: absolute; z-index: 5; display: block; }
-html:root:root:root:root:root:root[data-glass] :is(glass-pick, glass-more)[data-over] :is(button, [data-glass-host]) { width: 100%; height: 100%; min-width: 0; margin: 0; padding: 0; opacity: 0; }
+/* an open list sits above every other button of the window (the "Added by" pill drew over the "..." menu) */
+glass-pick[data-over]:has([data-glass-popup]), glass-more[data-over]:has([data-glass-popup]) { z-index: 60; }
+html:root:root:root:root:root:root :is(glass-pick, glass-more)[data-over] :is(button, [data-glass-host]) { width: 100%; height: 100%; min-width: 0; margin: 0; padding: 0; opacity: 0; }
 glass-pick[data-over] .kit-select { width: 100%; height: 100%; min-width: 0; }
 /* a menu is the library's liquid and nothing else: any fill or edge of ours showed as a box before the liquid arrived */
 html:root:root:root:root:root:root:root:root:root[data-glass] [data-glass-popup] { border: 0 !important; color: var(--ink) !important; }
@@ -271,6 +277,8 @@ html:root:root:root:root[data-glass] [data-kit="clear"] { --glass-tint: #ffffff;
 html:root:root:root:root[data-glass][data-theme="dark"] [data-kit="clear"] { --glass-tint: #8fdccb; }
 /* (a window's buttons: deep teal glass, so white words stay readable whatever water is behind) */
 html:root:root:root:root:root[data-glass][data-theme="dark"] :is(.auth-card, .modal-card, .acct-card, .vgate-card) [data-kit="clear"]:not(.btn-dark, .auth-submit, .vgate-primary, .btn-main) { --glass-tint: #1f5560; }
+/* the group's side panel is a dark window too: all its buttons (Show QR code is a main one) take the deep teal, not the page's mint */
+html:root:root:root:root:root[data-glass][data-theme="dark"] .gd-card [data-kit="clear"] { --glass-tint: #1f5560; }
 
 /* menus: the library's own see-through frosted glass and nothing else (any edge or blur of ours stayed behind as a box
    while the liquid closed). A filter on what the liquid draws lets more of the page through, lights it and rims it (black
@@ -281,6 +289,14 @@ html:root:root:root:root:root:root:root:root:root:root[data-glass][data-theme="d
 html:root:root:root[data-glass][data-theme="dark"] [data-glass-popup] { text-shadow: 0 1px 3px rgba(0, 12, 16, .75); }
 html:root:root:root:root:root:root:root:root:root:root[data-glass] [data-glass-popup] { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 @keyframes kit-menu-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes kit-fill-in { from { opacity: 0; } 60% { opacity: 0; } to { opacity: 1; } }
+html:root:root:root[data-glass] [data-glass-popup] { isolation: isolate; }
+html:root:root:root[data-glass] [data-glass-popup]::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: rgba(247, 251, 249, .72); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
+  animation: kit-fill-in .55s ease-out both;
+}
+html:root:root:root[data-glass][data-theme="dark"] [data-glass-popup]::before { background: rgba(13, 34, 41, .78); }
 html:root:root:root[data-glass] [data-glass-popup] { animation: kit-menu-in 50ms linear 30ms backwards; }
 
 /* the chosen tab: a bead of aqua glass */
@@ -477,10 +493,10 @@ html:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-c
    still land only on the bar */
 :is(.tools, .ab-tools) glass-tabs { padding: 14px; margin: -14px; pointer-events: none; }
 :is(.tools, .ab-tools) glass-tabs > * { pointer-events: auto; }
-/* Counts stop at 99+ (albums.js), and on a narrow phone only the chosen filter shows one, so a long list never breaks the bar (report 3) */
-@media (max-width: 520px) {
-  .tools glass-tabs [role="radio"][aria-checked="false"] small { display: none; }
-}
+/* Counts are the whole number (1,000 albums shows 1,000). When the filters and their counts don't fit the bar (albums.js sets
+   data-tight, on a phone or with a long list), only the chosen filter keeps its count and the row scrolls if it must */
+.tools[data-tight] glass-tabs [role="radio"][aria-checked="false"] small, .tools[data-tight] .tab[aria-selected="false"] small { display: none; }
+.tools glass-tabs [role="radio"] small { white-space: nowrap; }
 
 /* the small dot on a tool icon (saved albums) was dark green on a dark bar: light enough to see in both themes */
 :root[data-theme="dark"] .tool-dot { background: #7cf0cf; box-shadow: 0 0 0 2px rgba(8, 36, 40, .95), 0 0 10px rgba(124, 240, 207, .75); }
@@ -590,12 +606,12 @@ html:root:root:root:root:root:root:not([data-glass]) .is-released { animation: l
 /* ---------- Cards and bars: the site's own see-through glass, so the water behind them is always the live water ----------
    (the library's glass painted a copy of the water into each card, which stood still while the page scrolled; it also cost
    a copy of the water for every card on every redraw). A light rim, a sheen, and the water moving through */
-html:root:root:root:root:root:root:root:root:root :is(.panel, article.album .frame, li.todo-row, .gt-add, .site-foot, .qr-card, .qr-live, .tools, .ab-bar, .ev-scanbar, .rx-search):not(.modal-card, .acct-card, .auth-card) {
+html:root:root:root:root:root:root:root:root:root :is(.panel, .zone-ctrl, .qc-files, article.album .frame, li.todo-row, .gt-add, .site-foot, .qr-card, .qr-live, .tools, .ab-bar, .ev-scanbar, .rx-search):not(.modal-card, .acct-card, .auth-card) {
   background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .2) 58%, rgba(255, 255, 255, .32)) !important;
   border-color: rgba(255, 255, 255, .62) !important;
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(40, 60, 70, .11), 0 18px 40px -26px rgba(20, 40, 50, .45) !important;
 }
-html:root:root:root:root:root:root:root:root:root[data-theme="dark"] :is(.panel, article.album .frame, li.todo-row, .gt-add, .site-foot, .qr-card, .qr-live, .tools, .ab-bar, .ev-scanbar, .rx-search):not(.modal-card, .acct-card, .auth-card) {
+html:root:root:root:root:root:root:root:root:root[data-theme="dark"] :is(.panel, .zone-ctrl, .qc-files, article.album .frame, li.todo-row, .gt-add, .site-foot, .qr-card, .qr-live, .tools, .ab-bar, .ev-scanbar, .rx-search):not(.modal-card, .acct-card, .auth-card) {
   background: linear-gradient(180deg, rgba(70, 110, 118, .36), rgba(14, 36, 44, .34) 58%, rgba(32, 66, 74, .36)) !important;
   border-color: rgba(255, 255, 255, .16) !important;
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, .24), inset 0 0 0 1px rgba(255, 255, 255, .1), 0 18px 40px -26px rgba(0, 0, 0, .7) !important;

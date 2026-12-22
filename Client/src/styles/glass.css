@@ -145,7 +145,7 @@
   --g-input-rim-hover: inset 0 0 0 1px rgba(255,255,255,.34);
   --g-input-glow: rgba(142, 198, 185,.4);
 
-  --focus-ring: #FFD2AE;
+  --focus-ring: #CDEFE8;
   --focus-halo: rgba(15, 19, 18,.85);
   --g-disabled: rgba(255,255,255,.05);
   --g-disabled-edge: rgba(255,255,255,.22);
@@ -942,6 +942,8 @@ html { scrollbar-gutter: stable; }
   box-shadow: var(--g-sh-pop);
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
+.mp { background: linear-gradient(rgba(251, 253, 252, .94), rgba(244, 249, 247, .94)) padding-box, var(--g-rim-menu) border-box; -webkit-backdrop-filter: blur(18px) saturate(1.15); backdrop-filter: blur(18px) saturate(1.15); }
+:root[data-theme="dark"] .mp { background: linear-gradient(rgba(14, 35, 42, .95), rgba(10, 27, 33, .95)) padding-box, var(--g-rim-menu) border-box; }
 :root[data-theme="dark"] :is(.nav-menu, .acct-menu, .ab-menu, .ab-pulse, .inbox-pop, .mp, .ms-menu, .ev-suggest, .rx-picker:not(.vw-picker), .rx-who:not(.viewer *)) {
   background: var(--g-menu) padding-box, var(--g-rim-menu) border-box;
   box-shadow: var(--g-sh-pop);
