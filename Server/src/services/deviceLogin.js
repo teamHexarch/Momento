@@ -35,7 +35,7 @@ export async function sendCode(req, res) {
   if (!user) throw new HttpError(429, 'Wait a minute before requesting another code, or log in again.');
   try {
     const { deviceCodeHtml } = await import('./emailTemplates.js');
-    await sendEmail({ to: user.email, subject: `${code} is your Momento code to verify a new device`, html: deviceCodeHtml(code) });
+    await sendEmail({ to: user.email, subject: `${code} is your Momento code to verify a new device`, html: deviceCodeHtml(code, 10, config.frontendUrl) });
   } catch (err) {
     await User.updateOne({ ...account, 'deviceVerification.codeHash': codeHash }, { $unset: { deviceVerification: 1 } });
     throw err;

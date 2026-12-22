@@ -52,6 +52,18 @@ const bootTemplate = `
   try { still = still || JSON.parse(localStorage.getItem('momento-settings') || '{}').still === true; } catch (e) {}
   if (still) root.classList.add('motion-still');
 
+  // A very wide WINDOW (1700px and up) gets bigger type and a wider column (html.is-xl, styles/glass.css). It goes by the window's width, not the page's:
+  // zooming out makes the page wider in CSS pixels, which used to switch this on and re-set the whole page (bigger text, a different column)
+  // when everything should simply have shrunk
+  try {
+    const wide = () => {
+      const w = window.outerWidth || innerWidth, xl = w >= 1700;
+      root.classList.toggle('is-xl', xl);
+      root.style.fontSize = xl ? (12.05 + w * 0.002326).toFixed(2) + 'px' : '';
+    };
+    wide(); addEventListener('resize', wide);
+  } catch (e) {}
+
   // Signed in (or known to be signed out) earlier in this tab: the header shows the right buttons from the first
   // paint, not the signed-out ones until the server has answered (AccountProvider keeps these classes up to date)
   try {

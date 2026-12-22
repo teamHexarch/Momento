@@ -644,6 +644,29 @@ export function setUpAuth(): () => void {
     s.inner.querySelector('[data-no]')!.addEventListener('click', (e) => decide('cancel', e.currentTarget as HTMLButtonElement));
   }
 
+  // The "Copy code" button in the device email (?copycode=123456): a small window with the code and a Copy button. An email can't copy
+  // anything itself, so its button opens this. The code is taken out of the address at once
+  function openCopyCode(code: string) {
+    const dlg = document.createElement('dialog');
+    dlg.className = 'acct-dialog';
+    dlg.innerHTML = `<div class="acct-card cc-card"><h2>Your Momento code</h2><p class="acct-sub">Copy it, go back to where Momento asked for it, and paste it there.</p>
+      <div class="cc-code" aria-label="Your code">${code.split('').map((d) => `<span>${d}</span>`).join('')}</div>
+      <div class="acct-actions"><button class="acct-ghost" type="button" data-close>Close</button><button class="acct-primary" type="button" data-copy>Copy code</button></div></div>`;
+    document.body.append(dlg);
+    const copy = dlg.querySelector<HTMLButtonElement>('[data-copy]')!;
+    const done = () => { copy.textContent = 'Copied'; setTimeout(() => { copy.textContent = 'Copy code'; }, 2200); };
+    copy.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(code); done(); return; } catch {}
+      const t = document.createElement('textarea'); t.value = code; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.append(t); t.select();
+      try { document.execCommand('copy'); done(); } catch {} t.remove();
+    });
+    dlg.querySelector('[data-close]')!.addEventListener('click', () => dlg.close());
+    dlg.addEventListener('close', () => dlg.remove());
+    dlg.showModal();
+  }
+  const copyCode = (() => { const c = new URLSearchParams(location.search).get('copycode'); return c && /^\d{6}$/.test(c) ? c : ''; })();
+  if (copyCode) { const u = new URL(location.href); u.searchParams.delete('copycode'); history.replaceState(null, '', u.pathname + (u.search || '') + u.hash); }
+
   // Once the page has started (it used to be DOMContentLoaded, which the old scripts now get once they have all run)
   cleanup.push(onLegacyReady(() => {
     // From an invite link most people are new, so it opens on Sign up (Log in is one tap away)
@@ -653,6 +676,7 @@ export function setUpAuth(): () => void {
     } else if (new URLSearchParams(location.search).has('login')) { const q = new URLSearchParams(location.search); openAuth({ mode: q.has('signup') ? 'signup' : q.get('mode') === 'login' ? 'login' : fromInvite ? 'signup' : 'login' }); }
     if (resetToken) openReset(resetToken);
     else if (approveToken) openApprove(approveToken);
+    else if (copyCode) openCopyCode(copyCode);
     // The confirm link from the new address lands here (the move logged every device out, so ?login opens Log in)
     if (emailResult === 'changed') M().toast('Email changed', 'Log in with your new address.');
     if (emailResult === 'taken') M().toast('Email not changed', 'Another account already uses that address.');

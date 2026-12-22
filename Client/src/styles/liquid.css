@@ -896,3 +896,21 @@ html:root:root:root:root:root:root:root:root:root:root:root:not([data-theme="dar
    (a blurred, rounded layer drawn over a moving page could lose its rounded clip for a frame in Chrome and Safari: the bar gets
    a layer of its own, so its shape is fixed before the page moves) */
 html:root:root:root:root:root:root:root:root:root glass-nav .kit-track { isolation: isolate; will-change: transform; }
+
+/* ---------- Round 8 ---------- */
+/* the segmented bars (the filters, the album's tabs, "Within") sit in the middle of their row on a phone, not at its left with the gap at the right */
+@media (max-width: 900px) { glass-tabs { justify-content: center; } }
+/* "Scroll to see more photos": a dark pill in light mode too, so it reads over bright photos */
+html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:not([data-theme="dark"]) .ab-more { isolation: isolate; }
+html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:not([data-theme="dark"]) .ab-more[data-glass-ready], html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:not([data-theme="dark"]) .ab-more { background: rgba(22, 40, 44, .72) !important; }
+html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:not([data-theme="dark"]) .ab-more, html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:not([data-theme="dark"]) .ab-more * { color: #fff !important; }
+/* a date field wearing the kit: its own blur sat over the calendar drawn on the glass beneath and smudged it */
+html:root:root:root:root:root:root:root input[data-kit="field"] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+/* phones: the bottom bar has a body of its own, so the page doesn't show through between its buttons */
+@media (max-width: 640px) {
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .nav-wrap { isolation: isolate; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .nav-wrap::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 30px; pointer-events: none; background: rgba(247, 251, 249, .9); -webkit-backdrop-filter: blur(12px) saturate(1.1); backdrop-filter: blur(12px) saturate(1.1); }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] #header .nav-wrap::before { background: rgba(10, 28, 34, .9); }
+}
+
+html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:not([data-theme="dark"]) .ab-more > canvas { filter: brightness(.35) !important; }
