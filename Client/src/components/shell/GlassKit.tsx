@@ -364,6 +364,7 @@ function Dropdown({ trigger, host, anchor, hoverRoot, hoverOn }: { trigger: HTML
   // the Home dropdown also opens on hover, as it always has
   const split = hoverRoot ?? trigger.closest<HTMLElement>('.nav-split');
   const over = trigger.matches(OVERLAID);
+  useCut(over ? null : host);
   const enter = () => { clearTimeout(timer.current); setOpen((o) => { if (!o) hoveredAt.current = performance.now(); return true; }); };
   const leave = () => { clearTimeout(timer.current); timer.current = setTimeout(() => setOpen(false), 260); };
   useEffect(() => {
@@ -396,10 +397,12 @@ function Dropdown({ trigger, host, anchor, hoverRoot, hoverOn }: { trigger: HTML
         // following something drawn elsewhere (a tab): its box, measured from the holder's corner
         const a = seen.getBoundingClientRect(), o = host.offsetParent.getBoundingClientRect();
         s.left = `${a.left - o.left}px`; s.top = `${a.top - o.top}px`; s.width = `${a.width}px`; s.height = `${a.height}px`;
+        cutAt(s, a.height);
         return;
       }
       s.left = `${trigger.offsetLeft}px`; s.top = `${trigger.offsetTop}px`;
       s.width = `${trigger.offsetWidth}px`; s.height = `${trigger.offsetHeight}px`;
+      cutAt(s, trigger.offsetHeight);
     };
     place();
     const again = setInterval(place, 300);
@@ -502,6 +505,21 @@ function Live({ id, store, children }: { id: number; store: { has: (id: number) 
   return on ? <>{children}</> : null;
 }
 
+/** Where the button under an unseen trigger ends, measured on the open list's glass (which starts 28px before the
+ *  button): liquid.css draws nothing of that glass above this line */
+const cutAt = (s: CSSStyleDeclaration, height: number) => s.setProperty('--kit-cut', `${height + 28}px`);
+
+/** The same for a trigger that is seen: its height is read as it is about to open (a piece in a closed window has none) */
+function useCut(host: HTMLElement | null) {
+  useEffect(() => {
+    if (!host) return;
+    const set = () => { if (host.offsetHeight) cutAt(host.style, host.offsetHeight); };
+    host.addEventListener('pointerdown', set, true);
+    host.addEventListener('keydown', set, true);
+    return () => { host.removeEventListener('pointerdown', set, true); host.removeEventListener('keydown', set, true); };
+  }, [host]);
+}
+
 /** Keeps a piece exactly over the button it works for */
 function useOver(host: HTMLElement, button: HTMLElement) {
   useLayoutEffect(() => {
@@ -509,6 +527,7 @@ function useOver(host: HTMLElement, button: HTMLElement) {
       const s = host.style;
       s.left = `${button.offsetLeft}px`; s.top = `${button.offsetTop}px`;
       s.width = `${button.offsetWidth}px`; s.height = `${button.offsetHeight}px`;
+      cutAt(s, button.offsetHeight);
       s.display = button.offsetWidth ? '' : 'none';
     };
     place();
@@ -651,6 +670,7 @@ function Toggle({ original, host, dark }: { original: HTMLButtonElement; host: H
 }
 
 function Picker({ original, host }: { original: HTMLSelectElement; host: HTMLElement }) {
+  useCut(host);
   const read = () => ({
     value: original.value,
     off: original.disabled,
@@ -1003,7 +1023,8 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
             // in a dark window the glass is firmly tinted too (liquid.css gives it a deep teal): left at the page's 0.15 it picked up a
             // bright patch of the water behind the dim and went milky under white words (Add photo, Show QR code, Copy link)
             ...(dark && m.el.closest(WINDOWS) ? { tint: m.el.closest('.gd-card, .as-card') ? 0.5 : 0.6 } : {}),
-            ...(m.el.matches(MAIN) ? { tint: m.el.closest('.gd-card, .as-card') ? (dark ? 0.5 : 0.22) : MAIN_TINT(dark), optics: mainOptics } : {}),
+            // (in the group's panel and on the event sheet every button is the same clear glass: Show QR code next to Copy link)
+            ...(m.el.matches(MAIN) && !m.el.closest('.gd-card, .as-card') ? { tint: MAIN_TINT(dark), optics: mainOptics } : {}),
             ...(!dark && m.el.closest(WINDOWS) ? { tint: m.el.closest('.gd-card, .as-card') ? 0.22 : 0.62 } : {}),
           })) :
           m.kind === 'card' ? glass({ swell: false, pull: false, tint: 0.05, blur: 1, optics: cardOptics }) :
