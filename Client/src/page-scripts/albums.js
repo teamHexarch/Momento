@@ -47,6 +47,8 @@ export default function start() {
     const coverPic = (a) => { if (a.cover?.thumbUrl) return a.cover.thumbUrl; const i = (a.photoItems || []).findIndex((p) => p._o === 0); return a.pics?.[i >= 0 ? i : 0] || null; };
     const fmtDate = (d) => new Date(d + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
     const num = (n) => n.toLocaleString('en-GB');
+    // a phone's search box is too narrow for the long hint ("Find an album or plac…"): the short one
+    { const si = document.getElementById('search'); if (si && matchMedia('(max-width: 520px)').matches) si.placeholder = 'Search albums'; }
     // Clock times in the site's language (7:33 PM in English is 19:33 or 下午7:33 elsewhere), with Western digits so
     // the translation table's number patterns still match; English keeps the browser's own choice of 12 or 24 hours
     const timeLocale = () => { const l = document.documentElement.lang; return l && !/^en\b/.test(l) ? l + '-u-nu-latn' : []; };

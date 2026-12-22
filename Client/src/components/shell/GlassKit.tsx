@@ -414,7 +414,7 @@ function Dropdown({ trigger, host, anchor, hoverRoot, hoverOn }: { trigger: HTML
   const at = (anchor?.() ?? trigger).getBoundingClientRect();
   const room = Math.max(160, Math.min(336, Math.max(at.top, innerHeight - at.bottom) - 32));
   return (
-    <GlassDropdownMenu modal={false} tempo="default" open={open}
+    <GlassDropdownMenu modal={false} tempo={split ? 'quick' : 'default'} open={open}
       onOpenChange={(next) => {
         // a click just after hovering opened it keeps it open
         if (!next && split && performance.now() - hoveredAt.current < 500) return;
@@ -1002,9 +1002,9 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
             ...(wideOf(m.el) ? { swell: false, pull: false } : {}),
             // in a dark window the glass is firmly tinted too (liquid.css gives it a deep teal): left at the page's 0.15 it picked up a
             // bright patch of the water behind the dim and went milky under white words (Add photo, Show QR code, Copy link)
-            ...(dark && m.el.closest(WINDOWS) ? { tint: m.el.closest('.gd-card') ? 0.85 : 0.6 } : {}),
-            ...(m.el.matches(MAIN) ? { tint: dark && m.el.closest('.gd-card') ? 0.85 : MAIN_TINT(dark), optics: mainOptics } : {}),
-            ...(!dark && m.el.closest(WINDOWS) ? { tint: 0.62 } : {}),
+            ...(dark && m.el.closest(WINDOWS) ? { tint: m.el.closest('.gd-card, .as-card') ? 0.5 : 0.6 } : {}),
+            ...(m.el.matches(MAIN) ? { tint: m.el.closest('.gd-card, .as-card') ? (dark ? 0.5 : 0.22) : MAIN_TINT(dark), optics: mainOptics } : {}),
+            ...(!dark && m.el.closest(WINDOWS) ? { tint: m.el.closest('.gd-card, .as-card') ? 0.22 : 0.62 } : {}),
           })) :
           m.kind === 'card' ? glass({ swell: false, pull: false, tint: 0.05, blur: 1, optics: cardOptics }) :
           m.kind === 'sheet' ? glass({ swell: false, pull: false, tint: 0.05, blur: 1, optics: cardOptics }) :

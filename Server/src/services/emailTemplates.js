@@ -22,9 +22,9 @@ function layout({ heading, paragraphs, button, footer, code, unsubscribe }) {
         <h1 style="margin:0 0 12px;font-size:24px;line-height:1.25;letter-spacing:-0.03em">${esc(heading)}</h1>
         ${paragraphs.map(para).join('\n        ')}
         ${code ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 8px"><tr><td align="center" style="padding:20px 12px;border-radius:18px;background:#F3F1F7;border:2px solid #E3DFEC"><span style="display:inline-block;font-size:40px;line-height:1.1;font-weight:700;letter-spacing:0.18em;color:#2E2C3A;font-family:'SF Mono',Menlo,Consolas,monospace;-webkit-user-select:all;user-select:all">${esc(code)}</span></td></tr></table><p style="margin:0 0 20px;font-size:13px;line-height:1.6;color:#8A8697;text-align:center">Tap and hold the number (or double-click it) to copy it, then paste it into Momento.</p>` : ''}
-        ${button ? `<a href="${esc(button.href)}" style="display:inline-block;margin-top:12px;padding:14px 28px;border-radius:100px;background:#2E2C3A;color:#F8F7FA;font-size:15px;font-weight:600;text-decoration:none">${esc(button.label)}</a>` : ''}
+        ${button ? `<div style="text-align:${button.plain ? 'center' : 'left'}"><a href="${esc(button.href)}" style="display:inline-block;margin-top:12px;padding:14px 28px;border-radius:100px;background:#2E2C3A;color:#F8F7FA;font-size:15px;font-weight:600;text-decoration:none">${esc(button.label)}</a></div>` : ''}
         ${footer ? `<p style="margin:28px 0 0;font-size:13px;line-height:1.6;color:#8A8697">${esc(footer)}</p>` : ''}
-        ${button ? `<p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:#8A8697;word-break:break-all">Button not working? Paste this into your browser:<br>${esc(button.href)}</p>` : ''}
+        ${button && !button.plain ? `<p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:#8A8697;word-break:break-all">Button not working? Paste this into your browser:<br>${esc(button.href)}</p>` : ''}
         ${unsubscribe ? `<p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:#8A8697"><a href="${esc(unsubscribe)}" style="color:#8A8697">Unsubscribe from these emails</a></p>` : ''}
         <p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:#8A8697">Momento, run by ${esc(SENDER)} · team@hexarch.org</p>
       </td></tr>
@@ -252,11 +252,13 @@ export function staffCodeSetupHtml(name, link, hours = 24) {
 }
 
 // The 6-digit code that lets someone choose which device to log out (services/deviceLogin.js)
-export function deviceCodeHtml(code, minutes = 10) {
+export function deviceCodeHtml(code, minutes = 10, siteUrl = '') {
   return layout({
     heading: 'Verify your new Momento device',
     paragraphs: ['Enter this code in Momento to choose which device to log out, so you can sign in here:'],
     code,
+    // an email can't copy anything itself: its button opens a window on the website with the code and a Copy button (home page, ?copycode=)
+    ...(siteUrl ? { button: { href: `${siteUrl}/?copycode=${code}`, label: 'Copy code', plain: true } } : {}),
     footer: `The code works for ${minutes} minutes. If you didn’t try to log in, you can ignore this email: nobody can use the code without your password.`,
   });
 }

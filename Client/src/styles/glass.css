@@ -1334,13 +1334,11 @@ html .header { top: env(safe-area-inset-top, 0px); left: env(safe-area-inset-lef
 /* ---------- Very wide screens ----------
    Past 1700px the type grows gently with the window (16px → 18px at 2560px) and the content column widens
    with it (about 1320px at 1920, 1440px at 2560), so a big monitor isn't mostly empty margin around small text.
-   Everything sized in rem follows; nothing changes below 1700px */
-@media (min-width: 1700px) {
-  html { font-size: calc(12.05px + .2326vw); }
-  html body .page { width: min(80rem, 92%); }
-  html body .site-foot { width: min(78.5rem, 100% - 3rem); }
-  html body :is(.hiw-head, .hiw-steps, .divider, .feat-list, .zone-panel, .quality-panel, .faq-panel) { width: min(78.5rem, 100%); }
-}
+   Everything sized in rem follows; nothing changes in a window under 1700px wide */
+/* (html.is-xl and its font-size come from the window's width: headScripts.ts) */
+html.is-xl body .page { width: min(80rem, 92%); }
+html.is-xl body .site-foot { width: min(78.5rem, 100% - 3rem); }
+html.is-xl body :is(.hiw-head, .hiw-steps, .divider, .feat-list, .zone-panel, .quality-panel, .faq-panel) { width: min(78.5rem, 100%); }
 
 /* ---------- Phones: windows fit the part of the screen above the keyboard ----------
    assets/pickers.js keeps --vv-top / --vv-bottom up to date (0 when there's no keyboard). Create album's
@@ -1442,3 +1440,11 @@ html:root:root:root:root:root:root[data-theme="dark"] :is(.sw, .s-sw, .acct-sw)[
 @keyframes authOtpShake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 @media (prefers-reduced-motion: reduce) { .otp.auth-otp.is-shake { animation: none; } .otp.auth-otp input:focus { transform: none; } }
 @media (max-width: 380px) { .otp.auth-otp { gap: .3rem; } .otp.auth-otp input { height: 3rem; font-size: 1.2rem; border-radius: 11px; } }
+
+/* the "Copy code" window (the device email's button, home page ?copycode=) */
+.cc-card { text-align: center; }
+.cc-code { display: flex; justify-content: center; gap: .45rem; margin: 1.1rem 0 1.4rem; font: 700 2rem/1 var(--font-mono, ui-monospace, Menlo, monospace); }
+.cc-code span { display: grid; place-items: center; width: 2.6rem; height: 3.4rem; border-radius: 14px; background: rgba(255, 255, 255, .55); box-shadow: inset 0 0 0 1.5px rgba(20, 51, 46, .16); }
+:root[data-theme="dark"] .cc-code span { background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .2); }
+@media (max-width: 380px) { .cc-code span { width: 2.2rem; height: 3rem; font-size: 1.6rem; } }
+.cc-card h2 { padding-right: 0; }
