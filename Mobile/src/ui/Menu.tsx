@@ -9,6 +9,7 @@ import { t } from '@/i18n';
 import { tick } from './haptics';
 import { Icon, type IconName } from './Icon';
 import { PopupPanel } from './PopupPanel';
+import { SoftEdges } from './SoftEdges';
 import { Text } from './Text';
 import { useLift } from './useLift';
 
@@ -116,6 +117,7 @@ export function Menu({ trigger, items, header, children, width = 240, align, lab
             >
               <PopupPanel style={{ maxHeight: max, overflow: 'hidden' }}>
                 <View style={styles.shrink}>
+                  <SoftEdges start={long ? space[2] : 0} end={long ? FOOT : 0} style={styles.shrink}>
                   <ScrollView style={styles.shrink} contentContainerStyle={[styles.list, long && styles.more]} fadingEdgeLength={long ? { start: space[2], end: FOOT } : 0}
                     onContentSizeChange={(_, h) => setLong((was) => h - (was ? FOOT - space[2] : 0) > max)} bounces={false} keyboardShouldPersistTaps="handled">
                     {header}
@@ -147,6 +149,7 @@ export function Menu({ trigger, items, header, children, width = 240, align, lab
                     })}
                     {typeof children === 'function' ? children(close) : children}
                   </ScrollView>
+                  </SoftEdges>
                 </View>
               </PopupPanel>
             </Animated.View>

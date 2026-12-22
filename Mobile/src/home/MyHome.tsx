@@ -1,6 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { Image, Pressable, Share, StyleSheet, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
+import { asking } from '@/albums/waiting';
 import { api, API_BASE, type AlbumList, type AlbumSummary } from '@/api';
 import { useI18n } from '@/i18n';
 import { displayCode } from '@/join/code';
@@ -172,7 +173,7 @@ function NowCard({ album: a }: { album: AlbumSummary }) {
       <View style={styles.pills}>
         {a.live ? <Pill text={t('Live now')} tone="tide" /> : <Pill text={t('Upcoming')} />}
         {host && <Pill text={t('Host')} />}
-        {!!a.waiting && <Pill text={t('%1 waiting', a.waiting)} tone="link" />}
+        {asking(a) > 0 && <Pill text={t('%1 waiting', asking(a))} tone="link" />}
       </View>
       <Text variant="title2" numberOfLines={2}>{a.name}</Text>
       <Text variant="small" tone="ink2">{note}</Text>

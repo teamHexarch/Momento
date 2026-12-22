@@ -11,7 +11,7 @@ import { useUnread } from '@/notify/UnreadProvider';
 import { useI18n } from '@/i18n';
 import { AlbumGlyph } from './Icon';
 import { usePageScrollY } from './Backdrop';
-import { HEADER, homeTop } from './bars';
+import { HEADER, homeTop, opening } from './bars';
 import { IconButton } from './Button';
 import { GlassBackground, GlassSurface } from './glass';
 import { tick } from './haptics';
@@ -42,6 +42,8 @@ export function AppHeader({ home }: { home?: boolean }) {
   const signedOut = user === null;
   const y = usePageScrollY();
   const veil = useAnimatedStyle(() => ({ opacity: y ? Math.min(Math.max(y.value / 40, 0), 1) : 0 }));
+  // opened logged out, it comes in with Home, once the opening has gone
+  const arrive = useAnimatedStyle(() => ({ opacity: 1 - opening.value }));
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   useEffect(() => devMode.subscribe(redraw), []);
   const dev = devMode.on();
@@ -92,7 +94,7 @@ export function AppHeader({ home }: { home?: boolean }) {
   ];
 
   return (
-    <View pointerEvents="box-none" style={[styles.bar, { paddingTop: insets.top + space[2], paddingHorizontal: margin(width) }]}>
+    <Animated.View pointerEvents="box-none" style={[styles.bar, { paddingTop: insets.top + space[2], paddingHorizontal: margin(width) }, arrive]}>
       <Animated.View pointerEvents="none" style={[styles.fade, { backgroundImage: `linear-gradient(to bottom, ${c.ground}F2 0%, ${c.ground}EB 52%, ${c.ground}9E 72%, ${c.ground}40 88%, ${c.ground}00 100%)` }, veil]} />
       <GlassBackground color={c.lg.bar}>
         {dev && (
@@ -123,7 +125,7 @@ export function AppHeader({ home }: { home?: boolean }) {
         {!!user && <IconButton name="bell" label={t('Notifications')} badge={unread} diameter={BUTTON} onPress={(e) => go('/notifications', e)} />}
         <Menu label={t('Menu')} items={items} trigger={(open) => <IconButton name="menu" label={t('Menu')} diameter={BUTTON} onPress={open} />} />
       </GlassBackground>
-    </View>
+    </Animated.View>
   );
 }
 

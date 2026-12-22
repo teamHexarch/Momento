@@ -11,5 +11,6 @@ export function Text({ variant = 'body', tone = variant === 'lede' ? 'ink3' : 'i
   const haze = c.scheme === 'dark' && (variant === 'hero' || variant === 'display')
     ? { textShadowColor: 'rgba(220,235,255,0.25)', textShadowRadius: 20, textShadowOffset: { width: 0, height: 0 } }
     : null;
-  return <RNText {...rest} style={[type[variant], { color: c[tone] }, haze, style]} />;
+  // push-out: an iPhone doesn’t leave the last word alone on a line
+  return <RNText lineBreakStrategyIOS="push-out" {...rest} style={[type[variant], { color: c[tone] }, haze, style]} />;
 }

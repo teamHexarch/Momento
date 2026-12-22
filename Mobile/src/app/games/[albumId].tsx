@@ -19,6 +19,7 @@ import { Segmented } from '@/ui/Segmented';
 import { Text } from '@/ui/Text';
 import { imageUri } from '@/ui/imageUri';
 import { GRID, gridTile } from '@/ui/photoGrid';
+import { SoftEdges } from '@/ui/SoftEdges';
 
 type View_ = { kind: 'list' } | { kind: 'round'; id: string } | { kind: 'new' };
 
@@ -336,6 +337,7 @@ function MinePicker({ photos, request, onClose }: { photos: Photo[]; request: { 
       <PopupPanel style={{ flex: 1, marginTop: insets.top, marginBottom: insets.bottom, overflow: 'hidden' }}>
         <TopBar title={request.title} onBack={close} />
         <Text variant="small" tone="ink2" style={{ paddingHorizontal: gutter, paddingTop: space[2] }}>{t('Choose one of your photos from this event.')}</Text>
+        <SoftEdges {...softEdge}>
         <FlatList
           data={photos} numColumns={3} keyExtractor={(p) => p.id}
           contentContainerStyle={{ gap: GRID.gap, paddingHorizontal: GRID.pad, paddingTop: softEdge.start, paddingBottom: softEdge.end }} columnWrapperStyle={{ gap: GRID.gap }} fadingEdgeLength={softEdge}
@@ -346,6 +348,7 @@ function MinePicker({ photos, request, onClose }: { photos: Photo[]; request: { 
             </Pressable>
           )}
         />
+        </SoftEdges>
       </PopupPanel>
       )}
     </LiftModal>

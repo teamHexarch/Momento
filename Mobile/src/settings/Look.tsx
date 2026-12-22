@@ -1,35 +1,37 @@
-import { useWindowDimensions, View } from 'react-native';
+import { useRef, type ComponentRef } from 'react';
+import { I18nManager, useWindowDimensions, View } from 'react-native';
 import { LANGS, useI18n } from '@/i18n';
 import { useTheme, type ThemeChoice } from '@/theme/ThemeProvider';
-import { margin, space, motion } from '@/theme/tokens';
+import { margin, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { useFeedback } from '@/ui/Feedback';
 import { Row, Section, SwitchRow } from '@/ui/Layout';
 import { Menu } from '@/ui/Menu';
 import { Segmented } from '@/ui/Segmented';
-import { Text } from '@/ui/Text';
-import { styles } from './parts';
 
+/** Light, Dark or System, on a card of its own under the Settings tab's list: the options say it all */
 export function Appearance() {
   const { t } = useI18n();
   const { choice, setChoice } = useTheme();
-  const { toast } = useFeedback();
+  const row = useRef<ComponentRef<typeof View>>(null);
   const options = [
     { value: 'light' as const, label: t('Light'), icon: 'sun' as const },
     { value: 'dark' as const, label: t('Dark'), icon: 'moon' as const },
     { value: 'system' as const, label: t('System'), icon: 'phone' as const },
   ];
   return (
-    <Section title={t('Light or Dark')}>
-      <View style={styles.body}>
-        <Segmented<ThemeChoice> label={t('Light or Dark')} options={options} value={choice}
-          onChange={(v) => {
-            setChoice(v);
-            // after the cross-fade, so the toast doesn't redraw while the colours are changing (Issue 3)
-            const label = options.find((o) => o.value === v)!.label;
-            setTimeout(() => toast(t('Appearance'), label), motion.themeFade);
-          }} />
-        <Text variant="small" tone="ink2">{t('System follows your device’s own setting.')}</Text>
+    <Section>
+      {/* the card has a little room of its own above and below */}
+      <View style={{ paddingHorizontal: space[3], paddingVertical: space[2] }}>
+        <View ref={row} collapsable={false}>
+          <Segmented<ThemeChoice> label={t('Light or Dark')} options={options} value={choice}
+            onChange={(v) => {
+              const at = options.findIndex((o) => o.value === v);
+              const along = (at + 0.5) / options.length;
+              // the new colours spread from the middle of the option chosen
+              row.current?.measureInWindow((x, y, w, h) => setChoice(v, { x: x + w * (I18nManager.isRTL ? 1 - along : along), y: y + h / 2 }));
+            }} />
+        </View>
       </View>
     </Section>
   );

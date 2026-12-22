@@ -12,8 +12,10 @@ import { gutter, radius, softBar, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Empty, Loading, TopBar } from '@/ui/Layout';
+import { PhotoFoot } from '@/ui/PhotoFoot';
 import { PopupPanel } from '@/ui/PopupPanel';
 import { Segmented } from '@/ui/Segmented';
+import { SoftEdges } from '@/ui/SoftEdges';
 import { GRID, gridTile } from '@/ui/photoGrid';
 import { Text } from '@/ui/Text';
 import { useFeedback } from '@/ui/Feedback';
@@ -126,6 +128,7 @@ export default function Bin() {
           options={[{ value: 'deleted', label: t('Recently deleted'), count: trash?.length }, { value: 'hidden', label: t('Hidden'), count: hidden?.length }]} />
       </View>
       {list === null ? <Loading /> : (
+        <SoftEdges {...softBar}>
         <Animated.FlatList
           {...backdrop}
           data={list as (TrashPhoto | HiddenPhoto)[]} numColumns={3} keyExtractor={(p) => p.id}
@@ -149,11 +152,12 @@ export default function Bin() {
                     {on && <Icon name="check" size={14} color="#fff" strokeWidth={2.6} />}
                   </View>
                 )}
-                {'purgeAt' in p && <Text variant="caption" style={styles.until}>{t('Until $1', formatDate(p.purgeAt))}</Text>}
+                {'purgeAt' in p && <PhotoFoot text={t('Until $1', formatDate(p.purgeAt))} />}
               </Pressable>
             );
           }}
         />
+        </SoftEdges>
       )}
       {/* choosing, the buttons are for the photos chosen (none chosen, none to do); otherwise for all of them */}
       {!!list?.length && (
@@ -171,6 +175,5 @@ const styles = StyleSheet.create({
   tabs: { paddingHorizontal: gutter, paddingTop: space[4] },
   half: { flex: 1 },
   tick: { position: 'absolute', top: 6, right: 6, width: 24, height: 24, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  until: { position: 'absolute', bottom: 4, left: 6, color: '#fff', textShadowColor: '#000', textShadowRadius: 3 },
   bar: { position: 'absolute', start: gutter, end: gutter, bottom: gutter, flexDirection: 'row', gap: space[2], padding: space[2] },
 });

@@ -7,11 +7,19 @@ import { store } from '@/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
 import { useBackdropScroll } from '@/ui/Backdrop';
-import { homeTop, useBarSpace } from '@/ui/bars';
+import { homeTop, opening as openingUp, useBarSpace } from '@/ui/bars';
 import { GuestHome, HOME_PAD, type Phase } from './GuestHome';
 import { Intro } from './Intro';
 import { MyHome, useHome } from './MyHome';
 import { PageScroll } from './scroll';
+
+/** once each time the app opens, not again after logging out in it */
+let opened = false;
+/** Whether the app opens logged out: as it was last time (AccountProvider), since the account check takes a moment */
+const opensLoggedOut = (saved: number) => {
+  const was = store.get('signed-in');
+  return !store.get('intro') || (was === null ? saved === 0 : was === '0');
+};
 
 /**
  * Home, the tab the app opens on. Signed in (with the email confirmed): your own Home, what's on and what's new.
@@ -21,7 +29,7 @@ import { PageScroll } from './scroll';
 export default function HomeScreen() {
   const focused = useIsFocused();
   const { c } = useTheme();
-  const { user } = useAccount();
+  const { user, accounts } = useAccount();
   const signedIn = !!user && user.emailVerified !== false;
   const home = useHome(signedIn && user ? user.id : null);
   const backdrop = useBackdropScroll();
@@ -32,10 +40,21 @@ export default function HomeScreen() {
     homeTop.current = () => ref.current?.scrollTo({ y: 0, animated: true });
     return () => { homeTop.current = null; };
   }, [ref]);
-  const [phase, setPhase] = useState<Phase>(() => (store.get('intro') ? null : 'hold'));
+  const [phase, setPhase] = useState<Phase>(() => {
+    if (opened || !opensLoggedOut(accounts.length)) return null;
+    openingUp.set(1);
+    return 'hold';
+  });
   const [opening, setOpening] = useState(() => phase === 'hold');
   // the opening belongs to the welcome: once someone is signed in it's over, even if it was cut short
-  if (signedIn && (phase !== null || opening)) { setPhase(null); setOpening(false); }
+  // (nor does it wait under a window the app opened on, a link's or Settings', to play when that closes)
+  if ((signedIn || !focused) && (phase !== null || opening)) { setPhase(null); setOpening(false); }
+  useEffect(() => { if (!phase) openingUp.set(0); }, [phase]);
+  useEffect(() => {
+    opened = true;
+    // gone in the middle of it (your albums take this page's place): the header must not stay hidden
+    return () => { openingUp.set(0); };
+  }, []);
   return (
     <PageScroll.Provider value={scroll}>
       <View style={styles.fill}>

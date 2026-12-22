@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { api, USER_AGENT, type AppNotification } from '@/api';
+import { api, ApiError, USER_AGENT, type AppNotification } from '@/api';
 import { useI18n } from '@/i18n';
-import { afterClear, groupNotifications, iconOf, wordsOf, type Group, type Level } from '@/notify/groups';
+import { afterClear, groupNotifications, iconOf, stillWaiting, wordsOf, type Group, type Level } from '@/notify/groups';
 import { targetOf } from '@/notify/target';
 import { useUnread } from '@/notify/UnreadProvider';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -30,6 +30,12 @@ const ACTIVITY_SHOWN = 5;
 let clearing: { before?: string } | null = null;
 const unlessCleared = <T extends { at: string }>(list: T[]) => (clearing ? afterClear(list, clearing.before) : list);
 
+/** Only the join requests someone is still waiting on: the albums you host say who that is */
+async function current(list: AppNotification[]) {
+  if (!list.some((n) => n.type === 'request')) return list;
+  return stillWaiting(list, await api.albums.list().then((r) => r.albums).catch(() => null));
+}
+
 /** Each part's colour, title and icon: the accent for what needs you, tide for news about you, quiet for the rest */
 function lookOf(level: Level, c: Palette, t: (en: string) => string): { color: string; title: string; icon: IconName; hint?: string } {
   if (level === 'needs') return { color: c.link, title: t('Needs you'), icon: 'zap', hint: t('Only you can answer these') };
@@ -40,8 +46,8 @@ function lookOf(level: Level, c: Palette, t: (en: string) => string): { color: s
 /**
  * The inbox (the site's bell) in three glass cards, most important first: Needs you (join requests, group invites,
  * albums about to close), For you (wins, approvals) and Activity (new photos, joins, likes), which shows its newest few
- * until "Show all". New ones carry a dot; each avatar has a badge for its kind. Join requests are answered right here.
- * Newest 30 at a time, as the site does.
+ * until "Show all". New ones carry a dot; each avatar has a badge for its kind. Join requests are answered right here,
+ * and leave once they are, wherever that was. Newest 30 at a time, as the site does.
  */
 export default function NotificationsScreen() {
   const { c } = useTheme();
@@ -52,12 +58,13 @@ export default function NotificationsScreen() {
   const [more, setMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [allActivity, setAllActivity] = useState(false);
-  const [answered, setAnswered] = useState<Record<string, 'approved' | 'declined'>>({});
+  const answering = useRef(new Set<string>());
 
   const load = useCallback(async () => {
     try {
       const r = await api.notifications.list();
-      setList(unlessCleared(r.notifications)); setMore(r.more);
+      const now = await current(r.notifications);
+      setList(unlessCleared(now)); setMore(r.more);
       // Seen now; this list keeps its dots until it's opened again, so they still show what's new
       if (r.unread) { const after = await api.notifications.read({ all: true }); setUnread(after.unread); }
     } catch (e) { fail(e); setList((cur) => cur ?? []); }
@@ -69,14 +76,21 @@ export default function NotificationsScreen() {
   const older = async () => {
     const last = list?.at(-1);
     if (!last) return;
-    try { const r = await api.notifications.list(last.at); setList((cur) => [...(cur ?? []), ...unlessCleared(r.notifications)]); setMore(r.more); setAllActivity(true); }
+    try { const r = await api.notifications.list(last.at); const now = await current(r.notifications); setList((cur) => [...(cur ?? []), ...unlessCleared(now)]); setMore(r.more); setAllActivity(true); }
     catch (e) { fail(e); }
   };
 
   const answer = async (n: AppNotification, approve: boolean) => {
-    if (!n.albumId || !n.actor?.id) return;
-    try { await api.events.answerRequest(n.albumId, n.actor.id, approve); setAnswered((a) => ({ ...a, [n.id]: approve ? 'approved' : 'declined' })); }
-    catch (e) { fail(e); }
+    if (!n.albumId || !n.actor?.id || answering.current.has(n.id)) return;
+    answering.current.add(n.id);
+    // answered, it has nothing left to ask, so it goes
+    const settled = (said: string) => { setList((cur) => cur && cur.filter((x) => x.id !== n.id)); toast(said, n.actor?.name); };
+    try { await api.events.answerRequest(n.albumId, n.actor.id, approve); settled(approve ? t('Let in') : t('Declined')); }
+    catch (e) {
+      // 404: someone answered it meanwhile (another phone, the website)
+      if (e instanceof ApiError && e.status === 404) settled(t('Already answered'));
+      else fail(e);
+    } finally { answering.current.delete(n.id); }
   };
 
   const open = (n: AppNotification, from?: From) => {
@@ -127,7 +141,7 @@ export default function NotificationsScreen() {
           </View>
 
           {groups.map((g) => (
-            <Part key={g.level} group={g} c={c} t={t} answered={answered} onAnswer={answer} onOpen={open}
+            <Part key={g.level} group={g} c={c} t={t} onAnswer={answer} onOpen={open}
               limit={g.level === 'activity' && !allActivity ? ACTIVITY_SHOWN : undefined}
               onShowAll={() => { tick(); setAllActivity(true); }} />
           ))}
@@ -149,9 +163,9 @@ function Chip({ text, color, c }: { text: string; color: string; c: Palette }) {
   );
 }
 
-function Part({ group, c, t, answered, onAnswer, onOpen, limit, onShowAll }: {
+function Part({ group, c, t, onAnswer, onOpen, limit, onShowAll }: {
   group: Group<AppNotification>; c: Palette; t: ReturnType<typeof useI18n>['t'];
-  answered: Record<string, 'approved' | 'declined'>; onAnswer: (n: AppNotification, approve: boolean) => void;
+  onAnswer: (n: AppNotification, approve: boolean) => void;
   onOpen: (n: AppNotification, from?: From) => void; limit?: number; onShowAll: () => void;
 }) {
   const look = lookOf(group.level, c, t);
@@ -174,7 +188,7 @@ function Part({ group, c, t, answered, onAnswer, onOpen, limit, onShowAll }: {
         {shown.map((n, i) => (
           <View key={n.id}>
             {i > 0 && <Divider after={42 + space[3]} />}
-            <Item n={n} c={c} t={t} accent={look.color} answered={answered[n.id]} onAnswer={onAnswer} onOpen={onOpen} />
+            <Item n={n} c={c} t={t} accent={look.color} onAnswer={onAnswer} onOpen={onOpen} />
           </View>
         ))}
         {hidden > 0 ? (
@@ -188,8 +202,8 @@ function Part({ group, c, t, answered, onAnswer, onOpen, limit, onShowAll }: {
   );
 }
 
-function Item({ n, c, t, accent, answered, onAnswer, onOpen }: {
-  n: AppNotification; c: Palette; t: ReturnType<typeof useI18n>['t']; accent: string; answered?: 'approved' | 'declined';
+function Item({ n, c, t, accent, onAnswer, onOpen }: {
+  n: AppNotification; c: Palette; t: ReturnType<typeof useI18n>['t']; accent: string;
   onAnswer: (n: AppNotification, approve: boolean) => void; onOpen: (n: AppNotification, from?: From) => void;
 }) {
   const words = wordsOf(n, t);
@@ -212,12 +226,10 @@ function Item({ n, c, t, accent, answered, onAnswer, onOpen }: {
           <Text variant="caption" tone="ink3">{timeAgo(n.at)}</Text>
         </View>
         {asking && (
-          answered ? <Text variant="small" tone="tide">{answered === 'approved' ? t('Let in') : t('Declined')}</Text> : (
-            <View style={styles.answer}>
-              <Button small title={t('Let in')} onPress={() => onAnswer(n, true)} />
-              <Button small kind="glass" title={t('Decline')} onPress={() => onAnswer(n, false)} />
-            </View>
-          )
+          <View style={styles.answer}>
+            <Button small title={t('Let in')} onPress={() => onAnswer(n, true)} />
+            <Button small kind="glass" title={t('Decline')} onPress={() => onAnswer(n, false)} />
+          </View>
         )}
       </View>
       {thumb ? <Thumb uri={thumb} c={c} /> : null}

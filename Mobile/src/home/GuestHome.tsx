@@ -94,13 +94,13 @@ export function GuestHome({ phase }: { phase: Phase }) {
       <View style={styles.above} />
       <Animated.View style={raised}>
         <View ref={block} collapsable={false} style={styles.block}>
-          <Entrance phase={phase} delay={440}>
+          <Entrance phase={phase} delay={420}>
             <Text variant="display" accessibilityRole="header">{t('What’s the code?')}</Text>
           </Entrance>
-          <Entrance phase={phase} delay={570}>
+          <Entrance phase={phase} delay={500}>
             <CodeBoxes tiles value={code} onChange={change} onDone={(v) => { if (v.length === CODE_LENGTH) look(v); }} checking={state.at === 'checking'} />
           </Entrance>
-          <Entrance phase={phase} delay={700} style={styles.help}>
+          <Entrance phase={phase} delay={580} style={styles.help}>
             <View style={styles.grow}>
               {problem ? <Message kind="error" text={problem} /> : <Text tone="ink2">{t('It’s on the host’s card or screen.')}</Text>}
             </View>
@@ -109,7 +109,7 @@ export function GuestHome({ phase }: { phase: Phase }) {
         </View>
       </Animated.View>
       <View style={styles.below} />
-      <Entrance phase={phase} delay={830}><Foot /></Entrance>
+      <Entrance phase={phase} delay={660}><Foot /></Entrance>
     </View>
   );
 }
@@ -150,10 +150,10 @@ function Line({ ask, does, onPress }: { ask?: string; does: string; onPress: () 
 function Entrance({ phase, delay, style, children }: { phase: Phase; delay: number; style?: StyleProp<ViewStyle>; children: ReactNode }) {
   const p = useSharedValue(phase ? 0 : 1);
   useEffect(() => {
-    if (phase === 'land') p.value = withDelay(delay, withTiming(1, { duration: 900, easing: Easing.bezier(...motion.ease.out) }));
+    if (phase === 'land') p.value = withDelay(delay, withTiming(1, { duration: 700, easing: Easing.bezier(...motion.ease.out) }));
     else if (!phase) p.value = 1;
   }, [phase, delay, p]);
-  const enter = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ translateY: 34 * (1 - p.value) }] }));
+  const enter = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ translateY: 8 * (1 - p.value) }] }));
   return <Animated.View style={[style, enter]}>{children}</Animated.View>;
 }
 

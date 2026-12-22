@@ -11,6 +11,7 @@ import { softEdge } from '@/theme/tokens';
 import { Empty, Loading, TopBar } from '@/ui/Layout';
 import { useFeedback } from '@/ui/Feedback';
 import { GRID, gridTile } from '@/ui/photoGrid';
+import { SoftEdges } from '@/ui/SoftEdges';
 import { imageUri } from '@/ui/imageUri';
 import { zoomTile } from '@/ui/zoom';
 import { go, usePageWidth } from '@/ui/bubble';
@@ -31,6 +32,7 @@ export default function Bookmarks() {
     <View style={{ flex: 1 }}>
       <TopBar title={t('Saved')} onBack={() => router.back()} />
       {photos === null ? <Loading /> : (
+        <SoftEdges {...softEdge}>
         <Animated.FlatList
           {...backdrop}
           data={photos} numColumns={3} keyExtractor={(p) => p.id}
@@ -46,6 +48,7 @@ export default function Bookmarks() {
             );
           }}
         />
+        </SoftEdges>
       )}
     </View>
   );

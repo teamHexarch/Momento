@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { afterClear, groupNotifications, iconOf, levelOf, levelOfItem, wordsOf } from '../src/notify/groups.ts';
+import { asking } from '../src/albums/waiting.ts';
+import { afterClear, groupNotifications, iconOf, levelOf, levelOfItem, stillWaiting, wordsOf } from '../src/notify/groups.ts';
 
 const n = (id: string, type: string, read = false, extra: object = {}) => ({ id, type, read, at: `2026-12-1${id}T10:00:00Z`, text: `server words ${id}`, by: 'Sam', albumName: 'Beach day', ...extra });
 // the app's t(): English with $1/%1 filled in, as in src/i18n
@@ -55,4 +56,19 @@ test('while "Clear all" waits for its Undo, the inbox shows only what came after
   assert.deepEqual(afterClear(list, list[1]?.at).map((x) => x.id), ['3']);
   assert.deepEqual(afterClear(list).map((x) => x.id), [], 'no time: the server clears them all');
   assert.deepEqual(afterClear(list, 'not a time').map((x) => x.id), ['3', '2', '1']);
+});
+
+test('a join request leaves the inbox once nobody is waiting on it any more', () => {
+  const ask = (id: string, albumId: string, who?: string) => ({ ...n(id, 'request'), albumId, actor: who ? { id: who } : undefined });
+  const list = [ask('1', 'party', 'sam'), ask('2', 'party', 'kim'), ask('3', 'party', 'lee'), ask('4', 'gone', 'sam'), ask('5', 'party'), n('6', 'photos')];
+  const albums = [{ id: 'party', requests: [{ user: 'sam', status: 'pending' }, { user: 'lee', status: 'declined' }] }];
+  assert.deepEqual(stillWaiting(list, albums).map((x) => x.id), ['1', '5', '6'], 'only Sam still waits; one without a person, and other news, stay');
+  assert.equal(stillWaiting(list, null).length, 6, 'the albums couldn’t be fetched: nothing is hidden by mistake');
+  assert.equal(stillWaiting(list.slice(0, 1), [{ id: 'party' }]).length, 1, 'an album that doesn’t say who waits hides nothing');
+});
+
+test('“waiting” counts people asking to join, not guests without photos', () => {
+  assert.equal(asking({ requests: [{ status: 'pending' }, { status: 'declined' }, { status: 'pending' }] }), 2);
+  assert.equal(asking({ requests: [], waiting: 3 } as never), 0);
+  assert.equal(asking({}), 0);
 });

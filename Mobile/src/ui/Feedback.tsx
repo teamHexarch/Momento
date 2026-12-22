@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,6 +16,7 @@ import { SCREEN_LEFT, SCREEN_RIGHT } from './rtl';
 import { SlideToConfirm } from './SlideToConfirm';
 import { Text } from './Text';
 import { dropped } from './titleDrop';
+import { ToastLayer, TopLayer } from './TopLayer';
 import { useLift } from './useLift';
 
 /* ---------- Toasts: Momento.toast(title, sub, {danger, action}) on the site ---------- */
@@ -90,13 +91,13 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={value}>
       {children}
-      {toast && <ToastView key={toast.id} item={toast} onDone={hide} onAction={acted} />}
+      {toast && <ToastLayer><ToastView key={toast.id} item={toast} onDone={hide} onAction={acted} /></ToastLayer>}
       {dialog && (
-        <Modal transparent visible animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={() => { close(dialog.id); answerNo(dialog); }}>
+        <TopLayer onBack={() => { close(dialog.id); answerNo(dialog); }}>
           <GestureHandlerRootView style={styles.fill}>
             <DialogView key={dialog.id} dialog={dialog} close={close} />
           </GestureHandlerRootView>
-        </Modal>
+        </TopLayer>
       )}
     </Ctx.Provider>
   );

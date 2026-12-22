@@ -4,6 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import { api } from '@/api';
 import { useAccount } from '@/auth/AccountProvider';
 import { useI18n } from '@/i18n';
+import { space } from '@/theme/tokens';
 import { Row, Section } from '@/ui/Layout';
 import { type IconName } from '@/ui/Icon';
 import { Accounts } from './Accounts';
@@ -30,22 +31,25 @@ export function useSectionInfo(): Record<SettingsSection, { title: string; icon:
     account: { title: t('Account Details'), icon: 'profile',
       detail: user === undefined ? '…' : user ? [user.name, user.email].filter(Boolean).join(' · ') : t('Not logged in') },
     permissions: { title: t('Permissions'), icon: 'bell', detail: t('Camera, location, notifications and emails') },
-    accessibility: { title: t('Accessibility'), icon: 'eye', detail: t('Light or dark, motion and language') },
+    accessibility: { title: t('Accessibility'), icon: 'eye', detail: t('Motion and language') },
     storage: { title: t('Storage'), icon: 'download', detail: t('The space Momento uses on this phone') },
     help: { title: t('Help'), icon: 'help', detail: t('Support, about, reviews, terms and privacy') },
   };
 }
 
-/** The Settings tab: one row a page */
+/** The Settings tab: one row a page, then light or dark, there to change at once */
 export function SettingsIndex() {
   const info = useSectionInfo();
   return (
-    <Section>
-      {SECTIONS.map((s) => (
-        <Row key={s} icon={info[s].icon} title={info[s].title} detail={info[s].detail}
-          onPress={(e) => go({ pathname: '/settings/[section]', params: { section: s } }, e)} />
-      ))}
-    </Section>
+    <View style={{ gap: space[4] }}>
+      <Section>
+        {SECTIONS.map((s) => (
+          <Row key={s} icon={info[s].icon} title={info[s].title} detail={info[s].detail}
+            onPress={(e) => go({ pathname: '/settings/[section]', params: { section: s } }, e)} />
+        ))}
+      </Section>
+      <Appearance />
+    </View>
   );
 }
 
@@ -97,7 +101,6 @@ function PermissionsPage() {
 function AccessibilityPage() {
   return (
     <>
-      <Appearance />
       <Motion />
       <Language />
     </>

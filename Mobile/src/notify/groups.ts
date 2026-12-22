@@ -45,6 +45,23 @@ export function iconOf(type: string) {
   }
 }
 
+/**
+ * The list without join requests that are settled: answered in the album's settings or on the website, let in another
+ * way, or taken back. The server keeps those in the inbox, still asking, but each album you host says who is waiting.
+ * `albums` null: not known just now, so everything stays.
+ */
+export function stillWaiting<T extends { type: string; albumId?: string; actor?: { id: string } }>(
+  list: readonly T[], albums: readonly { id: string; requests?: readonly { user: string; status: string }[] }[] | null,
+): T[] {
+  if (!albums) return [...list];
+  return list.filter((n) => {
+    if (n.type !== 'request' || !n.actor?.id) return true;
+    const album = albums.find((a) => a.id === n.albumId);
+    if (!album) return false;   // the album is gone, or no longer yours to answer for
+    return !album.requests || album.requests.some((r) => r.user === n.actor?.id && r.status !== 'declined');
+  });
+}
+
 export type Group<T> = { level: Level; items: T[]; unread: number };
 
 /** The list in its three parts (newest first within each, as the server sends them); empty parts are left out */

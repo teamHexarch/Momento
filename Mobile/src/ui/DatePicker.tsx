@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { I18nManager, Modal, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { I18nManager, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dateLocale, useI18n } from '@/i18n';
@@ -7,7 +7,9 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, gutter, radius, space } from '@/theme/tokens';
 import { Button, IconButton } from './Button';
 import { PopupPanel } from './PopupPanel';
+import { SoftSides } from './SoftEdges';
 import { Text } from './Text';
+import { TopLayer } from './TopLayer';
 import { useLift } from './useLift';
 import { tick } from './haptics';
 import { allowed, dayOf, monthGrid, onDay, sameDay, shiftMonth } from './calendar';
@@ -103,7 +105,7 @@ function Sheet({ req, finish }: { req: Shown; finish: (d: Date | null) => void }
   const clock = value.toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' });
 
   return (
-    <Modal transparent visible animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={() => done(null)}>
+    <TopLayer onBack={() => done(null)}>
     <View style={styles.fill}>
       <Animated.View style={[StyleSheet.absoluteFill, shade]}>
         <Pressable style={[styles.fill, { backgroundColor: c.backdrop }]} onPress={() => done(null)} accessibilityLabel={t('Cancel')} />
@@ -181,6 +183,7 @@ function Sheet({ req, finish }: { req: Shown; finish: (d: Date | null) => void }
             {hasTime && (
               <View style={styles.timeBox}>
                 <Text variant="label" tone="ink3">{t('Time')}</Text>
+                <SoftSides by={space[4]}>
                 <ScrollView ref={timeRow} horizontal fadingEdgeLength={space[4]} showsHorizontalScrollIndicator={false} style={styles.timeStrip} contentContainerStyle={styles.times}
                   onLayout={(e) => placeTimes({ view: e.nativeEvent.layout.width })} onContentSizeChange={(w) => placeTimes({ content: w })}>
                   {times.map(({ d, off }, i) => {
@@ -198,6 +201,7 @@ function Sheet({ req, finish }: { req: Shown; finish: (d: Date | null) => void }
                     );
                   })}
                 </ScrollView>
+                </SoftSides>
               </View>
             )}
 
@@ -209,7 +213,7 @@ function Sheet({ req, finish }: { req: Shown; finish: (d: Date | null) => void }
         </Animated.View>
       </View>
     </View>
-    </Modal>
+    </TopLayer>
   );
 }
 

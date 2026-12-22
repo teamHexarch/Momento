@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { BEACH, BEACH_PALETTE } from '../src/home/beach.ts';
 import { GLASS, LENS, WATER, WATER_PALETTE } from '../src/ui/glass/shaders.ts';
 import { dockLook, lensLook, NO_DOCK, NO_TRACK, railLook } from '../src/ui/glass/lens.ts';
 import { glassUniforms, rgba } from '../src/ui/glass/material.ts';
@@ -34,6 +35,13 @@ test('the water shader compiles and gets every value', () => {
       cPaper: rgba(p.cPaper).slice(0, 3), cTray: rgba(p.cTray).slice(0, 3), cLight: rgba(p.cLight).slice(0, 3),
       cLeakA: rgba(p.cLeakA).slice(0, 3), cLeakB: rgba(p.cLeakB).slice(0, 3),
     });
+  }
+});
+
+test('the opening’s beach compiles and gets every value, by day and by night', () => {
+  const effect = compile(BEACH);
+  for (const p of Object.values(BEACH_PALETTE)) {
+    check(effect, { res: [402, 874], tide: 0.5, t: 1, cSand: rgba(p.cSand).slice(0, 3), cWet: rgba(p.cWet).slice(0, 3), cFoam: rgba(p.cFoam).slice(0, 3) });
   }
 });
 

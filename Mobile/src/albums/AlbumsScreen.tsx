@@ -15,6 +15,7 @@ import { Segmented } from '@/ui/Segmented';
 import { facts } from '@/ui/facts';
 import { Text } from '@/ui/Text';
 import { AlbumTile, FeaturedAlbum } from './AlbumTile';
+import { asking } from './waiting';
 import { byYear, featured, matches, type Filter } from './sections';
 
 /** two tiles side by side on a phone, more on a wide screen */
@@ -54,7 +55,7 @@ export function AlbumsScreen() {
   if (!data) return <Loading />;
   const open = (id: string) => (e: Parameters<typeof go>[1]) => go({ pathname: '/album/[id]', params: { id } }, e);
   const invites = data.invites ?? [];
-  const asked = all.filter((a) => !!a.waiting);
+  const asked = all.filter((a) => asking(a) > 0);
   const live = all.filter((a) => a.live).length;
   const columns = Math.max(2, Math.floor(width / TILE));
   // while searching, what's above the search steps aside, so what's found is in sight over the keyboard
@@ -89,7 +90,9 @@ export function AlbumsScreen() {
             {asked.map((a, i) => (
               <View key={a.id}>
                 {(i > 0 || !!invites.length) && <Divider after={ICON_ROW} />}
-                <Row icon="userPlus" title={a.name} detail={t('%1 waiting', a.waiting!)} onPress={open(a.id)} />
+                <Row icon="userPlus" title={a.name} detail={t('%1 waiting', asking(a))}
+                  // where they are answered
+                  onPress={(e) => go({ pathname: '/album-settings/[id]', params: { id: a.id } }, e)} />
               </View>
             ))}
           </Card>

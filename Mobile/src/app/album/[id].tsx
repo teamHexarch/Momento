@@ -1,15 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, Share, StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { api, API_BASE, type Photo } from '@/api';
 import { useI18n } from '@/i18n';
-import { useBackdropScroll } from '@/ui/Backdrop';
+import { useBackdropScroll, usePageScrollY } from '@/ui/Backdrop';
 import { useTheme } from '@/theme/ThemeProvider';
 import { gutter, motion, radius, softBar, space } from '@/theme/tokens';
 import { displayCode } from '@/join/code';
+import { groups, moves, places, rows, type Look } from '@/albums/arrange';
 import { keeps, people, type Show } from '@/albums/filters';
+import { asking } from '@/albums/waiting';
+import { footOf, Glide, Heading, HEADING, REACTED, type Gliding } from '@/albums/Glide';
 import { guestsOf } from '@/albums/sections';
 import { albumPhotos, useAlbum, type Sort } from '@/poll/useAlbum';
 import { useUploads } from '@/upload/UploadProvider';
@@ -22,10 +25,12 @@ import { GrowingTitle } from '@/ui/GrowingTitle';
 import { Icon, type IconName } from '@/ui/Icon';
 import { Menu } from '@/ui/Menu';
 import { LiftModal } from '@/ui/LiftModal';
+import { PhotoFoot } from '@/ui/PhotoFoot';
 import { PopupPanel } from '@/ui/PopupPanel';
 import { GRID, gridTile } from '@/ui/photoGrid';
 import { QrCode } from '@/ui/QrCode';
 import { Segmented } from '@/ui/Segmented';
+import { SoftEdges } from '@/ui/SoftEdges';
 import { facts } from '@/ui/facts';
 import { Text } from '@/ui/Text';
 import { useFeedback } from '@/ui/Feedback';
@@ -41,10 +46,10 @@ export default function AlbumRoute() {
 }
 
 /** How the photos can be sorted, and the order each starts in */
-const SORTS: Sort['by'][] = ['uploaded', 'taken', 'name', 'uploader'];
-const sortName = (by: Sort['by'], t: (s: string) => string) =>
-  ({ uploaded: t('Newest added'), taken: t('Date taken'), name: t('File name'), uploader: t('Who added them') })[by];
-const sortOf = (by: Sort['by']): Sort => ({ by, order: by === 'uploaded' || by === 'taken' ? 'desc' : 'asc' });
+const SORTS: Look[] = ['uploaded', 'added', 'taken', 'uploader'];
+const sortName = (by: Look, t: (s: string) => string) =>
+  ({ uploaded: t('Newest added'), added: t('Date added'), taken: t('Date taken'), uploader: t('Who added them') })[by];
+const sortOf = (by: Look): Sort => ({ by, order: by === 'uploader' ? 'asc' : 'desc' });
 
 type Bulk = 'download' | 'bookmark' | 'hide' | 'delete';
 
@@ -69,14 +74,19 @@ function AlbumScreen() {
   const [show, setShow] = useState<Show>('all');
   const [who, setWho] = useState<string | null>(null);
   const filtered = show !== 'all' || who !== null;
-  const photos = useMemo(() => (filtered ? a.photos.filter((p) => keeps(p, show, who)) : a.photos), [a.photos, filtered, show, who]);
+  const { look } = a;
+  const kept = useMemo(() => (filtered ? a.photos.filter((p) => keeps(p, show, who)) : a.photos), [a.photos, filtered, show, who]);
+  // sorted, they go in groups under headings; the plain grid is just the photos (see src/albums/arrange.ts)
+  const grouped = useMemo(() => groups(kept, look), [kept, look]);
+  const photos = useMemo(() => grouped.flatMap((g) => g.photos), [grouped]);
+  const own = filtered || look !== 'uploaded';
   const everyone = useMemo(() => people(a.photos), [a.photos]);
-  // a filter looks through the whole album, so the rest of it is fetched while one is on
+  // a filter looks through the whole album, and a heading counts it, so the rest of it is fetched for either
   const { hasMore, loadingMore, loadMore } = a;
-  useEffect(() => { if (filtered && hasMore && !loadingMore) loadMore(); }, [filtered, hasMore, loadingMore, loadMore]);
+  useEffect(() => { if (own && hasMore && !loadingMore) loadMore(); }, [own, hasMore, loadingMore, loadMore]);
   // what the viewer swipes through
   const list = `filter:${id}`;
-  useEffect(() => { if (filtered) albumPhotos.set(list, photos); }, [filtered, photos, list]);
+  useEffect(() => { if (own) albumPhotos.set(list, photos); }, [own, photos, list]);
   useEffect(() => () => { albumPhotos.delete(list); }, [list]);
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -103,6 +113,48 @@ function AlbumScreen() {
 
   const cols = width > 700 ? 5 : 3;
   const tile = gridTile(width, cols);
+  const drawn = useMemo(() => rows(grouped, look, cols), [grouped, look, cols]);
+  const laid = useMemo(() => places(drawn, { tile, gap: GRID.gap, pad: GRID.pad, heading: HEADING }), [drawn, tile]);
+
+  // Sorted another way, the photos in view glide to their new places and the headings and labels come in behind them:
+  // for that half second they are drawn by Glide, over a list whose own photos wait, unseen, where they will land
+  const scrolled = usePageScrollY();
+  const [top, setTop] = useState(0);
+  const [tall, setTall] = useState(0);
+  const [glide, setGlide] = useState<Gliding | null>(null);
+  const seen = useSharedValue(1);
+  const words = useSharedValue(1);
+  const labels = useSharedValue(1);
+  const was = useRef({ look, laid, grouped, photos });
+  useLayoutEffect(() => {
+    const before = was.current;
+    was.current = { look, laid, grouped, photos };
+    if (before.look === look) return;
+    if (still || !top || !tall) {
+      seen.value = 0;
+      seen.value = withTiming(1, { duration: 200 });
+      words.value = 1;
+      labels.value = 1;
+      return;
+    }
+    const from = (scrolled?.value ?? 0) - top;
+    seen.value = 0;
+    words.value = 0;
+    labels.value = 0;
+    words.value = withDelay(260, withTiming(1, { duration: 280 }));
+    setGlide({
+      key: Date.now(), was: before.look, photos: new Map([...before.photos, ...photos].map((p) => [p.id, p])), tile,
+      moves: moves(before.laid.photos, laid.photos, tile, from, from + tall),
+      headings: before.look === 'uploaded' ? [] : before.grouped.map((group) => ({ group, at: before.laid.headings.get(`h:${group.key}`)! })),
+      y: -from, tall,
+    });
+  }, [look, laid, grouped, photos, still, top, tall, tile, scrolled, seen, words, labels]);
+  // landed: the list's own photos show in the same places, and a moment later the ones that flew are taken away
+  const landed = useCallback(() => {
+    seen.value = 1;
+    labels.value = withDelay(80, withTiming(1, { duration: 220 }));
+    setTimeout(() => setGlide((g) => (g && Date.now() - g.key > 450 ? null : g)), 60);
+  }, [seen, labels]);
   const album = a.album;
   const host = album?.role === 'host';
   const shareLink = album?.code ? `${API_BASE}/s/${album.code}` : null;
@@ -205,13 +257,13 @@ function AlbumScreen() {
   const guests = guestsOf(album);
   const status = album.live ? t('Live now') : album.status === 'upcoming' ? t('Coming up') : album.status === 'closed' ? t('Closed to new photos') : null;
   const header = (
-    <View style={styles.header}>
+    <View style={styles.header} onLayout={(e) => setTop(softBar.start + e.nativeEvent.layout.height + GRID.gap)}>
       <View style={styles.details}>
         <Text variant="small" tone="ink2">{facts([formatDate(album.startsAt || album.date), album.venue?.address || album.place])}</Text>
         <Text variant="small" tone="ink2">{facts([host ? t('Hosted by you') : album.hostName && t('Hosted by $1', album.hostName), t('%1 photos', a.total), guests ? t('%1 guests', guests) : '', album.mine ? t('%1 yours', album.mine) : ''])}</Text>
-        {(!!status || (host && !!album.waiting)) && <View style={styles.stats}>
+        {(!!status || (host && asking(album) > 0)) && <View style={styles.stats}>
           {!!status && <Pill text={status} tone={album.live ? 'tide' : 'ink2'} dot={album.live ? c.tide : undefined} />}
-          {host && !!album.waiting && <Pill text={t('%1 waiting', album.waiting)} tone="link" />}
+          {host && asking(album) > 0 && <Pill text={t('%1 waiting', asking(album))} tone="link" />}
         </View>}
       </View>
       {a.total > 0 && (
@@ -220,7 +272,7 @@ function AlbumScreen() {
             <Menu
               label={t('Sort photos')} width={220} align="start" style={styles.tool}
               items={[{ heading: t('Sort photos') }, ...SORTS.map((by) => ({ label: sortName(by, t), selected: sort.by === by, onPress: () => setSort(sortOf(by)) }))]}
-              trigger={(open) => <Button style={styles.even} kind="glass" icon="sliders" title={sortName(sort.by, t)} accessibilityLabel={`${t('Sort photos')}: ${sortName(sort.by, t)}`} onPress={open} />}
+              trigger={(open) => <Button style={styles.even} kind="glass" icon="sliders" title={sort.by === 'uploader' ? t('By person') : sortName(sort.by, t)} accessibilityLabel={`${t('Sort photos')}: ${sortName(sort.by, t)}`} onPress={open} />}
             />
             <Menu
               label={t('Added by')} width={240} align="end" style={styles.tool}
@@ -271,16 +323,16 @@ function AlbumScreen() {
           </>
         )}
       />
+      <SoftEdges {...softBar}>
       <Animated.FlatList
         {...backdrop}
-        data={photos}
+        data={drawn}
         key={cols}
-        numColumns={cols}
-        keyExtractor={(p) => p.id}
+        keyExtractor={(r) => r.key}
+        onLayout={(e) => setTall(e.nativeEvent.layout.height)}
         ListHeaderComponent={header}
         fadingEdgeLength={softBar}
         contentContainerStyle={{ paddingTop: softBar.start, paddingBottom: softBar.end, gap: GRID.gap }}
-        columnWrapperStyle={{ gap: GRID.gap, paddingHorizontal: GRID.pad }}
         onEndReached={a.loadMore}
         onEndReachedThreshold={0.6}
         refreshing={false}
@@ -290,14 +342,21 @@ function AlbumScreen() {
             <Button kind="glass" title={t('Show all')} onPress={() => { setShow('all'); setWho(null); }} />
           </Empty>
         )) : <Empty icon="image" title={t('No photos yet')} detail={t('Add the first ones from your gallery or camera.')} />}
-        renderItem={({ item: p, index }) => (
-          <Tile
-            photo={p} size={tile} selecting={selecting} on={selected.has(p.id)} picking={picking}
-            onPress={() => (selecting ? toggle(p) : go({ pathname: '/photo/[id]', params: { id: p.id, album: id, index: String(index), ...(filtered && { list }) } }))}
-            onLongPress={() => { if (!selecting) startSelect(); toggle(p); }}
-          />
-        )}
+        renderItem={({ item: row }) => ('heading' in row ? <Heading group={row.heading} seen={words} /> : (
+          // hidden, and shown again, in the very same drawing that puts Glide up and takes it away
+          <View style={[styles.row, glide && styles.unseen]}>
+            {row.photos.map((p) => (
+              <Tile
+                key={p.id} photo={p} size={tile} selecting={selecting} on={selected.has(p.id)} picking={picking} foot={footOf(p, look)} seen={seen} words={labels}
+                onPress={() => (selecting ? toggle(p) : go({ pathname: '/photo/[id]', params: { id: p.id, album: id, ...(own && { list }) } }))}
+                onLongPress={() => { if (!selecting) startSelect(); toggle(p); }}
+              />
+            ))}
+          </View>
+        ))}
       />
+      {glide && <Glide glide={glide} onDone={landed} />}
+      </SoftEdges>
 
       {!selecting && (
         <PopupPanel radius={radius.pill} style={styles.addBar}>
@@ -345,21 +404,23 @@ function AlbumScreen() {
  * A photo in the grid. Selecting, it draws in a little and shows its circle, empty or ticked; the change eases in with
  * `picking` (still with less motion), so it's plain that a long press began selecting (Audit #2 Issue 11)
  */
-function Tile({ photo: p, size, selecting, on, picking, onPress, onLongPress }: {
+function Tile({ photo: p, size, selecting, on, picking, foot, seen, words, onPress, onLongPress }: {
   photo: Photo; size: number; selecting: boolean; on: boolean; picking: SharedValue<number>; onPress: () => void; onLongPress: () => void;
+  /** what the sort goes by, at its foot; `words` fades it in, `seen` hides the whole photo while it is drawn gliding here */
+  foot: string; seen: SharedValue<number>; words: SharedValue<number>;
 }) {
   const { c } = useTheme();
   const { t } = useI18n();
   // the photo opens out of its tile, and goes back into it (see src/ui/zoom.ts). The tile itself never changes size,
   // so the viewer still finds it; only the picture inside draws in
   const { ref: mark, onLoad: shape } = zoomTile(p.id);
-  const inset = useAnimatedStyle(() => ({ transform: [{ scale: 1 - 0.07 * picking.value }] }));
+  const inset = useAnimatedStyle(() => ({ opacity: seen.value, transform: [{ scale: 1 - 0.07 * picking.value }] }));
   const circle = useAnimatedStyle(() => ({ opacity: picking.value, transform: [{ scale: 0.5 + 0.5 * picking.value }] }));
   return (
     <Pressable
       ref={mark}
       accessibilityRole="imagebutton"
-      accessibilityLabel={t('Photo by $1', p.by)}
+      accessibilityLabel={foot ? `${t('Photo by $1', p.by)}, ${foot}` : t('Photo by $1', p.by)}
       accessibilityState={selecting ? { selected: on } : undefined}
       onPress={onPress}
       onLongPress={onLongPress}
@@ -367,7 +428,8 @@ function Tile({ photo: p, size, selecting, on, picking, onPress, onLongPress }: 
     >
       <Animated.View style={[styles.tileInside, inset]}>
         <Image source={{ uri: imageUri(p.miniUrl || p.thumbnailUrl) }} onLoad={shape} style={[styles.thumb, { backgroundColor: c.paper2 }, on && styles.picked]} />
-        {!!p.reaction && <Text style={styles.emoji}>{p.reaction}</Text>}
+        {!!foot && <PhotoFoot text={foot} seen={words} />}
+        {!!p.reaction && <Text style={REACTED}>{p.reaction}</Text>}
       </Animated.View>
       {selecting && (
         <Animated.View style={[styles.tick, { backgroundColor: on ? c.tide : 'rgba(0,0,0,0.25)', borderColor: '#fff' }, circle]}>
@@ -397,16 +459,18 @@ function BarAction({ icon, label, said, hint, onPress, busy, disabled, danger }:
 }
 
 const styles = StyleSheet.create({
+  row: { flexDirection: 'row', gap: GRID.gap, paddingHorizontal: GRID.pad },
   tileInside: { flex: 1 },
   thumb: { width: '100%', height: '100%', borderRadius: GRID.corner },
   picked: { opacity: 0.75 },
   tick: { position: 'absolute', top: 6, end: 6, width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  emoji: { position: 'absolute', bottom: 4, start: 6, fontSize: 16 },
   header: { paddingHorizontal: gutter, paddingBottom: space[2], gap: space[4] },
   details: { gap: space[1] },
   stats: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2], marginTop: space[1] },
   tools: { flexDirection: 'row', gap: space[2] },
-  tool: { flex: 1 },
+  unseen: { opacity: 0 },
+  /** they share the width by their words, so neither needs two lines */
+  tool: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
   /** as tall as the one beside it, when large text takes two lines in either */
   even: { flexGrow: 1 },
   filters: { alignSelf: 'stretch' },

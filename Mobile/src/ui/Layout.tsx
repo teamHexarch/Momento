@@ -16,6 +16,7 @@ import { IconButton } from './Button';
 import { GlassBackground, GlassSurface } from './glass';
 import { tick } from './haptics';
 import { Icon, type IconName } from './Icon';
+import { SoftEdges } from './SoftEdges';
 import { Switch, useHeld } from './Switch';
 import { Text } from './Text';
 import { dropped } from './titleDrop';
@@ -52,6 +53,7 @@ export function Screen({ children, refreshing, onRefresh, scroll = true, padded 
   const inside = <Padded.Provider value={padded}>{children}</Padded.Provider>;
   if (!scroll) return <View style={[{ flex: 1 }, pad, style]}>{inside}</View>;
   return (
+    <SoftEdges {...(bubble ? softEdge : { start: 0, end: 0 })}>
     <Animated.ScrollView
       {...backdrop}
       fadingEdgeLength={bubble ? softEdge : 0}
@@ -63,6 +65,7 @@ export function Screen({ children, refreshing, onRefresh, scroll = true, padded 
     >
       <Hold.Provider value={held}>{inside}</Hold.Provider>
     </Animated.ScrollView>
+    </SoftEdges>
   );
 }
 
@@ -93,7 +96,7 @@ export function TopBar({ title, heading, onBack, right }: {
     );
   }
   return (
-    <View style={[styles.topBar, { paddingTop: insets.top + space[2], paddingHorizontal: margin(width) }]}>
+    <View style={[styles.topBar, { paddingTop: Math.max(insets.top, space[3]) + space[2], paddingHorizontal: margin(width) }]}>
       {onBack && <IconButton name="back" label={t('Back')} onPress={() => onBack()} />}
       <Text variant="title2" accessibilityRole="header" numberOfLines={1} style={[{ flex: 1 }, dropped(type.title2.fontSize, title)]}>{title}</Text>
       <View style={styles.right}>{right}</View>

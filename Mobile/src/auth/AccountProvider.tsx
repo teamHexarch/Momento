@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 import { api, API_BASE, ApiError, onSignedOut, type Config, type User } from '@/api';
 import { clearCookies, cookieHeader, storeSetCookie } from '../../modules/momento-cookies';
 import { devMode } from '@/dev/devMode';
+import { store } from '@/store';
 import * as SecureStore from 'expo-secure-store';
 import { forget, ownsSession, loggedOut, noSessionCookie, remember, sessionCookie, tokenFromCookies, type SavedAccount } from './accountList';
 
@@ -99,6 +100,13 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     if (!user || devMode.on()) return;
     saveList(remember(loggedOut(list.current, user.id), user, undefined, Date.now()));
   }, [user?.id, user?.name, user?.email, user?.avatarUrl, saveList]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // for the next start, which has to know before the account check has answered (Home's opening). Without a connection
+  // nothing is known, so what was known stays
+  useEffect(() => {
+    if (user === undefined || offline) return;
+    store.set('signed-in', user && user.emailVerified !== false ? '1' : '0');
+  }, [user, offline]);
 
   /** Put the account in use aside with its current login, and take the login out of the cookie store */
   const stash = useCallback(() => {

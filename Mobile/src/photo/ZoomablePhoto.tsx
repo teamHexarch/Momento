@@ -1,22 +1,18 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { GestureDetector, useExclusiveGestures, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler';
-import Animated, { cancelAnimation, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDecay, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
+import Animated, { cancelAnimation, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDecay, withSpring, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { Photo } from '@/api';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spring } from '@/theme/tokens';
 import { imageUri } from '@/ui/imageUri';
-import { SCREEN_LEFT } from '@/ui/rtl';
 import { fitRect, shapeOf } from '@/ui/zoom';
+import { Heart } from './Heart';
 import { bounds, clamp, dragged, MAX_ZOOM, settle, soft, zoomAt, ZOOMED } from './zoomMath';
 
 /** Back inside its edges, or back to whole: quick, and a touch springy */
 const SETTLE = spring(18, 0.86);
-/** The heart a double tap gives: pops up past its size and settles */
-const POP = spring(14, 0.75);
-const HEART = 104;
 
 /**
  * One photo full size, in the pager (see src/app/photo/[id].tsx). Two fingers zoom it, up to 4 times, round the point
@@ -174,33 +170,4 @@ export const ZoomablePhoto = memo(function ZoomablePhoto({ photo, width, height,
       </View>
     </GestureDetector>
   );
-});
-
-/** The heart of a double tap: springs up where the finger was, tilted a little, then rises as it fades */
-function Heart({ id, x, y, still, onDone }: { id: number; x: number; y: number; still: boolean; onDone: (id: number) => void }) {
-  const k = useSharedValue(still ? 1 : 0);
-  const o = useSharedValue(1);
-  const tilt = ((id % 3) - 1) * 10;
-  useEffect(() => {
-    if (!still) k.set(withSpring(1, POP));
-    o.set(withDelay(still ? 350 : 520, withTiming(0, { duration: 240 }, (done) => { 'worklet'; if (done) scheduleOnRN(onDone, id); })));
-  }, [still, k, o, id, onDone]);
-  const style = useAnimatedStyle(() => ({
-    opacity: o.value,
-    transform: [{ translateY: -24 * (1 - o.value) }, { scale: 0.2 + 0.8 * k.value }, { rotate: `${tilt}deg` }],
-  }));
-  return (
-    <Animated.View pointerEvents="none" style={[styles.heart, { [SCREEN_LEFT]: x - HEART / 2, top: y - HEART / 2 }, style]}>
-      <Svg width={HEART} height={HEART} viewBox="0 0 24 24">
-        <Path
-          d="M12 20.6s-7.6-4.5-9.5-9.3C1 7.6 3.2 4.4 6.6 4.4c2.1 0 3.6 1.1 5.4 3.2 1.8-2.1 3.3-3.2 5.4-3.2 3.4 0 5.6 3.2 4.1 6.9-1.9 4.8-9.5 9.3-9.5 9.3z"
-          fill="#FF3B5C" stroke="#FFFFFF" strokeWidth={0.9} strokeLinejoin="round"
-        />
-      </Svg>
-    </Animated.View>
-  );
-}
-
-const styles = StyleSheet.create({
-  heart: { position: 'absolute', width: HEART, height: HEART },
 });

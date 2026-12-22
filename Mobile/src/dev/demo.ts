@@ -19,7 +19,8 @@ function photo(album: string, i: number, by: string, mine = false): Photo {
   const id = `${album}-p${i}`;
   return {
     id, url: pic(id), thumbnailUrl: pic(id, 360, 480), miniUrl: pic(id, 120, 160), downloadUrl: pic(id),
-    by, mine, at: iso(now() - i * 3600000), takenAt: iso(now() - i * 3600000), name: `IMG_${2040 + i}.jpg`, size: 2400000,
+    // over several days, taken a while before they were added, and a few with no date from the camera, to sort by
+    by, mine, at: iso(now() - (i + Math.floor(i / 5) * 19) * 3600000), takenAt: i % 7 === 3 ? null : iso(now() - (i + Math.floor(i / 5) * 19 + (i % 3) * 9) * 3600000), name: `IMG_${2040 + i}.jpg`, size: 2400000,
     reactions: i % 3 === 0 ? { '❤️': 3, '😂': 1 } : {}, reaction: i % 4 === 0 ? '❤️' : null, commentCount: i % 5 === 0 ? 2 : 0,
     bookmarked: i === 2,
   };
@@ -85,7 +86,7 @@ function fresh(): Demo {
   const note = (n: Partial<AppNotification> & Pick<AppNotification, 'id' | 'type' | 'title' | 'text'>, ago: number, read = false): AppNotification =>
     ({ read, at: iso(now() - ago), ...n });
   const notifications = [
-    note({ id: 'n1', type: 'request', title: 'Farah wants to join', text: 'Rooftop Birthday', albumId: live.id, albumName: live.name, by: 'Farah' }, 600000),
+    note({ id: 'n1', type: 'request', title: 'Farah wants to join', text: 'Rooftop Birthday', albumId: live.id, albumName: live.name, by: 'Farah', actor: { id: 'demo-req', name: 'Farah' } }, 600000),
     note({ id: 'n2', type: 'photos', title: 'Aisha added 4 photos', text: 'Rooftop Birthday', albumId: live.id, albumName: live.name, by: 'Aisha', count: 4, thumbUrl: photos[live.id][7].thumbnailUrl }, 1800000),
     note({ id: 'n3', type: 'reaction', title: 'Ben reacted ❤️ to your photo', text: 'Summer in Lisbon', albumId: trip.id, albumName: trip.name, emoji: '❤️', by: 'Ben', photoId: photos[trip.id][0].id, thumbUrl: photos[trip.id][0].thumbnailUrl }, 5 * 3600000),
     note({ id: 'n4', type: 'closing', title: 'Uploads close in 3 hours', text: 'Rooftop Birthday', albumId: live.id, albumName: live.name }, 8 * 3600000, true),
@@ -225,7 +226,9 @@ export function demoAnswer(method: string, url: string, body: unknown): { status
     if (!a) return missing();
     if (method === 'PATCH') { Object.assign(a, b); return ok({ album: a }); }
     if (method === 'DELETE') { demo.albums = demo.albums.filter((al) => al.id !== a.id); return ok(); }
-    const list = (demo.photos[a.id] ?? []).filter((p) => !demo.hidden.includes(p.id));
+    const by = q.get('sort_by');
+    const list = (demo.photos[a.id] ?? []).filter((p) => !demo.hidden.includes(p.id))
+      .sort((p, r) => (by === 'uploader' ? p.by.localeCompare(r.by) : by === 'taken' ? Date.parse(r.takenAt || r.at!) - Date.parse(p.takenAt || p.at!) : 0));
     if (q.has('since')) return ok({ photos: [], removed: [], total: list.length, nextSince: now() });
     const detail: AlbumDetail = { ...a, hiddenCount: hiddenIn(a.id), trashCount: trashIn(a.id).length, uploadConsent: { termsVersion: 'demo', at: iso(now()) }, termsVersion: 'demo' };
     return ok({ album: detail, photos: list, checks: [], total: list.length, nextBefore: null, nextSince: now() });
@@ -325,6 +328,12 @@ export function demoAnswer(method: string, url: string, body: unknown): { status
   }
   if (path === '/api/events/requests') return ok({ requests: [{ name: 'Night Market', status: 'pending' }] });
   if ((x = m(/^\/api\/events\/([^/]+)\/join$/))) return ok({ already: false, album: album(x[1]) ?? demo.albums[0] });
+  if ((x = m(/^\/api\/events\/([^/]+)\/requests\/([^/]+)$/))) {
+    const a = album(x[1]), who = x[2];
+    if (!a?.requests?.some((r) => r.user === who)) return { status: 404, data: { error: 'This request is no longer pending.' } };
+    a.requests = a.requests.filter((r) => r.user !== who);
+    return ok();
+  }
   if (path.startsWith('/api/events/')) return ok();
 
   // reviews

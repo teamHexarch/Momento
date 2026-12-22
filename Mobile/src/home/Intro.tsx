@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, I18nManager, Modal, Pressable, StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Defs, G, LinearGradient, Path, Stop } from 'react-native-svg';
+import { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Canvas, Fill, Shader, Skia } from '@shopify/react-native-skia';
+import Animated, { Easing, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { useTheme } from '@/theme/ThemeProvider';
 import { store } from '@/store';
+import { opening } from '@/ui/bars';
 import { AlbumGlyph } from '@/ui/Icon';
-
-const OUT = Easing.bezier(0.2, 0.8, 0.2, 1);
-const GLIDE = Easing.bezier(0.65, 0, 0.25, 1);
+import { rgba } from '@/ui/glass/material';
+import { TopLayer } from '@/ui/TopLayer';
+import { BEACH, BEACH_PALETTE } from './beach';
 
 /** The wordmark's letters, in its own units (the font's, so y runs upwards) */
 const LETTERS = [
@@ -21,158 +22,121 @@ const LETTERS = [
 ];
 const BOX = { x: -81.92, y: -1601.72, w: 9217, h: 1726 };
 const VIEW = `${BOX.x} ${BOX.y} ${BOX.w} ${BOX.h}`;
-// the sunset "o" starts this far left, beside the mark; each letter appears as it passes the letter's middle
-const START = 7900;
-const MIDDLES = [950, 2400, 3850, 5300, 6450, 7400];
-/** when (0-1 of its ride) an ease-in-out cubic reaches `e` */
-const timeAt = (e: number) => (e < 0.5 ? Math.cbrt(e / 4) : 1 - Math.cbrt(2 * (1 - e)) / 2);
+
+const beach = Skia.RuntimeEffect.Make(BEACH);
+
+/** ms: the beach is there, its name fades in, the water eases up the sand, and it all fades into Home */
+const NAME_AT = 150, NAME_IN = 650, TIDE = 2700, LEAVE_AT = 2000, LEAVE = 700;
 
 /**
- * The site's opening, on the very first launch only: the mark appears, the sunset "o" rises and rides along while the
- * letters of the name appear behind it, then the logo flies to the header and the page comes in. A touch skips it.
+ * The opening, each time the app is opened logged out: the edge of the sea from above, drawn over the page's own water, with Momento
+ * written over it. The name stays where it is; the only thing that moves is the water, easing once up the sand. Then
+ * the beach fades and Home is there, on the same water. A touch skips it, and with less motion there is none.
  * `onLand`: the page may start its entrance. `onDone`: everything should be in place. `onGone`: remove me.
  */
 export function Intro({ onLand, onDone, onGone }: { onLand: () => void; onDone: () => void; onGone: () => void }) {
   const { c, still } = useTheme();
-  const insets = useSafeAreaInsets();
-  const [visible, setVisible] = useState(false);
-  const [size, setSize] = useState({ width: 0, height: 0 });
+  const { width, height } = useWindowDimensions();
+  const [gone, setGone] = useState(still);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const started = useRef(false);
-  const over = useRef(false);
+  const leaving = useRef(false);
 
-  const appear = useSharedValue(0);
-  const halves = useSharedValue(0);
-  const ride = useSharedValue(0);
-  const fly = useSharedValue(0);
-  const fade = useSharedValue(1);
-  const wordFade = useSharedValue(1);
-  const veil = useSharedValue(1);
   const all = useSharedValue(1);
+  const name = useSharedValue(0);
+  const tide = useSharedValue(0);
+  const t = useSharedValue(0);
 
   const later = (ms: number, fn: () => void) => { timers.current.push(setTimeout(fn, ms)); };
   const clear = () => { timers.current.forEach(clearTimeout); timers.current = []; };
-
-  useEffect(() => {
-    let alive = true;
-    // the theme learns the phone's reduce-motion setting a moment after start, so ask for it here
-    AccessibilityInfo.isReduceMotionEnabled().catch(() => false).then((reduced) => {
-      if (!alive) return;
-      store.set('intro', '1');
-      if (reduced || still) { onDone(); onGone(); }
-      else setVisible(true);
-    });
-    return () => { alive = false; clear(); };
-  }, []);
-
-  const finish = () => { over.current = true; clear(); onDone(); onGone(); };
-  const skip = () => {
-    if (over.current) return;
-    over.current = true;
+  const end = () => { clear(); setGone(true); onDone(); onGone(); };
+  /** the beach fades, and Home comes in on the water that stays */
+  const leave = (ms: number) => {
+    if (leaving.current) return;
+    leaving.current = true;
     clear();
-    onDone();
-    all.value = withTiming(0, { duration: 260 });
-    later(280, () => { setVisible(false); onGone(); });
+    onLand();
+    // the name first, so it is never seen through Home's own title
+    name.set(withTiming(0, { duration: ms * 0.45 }));
+    all.set(withTiming(0, { duration: ms, easing: Easing.inOut(Easing.ease) }));
+    opening.set(withDelay(ms * 0.5, withTiming(0, { duration: 500 })));
+    later(ms + 40, () => setGone(true));
+    // Home's own entrance has ended by then
+    later(ms + 1200, end);
   };
 
-  const em = Math.min(57.6, size.width * 0.094);
-  const mark = 1.9 * em, gap = 0.6 * em, wordH = 1.3 * em, wordW = (wordH * BOX.w) / BOX.h;
-  const u = wordW / BOX.w;
-
   useEffect(() => {
-    if (!visible || !size.width || started.current) return;
-    started.current = true;
-    appear.value = withTiming(1, { duration: 480, easing: OUT });
-    halves.value = withDelay(120, withTiming(1, { duration: 680, easing: Easing.bezier(0.2, 0.9, 0.3, 1) }));
-    ride.value = withDelay(520, withTiming(1, { duration: 920, easing: Easing.inOut(Easing.cubic) }));
-    later(1600, () => {
-      onLand();
-      fly.value = withTiming(1, { duration: 780, easing: GLIDE });
-      wordFade.value = withTiming(0, { duration: 300 });
-      veil.value = withDelay(160, withTiming(0, { duration: 700 }));
-    });
-    later(1600 + 780, () => { fade.value = 0; });
-    later(2500, () => setVisible(false));
-    later(3900, finish);
-  }, [visible, size.width]);
+    store.set('intro', '1');
+    if (still) { end(); return; }
+    // the theme learns the phone's reduce-motion setting a moment after start, so ask for it here
+    AccessibilityInfo.isReduceMotionEnabled().then((reduced) => { if (reduced && !leaving.current) end(); }).catch(() => {});
+    return clear;
+    // once, as the app opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  // the name reads left to right in every language; only the header it flies to mirrors in Arabic and Urdu
-  const rtl = I18nManager.isRTL;
-  const edge = rtl ? 'end' : 'left'; // "left" on the screen, which React Native would otherwise swap
-  // from the middle of the screen to the glyph in the header's logo button (AppHeader: 12 in, 8 down, 48 across)
-  const home = { x: rtl ? size.width - 36 : 36, y: insets.top + 32 };
-  const from = { x: (size.width - mark - gap - wordW) / 2 + mark / 2, y: size.height / 2 };
-  const shift = (wordW - 1164 * u) / 2;
+  // it starts once it is on the screen: a phone still busy opening the app must not spend it unseen
+  const begun = useRef(false);
+  const begin = () => {
+    if (begun.current) return;
+    begun.current = true;
+    requestAnimationFrame(() => requestAnimationFrame(play));
+  };
+  const play = () => {
+    if (leaving.current) return;
+    name.set(withDelay(NAME_AT, withTiming(1, { duration: NAME_IN, easing: Easing.out(Easing.ease) })));
+    tide.set(withTiming(1, { duration: TIDE, easing: Easing.inOut(Easing.sin) }));
+    t.set(withTiming(8, { duration: 8000, easing: Easing.linear }));
+    later(LEAVE_AT, () => leave(LEAVE));
+  };
 
-  const markStyle = useAnimatedStyle(() => ({
-    opacity: appear.value * fade.value,
-    transform: [
-      { translateX: shift * (1 - ride.value) + (home.x - from.x) * fly.value },
-      { translateY: 14 * (1 - appear.value) + (home.y - from.y) * fly.value },
-      { scale: 1 + (24 / mark - 1) * fly.value },
-    ],
-  }));
-  const wordStyle = useAnimatedStyle(() => ({ opacity: wordFade.value, transform: [{ translateX: shift * (1 - ride.value) }] }));
-  const sunStyle = useAnimatedStyle(() => ({ transform: [{ translateX: -START * u * (1 - ride.value) }] }));
-  const skyStyle = useAnimatedStyle(() => ({ transform: [{ translateY: 640 * u * (1 - halves.value) }] }));
-  const waterStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -640 * u * (1 - halves.value) }] }));
-  const veilStyle = useAnimatedStyle(() => ({ opacity: veil.value }));
+  const colours = BEACH_PALETTE[c.scheme];
+  const rgb = (hex: string) => rgba(hex).slice(0, 3);
+  const fixed = { res: [width, height], cSand: rgb(colours.cSand), cWet: rgb(colours.cWet), cFoam: rgb(colours.cFoam) };
+  const uniforms = useDerivedValue(() => ({ ...fixed, tide: tide.value, t: t.value }));
   const allStyle = useAnimatedStyle(() => ({ opacity: all.value }));
+  const nameStyle = useAnimatedStyle(() => ({ opacity: name.value }));
 
-  // the sun's two halves, each seen only on its own side of the horizon (the wordmark's clip paths, as boxes)
-  const sun = { [edge]: (7842.7 - BOX.x) * u, width: 1164 * u };
-  const row = (top: number, bottom: number) => ({ ...sun, top: (top - BOX.y) * u, height: (bottom - top) * u });
-  const circle = (top: number) => ({ position: 'absolute' as const, [edge]: 5 * u, top: (-1132 - top) * u, width: 1154 * u, height: 1154 * u });
-
-  if (!visible) return null;
+  if (gone) return null;
+  const mark = Math.min(58, width * 0.135);
+  const wordH = mark * 0.78;
   return (
-    <Modal transparent visible statusBarTranslucent navigationBarTranslucent animationType="none" onRequestClose={skip}>
-      <Animated.View style={[styles.fill, allStyle]} onLayout={(e) => setSize(e.nativeEvent.layout)}>
-        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: c.ground }, veilStyle]} />
-        {size.width > 0 && (
-          <View style={[styles.lock, { gap, flexDirection: rtl ? 'row-reverse' : 'row' }]} importantForAccessibility="no-hide-descendants">
-            <Animated.View style={markStyle}><AlbumGlyph size={mark} color={c.ink} /></Animated.View>
-            <Animated.View style={[{ width: wordW, height: wordH }, wordStyle]}>
-              {LETTERS.map((letter, i) => (
-                <Letter key={i} delay={520 + 920 * timeAt((MIDDLES[i] - (8424.7 - START)) / START)} drop={260 * u}>
-                  <Svg width={wordW} height={wordH} viewBox={VIEW}>
-                    <G transform={`translate(${letter.x} 0) scale(1 -1)`}><Path d={letter.d} fill={c.ink} /></G>
-                  </Svg>
-                </Letter>
-              ))}
-              <Animated.View style={[StyleSheet.absoluteFill, sunStyle]}>
-                <View style={[styles.half, row(-1168.7, -586.7)]}>
-                  <Animated.View style={[circle(-1168.7), skyStyle]}>
-                    <Svg width="100%" height="100%" viewBox="0 0 2 2">
-                      <Defs><LinearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#EED8D2" /><Stop offset="1" stopColor="#B0A293" /></LinearGradient></Defs>
-                      <Circle cx={1} cy={1} r={1} fill="url(#sky)" />
-                    </Svg>
-                  </Animated.View>
-                </View>
-                <View style={[styles.half, row(-523.3, 27)]}>
-                  <Animated.View style={[circle(-523.3), waterStyle]}>
-                    <Svg width="100%" height="100%" viewBox="0 0 2 2"><Circle cx={1} cy={1} r={1} fill="#6F9896" /></Svg>
-                  </Animated.View>
-                </View>
-              </Animated.View>
-            </Animated.View>
-          </View>
-        )}
-        <Pressable style={StyleSheet.absoluteFill} onPressIn={skip} accessibilityLabel="Momento" />
+    <TopLayer onBack={() => leave(260)}>
+      <Animated.View style={[styles.fill, allStyle]}>
+        <View style={styles.fill} onLayout={begin}>
+          {beach && (
+            <Canvas pointerEvents="none" style={StyleSheet.absoluteFill} colorSpace="srgb">
+              <Fill><Shader source={beach} uniforms={uniforms} /></Fill>
+            </Canvas>
+          )}
+          {/* the name reads left to right in every language */}
+          <Animated.View style={[styles.name, { paddingBottom: height * 0.16, gap: mark * 0.3 }, nameStyle]}>
+            <AlbumGlyph size={mark} color={c.ink} />
+            <Wordmark height={wordH} ink={c.ink} />
+          </Animated.View>
+        </View>
+        <Pressable style={StyleSheet.absoluteFill} onPressIn={() => leave(260)} accessibilityLabel="Momento" />
       </Animated.View>
-    </Modal>
+    </TopLayer>
   );
 }
 
-function Letter({ delay, drop, children }: { delay: number; drop: number; children: ReactNode }) {
-  const p = useSharedValue(0);
-  useEffect(() => { p.value = withDelay(delay, withTiming(1, { duration: 520, easing: OUT })); }, []);
-  const style = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ translateY: drop * (1 - p.value) }] }));
-  return <Animated.View style={[StyleSheet.absoluteFill, style]}>{children}</Animated.View>;
+/** Momento, its last "o" the sun going down into the sea */
+function Wordmark({ height, ink }: { height: number; ink: string }) {
+  return (
+    <Svg width={(height * BOX.w) / BOX.h} height={height} viewBox={VIEW}>
+      <Defs>
+        <LinearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#F2C6A0" /><Stop offset="1" stopColor="#D79A78" /></LinearGradient>
+        <ClipPath id="above"><Rect x={7842} y={-1169} width={1166} height={582} /></ClipPath>
+        <ClipPath id="below"><Rect x={7842} y={-523} width={1166} height={550} /></ClipPath>
+      </Defs>
+      {LETTERS.map((l) => <G key={l.x} transform={`translate(${l.x} 0) scale(1 -1)`}><Path d={l.d} fill={ink} /></G>)}
+      <G clipPath="url(#above)"><Circle cx={8424.7} cy={-555} r={577} fill="url(#sky)" /></G>
+      <G clipPath="url(#below)"><Circle cx={8424.7} cy={-555} r={577} fill="#6F9896" /></G>
+    </Svg>
+  );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  lock: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
-  half: { position: 'absolute', overflow: 'hidden' },
+  name: { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, direction: 'ltr', flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
 });
