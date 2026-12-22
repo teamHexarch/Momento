@@ -83,11 +83,13 @@ export function TopBar({ title, heading, onBack, right }: {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const bubble = useInBubble();
+  // a title that takes the heading's place for a while ("3 selected") keeps its height, so the page under it stays put
+  const [high, setHigh] = useState(0);
   if (bubble) {
     return (
       <View style={styles.popupBar}>
         <BubbleGuard />
-        <View style={styles.heading}>{heading ?? <Text variant="windowTitle" accessibilityRole="header" style={dropped(type.windowTitle.fontSize, title)}>{title}</Text>}</View>
+        <View style={[styles.heading, !heading && { minHeight: high, justifyContent: 'center' }]} onLayout={heading ? (e) => setHigh(e.nativeEvent.layout.height) : undefined}>{heading ?? <Text variant="windowTitle" accessibilityRole="header" style={dropped(type.windowTitle.fontSize, title)}>{title}</Text>}</View>
         <View style={styles.right}>
           {right}
           {onBack && <IconButton name="close" label={t('Close')} onPress={() => onBack()} />}

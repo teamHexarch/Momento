@@ -62,17 +62,19 @@ export function rows<P extends Shown>(list: Group<P>[], look: Look, cols: number
 export type Place = { x: number; y: number };
 export type Sizes = { tile: number; gap: number; pad: number; heading: number };
 
-/** Where every photo and heading sits, from the top of the first row; x runs from the reading direction's start */
+/** Where every photo and heading sits, from the top of the first row; x runs from the reading direction's start. `lines` are the rows of photos (see sweep.ts) */
 export function places<P extends Shown>(list: Row<P>[], { tile, gap, pad, heading }: Sizes) {
   const photos = new Map<string, Place>();
   const headings = new Map<string, Place>();
+  const lines: { y: number; from: number; n: number }[] = [];
   let y = 0;
   for (const row of list) {
     if ('heading' in row) { headings.set(row.key, { x: pad, y }); y += heading + gap; continue; }
+    lines.push({ y, from: photos.size, n: row.photos.length });
     row.photos.forEach((p, i) => photos.set(p.id, { x: pad + i * (tile + gap), y }));
     y += tile + gap;
   }
-  return { photos, headings, height: y };
+  return { photos, headings, lines, height: y };
 }
 
 export type Move = { id: string; from: Place | null; to: Place | null };

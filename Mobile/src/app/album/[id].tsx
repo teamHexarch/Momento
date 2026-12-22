@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, Share, StyleSheet, View } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
@@ -14,6 +15,7 @@ import { keeps, people, type Show } from '@/albums/filters';
 import { asking } from '@/albums/waiting';
 import { footOf, Glide, Heading, HEADING, REACTED, type Gliding } from '@/albums/Glide';
 import { guestsOf } from '@/albums/sections';
+import { useSweep } from '@/albums/useSweep';
 import { albumPhotos, useAlbum, type Sort } from '@/poll/useAlbum';
 import { useUploads } from '@/upload/UploadProvider';
 import { useUnread } from '@/notify/UnreadProvider';
@@ -162,6 +164,20 @@ function AlbumScreen() {
   const toggle = (p: Photo) => setSelected((cur) => { const n = new Set(cur); if (n.has(p.id)) n.delete(p.id); else n.add(p.id); return n; });
   const startSelect = () => { tick(); setSelecting(true); };
   const endSelect = () => { setSelecting(false); setSelected(new Set()); };
+  // a finger dragged over the photos selects them (see src/albums/useSweep.ts)
+  const ids = useMemo(() => photos.map((p) => p.id), [photos]);
+  const { list: grid, gesture: sweep, sweeping } = useSweep({
+    enabled: !glide && top > 0 && tall > 0, selecting, ids, selected, lines: laid.lines, tile, width, top, tall,
+    full: top + laid.height - GRID.gap + softBar.end, foot: softBar.end, scrolled, onStart: startSelect, onChange: setSelected,
+  });
+  // the same two for every tile, so selecting redraws only the photos it changes
+  const press = (p: Photo) => (selecting ? toggle(p) : go({ pathname: '/photo/[id]', params: { id: p.id, album: id, ...(own && { list }) } }));
+  // a screen reader's long press comes here; a finger's is the hold that begins a drag
+  const hold = (p: Photo) => { if (sweeping()) return; if (!selecting) startSelect(); toggle(p); };
+  const acts = useRef({ press, hold });
+  acts.current = { press, hold };
+  const onPress = useCallback((p: Photo) => acts.current.press(p), []);
+  const onHold = useCallback((p: Photo) => acts.current.hold(p), []);
   const chosen = useMemo(() => a.photos.filter((p) => selected.has(p.id)), [a.photos, selected]);
 
 
@@ -324,7 +340,10 @@ function AlbumScreen() {
         )}
       />
       <SoftEdges {...softBar}>
+      <GestureDetector gesture={sweep}>
+      <View collapsable={false} style={{ flex: 1 }}>
       <Animated.FlatList
+        ref={grid}
         {...backdrop}
         data={drawn}
         key={cols}
@@ -348,13 +367,14 @@ function AlbumScreen() {
             {row.photos.map((p) => (
               <Tile
                 key={p.id} photo={p} size={tile} selecting={selecting} on={selected.has(p.id)} picking={picking} foot={footOf(p, look)} seen={seen} words={labels}
-                onPress={() => (selecting ? toggle(p) : go({ pathname: '/photo/[id]', params: { id: p.id, album: id, ...(own && { list }) } }))}
-                onLongPress={() => { if (!selecting) startSelect(); toggle(p); }}
+                onPress={onPress} onLongPress={onHold}
               />
             ))}
           </View>
         ))}
       />
+      </View>
+      </GestureDetector>
       {glide && <Glide glide={glide} onDone={landed} />}
       </SoftEdges>
 
@@ -404,8 +424,8 @@ function AlbumScreen() {
  * A photo in the grid. Selecting, it draws in a little and shows its circle, empty or ticked; the change eases in with
  * `picking` (still with less motion), so it's plain that a long press began selecting (Audit #2 Issue 11)
  */
-function Tile({ photo: p, size, selecting, on, picking, foot, seen, words, onPress, onLongPress }: {
-  photo: Photo; size: number; selecting: boolean; on: boolean; picking: SharedValue<number>; onPress: () => void; onLongPress: () => void;
+const Tile = memo(function Tile({ photo: p, size, selecting, on, picking, foot, seen, words, onPress, onLongPress }: {
+  photo: Photo; size: number; selecting: boolean; on: boolean; picking: SharedValue<number>; onPress: (p: Photo) => void; onLongPress: (p: Photo) => void;
   /** what the sort goes by, at its foot; `words` fades it in, `seen` hides the whole photo while it is drawn gliding here */
   foot: string; seen: SharedValue<number>; words: SharedValue<number>;
 }) {
@@ -422,8 +442,8 @@ function Tile({ photo: p, size, selecting, on, picking, foot, seen, words, onPre
       accessibilityRole="imagebutton"
       accessibilityLabel={foot ? `${t('Photo by $1', p.by)}, ${foot}` : t('Photo by $1', p.by)}
       accessibilityState={selecting ? { selected: on } : undefined}
-      onPress={onPress}
-      onLongPress={onLongPress}
+      onPress={() => onPress(p)}
+      onLongPress={() => onLongPress(p)}
       style={{ width: size, height: size }}
     >
       <Animated.View style={[styles.tileInside, inset]}>
@@ -438,7 +458,7 @@ function Tile({ photo: p, size, selecting, on, picking, foot, seen, words, onPre
       )}
     </Pressable>
   );
-}
+});
 
 /** One of the selection bar's actions: its icon over its name, so four fit side by side in any language */
 function BarAction({ icon, label, said, hint, onPress, busy, disabled, danger }: {
