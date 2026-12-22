@@ -423,9 +423,10 @@ html:root:root:root:root:root:root:root:root:root:root:root:root[data-theme="dar
 /* ---------- Dropdown buttons (Share with, Who can join): slate-teal glass like the text fields, not black with a red edge, and not green
    (the user: no green borders, report 3) ---------- */
 html:root:root:root:root:root:root:root:root:root:root[data-glass][data-theme="dark"] glass-pick [data-glass-anchor] > canvas { filter: contrast(.66) brightness(1.2) sepia(.6) hue-rotate(165deg) saturate(1.3); }
-/* a form's dropdown button in dark: the same deep teal glass as the buttons beside it (the library draws it near-black; screened over a teal fill it keeps its rim and light) */
-html:root:root:root:root:root:root:root:root:root:root[data-glass][data-theme="dark"] glass-select [data-glass-anchor] > canvas { filter: grayscale(1) !important; mix-blend-mode: screen; }
-html:root:root:root:root:root:root:root:root:root:root[data-glass][data-theme="dark"] glass-select [data-glass-host] { background: linear-gradient(180deg, rgba(34, 92, 104, .9), rgba(24, 70, 82, .9)) !important; border-radius: 999px; isolation: isolate; color: #fff; }
+/* a form's dropdown button in dark: the same deep teal glass as the buttons beside it. The library draws it near-black, so its colours are lifted to
+   teal by a filter on the glass itself (#kit-teal, GlassKit.tsx): a fill on the button would swell with the pointer and show past the glass's edge */
+html:root:root:root:root:root:root:root:root:root:root[data-glass][data-theme="dark"] glass-select [data-glass-anchor] > canvas { filter: grayscale(1) url(#kit-teal) !important; }
+html:root:root:root:root:root:root:root:root:root:root[data-glass][data-theme="dark"] glass-select [data-glass-host] { background: none !important; color: #fff; }
 
 /* closed, the button is cut to its own shape: the library's glass reaches past it when the pointer is over, and its dark edge showed as a ring.
    (A moment after it closes, so the list's way back in is still drawn whole; open, nothing is cut) */

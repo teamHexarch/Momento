@@ -848,6 +848,13 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
       label.querySelector<HTMLElement>('glass-select [role="combobox"], glass-select button')?.focus();
     };
     document.addEventListener('click', labelClick, true);
+    // the teal a form's dropdown button is lifted to (liquid.css): colours only, so the glass keeps its own shape and transparency
+    if (!document.getElementById('kit-teal-filter')) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.id = 'kit-teal-filter'; svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.setAttribute('aria-hidden', 'true'); svg.style.position = 'absolute';
+      svg.innerHTML = '<filter id="kit-teal" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope=".8" intercept=".11"/><feFuncG type="linear" slope=".8" intercept=".32"/><feFuncB type="linear" slope=".8" intercept=".38"/></feComponentTransfer></filter>';
+      document.body.appendChild(svg);
+    }
     document.addEventListener('pointerover', over, { capture: true, passive: true });
     document.addEventListener('pointerdown', over, { capture: true, passive: true });
     document.addEventListener('focusin', over, { capture: true, passive: true });
