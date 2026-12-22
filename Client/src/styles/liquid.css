@@ -433,6 +433,11 @@ html:root:root:root:root:root:root:root:root:root:root[data-glass][data-theme="d
 html:root:root:root:root:root:root:root:root:root:root[data-glass][data-theme="dark"] glass-select [data-glass-host][aria-expanded="false"] { animation: kit-clip-late 0s linear .6s both; }
 @keyframes kit-clip-late { from { clip-path: none; } to { clip-path: inset(0 round 999px); } }
 
+/* a form dropdown opening, in dark: the swelling list was a flat-topped block of neon cyan with the button gone pale beside it. Calmer: the list's
+   glass keeps its teal without the glare, and the button stays its own deep teal while the list comes out of it */
+html:root:root:root:root:root:root:root:root:root:root:root:root[data-glass][data-theme="dark"] glass-select [data-glass-popup] > canvas { filter: opacity(.92) brightness(.9) saturate(1.05) drop-shadow(0 0 1px rgba(205, 255, 245, .5)) !important; }
+html:root:root:root:root:root:root:root:root:root:root:root:root[data-glass][data-theme="dark"] glass-select [data-glass-anchor][aria-expanded="true"] > canvas { filter: grayscale(1) url(#kit-teal) brightness(.62) !important; }
+
 /* the calendar / clock of a date or time field, drawn on the glass under it */
 glass-under[data-icon]::after { content: ""; position: absolute; right: 16px; top: 50%; width: 18px; height: 18px; translate: 0 -50%; pointer-events: none; background: #5C596B;
   -webkit-mask: var(--kit-icon) center / contain no-repeat; mask: var(--kit-icon) center / contain no-repeat; }
