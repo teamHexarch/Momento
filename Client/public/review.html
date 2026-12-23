@@ -597,7 +597,7 @@
       [100, 'Explicit', 'Visible nipples or genitals (censored included), or any sexual activity, clothed or not: touching, sex acts, sex toys, fetish', 'stop'],
     ];
     // The standard's pop-up: each level with its full meaning and its default decision
-    const DEFAULTS = { 0: 'Publish', 15: 'Publish', 25: 'Publish', 50: 'Publish unless not OK', 75: 'Publish', 100: 'Always private' };
+    const DEFAULTS = { 0: 'Publish', 15: 'Publish', 25: 'Publish', 50: 'Publish unless not OK', 75: 'Publish', 85: 'Private by default', 95: 'Private by default', 100: 'Always private' };
     for (const [value, word, meaning, group] of LEVELS) {
       const row = document.createElement('div');
       row.className = 'std-row'; row.dataset.group = group;
@@ -663,6 +663,8 @@
       25: { order: ['meaning', 'look', 'context'], common: ['sexual-pose', 'sexual-gesture', 'touching', 'revealing', 'underwear', 'possible-minor'] },
       50: { order: ['look', 'meaning', 'context'], common: ['underwear', 'revealing', 'partial-nudity', 'sexual-pose', 'sexual-gesture', 'possible-minor'] },
       75: { order: ['look', 'context', 'meaning'], common: ['partial-nudity', 'breasts', 'genitals', 'full-nudity', 'possible-minor'] },
+      85: { order: ['look', 'meaning', 'context'], common: ['underwear', 'revealing', 'partial-nudity', 'sexual-pose', 'possible-minor'] },
+      95: { order: ['look', 'meaning', 'context'], common: ['partial-nudity', 'breasts', 'full-nudity', 'sexual-pose', 'possible-minor'] },
       100: { order: ['meaning', 'look', 'context'], common: ['touching', 'sexual-act', 'sex-toys', 'genitals', 'full-nudity', 'possible-minor'] },
     };
     function arrangeFor(level) {
