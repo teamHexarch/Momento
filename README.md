@@ -99,3 +99,7 @@ The code is there, but these are off unless the server settings turn them on:
 | [`Server/README.md`](Server/README.md) | Settings, AWS setup, security and privacy |
 | [`Client/API_CONTRACT.md`](Client/API_CONTRACT.md) | What the website sends to the server and gets back |
 | [`Server/GUEST-AND-NEARBY-API.md`](Server/GUEST-AND-NEARBY-API.md) | Joining as a guest and finding events nearby |
+
+## Licence
+
+Copyright (c) 2026 HexArch Limited. All rights reserved: see [`LICENSE`](LICENSE). Parts made by others keep their own licences, listed in [`Client/public/licences.txt`](Client/public/licences.txt).
