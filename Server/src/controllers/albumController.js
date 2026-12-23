@@ -780,6 +780,9 @@ export async function destroyAlbum(album) {
   const m = { album };
   await discardChecks({ album: m.album._id });
   const photos = await Photo.find({ album: m.album._id }, 'storageKey');
+  // Reported photos staff haven't decided on: out of the album, but kept for staff with their reports
+  const { holdReported } = await import('../services/heldPhotos.js');
+  const held = await holdReported(photos.map((p) => p._id));
   await removeCoverFiles([m.album.cover?.key, m.album.cover?.thumbKey]);
   const { removeGamesFor } = await import('../services/gameService.js');
   await removeGamesFor({ albums: [m.album._id] });
@@ -790,13 +793,13 @@ export async function destroyAlbum(album) {
     Photo.deleteMany({ album: m.album._id }),
     Membership.deleteMany({ album: m.album._id }),
     PhotoComment.deleteMany({ album: m.album._id }),
-    Report.deleteMany({ album: m.album._id }),
+    Report.deleteMany({ album: m.album._id, photo: { $nin: [...held] } }),
     Notification.deleteMany({ album: m.album._id }),
     UploadConsent.deleteMany({ album: m.album._id }),
     m.album.deleteOne(),
   ]);
   // The photo files are deleted in the background, after this answer (audit B4)
-  await deletePhotosLater(photos.map((p) => p.storageKey));
+  await deletePhotosLater(photos.filter((p) => !held.has(p.id)).map((p) => p.storageKey));
 }
 
 // Guests can leave; the host deletes the album instead

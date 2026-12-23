@@ -18,14 +18,15 @@ export const threshold = () => REFUSE_LEVEL;
 // The check is switched off (NSFW_CHECK=off), or this is a test with no stand-in: every picture passes
 export const checkIsOff = () => !enabled || (testing && !rekognition.hasDetector());
 
-// The scores for one photo, or null when the check is off or unavailable
+// The scores for one photo, or null when the check is switched off. When the check can't answer, this throws: a photo
+// nobody could check is never let through (security audit H1)
 export async function scan(buffer) {
   if (checkIsOff()) return null;
   try {
     return await rekognition.detect(buffer);
   } catch (err) {
     console.error(`Nudity check unavailable: ${err.message}`);
-    return null;
+    throw new HttpError(503, 'We couldn’t check this photo just now. Try again in a few minutes.', 'check-unavailable');
   }
 }
 

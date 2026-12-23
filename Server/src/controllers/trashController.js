@@ -130,9 +130,15 @@ export async function restore(req, res) {
 export async function purge(req, res) {
   // A photo hidden by reports stays until staff decide (it may be evidence): never erased from the bin
   const photos = (await picked(req, true)).filter((p) => !p.flaggedAt);
-  await deletePhotos(photos.map((p) => p.storageKey));
-  const r = await Photo.deleteMany({ _id: { $in: photos.map((p) => p._id) } });
-  res.json({ purged: r.deletedCount });
+  res.json({ purged: await erase(photos) });
+}
+
+// Photo rows and files go for good; a photo with an open report is kept for staff first (services/heldPhotos.js)
+async function erase(photos) {
+  const { holdReported } = await import('../services/heldPhotos.js');
+  const held = await holdReported(photos.map((p) => p._id));
+  await deletePhotos(photos.filter((p) => !held.has(String(p._id))).map((p) => p.storageKey));
+  return (await Photo.deleteMany({ _id: { $in: photos.map((p) => p._id) } })).deletedCount;
 }
 
 // Removes photos that have been in the bin for more than 30 days (run by the server every few hours)
@@ -145,8 +151,7 @@ export async function purgeExpired() {
   }
   const old = await Photo.find({ deletedAt: { $lt: new Date(Date.now() - KEEP_DAYS * DAY) }, flaggedAt: null }, 'storageKey').limit(500);
   if (!old.length) return oldAlbums.length;
-  await deletePhotos(old.map((p) => p.storageKey));
-  await Photo.deleteMany({ _id: { $in: old.map((p) => p._id) } });
+  await erase(old);
   return old.length;
 }
 

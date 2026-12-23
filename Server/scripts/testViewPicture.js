@@ -75,11 +75,13 @@ try {
   const sm = await sharp(Buffer.from(await (await request(`/api/photos/${small.id}?size=view`, 200, cookie)).arrayBuffer())).metadata();
   assert.equal(sm.width, 800);
 
-  // a moving picture has no view: its preview is sent, not an error
+  // a moving picture is kept as one still picture (only the first frame is checked), with a view like any other
   const gif = await sharp(Buffer.concat([await sharp({ create: { width: 40, height: 40, channels: 3, background: '#f00' } }).raw().toBuffer(), await sharp({ create: { width: 40, height: 40, channels: 3, background: '#00f' } }).raw().toBuffer()]), { raw: { width: 40, height: 80, channels: 3, pageHeight: 40 } }).gif({ loop: 0, delay: [200, 200] }).toBuffer();
   const mov = await up(gif, 'move.gif', 'image/gif');
   const mrow = await Photo.findById(mov.id).lean();
-  assert.ok(!mrow.viewKey, 'no view for a moving picture');
+  assert.ok(mrow.viewKey, 'a view is made for it');
+  const kept = Buffer.from(await (await request(`/api/photos/${mov.id}/download`, 200, cookie)).arrayBuffer());
+  assert.ok(!((await sharp(kept).metadata()).pages > 1), 'one frame is kept');
   const mv = await request(`/api/photos/${mov.id}?size=view`, 200, cookie);
   assert.ok(/^image\//.test(mv.headers.get('content-type')), 'its picture is sent: ' + mv.headers.get('content-type'));
 

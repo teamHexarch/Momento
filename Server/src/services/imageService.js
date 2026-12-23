@@ -186,10 +186,27 @@ export async function readableImage(buffer) {
     throw new HttpError(400, 'This HEIC photo couldn’t be read. Try exporting it as JPEG and uploading again.', 'unreadable'); }
 }
 
+// ---- Moving pictures are kept as one still picture (security audit H2) ----
+// The nudity and minors checks see one picture, so frames after the first would be shown without ever being checked.
+// GIF and WebP say how many frames they have; an animated PNG (its acTL part) and an AVIF or HEIC sequence (its brand)
+// have to be looked for, because sharp reads only their first picture.
+const SEQUENCES = new Set(['avis', 'msf1', 'hevc', 'hevx']);
+function hidesFrames(b) {
+  if (b.length > 12 && b.toString('latin1', 4, 8) === 'ftyp') return SEQUENCES.has(b.toString('latin1', 8, 12));
+  if (b.length < 16 || b.readUInt32BE(0) !== 0x89504E47) return false;
+  for (let at = 8; at + 12 <= b.length; at += 12 + b.readUInt32BE(at)) {
+    const part = b.toString('latin1', at + 4, at + 8);
+    if (part === 'acTL') return true;
+    if (part === 'IDAT') return false;   // it only counts before the picture itself
+  }
+  return false;
+}
+
 export const PREVIEW_EDGE = 2560;
 export async function sanitizePhoto(input, { name = '', inPlace = false } = {}) {
   const takenAt = await takenAtOf(input);
-  // The original is kept as uploaded, minus where it was taken (GPS); see utils/gpsStrip.js
+  // The original is kept as uploaded, minus where it was taken (GPS); see utils/gpsStrip.js. A moving picture is the
+  // exception: only its first frame is kept, in the original too
   const { buffer } = stripLocation(input, { inPlace });
   const raw = isRawName(name) && looksRaw(buffer);
   try {
@@ -211,11 +228,12 @@ export async function sanitizePhoto(input, { name = '', inPlace = false } = {}) 
     // ("Invalid SOS parameters for sequential JPEG") yet decode perfectly; 'warning' refused every one of them
     // (a decoded HEIC arrives as RGBA pixels: the always-opaque alpha is dropped so it becomes a JPEG like the others)
     const image = rawPixels ? sharp(source, { raw: rawPixels, limitInputPixels: MAX_PIXELS }).removeAlpha()
-      : sharp(source, { animated: !raw, limitInputPixels: MAX_PIXELS, failOn: raw ? 'none' : 'error' });
+      : sharp(source, { limitInputPixels: MAX_PIXELS, failOn: raw ? 'none' : 'error' });
     const metadata = await image.metadata();
     if (!raw && !TYPES[metadata.format] && metadata.format !== 'heif' && source === buffer) throw new Error('Unsupported format');
-    const animated = !raw && metadata.pages > 1;
-    const format = !raw && !rawPixels && (metadata.hasAlpha || animated || metadata.format === 'webp') ? 'webp' : 'jpeg';
+    const moving = !raw && (metadata.pages > 1 || hidesFrames(buffer));
+    const format = !raw && !rawPixels && (metadata.hasAlpha || metadata.format === 'webp') ? 'webp' : 'jpeg';
+    const still = moving && await image.clone().autoOrient().toFormat(format, { quality: 92 }).toBuffer();
     const output = (rotate ? image.rotate(rotate) : image.autoOrient())
       .resize({ width: PREVIEW_EDGE, height: PREVIEW_EDGE, fit: 'inside', withoutEnlargement: true });
     // Standard JPEG with optimised coding, not mozjpeg: about 5 times quicker (0.9 s down to 0.2 s for a 12 MP photo
@@ -227,7 +245,8 @@ export async function sanitizePhoto(input, { name = '', inPlace = false } = {}) 
     const thumbnail = await sharp(preview).resize({ width: 600, height: 600, fit: 'inside', withoutEnlargement: true }).webp({ quality: 75 }).toBuffer();
     // The mini (320px wide, same shape) for grids and strips, where the 600px thumbnail is far bigger than shown
     const mini = await makeMini(preview);
-    const view = animated ? undefined : await makeView(preview);
+    const view = await makeView(preview);
+    if (still) return { buffer: still, mimeType: TYPES[format], size: still.length, thumbnail, mini, view, preview, previewMimeType: TYPES[format], raw, ext: '', takenAt };
     // A camera RAW: the JPEG preview becomes the photo itself (the RAW is not kept)
     if (raw) return { buffer: preview, mimeType: 'image/jpeg', size: preview.length, thumbnail, mini, view, preview, previewMimeType: TYPES[format], raw, rawDropped: true, ext: '.jpg', takenAt };
     const mimeType = source !== buffer ? 'image/heif' : TYPES[metadata.format] || (metadata.compression === 'av1' ? 'image/avif' : 'image/heif');

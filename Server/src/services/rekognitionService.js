@@ -113,17 +113,24 @@ async function limited(fn) {
   try { return await fn(); } finally { running--; waiting.shift()?.(); }
 }
 
-// Rekognition takes images up to 5 MB; a bigger preview is made smaller first
+// Rekognition takes images up to 5 MB and from 80 to 10,000 pixels a side; anything else is made to fit first (an
+// oversized cover used to be refused by Rekognition, so it was never checked: security audit H1)
 const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_EDGE = 4096, MIN_EDGE = 80;
 // Rekognition reads only JPEG and PNG. Previews of screenshots, transparent PNGs, GIFs and WebP photos are WebP, which
 // it refused ("InvalidImageFormatException"), so those photos were never checked and never appeared. Anything that
 // isn't a JPEG or PNG is turned into a JPEG (transparency on white) first.
 const isJpeg = (b) => b.length > 3 && b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF;
 const isPng = (b) => b.length > 8 && b.readUInt32BE(0) === 0x89504E47;
 async function fit(buffer) {
-  if (buffer.length <= MAX_BYTES && (isJpeg(buffer) || isPng(buffer))) return buffer;
-  return sharp(buffer, { limitInputPixels: 100_000_000 }).rotate().resize(2048, 2048, { fit: 'inside', withoutEnlargement: true })
-    .flatten({ background: '#ffffff' }).jpeg({ quality: 85 }).toBuffer();
+  const { width, height } = await sharp(buffer).metadata();
+  const small = Math.min(width, height) < MIN_EDGE;
+  if (buffer.length <= MAX_BYTES && (isJpeg(buffer) || isPng(buffer)) && Math.max(width, height) <= MAX_EDGE && !small) return buffer;
+  const { data, info } = await sharp(buffer, { limitInputPixels: 100_000_000 }).rotate().resize(2048, 2048, { fit: 'inside', withoutEnlargement: true })
+    .flatten({ background: '#ffffff' }).jpeg({ quality: 85 }).toBuffer({ resolveWithObject: true });
+  if (Math.min(info.width, info.height) >= MIN_EDGE) return data;
+  // Tiny, or very long and thin: enlarged to fill the smallest size allowed, with white beside it if the shape needs it
+  return sharp(data).resize(Math.max(info.width, MIN_EDGE), Math.max(info.height, MIN_EDGE), { fit: 'contain', background: '#ffffff' }).jpeg({ quality: 85 }).toBuffer();
 }
 
 async function ask(buffer) {

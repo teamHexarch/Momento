@@ -116,7 +116,10 @@ export async function deleteAccount(user) {
   const { discardChecks } = await import('./uploadChecks.js');
   await discardChecks({ $or: [{ album: { $in: hostedIds } }, { user: user._id }] });
   const photos = await Photo.find({ $or: [{ album: { $in: hostedIds } }, { uploader: user._id }] }, 'storageKey');
-  await deletePhotos(photos.map((p) => p.storageKey));
+  // Reported photos staff haven't decided on are kept for them (with who added them), their reports too
+  const { holdReported, keepReported } = await import('./heldPhotos.js');
+  const held = await holdReported(photos.map((p) => p._id));
+  await deletePhotos(photos.filter((p) => !held.has(p.id)).map((p) => p.storageKey));
   // Their likes and reactions come off other people's photos
   await Photo.updateMany({ likes: user._id }, { $pull: { likes: user._id, likeLog: { user: user._id } }, $inc: { likeCount: -1 } });
   await Photo.updateMany({ 'reactions.user': user._id }, { $pull: { reactions: { user: user._id } } });
@@ -146,6 +149,7 @@ export async function deleteAccount(user) {
     import('../models/Consent.js'), import('../models/Report.js'), import('../models/ModerationDecision.js'),
     import('../models/UploadConsent.js'),
   ]);
+  const reported = await Report.distinct('photo', { reporter: user._id, status: 'open' });
   await Promise.all([
     Photo.deleteMany({ _id: { $in: photos.map((p) => p._id) } }),
     Membership.deleteMany({ $or: [{ album: { $in: hostedIds } }, { user: user._id }] }),
@@ -155,11 +159,12 @@ export async function deleteAccount(user) {
     Consent.deleteMany({ user: user._id }),
     // Their upload agreements, and everyone's for the albums they host
     UploadConsent.deleteMany({ $or: [{ user: user._id }, { album: { $in: hostedIds } }] }),
-    Report.deleteMany({ $or: [{ reporter: user._id }, { album: { $in: hostedIds } }] }),
+    Report.deleteMany({ $or: [{ reporter: user._id }, { album: { $in: hostedIds }, photo: { $nin: [...held] } }] }),
     ModerationDecision.deleteMany({ user: user._id }),
     // Join requests they left in other people's albums
     Album.updateMany({ 'requests.user': user._id }, { $pull: { requests: { user: user._id } } }),
   ]);
+  await keepReported(reported);
   const avatarKey = user.avatarKey || (await User.findById(user._id, 'avatarKey'))?.avatarKey;
   if (avatarKey) await removeFile(avatarKey).catch(() => {});
   await User.deleteOne({ _id: user._id });
