@@ -1309,6 +1309,8 @@
     $('next').addEventListener('click', () => move(1));
     document.addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || $('pop').open || $('stdPop').open || $('gate').open || $('stage').hidden) return;
+      // Typing a note for a police hold, or looking at the numbers, never rates or decides the photo behind the window
+      if ($('holdPop').open || $('betaPop').open) return;
       // In the keep-private pop-up only D (confirm) works; Esc closes it by itself
       if ($('whyPop').open) { if (e.key === 'd' || e.key === 'D') decide(false); return; }
       const n = Number(e.key);
