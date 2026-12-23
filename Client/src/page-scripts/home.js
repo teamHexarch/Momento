@@ -6,15 +6,15 @@
 import { WATER_FRAG, makeProgram, WATER_T0, waterUniforms, setWater } from '@/components/effects/water.js';
 import { createGlass, glassSupported } from '@/components/effects/glassPass.js';
 import { startLens } from '@/components/effects/lens.js';
-import { isStill, onMotion } from '@/components/effects/motion.js';
+import { isReduced, isStill, onMotion } from '@/components/effects/motion.js';
 
 export default function start() {
   // ======== from home-1.js ========
-    // Still: the device asks for less motion, or "Pause the moving background" is on in Settings (effects/motion.js).
+    // still: the device asks for less motion. waterStill: that, or "Pause the moving background" in Settings (effects/motion.js).
     // It can change without a reload; the loop below then wakes to draw a still frame, or to move again
-    let still = isStill();
+    let still = isReduced(), waterStill = isStill();
     let wakeLoop = () => {};
-    onMotion((now) => { still = now; wakeLoop(); });
+    onMotion((water, less) => { waterStill = water; still = less; wakeLoop(); });
     // Phones and low-power devices (touch screens, 4 or fewer cores, Data Saver): the scroll lean/stretch
     // is skipped and the silk background is drawn about 30 times a second instead of 60-75
     const LOW_POWER = matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4 || !!navigator.connection?.saveData;
@@ -114,9 +114,9 @@ export default function start() {
           const k = (rate) => 1 - Math.exp(-dt * rate);
           // The buttons move with the page: when they have, the water is drawn again so the glass stays on them
           if (glass && glass.update()) flow.dirty = true;
-          if (!still) flow.t += dt * 0.6;
+          if (!waterStill) flow.t += dt * 0.6;
           // Ease toward the chosen theme (instantly with reduced motion)
-          const fade = still ? 1 : k(3.2), glow = still ? 1 : k(1.5);
+          const fade = waterStill ? 1 : k(3.2), glow = waterStill ? 1 : k(1.5);
           const settling = Math.abs(THEME.target - THEME.a) > .002 || Math.abs(THEME.target - THEME.b) > .002;
           if (settling) {
             THEME.a += (THEME.target - THEME.a) * fade; THEME.b += (THEME.target - THEME.b) * glow;
@@ -124,7 +124,7 @@ export default function start() {
             if (Math.abs(THEME.target - THEME.b) <= .002) THEME.b = THEME.target;
             flow.dirty = true;
           }
-          if (still && !flow.dirty) return;
+          if (waterStill && !flow.dirty) return;
           // The drift is slow, so about 30 draws a second look fluid (fewer on low-power devices)
           flow.acc += dt;
           if (!flow.dirty && flow.acc < 1 / (lite() ? 20 : LOW_POWER_SILK ? 24 : 30)) return;
@@ -438,7 +438,8 @@ export default function start() {
         HERO_MINE = JSON.parse(sessionStorage.getItem(HERO_KEY) || '[]').filter((u) => typeof u === 'string' && /^https?:\/\//.test(u) && !/["<>\s]/.test(u));
       }
     } catch (e) {}
-    const FLOAT_COUNT = vw > 900 ? 10 : 6;
+    // Always the same number, at any zoom or window size (with ten, zooming out filled the screen with photos)
+    const FLOAT_COUNT = 6;
     const PAIR_SIZES = [112, 98, 118, 92, 106], ROTS = [-7, 6, -4, 8, -9];
     const floaters = Array.from({ length: FLOAT_COUNT }, (_, i) => {
       const pair = i >> 1, right = i % 2 === 0;
@@ -1455,7 +1456,7 @@ export default function start() {
       let auto = !still;
       hiw.classList.toggle('is-auto', auto);
       const stopAuto = () => { if (auto) { auto = false; hiw.classList.remove('is-auto'); } };
-      onMotion((now) => { if (now) stopAuto(); });
+      onMotion((_water, less) => { if (less) stopAuto(); });
       hiw.addEventListener('animationend', (e) => {
         if (e.animationName !== 'step-time' || !auto) return;
         setStep((current + 1) % cards.length);

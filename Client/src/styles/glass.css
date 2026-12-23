@@ -390,6 +390,10 @@ canvas.bg.is-drawn { opacity: 1; }
 }
 .tp img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; opacity: .45; filter: saturate(.7); }
 .tp.is-on { opacity: .85; scale: 1; rotate: var(--r); }
+/* each print sways a little on its pin, as in a breeze */
+.tp.is-on { animation: tp-sway 4.6s ease-in-out var(--sway, 0s) infinite alternate; }
+@keyframes tp-sway { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+html.perf-lite .tp.is-on { animation: none; }
 :root[data-theme="dark"] .tp { background: rgba(236, 242, 240, .12); box-shadow: 0 0 0 .5px rgba(255, 255, 255, .08), 0 8px 16px -8px rgba(0, 0, 0, .6); }
 :root[data-theme="dark"] .tp::before { background: rgba(232, 242, 240, .5); }
 @media (prefers-reduced-motion: reduce) { .tp { transition: opacity .4s ease; scale: 1; rotate: var(--r); } }

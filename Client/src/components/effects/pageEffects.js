@@ -9,7 +9,7 @@
 
    (Home has its own, larger set of effects in src/page-scripts/home.js.) */
 /* eslint-disable */
-import { isStill, onMotion } from './motion.js';
+import { isReduced, isStill, onMotion } from './motion.js';
 import { WATER_FRAG, makeProgram, WATER_T0, waterUniforms, setWater } from './water.js';
 import { createGlass, glassSupported } from './glassPass.js';
 import { startLens } from './lens.js';
@@ -21,9 +21,9 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
     // Still: the device asks for less motion, or the person paused the moving background in Settings (saved on this device).
     // Settings, another tab or the device can flip it without a reload (effects/motion.js); the loop then wakes to draw
     // one still frame (or to move again)
-    let still = isStill();
+    let still = isStill(), reduced = isReduced();
     const finePointer = matchMedia('(pointer: fine)').matches;
-    undo.push(onMotion((now) => { still = now; wake(); }));
+    undo.push(onMotion((now, less) => { still = now; reduced = less; wake(); }));
     const root = document.documentElement;
     const lerp = (a, b, t) => a + (b - a) * t;
     const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
@@ -46,7 +46,7 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
     let vw = innerWidth, vh = innerHeight;
     addEventListener('resize', () => { vw = innerWidth; vh = innerHeight; });
     const cursorEl = document.getElementById('cursor');
-    const useCursor = finePointer && !still;
+    const useCursor = finePointer && !reduced;
     // The dot starts where the mouse was on the last page (clicking a link doesn't move the mouse),
     // not in the middle of the screen. Until the mouse has been seen, the dot stays hidden and the
     // normal pointer shows
@@ -243,7 +243,7 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
       wakeUntil = performance.now() + 700;
       if (!raf && looping) raf = requestAnimationFrame(looping);
     }
-    for (const type of ['scroll', 'resize', 'pointermove', 'pointerdown', 'keydown']) addEventListener(type, () => { if (still) wake(); }, { passive: true });
+    for (const type of ['scroll', 'resize', 'pointermove', 'pointerdown', 'keydown']) addEventListener(type, () => { if (reduced) wake(); }, { passive: true });
     const onVisible = () => { if (!document.hidden) wake(); };
     document.addEventListener('visibilitychange', onVisible); undo.push(() => document.removeEventListener('visibilitychange', onVisible));
     const themeSeen = new MutationObserver(() => wake());
@@ -269,7 +269,7 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
         if (onFrame) onFrame();
       }
       // Hidden tab: no frames until it is shown again (visibilitychange wakes it). Still: none once nothing is left to draw
-      raf = document.hidden || (still && now > wakeUntil && !flow.dirty) ? 0 : requestAnimationFrame(frame);
+      raf = document.hidden || (reduced && now > wakeUntil && !flow.dirty) ? 0 : requestAnimationFrame(frame);
     }
     looping = frame;
     wake();

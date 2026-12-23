@@ -578,7 +578,11 @@ export default function start() {
       function listMsg(title, text, { scanning = false, retry = false, cta = false } = {}) {
         moreBtn.hidden = true;
         const pin = '<span class="ev-radar-pin"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></span>';
-        listEl.innerHTML = `<div class="ev-empty ev-scan panel${cta ? ' ev-scan--cta' : ''}${scanning ? '' : ' is-idle'}">${scanning || cta ? `<span class="ev-radar" aria-hidden="true"><i></i><i></i><i></i>${cta ? pin : ''}</span>` : ''}<h2></h2><p></p>${retry ? '<button class="btn btn-dark" type="button" data-rescan></button>' : ''}</div>`;
+        // Before the first scan the button is in the box itself, under the words that say what it does
+        const go = cta ? `<button class="btn btn-dark ev-scan-go" type="button" data-scan><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Use my location</button>` : '';
+        listEl.innerHTML = `<div class="ev-empty ev-scan panel${cta ? ' ev-scan--cta' : ''}${scanning ? '' : ' is-idle'}">${scanning || cta ? `<span class="ev-radar" aria-hidden="true"><i></i><i></i><i></i>${cta ? pin : ''}</span>` : ''}<h2></h2><p></p>${go}${retry ? '<button class="btn btn-dark" type="button" data-rescan></button>' : ''}</div>`;
+        const scanBtn = listEl.querySelector('[data-scan]');
+        if (scanBtn) rollButton?.(scanBtn);
         listEl.querySelector('h2').textContent = title;
         listEl.querySelector('p').textContent = text;
         const again = listEl.querySelector('[data-rescan]');
@@ -1053,6 +1057,8 @@ export default function start() {
         finally { locating = false; scanBusy(false); }
       }
       locBtn.addEventListener('click', useMyLocation);
+      // (the box is redrawn as things change, so its button is listened for on the list)
+      listEl.addEventListener('click', (e) => { if (e.target.closest('[data-scan]')) useMyLocation(); });
 
       // ---- How far to look: the chips beside the search. Picking one scans again from wherever you last looked ----
       const rangeEl = $('evRange'), chips = [...rangeEl.querySelectorAll('[role="radio"]')];
