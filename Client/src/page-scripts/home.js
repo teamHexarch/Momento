@@ -1560,7 +1560,7 @@ export default function start() {
       // Read phase: every rect is measured before anything is written this frame
       window.measureWarp = (dt) => {
         pending = null;
-        if (still || LOW_POWER || !dt) return;
+        if (still || !dt || navigator.connection?.saveData || document.documentElement.classList.contains('perf-lite')) return;
         v = lerp(v, (scrollY - y) / dt, 1 - Math.exp(-dt * 10));
         y = scrollY;
         const s = clamp(v / 2000, -1, 1);

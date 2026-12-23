@@ -970,3 +970,25 @@ html:root:root:root[data-glass] :is(glass-menu, glass-pick, glass-select) [data-
   .ev-scanbar > glass-tabs [role="radiogroup"] { width: 100%; }
   html:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) .ev-scanbar > glass-tabs [role="radio"] { flex: 1 1 0; min-width: 0; padding-inline: .3rem; justify-content: center; }
 }
+
+/* ============ Phones and tablets: lists pour out of their button ============
+   With a mouse the library's liquid glass does this (GlassKit). Here the same movement is made by growing the list
+   itself (size, place and fade only, so a slow phone keeps up): it swells past its size and settles, its rows drop in
+   one after another, and it shrinks back as it closes. (scale and translate, so it adds to any movement the list
+   already has) */
+html:root:root:root:root:not([data-glass]):not(.motion-still) :is(.acct-menu, .inbox-pop, .ab-menu) { transform-origin: 100% 0; }
+html:root:root:root:root:not([data-glass]):not(.motion-still) :is(.nav-menu, .ab-menu.ab-sort-menu) { transform-origin: 0 0; }
+html:root:root:root:root:not([data-glass]):not(.motion-still) :is(.s-lang-menu, .ms-menu, .mp) { transform-origin: 50% 0; }
+html:root:root:root:root:not([data-glass]):not(.motion-still) :is(.acct-menu.is-open, .inbox-pop.is-open, .nav-menu.is-open, .ab-menu:not([hidden]), .s-lang-menu:not([hidden]), .ms-menu:popover-open, .mp) { animation: kit-pour .44s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+html:root:root:root:root:not([data-glass]):not(.motion-still) :is(.acct-menu.is-open, .inbox-pop.is-open, .nav-menu.is-open, .ab-menu:not([hidden]), .s-lang-menu:not([hidden]), .ms-menu:popover-open, .mp):not(.mp) > * { animation: kit-drop .34s cubic-bezier(.2, .8, .3, 1) .28s backwards; }
+html:root:root:root:root:not([data-glass]):not(.motion-still) :is(.acct-menu.is-open, .inbox-pop.is-open, .nav-menu.is-open, .ab-menu:not([hidden]), .s-lang-menu:not([hidden]), .ms-menu:popover-open, .mp):not(.mp) > :nth-child(1) { animation-delay: 0.075s; }
+html:root:root:root:root:not([data-glass]):not(.motion-still) :is(.acct-menu.is-open, .inbox-pop.is-open, .nav-menu.is-open, .ab-menu:not([hidden]), .s-lang-menu:not([hidden]), .ms-menu:popover-open, .mp):not(.mp) > :nth-child(2) { animation-delay: 0.110s; }
+html:root:root:root:root:not([data-glass]):not(.motion-still) :is(.acct-menu.is-open, .inbox-pop.is-open, .nav-menu.is-open, .ab-menu:not([hidden]), .s-lang-menu:not([hidden]), .ms-menu:popover-open, .mp):not(.mp) > :nth-child(3) { animation-delay: 0.145s; }
+html:root:root:root:root:not([data-glass]):not(.motion-still) :is(.acct-menu.is-open, .inbox-pop.is-open, .nav-menu.is-open, .ab-menu:not([hidden]), .s-lang-menu:not([hidden]), .ms-menu:popover-open, .mp):not(.mp) > :nth-child(4) { animation-delay: 0.180s; }
+html:root:root:root:root:not([data-glass]):not(.motion-still) :is(.acct-menu.is-open, .inbox-pop.is-open, .nav-menu.is-open, .ab-menu:not([hidden]), .s-lang-menu:not([hidden]), .ms-menu:popover-open, .mp):not(.mp) > :nth-child(5) { animation-delay: 0.215s; }
+html:root:root:root:root:not([data-glass]):not(.motion-still) :is(.acct-menu.is-open, .inbox-pop.is-open, .nav-menu.is-open, .ab-menu:not([hidden]), .s-lang-menu:not([hidden]), .ms-menu:popover-open, .mp):not(.mp) > :nth-child(6) { animation-delay: 0.250s; }
+html:root:root:root:root:not([data-glass]):not(.motion-still) :is(.acct-menu.is-open, .inbox-pop.is-open, .nav-menu.is-open, .ab-menu:not([hidden]), .s-lang-menu:not([hidden]), .ms-menu:popover-open, .mp):not(.mp) > :nth-child(7) { animation-delay: 0.285s; }
+@keyframes kit-pour { from { opacity: 0; scale: .5 .25; border-radius: 44px; } 35% { opacity: 1; } }
+@keyframes kit-drop { from { opacity: 0; translate: 0 -12px; } }
+html:root:root:root:root:not([data-glass]):not(.motion-still) :is(.ab-menu, .s-lang-menu) { transition: opacity .18s ease, scale .2s cubic-bezier(.4, 0, 1, 1), display .2s allow-discrete; }
+html:root:root:root:root:not([data-glass]):not(.motion-still) :is(.ab-menu, .s-lang-menu)[hidden] { opacity: 0; scale: .6 .4; pointer-events: none; }

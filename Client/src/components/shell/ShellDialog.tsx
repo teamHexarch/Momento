@@ -1,7 +1,7 @@
 'use client';
 
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
-import { morph, phoneStill, reducedMotion, shell } from './core';
+import { morph, reducedMotion, shell } from './core';
 
 export type DialogHandle = {
   /** Opens it, growing out of shell.returnTo (desktop, motion allowed) */
@@ -15,7 +15,7 @@ export type DialogHandle = {
  * The shell's popup window: a modal <dialog class="acct-dialog"> holding one glass `.acct-card`.
  * Replaces the old shared script's dialog() helper; behaviour is the same:
  * - opening: the card grows out of what opened it (shell.returnTo), its rows rise in one after another, the backdrop
- *   fades in; it always starts scrolled to the top. Phones and reduced motion: it is simply there
+ *   fades in; it always starts scrolled to the top. Reduced motion: it is simply there
  * - closing (the X or any [data-close], Escape, a press that starts and ends outside the card): it shrinks back
  *   into what opened it, then focus goes back there
  * - the custom cursor is turned off while any dialog is open and comes back when the last one closes
@@ -35,7 +35,7 @@ const ShellDialog = forwardRef<DialogHandle, { id: string; onClose?: () => void;
     if (!d || closing.current || !d.open) return;
     closing.current = true;
     const c = card(), from = shell.returnTo, shape = from && c && morph(from, c);
-    if (!reducedMotion() && !phoneStill() && c) { // phones: it simply goes
+    if (!reducedMotion() && c) {
       const out = shape ? [{ transform: 'none', opacity: 1 }, { transform: shape, opacity: 0 }] : [{ opacity: 1 }, { opacity: 0 }];
       try { await c.animate(out, { duration: shape ? 340 : 200, easing: 'cubic-bezier(.5, 0, .75, 0)', fill: 'forwards' }).finished; } catch {}
     }
@@ -55,7 +55,7 @@ const ShellDialog = forwardRef<DialogHandle, { id: string; onClose?: () => void;
     // It always starts at the top, title and close button in view
     const top = () => { d.scrollTop = 0; const c0 = card(); if (c0) c0.scrollTop = 0; };
     top(); requestAnimationFrame(top);
-    if (reducedMotion() || phoneStill()) return; // phones: no morph and no rows rising in
+    if (reducedMotion()) return;
     const c = card();
     if (!c) return;
     const from = shell.returnTo, shape = from && morph(from, c);
