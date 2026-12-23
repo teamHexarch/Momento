@@ -226,7 +226,7 @@ for (const type of ['pageswap', 'pagereveal']) {
   try { if (sessionStorage.getItem('momento-lite') === '1') { root.classList.add('perf-lite'); return; } } catch {}
   const start = performance.now();
   let last = 0, frames = [], strikes = 0, watching = false;
-  // Still (html.motion-still: less motion asked for, or the moving background paused): nothing moves, so nothing is
+  // Still (html.motion-still: less motion asked for): nothing moves, so nothing is
   // watched and no frames are asked for; it starts again when motion comes back (assets/effects motion.js tells)
   const watch = () => { if (!watching && !root.classList.contains('perf-lite') && !root.classList.contains('motion-still')) { watching = true; last = 0; requestAnimationFrame(tick); } };
   addEventListener('momento:still', () => setTimeout(watch, 50));
@@ -269,6 +269,10 @@ for (const type of ['pageswap', 'pagereveal']) {
     const lift = () => { try { if (ring.matches(':popover-open')) ring.hidePopover(); ring.showPopover(); } catch {} };
     lift();
     document.addEventListener('toggle', (e) => { if (e.target !== ring && e.newState === 'open') lift(); }, true);
+    // Over an open list the ordinary mouse is shown and the ring steps aside (styles/liquid.css): always visible there
+    // (checked on every movement too, so it can never be left in the wrong state)
+    const overList = (e) => document.documentElement.classList.toggle('cursor-native', !!e.target.closest?.('[data-glass-popup]'));
+    for (const t of ['pointerover', 'pointermove']) document.addEventListener(t, overList, { capture: true, passive: true });
   };
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', ready); else ready();
 })();

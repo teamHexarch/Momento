@@ -54,14 +54,32 @@
     .mp-days .mp-btn { width: 100%; height: 2.35rem; border-radius: 12px; }
     .mp-days .is-out { color: var(--stone, #8E9896); }
     /* Today stands out (a tinted ring) until another day is chosen */
-    .mp-days .is-today { box-shadow: inset 0 0 0 2px rgba(47, 127, 119, .75); background: rgba(47, 127, 119, .12); font-weight: 800; }
+    .mp-days .is-today { box-shadow: inset 0 0 0 2px rgba(20, 40, 50, .4); background: rgba(20, 40, 50, .05); font-weight: 800; }
     /* The chosen day or time: deep smoke glass, the strongest tier, so the choice is unmistakable */
     .mp-btn[aria-pressed="true"], .mp-btn[aria-selected="true"] { background: var(--gb-smoke-sheen) padding-box, var(--gb-smoke-fill) padding-box; color: var(--paper, #FBFAF3); box-shadow: var(--gb-smoke-shadow); }
-    .mp-time { display: flex; gap: .3rem; }
-    .mp-col { display: grid; align-content: start; gap: .15rem; width: 3.6rem; max-height: 15.4rem; padding: .1rem; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y proximity; scrollbar-width: none; }
-    .mp-col::-webkit-scrollbar { display: none; }
-    .mp-col .mp-btn { width: 100%; height: 2.4rem; border-radius: 12px; scroll-snap-align: start; }
-    .mp-cal + .mp-time { padding-left: .7rem; border-left: 1px solid rgba(20, 51, 46, .1); }
+    /* The time, on a clock face */
+    .mp-time { display: flex; flex-direction: column; align-items: center; gap: .7rem; width: 14.2rem; }
+    .mp-cal + .mp-time { padding-left: .7rem; border-left: 1px solid rgba(20, 40, 50, .1); }
+    .mp-readout { display: flex; align-items: center; justify-content: center; gap: .15rem; }
+    .mp-readout > b { font-size: 1.6rem; line-height: 1; padding-bottom: .2rem; }
+    .mp-readout .mp-part { min-width: 3.3rem; height: 2.9rem; border-radius: 14px; font-size: 1.7rem; font-weight: 700; }
+    .mp-ampm { display: flex; flex-direction: column; gap: .2rem; margin-inline-start: .6rem; }
+    .mp-ampm .mp-btn { min-width: 2.9rem; height: 1.75rem; border-radius: 9px; font-size: .78rem; font-weight: 700; box-shadow: inset 0 0 0 1px rgba(20, 40, 50, .16); }
+    :root[data-theme="dark"] .mp-ampm .mp-btn { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); }
+    .mp-dial { position: relative; flex: none; width: 13.6rem; height: 13.6rem; border-radius: 50%; touch-action: none; cursor: pointer; -webkit-user-select: none; user-select: none;
+      background: rgba(20, 40, 50, .055); box-shadow: inset 0 0 0 1px rgba(20, 40, 50, .1), inset 0 2px 10px rgba(20, 40, 50, .07); }
+    .mp-dial:focus-visible { outline: 2px solid var(--focus-ring, #14332E); outline-offset: 2px; }
+    .mp-dial::after { content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: currentColor; }
+    .mp-num { position: absolute; left: calc(50% + var(--sx) * 5.3rem); top: calc(50% + var(--sy) * 5.3rem); translate: -50% -50%; z-index: 1; display: grid; place-items: center; width: 2.3rem; height: 2.3rem; font-size: .93rem; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none; }
+    .mp-num.is-on { font-weight: 800; }
+    .mp-hand { position: absolute; left: calc(50% - 1px); bottom: 50%; width: 2px; height: 5.3rem; transform-origin: 50% 100%; background: rgba(20, 40, 50, .4); transition: rotate .18s cubic-bezier(.22, 1, .36, 1); pointer-events: none; }
+    .mp-hand[hidden] { display: none; }
+    .mp-hand::after { content: ""; position: absolute; left: calc(1px - 1.2rem); top: -1.2rem; width: 2.4rem; height: 2.4rem; border-radius: 50%;
+      background: linear-gradient(180deg, #fff, rgba(255, 255, 255, .7)); box-shadow: inset 0 1px 1px #fff, inset 0 0 0 1px rgba(20, 40, 50, .22), 0 6px 14px -8px rgba(20, 40, 50, .5); }
+    :root[data-theme="dark"] .mp-dial { background: rgba(255, 255, 255, .055); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
+    :root[data-theme="dark"] .mp-hand { background: rgba(255, 255, 255, .45); }
+    :root[data-theme="dark"] .mp-hand::after { background: linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .14)); box-shadow: inset 0 1px 1px rgba(255, 255, 255, .55), inset 0 0 0 1px rgba(255, 255, 255, .28); }
+    @media (prefers-reduced-motion: reduce) { .mp-hand { transition: none; } }
     .mp-foot { display: flex; justify-content: space-between; gap: .5rem; margin-top: .6rem; padding-top: .55rem; border-top: 1px solid rgba(20, 51, 46, .08); }
     .mp-foot .mp-btn { height: 2.3rem; padding: 0 .9rem; border-radius: 100px; font-size: .86rem; font-weight: 650; }
     .mp-foot span { flex: 1; }
@@ -72,30 +90,23 @@
     :root[data-theme="dark"] .mp-cal + .mp-time { border-left-color: rgba(255, 255, 255, .1); }
     :root[data-theme="dark"] .mp-foot { border-top-color: rgba(255, 255, 255, .08); }
     /* Phones: bigger targets, and date over time when both are asked for */
-    @media (pointer: coarse) { .mp-days .mp-btn { height: 2.6rem; } .mp-col .mp-btn { height: 2.75rem; } .mp-col { max-height: 16.5rem; } }
+    @media (pointer: coarse) { .mp-days .mp-btn { height: 2.6rem; } .mp-ampm .mp-btn { height: 2rem; } }
     @media (max-width: 480px) {
-      .mp-body.is-both { flex-direction: column; }
-      .mp-body.is-both .mp-time { justify-content: center; padding: .6rem 0 0; border-left: none; border-top: 1px solid rgba(20, 51, 46, .1); }
-      .mp-body.is-both .mp-col { max-height: 9.5rem; width: 4.2rem; }
+      .mp-body.is-both { flex-direction: column; align-items: center; }
+      .mp-body.is-both .mp-time { align-self: stretch; }
+      .mp-body.is-both .mp-time { width: auto; padding: .7rem 0 0; border-left: none; border-top: 1px solid rgba(20, 40, 50, .1); }
       .mp-cal { width: min(17.5rem, calc(100vw - 2.4rem)); }
     }
-    /* Time: every hour and every five minutes in view at once (no scrolling), AM and PM as two big buttons */
-    .mp-time.is-grids { flex-direction: column; gap: .55rem; width: 13.6rem; }
-    .mp-time.is-grids .mp-lab { display: block; padding: 0 .15rem .2rem; color: var(--slate, #2F4F48); font-size: .76rem; font-weight: 700; }
-    .mp-col.mp-grid { grid-template-columns: repeat(4, 1fr); gap: .2rem; width: auto; max-height: none; overflow: visible; padding: 0; }
-    .mp-col.mp-grid .mp-btn { height: 2.3rem; font-size: .92rem; }
-    .mp-col.mp-ampm { grid-template-columns: 1fr 1fr; gap: .3rem; }
-    .mp-col.mp-ampm .mp-btn { height: 2.6rem; font-size: 1rem; }
     /* One tap sets the whole date and time */
     .mp-quick { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0 0 .7rem; padding: 0 .1rem .65rem; border-bottom: 1px solid rgba(20, 51, 46, .1); }
-    .mp-quick .mp-btn { height: 2.3rem; min-width: 0; padding: 0 .85rem; border-radius: 100px; font-size: .86rem; font-weight: 650; box-shadow: inset 0 0 0 1px rgba(47, 127, 119, .5); background: rgba(47, 127, 119, .1); }
+    .mp-quick .mp-btn { height: 2.3rem; min-width: 0; padding: 0 .85rem; border-radius: 100px; font-size: .86rem; font-weight: 650; box-shadow: inset 0 0 0 1px rgba(20, 40, 50, .2); background: rgba(255, 255, 255, .7); }
     :root[data-theme="dark"] .mp-quick { border-bottom-color: rgba(255, 255, 255, .1); }
     :root[data-theme="dark"] .mp-quick .mp-btn { box-shadow: inset 0 0 0 1px rgba(160, 235, 220, .45); background: rgba(120, 225, 205, .12); }
     .mp-foot .mp-done { height: 2.6rem; padding: 0 1.4rem; font-size: .95rem; }
-    /* The chosen day, hour, minutes and AM/PM: the same aqua glass bead as the tab bars */
+    /* The chosen day, hour, minutes and AM/PM: the same glass bead as the tab bars */
     :root:root .mp-btn[aria-pressed="true"], :root:root .mp-btn[aria-selected="true"] {
-      background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .08) 48%, rgba(40, 160, 142, .22)), rgba(95, 196, 178, .5) !important;
-      box-shadow: inset 0 1px 1px rgba(255, 255, 255, .85), inset 0 0 0 1px rgba(18, 112, 98, .35) !important; color: #06302a;
+      background: linear-gradient(180deg, #fff, rgba(255, 255, 255, .72)) !important;
+      box-shadow: inset 0 1px 1px #fff, inset 0 0 0 1px rgba(20, 40, 50, .24), 0 6px 14px -8px rgba(20, 40, 50, .45) !important; color: #10252b;
     }
     :root[data-theme="dark"]:root .mp-btn[aria-pressed="true"], :root[data-theme="dark"]:root .mp-btn[aria-selected="true"] {
       background: linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, .03) 48%, rgba(120, 235, 212, .18)), rgba(86, 205, 184, .34) !important;
@@ -140,7 +151,7 @@
     const body = document.createElement('div');
     body.className = 'mp-body' + (kind === 'datetime-local' ? ' is-both' : '');
     if (kind !== 'time') body.append(calendar());
-    if (kind !== 'date') body.append(timeCols());
+    if (kind !== 'date') body.append(clock());
     const quick = quickPicks();
     const foot = document.createElement('div');
     foot.className = 'mp-foot';
@@ -232,47 +243,97 @@
     return box;
   }
 
-  function timeCols() {
+  // The time on a clock face: the hour first, then the minutes (the two numbers on top go back and forth between them)
+  function clock() {
+    const step = Math.max(1, Math.round((+cur.input.step || 300) / 60));
+    cur.mode = cur.mode || 'h';
     const box = document.createElement('div');
-    box.className = 'mp-time' + (cur.input.step && +cur.input.step < 300 ? '' : ' is-grids');
+    box.className = 'mp-time';
     box.setAttribute('role', 'group');
     box.setAttribute('aria-label', 'Time');
-    const t = cur.time;
-    const h12 = t ? ((t.h + 11) % 12) + 1 : null, pm = t ? t.h >= 12 : null;
-    const step = Math.max(1, Math.round((+cur.input.step || 300) / 60));
-    const mins = [];
-    for (let m = 0; m < 60; m += step >= 60 ? 60 : step) mins.push(m);
-    if (t && !mins.includes(t.m)) { mins.push(t.m); mins.sort((a, b) => a - b); }
-    const grids = box.classList.contains('is-grids');
-    const col = (label, items, isOn, pick, shape) => {
-      const c = document.createElement('div');
-      c.className = 'mp-col' + (grids ? ' mp-grid' + (shape ? ' ' + shape : '') : ''); c.setAttribute('role', 'listbox'); c.setAttribute('aria-label', label);
-      for (const [text, val] of items) {
-        const b = document.createElement('button');
-        b.type = 'button'; b.className = 'mp-btn'; b.textContent = text; b.setAttribute('role', 'option');
-        b.setAttribute('aria-selected', isOn(val));
-        b.tabIndex = isOn(val) ? 0 : -1;
-        b.addEventListener('click', () => pick(val));
-        c.append(b);
+    box.innerHTML = `<div class="mp-readout">
+        <button type="button" class="mp-btn mp-part" data-part="h" aria-label="Hour"></button><b aria-hidden="true">:</b><button type="button" class="mp-btn mp-part" data-part="m" aria-label="Minutes"></button>
+        <span class="mp-ampm" role="group" aria-label="AM or PM"><button type="button" class="mp-btn" data-pm="0">AM</button><button type="button" class="mp-btn" data-pm="1">PM</button></span>
+      </div>
+      <div class="mp-dial" role="slider" tabindex="0"><i class="mp-hand" aria-hidden="true"></i></div>`;
+    const dial = box.querySelector('.mp-dial'), hand = box.querySelector('.mp-hand');
+    const parts = [...box.querySelectorAll('[data-part]')], ampm = [...box.querySelectorAll('[data-pm]')];
+    const nums = Array.from({ length: 12 }, (_, i) => {
+      const n = document.createElement('span');
+      n.className = 'mp-num'; n.setAttribute('aria-hidden', 'true');
+      n.style.setProperty('--sx', Math.sin(i * Math.PI / 6).toFixed(4));
+      n.style.setProperty('--sy', (-Math.cos(i * Math.PI / 6)).toFixed(4));
+      dial.append(n);
+      return n;
+    });
+    const h12 = (t) => ((t.h + 11) % 12) + 1;
+    let angle = null;
+    function paint() {
+      const t = cur.time, hours = cur.mode === 'h';
+      parts[0].textContent = t ? h12(t) : '--';
+      parts[1].textContent = t ? pad(t.m) : '--';
+      parts.forEach((b) => b.setAttribute('aria-pressed', b.dataset.part === cur.mode));
+      ampm.forEach((b) => b.setAttribute('aria-pressed', !!t && (t.h >= 12) === (b.dataset.pm === '1')));
+      const value = t ? (hours ? h12(t) : t.m) : null;
+      nums.forEach((n, i) => { const v = hours ? i || 12 : i * 5; n.textContent = hours ? v : pad(v); n.classList.toggle('is-on', v === value); });
+      hand.hidden = value == null;
+      if (value != null) {
+        // (the short way round: from 11 to 12 the hand moves on, it doesn't swing back through the whole face)
+        const to = hours ? (value % 12) * 30 : value * 6;
+        angle = angle == null ? to : angle + ((to - angle) % 360 + 540) % 360 - 180;
+        hand.style.rotate = angle + 'deg';
       }
-      if (!c.querySelector('[tabindex="0"]')) c.firstChild.tabIndex = 0;
-      c.addEventListener('keydown', (e) => {
-        const move = { ArrowDown: grids ? 4 : 1, ArrowUp: grids ? -4 : -1, ArrowRight: grids ? 1 : 0, ArrowLeft: grids ? -1 : 0 }[e.key];
-        if (!move) return;
-        e.preventDefault();
-        const all = [...c.children], i = all.indexOf(document.activeElement);
-        all[Math.min(all.length - 1, Math.max(0, i + move))].focus();
-      });
-      return c;
+      dial.setAttribute('aria-label', hours ? 'Hour' : 'Minutes');
+      dial.setAttribute('aria-valuemin', hours ? 1 : 0);
+      dial.setAttribute('aria-valuemax', hours ? 12 : 59);
+      dial.setAttribute('aria-valuenow', value ?? (hours ? 12 : 0));
+      dial.setAttribute('aria-valuetext', value == null ? '--' : hours ? String(value) : pad(value));
+    }
+    // v: the hour (1 to 12) or the minutes, whichever the face is showing
+    function set(v) {
+      const base = cur.time || defaultTime();
+      cur.time = cur.mode === 'h' ? { h: (v % 12) + (base.h >= 12 ? 12 : 0), m: base.m } : { h: base.h, m: v };
+      paint();
+    }
+    function commit() {
+      const had = cur.date;
+      write();
+      // (a time chosen before a day means today: the calendar shows it)
+      if (cur.kind === 'datetime-local' && !had) rebuild('.mp-dial');
+      else paint();
+    }
+    const under = (e) => {
+      const r = dial.getBoundingClientRect();
+      const deg = (Math.atan2(e.clientX - r.x - r.width / 2, -(e.clientY - r.y - r.height / 2)) * 180 / Math.PI + 360) % 360;
+      return cur.mode === 'h' ? Math.round(deg / 30) % 12 || 12 : (Math.round(deg / 6 / step) * step) % 60;
     };
-    const base = () => cur.time || defaultTime();
-    const setT = (h, m) => pickTime({ h, m });
-    const lab = (text, el) => { if (!grids) return [el]; const l = document.createElement('span'); l.className = 'mp-lab'; l.textContent = text; return [l, el]; };
-    box.append(
-      ...lab('Hour', col('Hour', Array.from({ length: 12 }, (_, i) => [pad(i + 1), i + 1]), (v) => v === h12, (v) => { const b = base(); setT((v % 12) + (b.h >= 12 ? 12 : 0), b.m); })),
-      ...lab('Minutes', col('Minutes', mins.map((m) => [pad(m), m]), (v) => t && v === t.m, (v) => { const b = base(); setT(b.h, v); })),
-      ...lab('AM or PM', col('AM or PM', [['AM', false], ['PM', true]], (v) => pm === v, (v) => { const b = base(); setT((b.h % 12) + (v ? 12 : 0), b.m); }, 'mp-ampm')),
-    );
+    let held = false;
+    dial.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); held = true; try { dial.setPointerCapture(e.pointerId); } catch (err) {} set(under(e)); });
+    dial.addEventListener('pointermove', (e) => { if (held) set(under(e)); });
+    dial.addEventListener('pointercancel', () => { held = false; });
+    dial.addEventListener('pointerup', () => {
+      if (!held) return;
+      held = false;
+      if (cur.mode === 'h') cur.mode = 'm';
+      commit();
+    });
+    dial.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cur.mode = cur.mode === 'h' ? 'm' : 'h'; paint(); return; }
+      const move = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
+      if (!move) return;
+      e.preventDefault();
+      const t = cur.time || defaultTime();
+      if (cur.mode === 'h') set((h12(t) - 1 + move + 12) % 12 + 1);
+      else set((t.m - (t.m % step) + move * step + 60) % 60);
+      commit();
+    });
+    parts.forEach((b) => b.addEventListener('click', () => { cur.mode = b.dataset.part; paint(); }));
+    ampm.forEach((b) => b.addEventListener('click', () => {
+      const base = cur.time || defaultTime();
+      cur.time = { h: (base.h % 12) + (b.dataset.pm === '1' ? 12 : 0), m: base.m };
+      commit();
+    }));
+    paint();
     return box;
   }
   function defaultTime() { const n = new Date(); return { h: Math.min(23, n.getHours() + 1), m: 0 }; }
@@ -307,18 +368,8 @@
     if (cur.kind === 'date' && !fromToday) { close(true); return; }
     rebuild();
   }
-  function pickTime(t) {
-    cur.time = t;
-    write();
-    const focused = document.activeElement?.closest?.('.mp-col');
-    const which = focused ? [...focused.parentElement.children].indexOf(focused) : -1;
-    rebuild();
-    if (which >= 0) cur.el.querySelectorAll('.mp-col')[which]?.querySelector('[aria-selected="true"]')?.focus({ preventScroll: true });
-  }
   function rebuild(focusSel) {
-    const scrolls = [...cur.el.querySelectorAll('.mp-col')].map((c) => c.scrollTop);
     build();
-    cur.el.querySelectorAll('.mp-col').forEach((c, i) => { c.scrollTop = scrolls[i] ?? 0; });
     if (focusSel) cur.el.querySelector(focusSel)?.focus({ preventScroll: true });
     else if (cur.focusDay) cur.el.querySelector(`[data-day="${cur.focusDay}"]`)?.focus({ preventScroll: true });
     place();
@@ -344,10 +395,8 @@
     input.setAttribute('aria-expanded', 'true');
     build();
     place();
-    // The chosen time is scrolled into view in each column
-    el.querySelectorAll('.mp-col').forEach((c) => { const on = c.querySelector('[aria-selected="true"]'); if (on) c.scrollTop = on.offsetTop - c.clientHeight / 2 + on.offsetHeight / 2; });
     if (!still) el.animate([{ opacity: 0, transform: 'translateY(-6px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.22, 1, .36, 1)' });
-    (el.querySelector('.mp-days [tabindex="0"]') || el.querySelector('.mp-col [tabindex="0"]'))?.focus({ preventScroll: true });
+    (el.querySelector('.mp-days [tabindex="0"]') || el.querySelector('.mp-dial'))?.focus({ preventScroll: true });
   }
   function place() {
     if (!cur) return;

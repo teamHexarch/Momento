@@ -507,7 +507,7 @@
           ? 'On a Mac: System Settings → Privacy & Security → Location Services: turn it on, and switch on your browser in the list.'
           : 'On Windows: Settings → Privacy & security → Location: turn on Location services and “Let desktop apps access your location”.';
         throw new Error(site === 'granted'
-          ? `Your browser allows Momento, but your computer’s location is turned off. ${computer} Then close and reopen the browser and try again, or type the venue instead.`
+          ? `Your browser allows Momento, but your computer didn’t give it a location. ${computer} If that’s already on, close every browser window, open the browser again and retry. Or type the venue instead.`
           : `Location is blocked for Momento. Click the icon left of the address bar, set Location to Allow and reload. If it still doesn’t work: ${computer} Or type the venue instead.`);
       });
   }

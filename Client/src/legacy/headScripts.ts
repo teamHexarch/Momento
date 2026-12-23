@@ -45,12 +45,14 @@ const bootTemplate = `
   root.dataset.themePref = pref;
   window.__theme = { target: +dark, a: +dark, b: +dark };   // read by the silk shader
 
-  // Still: the device asks for less motion, or "Pause the moving background" is on in Settings (this device). The
-  // styles stop looping animations (html.motion-still), the intro and page arrivals are skipped, and the page's loops
-  // (effects/motion.js) draw one still frame and wait
-  let still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  try { still = still || JSON.parse(localStorage.getItem('momento-settings') || '{}').still === true; } catch (e) {}
-  if (still) root.classList.add('motion-still');
+  // Less motion (the device asks for it): the styles stop looping animations (html.motion-still), the intro and page
+  // arrivals are skipped. "Pause the moving background" in Settings stops only the water (html.water-still); see
+  // effects/motion.js
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let paused = false;
+  try { paused = JSON.parse(localStorage.getItem('momento-settings') || '{}').still === true; } catch (e) {}
+  if (reduced) root.classList.add('motion-still');
+  if (reduced || paused) root.classList.add('water-still');
 
   // A very wide WINDOW (1700px and up) gets bigger type and a wider column (html.is-xl, styles/glass.css). It goes by the window's width, not the page's:
   // zooming out makes the page wider in CSS pixels, which used to switch this on and re-set the whole page (bigger text, a different column)

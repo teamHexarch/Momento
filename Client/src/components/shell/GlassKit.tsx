@@ -794,7 +794,7 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
     addEventListener('scroll', onScroll, { passive: true });
     const look = () => {
       timer = window.setTimeout(look, document.documentElement.classList.contains('perf-lite') ? 1000 : 500);
-      const still = document.documentElement.classList.contains('motion-still');
+      const still = document.documentElement.classList.contains('water-still');
       if (!still) settled = false;
       // (still: the water doesn't drift, so there is nothing new to copy: once the still water is drawn, every piece looks one last
       // time, so a copy taken later by anything (a field being focused, a screenshot) is the same picture and nothing seems to move)

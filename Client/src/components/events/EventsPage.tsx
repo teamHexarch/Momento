@@ -88,10 +88,11 @@ export default function EventsPage() {
                     <p className="ev-status" id="evStatus" role="status"></p>
                   </div>
                   <div className="ev-list" id="evList">
-                    <div className="ev-empty ev-scan ev-scan--cta is-idle panel">
+                    <div className="ev-empty ev-scan ev-scan--cta is-idle panel" data-idle="">
                       <span className="ev-radar" aria-hidden="true"><i></i><i></i><i></i><span className="ev-radar-pin"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></svg></span></span>
                       <h2>Scan to see the events near you</h2>
                       <p>Pick how far to look, then scan to see public events within <b data-range-label="">1 km</b>. Momento asks for your location first, and only uses it when you scan.</p>
+                      <button className="btn btn-dark ev-scan-go" type="button" data-scan=""><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><circle cx="12" cy="12" r="7.5" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /></svg>Use my location</button>
                     </div>
                   </div>
                   <button className="ev-more glass" type="button" id="evMore" hidden></button>

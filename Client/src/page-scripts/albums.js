@@ -1489,6 +1489,7 @@ export default function start() {
           M.i = at;
           fillAlbum(a); refreshCard(a);
           renderSocial(); paintTalk(current()); paintFilm();
+          if (!sliding && !g) { vwPaint(); paintSides(); }
           if (!document.getElementById('vwComments')?.hidden) loadComments(current());
         }
       } else photosChanged(a, M.i);
@@ -1852,6 +1853,8 @@ export default function start() {
       filmCur = cur;
       if (cur) {
         const left = cur.offsetLeft + cur.offsetWidth / 2 - vwFilm.clientWidth / 2;
+        // (the glide is ours: a wheel turned over the strip earlier mustn't make it read a half-way spot as your choice)
+        if (!filmTouch) { filmUser = false; clearTimeout(filmT); }
         // First paint of an album jumps straight there; after that it glides along
         vwFilm.scrollTo({ left, behavior: vwFilm._shown && !still ? 'smooth' : 'auto' });
         vwFilm._shown = true;
@@ -1874,7 +1877,7 @@ export default function start() {
       if (!b) return;
       filmUser = false;   // a tap picks the photo itself; the strip's glide to it isn't a swipe
       const n = +b.dataset.n;
-      if (sliding) { jumpAfter = n; return; }
+      if (sliding) { jumpAfter = b.dataset.id; return; }
       if (n === M.i) return;
       if (n === stepTarget(1)) slideTo(1); else if (n === stepTarget(-1)) slideTo(-1); else show(n);
       hideSwipeHint(true);
@@ -1967,9 +1970,9 @@ export default function start() {
       if (el.dataset.want === url && el.getAttribute('src')) return;
       el.dataset.want = url;
       el.decoding = 'async';
+      el.removeAttribute('src');   // an <img> goes on showing its last picture until the new one is decoded: never that
       const sharp = () => { if (el.dataset.want !== url) return; el.style.width = ''; el.style.height = ''; el.style.opacity = ''; el.src = url; };
       if (isReady(url)) { sharp(); return; }
-      el.removeAttribute('src');
       el.style.width = ''; el.style.height = '';
       el.style.opacity = '0';
       gate.then(() => { if (el.dataset.want === url) cacheImg(url).p.then(sharp); });
@@ -1987,6 +1990,9 @@ export default function start() {
       const seq = ++vwSeq, url = urlAt(i);
       const full = cacheImg(url, 'high');
       gate = isReady(url) ? Promise.resolve() : full.p;
+      // another photo than the one showing: empty it first, so the old picture is never drawn in its place
+      const id = M.a?.photoItems?.[i]?.id || url;
+      if (vwImg.dataset.id !== String(id)) { vwImg.removeAttribute('src'); vwImg.dataset.id = id; }
       const show = (late) => {
         if (seq !== vwSeq) return;
         vwImg.style.width = ''; vwImg.style.height = ''; vwImg.style.opacity = ''; vwImg.src = url; vwImg.alt = alt;
@@ -2083,7 +2089,12 @@ export default function start() {
       // request is raised to high priority (its side stays empty until the finished photo is in: no old photo, no soft stand-in)
       if (!isReady(urlAt(t))) cacheImg(urlAt(t), 'high');
       sliding = true;
+      const tid = M.a.photoItems?.[t]?.id;   // followed by its id: someone's new upload mid-slide moves every number along
       fillSide(d > 0 ? vwNextImg : vwPrevImg, t);   // (already there, unless the album just changed)
+      // The buttons, reactions and count change with the photo as it starts to move, not once it has landed (and a tap on
+      // them mid-slide is for the photo coming in)
+      M.i = t;
+      renderSocial();
       const off = sideOff(), side = d > 0 ? vwNextImg : vwPrevImg, left = Math.abs(-d * off - fromDx);
       // Quicker when the finger was moving fast, never slower than a calm 340ms
       const duration = quick ? 190 : clamp(speed ? left / Math.max(Math.abs(speed) * 1.6, .9) : 340, 160, 340);
@@ -2094,11 +2105,12 @@ export default function start() {
       runs[0].finished.then(() => {
         // The main photo takes over exactly what slid in (the same picture, at the same size), then everything
         // snaps back home unseen
-        M.i = t;
         vwSeq++;
         vwImg.style.width = side.style.width; vwImg.style.height = side.style.height; vwImg.style.opacity = side.style.opacity;
         const src = side.getAttribute('src');
         const land = () => {
+          const at = tid ? M.a?.photoItems?.findIndex((p) => p.id === tid) : -1;
+          M.i = at >= 0 ? at : Math.min(t, (M.a?.pics.length || 1) - 1);
           side.dataset.want = '';
           runs.forEach((a) => a.cancel());
           sliding = false;
@@ -2106,7 +2118,8 @@ export default function start() {
           runQueuedSlide();
         };
         // (the animations hold the main picture off to the side until the new photo is decoded: the old one never shows again)
-        if (src) { vwImg.src = src; Promise.race([vwImg.decode().catch(() => {}), new Promise((r) => setTimeout(r, 300))]).then(land); }
+        // (waits for the decode however long it takes: giving up early could show the photo you just left)
+        if (src) { vwImg.dataset.id = tid || ''; vwImg.src = src; Promise.race([vwImg.decode().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]).then(land); }
         else { vwImg.style.opacity = '0'; land(); }
       }, () => { sliding = false; queuedSlide = 0; });
       navigator.vibrate?.(4);
@@ -2118,9 +2131,9 @@ export default function start() {
     const queueSlide = (d) => { queuedSlide = clamp(queuedSlide + d, -30, 30); };
     function runQueuedSlide() {
       if (jumpAfter != null) {
-        const n = jumpAfter;
+        const n = M.a?.photoItems?.findIndex((p) => p.id === jumpAfter) ?? -1;
         jumpAfter = null; queuedSlide = 0;
-        if (viewer.open && !viewer._closing && n !== M.i) { show(n); hideSwipeHint(true); }
+        if (viewer.open && !viewer._closing && n >= 0 && n !== M.i) { show(n); hideSwipeHint(true); }
         return;
       }
       const q = queuedSlide;
@@ -2160,7 +2173,7 @@ export default function start() {
       if (still) return;
       // The dark fades up, the bars follow, and the photo grows out of the album's photo into place
       vwBg.animate({ opacity: [0, 1] }, { duration: 320, easing: 'ease-out' });
-      for (const el of viewer.querySelectorAll('.vw-top, .vw-foot, .vw-film')) el.animate({ opacity: [0, 1] }, { duration: 260, delay: 160, easing: 'ease-out', fill: 'backwards' });
+      for (const el of viewer.querySelectorAll('.vw-top, .vw-foot, .vw-film')) el.animate({ opacity: [0, 1] }, { duration: 120, easing: 'ease-out' });
       const go = () => {
         const a = from?.getBoundingClientRect(), b = vwImg.getBoundingClientRect();
         if (!a || !a.width || !b.width) { vwImg.animate([{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: SOFT_EASE }); return; }
@@ -2300,16 +2313,17 @@ export default function start() {
       Z.max = clamp(((vwImg.naturalWidth || w) / w) * 2, 6, 10);
       return true;
     }
-    // How far the photo may move at scale s: its edges stay at or beyond the screen's (a photo still smaller
-    // than the screen one way may sit anywhere that way, as long as all of it stays on screen)
+    // How far the photo may move at scale s. Where it is wider (or taller) than the screen, its edges stay at or beyond
+    // the screen's; where it isn't, it stays in its own centred place (it can't be dragged about on the dark)
     function zBounds(s) {
       const f = Z.fit, W = f.w * s, H = f.h * s, vw = innerWidth, vh = innerHeight;
-      const rx = W > vw ? [vw - f.cx - W / 2, W / 2 - f.cx] : [W / 2 - f.cx, vw - f.cx - W / 2];
-      const ry = H > vh ? [vh - f.cy - H / 2, H / 2 - f.cy] : [H / 2 - f.cy, vh - f.cy - H / 2];
-      // (at the fitted size the photo stays exactly where it sits)
-      const k = clamp((s - 1) / .25, 0, 1);
-      return { x0: Math.min(0, rx[0]) * (1 - k) + rx[0] * k, x1: Math.max(0, rx[1]) * (1 - k) + rx[1] * k, y0: Math.min(0, ry[0]) * (1 - k) + ry[0] * k, y1: Math.max(0, ry[1]) * (1 - k) + ry[1] * k };
+      return {
+        x0: W > vw ? Math.min(0, vw - f.cx - W / 2) : 0, x1: W > vw ? Math.max(0, W / 2 - f.cx) : 0,
+        y0: H > vh ? Math.min(0, vh - f.cy - H / 2) : 0, y1: H > vh ? Math.max(0, H / 2 - f.cy) : 0,
+      };
     }
+    // Zooming back out, close to the fitted size counts as fitted: it goes home by itself
+    const nearFit = (s, from) => (s < from && s < 1.3 ? 1 : s);
     const zClampXY = (s, x, y) => { const b = zBounds(s); return [clamp(x, b.x0, b.x1), clamp(y, b.y0, b.y1)]; };
     // Past an edge it gives a little, like a rubber band
     const give = (v, lo, hi) => (v < lo ? lo - (lo - v) / (1 + (lo - v) / 160) : v > hi ? hi + (v - hi) / (1 + (v - hi) / 160) : v);
@@ -2385,9 +2399,9 @@ export default function start() {
       Z.tick = requestAnimationFrame(zTick);
     }
     // After a pinch or a drag: back within the limits (zoom and edges), smoothly
-    function zSettle(px = innerWidth / 2, py = innerHeight / 2) {
+    function zSettle(px = innerWidth / 2, py = innerHeight / 2, zoomedOut = false) {
       if (!Z.fit && !zMeasure()) return;
-      if (Z.s < 1.02) { zAnimTo(1, 0, 0); return; }
+      if (Z.s < 1.02 || (zoomedOut && Z.s < 1.3)) { zAnimTo(1, 0, 0); return; }
       const s = Math.min(Z.s, Z.max);
       let [x, y] = s !== Z.s ? zAround(s, px, py) : [Z.x, Z.y];
       [x, y] = zClampXY(s, x, y);
@@ -2408,8 +2422,9 @@ export default function start() {
     }
     function setZoom(lv, x = innerWidth / 2, y = innerHeight / 2, animate = false) {
       if (!zMeasure()) return;
+      const from = zTarget();
       Z.anim = null; Z.fling = null;
-      const s = clamp(lv, 1, Z.max);
+      const s = nearFit(clamp(lv, 1, Z.max), from);
       let [tx, ty] = zAround(s, x, y);
       [tx, ty] = zClampXY(s, tx, ty);
       if (animate) zAnimTo(s, tx, ty);
@@ -2465,7 +2480,7 @@ export default function start() {
       if (!w || !viewer.open || !zMeasure()) return;
       Z.anim = null; Z.fling = null;
       if (w.f !== 1) {
-        const s = clamp(Z.s * w.f, 1, Z.max);
+        const s = nearFit(clamp(Z.s * w.f, 1, Z.max), Z.s);
         [Z.x, Z.y] = zClampXY(s, ...zAround(s, w.px, w.py));
         Z.s = s;
       }
@@ -2497,7 +2512,7 @@ export default function start() {
       if (!gz) return;
       const at = gz;
       gz = null;
-      zSettle(at.px, at.py);
+      zSettle(at.px, at.py, Z.s < at.s0);
     });
 
     // Gestures on the photo. Touch: swipe sideways to move between photos (the next one rides in with your
@@ -2640,9 +2655,10 @@ export default function start() {
       if (!s) return;
       if (s.pinch) {
         // One finger still down on a zoomed photo: it carries on moving it
-        if (fingers.size === 1 && Z.s > 1.01) { const p = [...fingers.values()][0]; startPan(p.x, p.y, 'touch', null, true); return; }
+        const out = Z.s < s.s0;
+        if (fingers.size === 1 && Z.s > 1.01 && !(out && Z.s < 1.3)) { const p = [...fingers.values()][0]; startPan(p.x, p.y, 'touch', null, true); return; }
         g = null;
-        zSettle(s.cx, s.cy);
+        zSettle(s.cx, s.cy, out);
         return;
       }
       if (s.pan) {
@@ -2687,6 +2703,9 @@ export default function start() {
       g = null;
     });
     vwStage.addEventListener('dblclick', (e) => e.preventDefault());
+    // A drag here is always a swipe or a look around, never the browser dragging something off the page (it took the
+    // swipe away: a mouse drag beside the photo selected text, and the next drag carried that text instead)
+    vwStage.addEventListener('dragstart', (e) => e.preventDefault());
     vwStage.addEventListener('contextmenu', (e) => { if (e.pointerType && e.pointerType !== 'mouse') e.preventDefault(); });
     // A double-tap gives the photo a ❤️ reaction. It never takes one away: if you've already reacted, your
     // reaction stays and just pops again
