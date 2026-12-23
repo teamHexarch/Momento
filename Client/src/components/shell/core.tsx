@@ -13,7 +13,6 @@ export const shell = {
 };
 
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-export const phoneStill = () => matchMedia('(max-width: 600px)').matches;
 export const SUPPORT = 'support@hexarch.org'; // placeholder address
 export const firstName = (n: string | undefined | null) => (n || '').trim().split(/\s+/)[0] || '';
 

@@ -474,8 +474,6 @@
     .ev-ask .rp-err { min-height: 1.2em; margin: 0; color: #a33a2c; font-size: .85rem; font-weight: 600; }
     .ev-ask .rp-err:empty { min-height: 0; }
     :root[data-theme="dark"] .ev-ask .rp-err { color: #ffb4a8; }
-    /* Phones: the window is simply there when it opens */
-    @media (max-width: 600px) { .ev-ask[open] { animation: none; } }
     @media (prefers-reduced-motion: reduce) { .ev-ask[open], .ev-shots img, .ev-flash.is-on { animation: none; } }`;
   document.head.append(css);
 
