@@ -4,6 +4,7 @@ import { User } from '../models/User.js';
 import { Photo } from '../models/Photo.js';
 import { Report } from '../models/Report.js';
 import { Takedown } from '../models/Takedown.js';
+import { HeldPhoto } from '../models/HeldPhoto.js';
 import { ModerationDecision } from '../models/ModerationDecision.js';
 import { UploadCheck } from '../models/UploadCheck.js';
 import { Album } from '../models/Album.js';
@@ -25,7 +26,23 @@ const id = (v) => { if (!mongoose.isValidObjectId(v)) throw new HttpError(404, '
 export async function reports(req, res) {
   const status = ['open', 'removed', 'dismissed'].includes(req.query.status) ? req.query.status : 'open';
   const rows = await Report.find({ status }).sort({ createdAt: -1 }).limit(200).lean();
-  res.json({ reports: rows.map((r) => ({ id: String(r._id), photo: String(r.photo), album: String(r.album), reporter: r.reporter ? String(r.reporter) : null, source: r.source || 'user', reason: r.reason, note: r.note, status: r.status, at: r.createdAt })) });
+  // For the review page: the album's name, and where the photo is now (photoState): 'shown' in its album, 'hidden' from
+  // everyone by reports, in the 'bin', 'deleted' (kept for staff only, services/heldPhotos.js) or 'gone' (nothing to decide)
+  const [photos, held, albums] = await Promise.all([
+    Photo.find({ _id: { $in: rows.map((r) => r.photo) } }, 'flaggedAt auditHidden deletedAt').lean(),
+    HeldPhoto.find({ _id: { $in: rows.map((r) => r.photo) } }, 'albumName').lean(),
+    Album.find({ _id: { $in: rows.map((r) => r.album) } }, 'name deletedAt').setOptions({ withDeleted: true }).lean(),
+  ]);
+  const byId = (list) => new Map(list.map((x) => [String(x._id), x]));
+  const photoOf = byId(photos), heldOf = byId(held), albumOf = byId(albums);
+  const where = (r) => {
+    const photo = photoOf.get(String(r.photo)), album = albumOf.get(String(r.album));
+    if (heldOf.has(String(r.photo))) return 'deleted';
+    if (!photo) return 'gone';
+    return photo.flaggedAt || photo.auditHidden ? 'hidden' : photo.deletedAt || album?.deletedAt ? 'bin' : 'shown';
+  };
+  res.json({ reports: rows.map((r) => ({ id: String(r._id), photo: String(r.photo), album: String(r.album), reporter: r.reporter ? String(r.reporter) : null, source: r.source || 'user', reason: r.reason, note: r.note, status: r.status, at: r.createdAt,
+    albumName: albumOf.get(String(r.album))?.name || heldOf.get(String(r.photo))?.albumName || null, photoState: where(r) })) });
 }
 
 // POST /api/admin/reports/:id/dismiss  Nothing wrong: the report closes, and if reports had hidden the
