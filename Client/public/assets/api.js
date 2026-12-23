@@ -30,6 +30,10 @@ for (const type of ['pageswap', 'pagereveal']) {
   });
 }
 
+// Closing the photo picker without choosing makes the browser send "cancel" from the file field, and it travels up to the
+// window the field is in, where "cancel" means Esc: the album closed, the QR scanner turned its camera off. It stops here.
+window.addEventListener('cancel', (e) => { if (e.target instanceof HTMLInputElement && e.target.type === 'file') e.stopPropagation(); }, true);
+
 // The header's section links: the highlight slides to the section pressed, then the page changes. The slide runs on the
 // page you are leaving, which is idle, so it never stutters while the next page is starting up; that page then opens with
 // its highlight already in the same place. (styles/design.css: .nav-glide)
