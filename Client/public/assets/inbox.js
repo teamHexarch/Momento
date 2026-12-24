@@ -22,6 +22,7 @@
     invite: svg('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>', 16),
     closing: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', 16),
     'game-won': svg('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>', 16),
+    'photo-held': svg('<path d="M12 3.5 5 6v5.5c0 4.3 2.9 7.7 7 9 4.1-1.3 7-4.7 7-9V6z"/><path d="M12 8.5v4M12 15.5h.01"/>', 16),
     other: svg(BELL, 16),
   };
   // The same pictures, small, for the badge on each notification's avatar
@@ -32,6 +33,7 @@
     invite: svg('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>', 11),
     closing: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', 11),
     'game-won': svg('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/>', 11),
+    'photo-held': svg('<path d="M12 3.5 5 6v5.5c0 4.3 2.9 7.7 7 9 4.1-1.3 7-4.7 7-9V6z"/>', 11),
     other: svg(BELL, 11),
   };
   // Kinds that ask something of you. While unread they sit at the top under "Needs you", with a button

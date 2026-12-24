@@ -54,7 +54,7 @@ export async function submit(album, user, roundId, file) {
   const key = `temp-minigames/${album._id}/${round._id}/${id}.jpg`, thumbKey = `${key}.thumb.webp`;
   await Promise.all([saveFile(key, clean.preview, clean.previewMimeType), saveFile(thumbKey, clean.thumbnail, 'image/webp')]);
   try {
-    const e = await ContestEntry.create({ round: round._id, album: album._id, user: user._id, key, thumbKey, mime: clean.previewMimeType, level });
+    const e = await ContestEntry.create({ round: round._id, album: album._id, user: user._id, key, thumbKey, mime: clean.previewMimeType, cleaned: 1, level });
     forgetGames(album._id);
     return { id: String(e._id), ...links(round, e) };
   } catch (error) {

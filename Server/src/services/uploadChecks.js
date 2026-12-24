@@ -7,7 +7,7 @@ import { Album } from '../models/Album.js';
 import { User } from '../models/User.js';
 import { Membership } from '../models/Membership.js';
 import { groupPeopleOf, wasRemoved } from './groupAccess.js';
-import { notifyPhotos } from './notifyService.js';
+import { notify, notifyPhotos } from './notifyService.js';
 import { scan, checkIsOff, isAllowedFile } from './nsfwService.js';
 import * as rekognition from './rekognitionService.js';
 import { isBanned } from './contentSafety.js';
@@ -56,6 +56,29 @@ export async function queueUpload(album, user, hash, originalName, file) {
     if (error.code === 11000) return UploadCheck.findOne(key).orFail();
     throw error;
   }
+}
+
+// The album or the account is being deleted: every upload goes, except the ones staff still have to look at. Those stay
+// for them alone until they decide (adminController.decide, legalHoldUpload), so nobody can destroy a photo by deleting
+// what it's in. Returns the kept uploads' ids. Safe to run again.
+export async function discardAllBut(filter) {
+  const waiting = await UploadCheck.find({ $and: [filter, { state: 'review', kept: null }] }, 'album user').lean();
+  if (waiting.length) {
+    const [albums, people] = await Promise.all([
+      Album.find({ _id: { $in: waiting.map((w) => w.album) } }, 'name code').setOptions({ withDeleted: true }).lean(),
+      User.find({ _id: { $in: waiting.map((w) => w.user) } }, 'name email').lean(),
+    ]);
+    const byId = (rows) => new Map(rows.map((r) => [String(r._id), r]));
+    const albumOf = byId(albums), personOf = byId(people);
+    // (state again: staff may have decided on one meanwhile)
+    await UploadCheck.bulkWrite(waiting.map((w) => {
+      const album = albumOf.get(String(w.album)), person = personOf.get(String(w.user));
+      return { updateOne: { filter: { _id: w._id, state: 'review' }, update: { $set: { kept: {
+        albumName: album?.name, albumCode: album?.code, uploaderName: person?.name, uploaderEmail: person?.email, at: new Date() } } } } };
+    }));
+  }
+  await discardChecks({ $and: [filter, { kept: null }] });
+  return UploadCheck.distinct('_id', { $and: [filter, { kept: { $ne: null } }] });
 }
 
 export async function discardChecks(filter) {
@@ -123,6 +146,13 @@ async function decline(job, owns, { scores, reason, entry, explicit = false, sta
   if (staff) await holdForStaff(job);
 }
 
+// The host hears that a guest's photo is waiting for staff: that it is, not whose it is or what's in it. One notification
+// per album, brought back to the top when another photo is held
+export async function tellHostHeld({ album, user }) {
+  const host = (await Album.findById(album, 'host').lean())?.host;
+  if (host && !host.equals(user)) await notify({ user: host, type: 'photo-held', album });
+}
+
 // Straight to staff, as if the uploader had asked (privacyController.requestReview): due 2 working days after the
 // upload, and staff are emailed with a link to it. Used by the minors check (someone in it may be under 18).
 async function holdForStaff(job) {
@@ -130,6 +160,7 @@ async function holdForStaff(job) {
   const before = await ModerationDecision.findOneAndUpdate({ _id: job._id, status: 'final' },
     { $set: { status: 'review-requested', requestedAt: new Date(), dueDay: dueDay(job.createdAt || new Date()) } }, { returnDocument: 'after' });
   if (!before) return;
+  await tellHostHeld(job);
   const user = await User.findById(job.user, 'name email');
   const { tellStaffAboutReview } = await import('./reviewAlerts.js');
   tellStaffAboutReview({ decision: { ...before.toObject(), id: before.id }, fileName: job.originalName, user })

@@ -30,7 +30,7 @@ export default function AlbumModal() {
             <section className="ab-pulse" id="abPulse" role="dialog" aria-label="Album activity" tabIndex={-1} hidden>
               <header className="pulse-head"><b>Activity</b><button className="pulse-link" type="button" id="pulseRead">Mark all read</button></header>
               <div className="pulse-list" id="pulseList" aria-live="polite"></div>
-              <footer className="pulse-foot"><span>Guests join without asking.</span><button className="pulse-link" type="button" id="pulseMute">Mute this album</button></footer>
+              <footer className="pulse-foot"><span>People from the map ask you first.</span><button className="pulse-link" type="button" id="pulseMute">Mute this album</button></footer>
             </section>
           </header>
           <header className="ab-head ab-selhead" id="abSelHead" hidden>

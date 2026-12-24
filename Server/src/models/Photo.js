@@ -12,6 +12,9 @@ const photoSchema = new mongoose.Schema({
   viewKey: String,
   previewKey: String,
   previewMimeType: String,
+  // Its file has been through the stricter clean-up (services/oldPhotos.js); cleanTries: how often that failed
+  cleaned: Number,
+  cleanTries: Number,
   originalName: { type: String, default: '' },
   mimeType: { type: String, required: true },
   size: { type: Number, required: true },

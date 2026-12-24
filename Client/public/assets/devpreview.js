@@ -229,7 +229,7 @@
     role: a.role, ...albumLifecycle(a), live: albumLifecycle(a).status === 'live',
     joiningOpen: a.joiningOpen ?? true, locationRequired: a.locationRequired ?? true,
     joinDeadline: a.joinDeadline, requests: a.requests || [],
-    zone: a.zone?.radiusM ? a.zone : undefined, visibility: a.visibility || 'invite', ...(a.role === 'host' && a.visibility === 'public' && { approveGuests: a.approveGuests !== false }),
+    zone: a.zone?.radiusM ? a.zone : undefined, visibility: a.visibility || 'invite',
     code: a.role === 'host' ? a.code : undefined, photos: a.photos - hiddenCount(a), mine: a.mine, guests: a.guests, trashCount: a.role === 'host' ? trashOf(a).length : 0,
     pics: [...visibleOf(a)].sort((x, y) => scoreOf(y) - scoreOf(x)).slice(0, 12).map((p) => p.thumbnailUrl), hostName: a.hostName, hostIsYou: a.role === 'host',
     cover: coverOf(a), hasHostCover: !!a.coverData, keepHostCover: !!a.keepHostCover,
@@ -259,8 +259,8 @@
   // An upcoming public event shows its host's cover on the Events map (browsers already using the preview get it once)
   const EVENT_COVER = '/assets/photos/1011-480.webp';
   if (!state.seededCovers) { state.seededCovers = 1; const e5 = (state.events || []).find((e) => e.id === 'e5'); if (e5) e5.coverData = EVENT_COVER; save(); }
-  // The City Marathon lets anyone at the venue in; the other public events ask their host first
-  const needsHost = (e) => e.id !== 'e1' && e.approveGuests !== false;
+  // Public events always ask their host first
+  const needsHost = () => true;
   // Five public events around a spot: two you're inside (so you can try joining), the rest a bit further
   function seedEvents(at) {
     const off = (n, e) => ({ lat: at.lat + n / 111320, lng: at.lng + e / (111320 * Math.cos(at.lat * Math.PI / 180)) });
@@ -539,7 +539,7 @@
       const album = state.albums.find(a => a.id === control[1]);
       if (!album) return fail(404, 'Album not found.');
       if (album.role !== 'host') return fail(404, 'Event not found.');
-      for (const key of ['joiningOpen','locationRequired','joinDeadline','approveGuests']) {
+      for (const key of ['joiningOpen','locationRequired','joinDeadline']) {
         if (key in body) album[key] = body[key];
       }
       save(); return { body: { ok: true } };
@@ -771,7 +771,7 @@
       if (body.groupId && (state.groups || []).some((g) => g.id === body.groupId)) a.groupId = body.groupId;
       a.eventUploadWindow = !a.groupId || body.eventUploadWindow === true;
       // Event times, venue and zone, as assets/event.js sends them
-      for (const k of ['startsAt', 'endsAt', 'uploadLeadMin', 'zone', 'venue', 'visibility', 'approveGuests']) if (body[k] != null) a[k] = body[k];
+      for (const k of ['startsAt', 'endsAt', 'uploadLeadMin', 'zone', 'venue', 'visibility']) if (body[k] != null) a[k] = body[k];
       state.albums.unshift(a); save();
       return { status: 201, body: { album: summary(a) } };
     }

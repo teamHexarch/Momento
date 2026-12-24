@@ -47,6 +47,28 @@ export function verificationHtml(user, link, hours = 24) {
   });
 }
 
+// Signing up: the code that makes the account (services/signupService.js)
+export function signupCodeHtml(person, code, minutes = 30) {
+  const first = firstName(person);
+  return layout({
+    heading: 'Your code to join Momento',
+    paragraphs: [`${first ? `Hi ${first}, enter` : 'Enter'} this code in Momento to finish making your account:`],
+    code,
+    footer: `It works for ${minutes} minutes. If you didn’t sign up, you can ignore this email: no account is made without the code. Never give the code to anyone.`,
+  });
+}
+
+// Someone (usually the owner, who forgot) used an address that already has an account
+export function alreadyRegisteredHtml(user, link) {
+  const first = firstName(user);
+  return layout({
+    heading: 'You already have an account',
+    paragraphs: [`${first ? `Hi ${first}, someone` : 'Someone'} tried to use this email for a Momento account, and it already has one. If it was you, log in instead. If you’ve forgotten your password, choose “Forgot your password?” there.`],
+    button: { href: link, label: 'Log in' },
+    footer: 'If it wasn’t you, you can ignore this email. Nothing about your account has changed, and we didn’t tell them it exists.',
+  });
+}
+
 export function resetHtml(user, link, minutes = 60) {
   const first = firstName(user);
   return layout({

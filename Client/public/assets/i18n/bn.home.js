@@ -136,7 +136,7 @@ Momento.i18n.add({"Momento | Moments, kept.":"Momento | মুহূর্ত, �
 "Google’s window didn’t open. Allow pop-ups for this site and try again.":"Google-এর উইন্ডো খোলেনি। এই সাইটের জন্য পপ-আপের অনুমতি দিয়ে আবার চেষ্টা করুন।",
 "Use at least 8 characters for your password.":"পাসওয়ার্ডে অন্তত ৮টি অক্ষর রাখুন।",
 "By continuing with Google, you confirm you’re 16 or older and agree to Momento’s {0} and {1}.":"Google দিয়ে চালিয়ে গেলে আপনি নিশ্চিত করছেন যে আপনার বয়স ১৬ বা তার বেশি এবং আপনি Momento-র {0} ও {1}-তে সম্মত।",
-"By creating an account, you confirm you’re 16 or older and agree to Momento’s {0} and {1}. Please verify your email after signing up.":"অ্যাকাউন্ট তৈরি করে আপনি নিশ্চিত করছেন যে আপনার বয়স ১৬ বা তার বেশি এবং আপনি Momento-র {0} ও {1}-তে সম্মত। সাইন আপের পরে আপনার ইমেল যাচাই করুন।",
+"By creating an account, you confirm you’re 16 or older and agree to Momento’s {0} and {1}. We’ll email you a code to finish.":"অ্যাকাউন্ট তৈরি করে আপনি নিশ্চিত করছেন যে আপনার বয়স ১৬ বা তার বেশি এবং আপনি Momento-র {0} ও {1}-তে সম্মত। শেষ করার জন্য আমরা আপনাকে ইমেলে একটি কোড পাঠাব।",
 "One quick check, then you’re in.":"একটি ছোট যাচাই, তারপরই আপনি ভেতরে।",
 "Creating your account…":"আপনার অ্যাকাউন্ট তৈরি হচ্ছে…",
 "Logging in…":"লগ ইন হচ্ছে…",
@@ -167,4 +167,9 @@ Momento.i18n.add({"Momento | Moments, kept.":"Momento | মুহূর্ত, �
 "Start the change again from Settings.":"সেটিংস থেকে আবার পরিবর্তন শুরু করুন।",
 "Log in to choose a device to log out.":"লগ আউট করার ডিভাইস বাছতে লগ ইন করুন।",
 "This verification link has expired":"এই যাচাইয়ের লিংকের মেয়াদ শেষ",
-"It may already have been used. Sign in to check your account or request a new link.":"এটি হয়তো আগেই ব্যবহার হয়েছে। অ্যাকাউন্ট দেখতে বা নতুন লিংক চাইতে সাইন ইন করুন।"});
+"It may already have been used. Sign in to check your account or request a new link.":"এটি হয়তো আগেই ব্যবহার হয়েছে। অ্যাকাউন্ট দেখতে বা নতুন লিংক চাইতে সাইন ইন করুন।",
+"Check your email":"আপনার ইমেল দেখুন",
+"We sent an email to $1. Type the 6-digit code from it here. If it isn’t there, look in spam.":"আমরা $1-এ একটি ইমেল পাঠিয়েছি। তাতে থাকা ৬ সংখ্যার কোডটি এখানে লিখুন। না পেলে স্প্যামে দেখুন।",
+"Finish signing up":"সাইন আপ শেষ করুন",
+"Use a different email":"অন্য ইমেল ব্যবহার করুন",
+"A new email is on its way. Only the code in the newest one works.":"নতুন ইমেল আসছে। শুধু সবচেয়ে নতুন ইমেলের কোডটি কাজ করবে।"});

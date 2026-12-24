@@ -136,7 +136,7 @@ Momento.i18n.add({"Momento | Moments, kept.":"Momento | Моменты — на 
 "Google’s window didn’t open. Allow pop-ups for this site and try again.":"Окно Google не открылось. Разрешите всплывающие окна для этого сайта и попробуйте снова.",
 "Use at least 8 characters for your password.":"Пароль должен быть не короче 8 символов.",
 "By continuing with Google, you confirm you’re 16 or older and agree to Momento’s {0} and {1}.":"Продолжая через Google, вы подтверждаете, что вам 16 лет или больше, и принимаете {0} и {1} Momento.",
-"By creating an account, you confirm you’re 16 or older and agree to Momento’s {0} and {1}. Please verify your email after signing up.":"Создавая аккаунт, вы подтверждаете, что вам 16 лет или больше, и принимаете {0} и {1} Momento. После регистрации подтвердите свою почту.",
+"By creating an account, you confirm you’re 16 or older and agree to Momento’s {0} and {1}. We’ll email you a code to finish.":"Создавая аккаунт, вы подтверждаете, что вам 16 лет или больше, и принимаете {0} и {1} Momento. Чтобы завершить регистрацию, мы пришлём код на почту.",
 "One quick check, then you’re in.":"Быстрая проверка — и готово.",
 "Creating your account…":"Создаём аккаунт…",
 "Logging in…":"Входим…",
@@ -167,4 +167,9 @@ Momento.i18n.add({"Momento | Moments, kept.":"Momento | Моменты — на 
 "Start the change again from Settings.":"Начните смену заново в настройках.",
 "Log in to choose a device to log out.":"Войдите, чтобы выбрать устройство для выхода.",
 "This verification link has expired":"Срок действия ссылки подтверждения истёк",
-"It may already have been used. Sign in to check your account or request a new link.":"Возможно, ей уже воспользовались. Войдите, чтобы проверить аккаунт или запросить новую ссылку."});
+"It may already have been used. Sign in to check your account or request a new link.":"Возможно, ей уже воспользовались. Войдите, чтобы проверить аккаунт или запросить новую ссылку.",
+"Check your email":"Проверьте почту",
+"We sent an email to $1. Type the 6-digit code from it here. If it isn’t there, look in spam.":"Мы отправили письмо на $1. Введите здесь 6-значный код из него. Если письма нет, проверьте спам.",
+"Finish signing up":"Завершить регистрацию",
+"Use a different email":"Указать другую почту",
+"A new email is on its way. Only the code in the newest one works.":"Новое письмо уже в пути. Действует только код из самого последнего."});

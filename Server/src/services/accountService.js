@@ -7,6 +7,7 @@ import { removeFile } from './storageService.js';
 import { Photo } from '../models/Photo.js';
 import { EmailToken } from '../models/EmailToken.js';
 import { sendEmail, isEmailConfigured } from './emailService.js';
+import { sendTakenEmail } from './signupService.js';
 import { issueToken, redeemTokenRow, peekTokenRow } from './emailTokenService.js';
 import { deletePhotos } from './storageService.js';
 import { emailApproveHtml, emailChangeHtml, emailChangedHtml } from './emailTemplates.js';
@@ -43,12 +44,16 @@ export async function peekEmailApproval(token) {
 }
 
 // Step 2: approved from the current inbox, so the new address gets its confirm link.
-// Returns 'approved', 'taken' or 'invalid'.
+// Returns 'approved' or 'invalid'.
 export async function approveEmailChange(token) {
   const found = await redeemTokenRow(token, 'email-approve');
   if (!found?.row.newEmail) return 'invalid';
   const { user, row } = found;
-  if (await User.exists({ email: row.newEmail, _id: { $ne: user._id } })) return 'taken';
+  // The new address has an account of its own: the answer is the same (audit L2) and that inbox is told instead
+  if (await User.exists({ email: row.newEmail, _id: { $ne: user._id } })) {
+    await sendTakenEmail(row.newEmail);
+    return 'approved';
+  }
   const confirm = await issueToken(user, 'email', CHANGE_HOURS * 60, { newEmail: row.newEmail });
   const link = `${config.publicUrl}/api/auth/email/confirm?token=${confirm}`;
   if (!isEmailConfigured() && !config.isProduction) console.log(`[email not set up] Email change confirm link for ${user.email} -> ${row.newEmail}: ${link}`);
@@ -113,8 +118,9 @@ export async function deleteAccount(user) {
   const { removeCoverFiles } = await import('./coverService.js');
   await removeCoverFiles(hosted.flatMap((a) => [a.cover?.key, a.cover?.thumbKey]));
   const hostedIds = hosted.map((a) => a._id);
-  const { discardChecks } = await import('./uploadChecks.js');
-  await discardChecks({ $or: [{ album: { $in: hostedIds } }, { user: user._id }] });
+  // Photos waiting for staff review are kept for staff only, with the record of why they were held
+  const { discardAllBut } = await import('./uploadChecks.js');
+  const waiting = await discardAllBut({ $or: [{ album: { $in: hostedIds } }, { user: user._id }] });
   const photos = await Photo.find({ $or: [{ album: { $in: hostedIds } }, { uploader: user._id }] }, 'storageKey');
   // Reported photos staff haven't decided on are kept for them (with who added them), their reports too
   const { holdReported, keepReported } = await import('./heldPhotos.js');
@@ -149,6 +155,7 @@ export async function deleteAccount(user) {
     import('../models/Consent.js'), import('../models/Report.js'), import('../models/ModerationDecision.js'),
     import('../models/UploadConsent.js'), import('../models/UploadCharge.js'),
   ]);
+  await Album.updateMany({ removed: user._id, askNewcomers: null }, { $set: { askNewcomers: true } }).setOptions({ withDeleted: true });
   const reported = await Report.distinct('photo', { reporter: user._id, status: 'open' });
   await Promise.all([
     Photo.deleteMany({ _id: { $in: photos.map((p) => p._id) } }),
@@ -161,10 +168,11 @@ export async function deleteAccount(user) {
     // Their upload agreements, and everyone's for the albums they host
     UploadConsent.deleteMany({ $or: [{ user: user._id }, { album: { $in: hostedIds } }] }),
     Report.deleteMany({ $or: [{ reporter: user._id }, { album: { $in: hostedIds }, photo: { $nin: [...held] } }] }),
-    ModerationDecision.deleteMany({ user: user._id }),
+    ModerationDecision.deleteMany({ user: user._id, _id: { $nin: waiting } }),
     // Join requests they left in other people's albums
     Album.updateMany({ 'requests.user': user._id }, { $pull: { requests: { user: user._id } } }),
-    // ...and from the lists of people removed from an album
+    // ...and from the lists of people removed from an album (which still asks newcomers: this may be the same person,
+    // about to come back with a new account)
     Album.updateMany({ removed: user._id }, { $pull: { removed: user._id } }).setOptions({ withDeleted: true }),
   ]);
   await keepReported(reported);

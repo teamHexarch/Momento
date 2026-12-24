@@ -136,7 +136,7 @@ Momento.i18n.add({"Momento | Moments, kept.":"Momento | لحظات، محفوظ�
 "Google’s window didn’t open. Allow pop-ups for this site and try again.":"لم تُفتح نافذة Google. اسمح بالنوافذ المنبثقة لهذا الموقع وحاول مجددًا.",
 "Use at least 8 characters for your password.":"استخدم 8 أحرف على الأقل لكلمة المرور.",
 "By continuing with Google, you confirm you’re 16 or older and agree to Momento’s {0} and {1}.":"بالمتابعة باستخدام Google، تؤكد أن عمرك 16 عامًا أو أكثر وتوافق على {0} و{1} الخاصة بـ Momento.",
-"By creating an account, you confirm you’re 16 or older and agree to Momento’s {0} and {1}. Please verify your email after signing up.":"بإنشاء حساب، تؤكد أن عمرك 16 عامًا أو أكثر وتوافق على {0} و{1} الخاصة بـ Momento. يُرجى تأكيد بريدك الإلكتروني بعد التسجيل.",
+"By creating an account, you confirm you’re 16 or older and agree to Momento’s {0} and {1}. We’ll email you a code to finish.":"بإنشاء حساب، تؤكد أن عمرك 16 عامًا أو أكثر وتوافق على {0} و{1} الخاصة بـ Momento. سنرسل إليك رمزًا بالبريد الإلكتروني لإكمال التسجيل.",
 "One quick check, then you’re in.":"تحقق سريع، ثم تدخل.",
 "Creating your account…":"جارٍ إنشاء حسابك…",
 "Logging in…":"جارٍ تسجيل الدخول…",
@@ -167,4 +167,9 @@ Momento.i18n.add({"Momento | Moments, kept.":"Momento | لحظات، محفوظ�
 "Start the change again from Settings.":"ابدأ التغيير مجددًا من الإعدادات.",
 "Log in to choose a device to log out.":"سجّل الدخول لاختيار جهاز لتسجيل خروجه.",
 "This verification link has expired":"انتهت صلاحية رابط التحقق هذا",
-"It may already have been used. Sign in to check your account or request a new link.":"ربما استُخدم من قبل. سجّل الدخول للتحقق من حسابك أو لطلب رابط جديد."});
+"It may already have been used. Sign in to check your account or request a new link.":"ربما استُخدم من قبل. سجّل الدخول للتحقق من حسابك أو لطلب رابط جديد.",
+"Check your email":"تحقق من بريدك الإلكتروني",
+"We sent an email to $1. Type the 6-digit code from it here. If it isn’t there, look in spam.":"أرسلنا رسالة إلى $1. اكتب هنا الرمز المكوّن من 6 أرقام الموجود فيها. إذا لم تجدها، فابحث في البريد غير المرغوب فيه.",
+"Finish signing up":"إكمال التسجيل",
+"Use a different email":"استخدام بريد إلكتروني آخر",
+"A new email is on its way. Only the code in the newest one works.":"رسالة جديدة في الطريق. يعمل فقط الرمز الموجود في أحدث رسالة."});

@@ -45,6 +45,8 @@ adminRoutes.get('/beta-numbers', admin.betaNumbersView);
 adminRoutes.post('/legal-holds/:id/reported', admin.legalHoldReported);
 adminRoutes.post('/legal-holds/:id/release', requireOwner, admin.legalHoldRelease);
 adminRoutes.delete('/comments/:id', admin.removeComment);
+adminRoutes.post('/pictures', admin.findPictures);
+adminRoutes.get('/users/:id/avatar', admin.userAvatar);
 adminRoutes.delete('/albums/:id/cover', admin.removeAlbumCover);
 adminRoutes.delete('/users/:id/avatar', admin.removeUserAvatar);
 adminRoutes.post('/users/:id/unsuspend', admin.unsuspend);

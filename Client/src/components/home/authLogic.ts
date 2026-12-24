@@ -1,5 +1,5 @@
 import { onLegacyReady } from '@/lib/legacy';
-import { api, type ApiError } from '@/lib/api';
+import { api, type ApiError, type PendingSignup, type User } from '@/lib/api';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Err = ApiError;
@@ -298,7 +298,9 @@ export function setUpAuth(): () => void {
   const deviceError = $('deviceError');
   let challenge: string | null = null, ticket: string | null = null;
   function loginError(err: Err) {
+    if (err.signup && dialog.open) { showSignupCode(err.signup); return; }
     if (!err.challenge || !dialog.open) { showError(err.message); return; }
+    $('deviceTitle').textContent = 'Three devices are logged in';
     challenge = err.challenge;
     ticket = null;
     field('password').value = '';
@@ -314,9 +316,84 @@ export function setUpAuth(): () => void {
     deviceAction.disabled = false;
     deviceAction.focus();
   }
+  // ---- The last step of signing up: the 6-digit code from the email. The server answers the same whether or not the
+  // address already has an account (that person gets a "you already have one" email), so this says nothing either way ----
+  let waiting: PendingSignup | null = null;
+  const back = $<HTMLButtonElement>('deviceBack');
+  function showSignupCode(signup: PendingSignup) {
+    waiting = signup;
+    challenge = ticket = null;
+    field('password').value = '';
+    hideCaptcha();
+    choices.replaceChildren();
+    body.hidden = true;
+    deviceStep.hidden = codeField.hidden = resend.hidden = back.hidden = false;
+    dialog.setAttribute('aria-labelledby', 'deviceTitle');
+    $('deviceTitle').textContent = 'Check your email';
+    deviceHelp.textContent = `We sent an email to ${signup.email}. Type the 6-digit code from it here. If it isn’t there, look in spam.`;
+    deviceError.textContent = '';
+    deviceAction.textContent = 'Finish signing up';
+    deviceAction.disabled = resend.disabled = false;
+    setCode('');
+    focusTile();
+  }
+  // Back to the form, with the message (if any) under it
+  function leaveSignupCode(message = '') {
+    waiting = null;
+    deviceStep.hidden = back.hidden = true;
+    body.hidden = false;
+    dialog.setAttribute('aria-labelledby', 'authTitle');
+    setMode('signup');
+    if (message) showError(message);
+    field('email').focus();
+  }
+  const wrongCode = () => { otp.classList.remove('is-shake'); otp.classList.add('is-error'); void otp.offsetWidth; otp.classList.add('is-shake'); focusTile(); };
+  async function finishSignup() {
+    const signup = waiting;
+    if (!signup) return;
+    if (deviceCode.value.length < 6) { deviceError.textContent = 'Enter the 6-digit code from the email.'; focusTile(); return; }
+    deviceAction.disabled = resend.disabled = back.disabled = true;
+    deviceError.textContent = '';
+    let leaving = false;
+    try {
+      const { user, joinCode } = await api.auth.confirmSignup(signup.signupToken, deviceCode.value);
+      leaving = true;
+      M().account.set(user as User);
+      deviceAction.textContent = 'Opening your albums…';
+      // A new account picks its language before going in
+      await M().chooseLanguage?.();
+      // The album whose invite they signed up from, also when they finish in another tab or later
+      const next = destination();
+      location.href = joinCode && next === 'albums' ? 'events?join=' + encodeURIComponent(joinCode) : next;
+    } catch (err) {
+      if (waiting !== signup) return;
+      if ((err as Err).code === 'signup-expired') { leaveSignupCode((err as Error).message); return; }
+      deviceError.textContent = (err as Error).message;
+      if ((err as Err).code === 'code-expired') { setCode(''); resend.focus(); } else wrongCode();
+    } finally { if (!leaving) deviceAction.disabled = resend.disabled = back.disabled = false; }
+  }
+  async function resendSignup() {
+    const signup = waiting;
+    if (!signup) return;
+    resend.disabled = true;
+    deviceError.textContent = '';
+    try {
+      await api.auth.resendSignup(signup.signupToken);
+      if (waiting !== signup) return;
+      setCode('');
+      deviceHelp.textContent = 'A new email is on its way. Only the code in the newest one works.';
+      focusTile();
+    } catch (err) {
+      if (waiting !== signup) return;
+      if ((err as Err).code === 'signup-expired') leaveSignupCode((err as Error).message); else deviceError.textContent = (err as Error).message;
+    } finally { resend.disabled = false; }
+  }
+  on(back, 'click', () => leaveSignupCode());
   on(dialog, 'close', () => {
     hideCaptcha();
     challenge = ticket = null;
+    waiting = null;
+    back.hidden = true;
     deviceStep.hidden = true;
     dialog.setAttribute('aria-labelledby', 'authTitle');
   });
@@ -356,11 +433,11 @@ export function setUpAuth(): () => void {
         M().account.set(result.user);
         location.href = destination();
       }
-    } catch (err) { if (current === challenge) { deviceError.textContent = (err as Error).message; if (step === 'verify') { otp.classList.remove('is-shake'); otp.classList.add('is-error'); void otp.offsetWidth; otp.classList.add('is-shake'); focusTile(); } } }
+    } catch (err) { if (current === challenge) { deviceError.textContent = (err as Error).message; if (step === 'verify') wrongCode(); } }
     finally { if (current === challenge) { deviceAction.disabled = !!ticket && !choices.childElementCount; resend.disabled = false; } }
   }
-  on(deviceAction, 'click', () => deviceRequest(ticket ? 'replace' : codeField.hidden ? 'code' : 'verify'));
-  on(resend, 'click', () => deviceRequest('code'));
+  on(deviceAction, 'click', () => (waiting ? finishSignup() : deviceRequest(ticket ? 'replace' : codeField.hidden ? 'code' : 'verify')));
+  on(resend, 'click', () => (waiting ? resendSignup() : deviceRequest('code')));
   let googleId: string | null = null, gsiP: Promise<void> | null = null, wantGsi = false;
   const loadGsi = () => (gsiP ||= new Promise<void>((resolve, reject) => {
     if (W().google?.accounts?.oauth2) return resolve();
@@ -464,7 +541,7 @@ export function setUpAuth(): () => void {
   }
   on(form, 'submit', async (e: Event) => {
     e.preventDefault();
-    if (challenge) { deviceAction.click(); return; }
+    if (challenge || waiting) { deviceAction.click(); return; }
     if (submit.disabled) return;
     const signup = form.dataset.mode === 'signup';
     const name = field('name').value.trim(), email = field('email').value.trim(), pass = field('password').value;
@@ -480,9 +557,11 @@ export function setUpAuth(): () => void {
     setBusy(signup ? 'Creating your account…' : 'Logging in…');
     let leaving = false;
     try {
-      const { user } = await (signup
+      const made: { user?: User } & Partial<PendingSignup> = await (signup
         ? api.auth.signup({ name, email, password: pass, captchaToken, joinCode: inviteCode(), ...consent(), ...age! })
         : api.auth.login({ email, password: pass }));
+      if (made.signupToken) { showSignupCode(made as PendingSignup); return; }
+      const user = made.user!;
       field('password').value = '';
       M().account.set(user);
       // A new account picks its language before going in
@@ -495,7 +574,7 @@ export function setUpAuth(): () => void {
     finally {
       if (!leaving) { submit.disabled = false; setBusy(null, idle); }
       // A token works once: the box is cleared, and ticking it again sends the corrected form
-      if (signup && captchaWidget !== null) { captchaToken = ''; W().grecaptcha.reset(captchaWidget); pendingSubmit = !leaving; }
+      if (signup && captchaWidget !== null) { captchaToken = ''; W().grecaptcha.reset(captchaWidget); pendingSubmit = !leaving && !waiting; }
     }
   });
   document.querySelectorAll<HTMLElement>('[data-auth]').forEach((b) => on(b, 'click', () => openAuth({ mode: b.dataset.auth })));

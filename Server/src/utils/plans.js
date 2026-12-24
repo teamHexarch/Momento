@@ -1,5 +1,5 @@
 // An account's plan decides both its limits and its powers:
-//   free, plus  3 devices logged in at once
+//   free, plus  3 devices logged in at once (no limit for the staff team's accounts: utils/session.js, deviceLimitOf)
 //   admin       no device limit (set by scripts/setPlan.js; new accounts start as free since 2026-11-21)
 //   staff       everything admin has, plus the staff tools under /api/admin (moderation, reports, takedowns,
 //               emergency switches). Needs a confirmed email.

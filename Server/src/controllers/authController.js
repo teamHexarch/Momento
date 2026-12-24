@@ -10,6 +10,7 @@ import { startSession, endSession } from '../utils/session.js';
 import { adoptGoogleAvatar } from '../services/avatarService.js';
 import { peekTokenRow } from '../services/emailTokenService.js';
 import { cleanText, cleanName, cleanProviderName, tidy, lengthOf, LIMITS } from '../utils/text.js';
+import { startSignup, resendSignup, confirmSignup, waitingSignup } from '../services/signupService.js';
 import { sendVerificationEmail, confirmEmail } from '../services/verificationService.js';
 import { sendResetEmail, resetPassword as applyNewPassword } from '../services/passwordResetService.js';
 import { startEmailChange, peekEmailApproval, approveEmailChange, cancelEmailChange, finishEmailChange, dropEmailChange, deleteAccount } from '../services/accountService.js';
@@ -64,7 +65,7 @@ function providerNames(user) {
   return user.googleId ? 'Google' : '';
 }
 
-async function signedIn(res, user, status = 200) {
+async function signedIn(res, user, status = 200, extra = {}) {
   user.lastLoginAt = new Date();
   await user.save();
   try {
@@ -75,7 +76,7 @@ async function signedIn(res, user, status = 200) {
     const { sessionLimitReached } = await import('../services/deviceLogin.js');
     return res.status(409).json(await sessionLimitReached(user));
   }
-  res.status(status).json({ user: user.toPublic() });
+  res.status(status).json({ user: user.toPublic(), ...extra });
 }
 
 // ---- Email and password ----
@@ -85,26 +86,27 @@ export async function signup(req, res) {
   const age = checkAge(req.body);
   // Agreeing to the Terms and Privacy Policy is required; a consent record is written below
   if (req.body?.acceptTerms !== true) throw new HttpError(400, 'Agree to the Terms and Privacy Policy to create an account.', 'terms-required');
+  // A page or phone app from before the emailed code can't ask for it: it shows this message instead
+  if (req.body?.codeStep !== true) throw new HttpError(409, 'Signing up now needs a code we send to your email. Refresh this page (or update the app), then sign up again.', 'update-needed');
   await verifySignupCaptcha(req.body?.captchaToken, config.captcha);
   const { name, email, password } = readCredentials(req.body, { needName: true });
-  // (the same answer for an account that uses Google: how someone signs in is nobody else's business, audit L2)
-  if (await User.exists({ email })) throw new HttpError(409, 'An account with this email already exists. Log in instead.');
-  const user = new User({ name, email, passwordHash: await bcrypt.hash(password, 12), ...age });
-  // Signed up through an invite link: they're added to that album once their email is confirmed
+  // Signed up through an invite link: the answer to the code says which album to open
   const joinCode = normaliseCode(req.body?.joinCode);
-  if (joinCode.length === 7) user.pendingJoin = joinCode;
-  try {
-    await signedIn(res, user, 201);
-  } catch (err) {
-    if (err.code === 11000) throw new HttpError(409, 'An account with this email already exists. Log in instead.');
-    throw err;
-  }
+  // The same answer whether or not this address has an account (audit L2): services/signupService.js
+  res.status(202).json(await startSignup({ email, name, password, age, joinCode: joinCode.length === 7 ? joinCode : undefined, accepted: currentPolicies() }));
+}
+
+// The 6-digit code from the email: only now is there an account, with its email confirmed
+export async function confirmSignupCode(req, res) {
+  const { user, joinCode, accepted } = await confirmSignup(req.body?.signupToken, req.body?.code);
   // The consent record (who, which Terms/Privacy versions, when)
-  await recordConsent(user, req, 'signup');
+  await recordConsent(user, req, 'signup', accepted);
   await audit('account.created', { req, actor: user._id, target: user._id, meta: { via: 'email' } });
-  // The confirm email goes out after the response, so a slow or failing mail server
-  // never holds up or breaks signing up; the person can ask for another from My albums
-  sendVerificationEmail(user).catch((err) => console.error(`Confirm email to ${user.email} failed: ${err.message}`));
+  await signedIn(res, user, 201, joinCode && { joinCode });
+}
+
+export async function resendSignupCode(req, res) {
+  res.json(await resendSignup(req.body?.signupToken));
 }
 
 // Too many wrong passwords: services/loginGuard.js. The answer is the same whether the email has no account, has one, or
@@ -115,6 +117,10 @@ export async function login(req, res) {
   const user = await User.findOne({ email }).select('+passwordHash');
   const ok = await bcrypt.compare(password, user?.passwordHash || DUMMY_HASH);
   if (!user?.passwordHash || !ok) {
+    // Signed up but never typed the code: on to the code. (This doesn't clear the count of wrong passwords: anyone can
+    // start a sign-up with someone else's address and a password of their own.)
+    const waiting = await waitingSignup(email, password);
+    if (waiting) throw new HttpError(403, 'Finish signing up: enter the code we sent to your email.', 'confirm-email', waiting);
     const stop = tries.lastTry();
     if (stop) {
       if (user) await audit('login.locked', { req, actor: null, target: user._id });
@@ -283,7 +289,7 @@ export async function requestEmailChange(req, res) {
   // The current address has to approve the move, so it must be one the person really receives
   if (!req.user.emailVerified) throw new HttpError(403, 'Confirm your current email first.', 'unverified');
   await checkPassword(req.user, req.body?.password);
-  if (await User.exists({ email })) throw new HttpError(409, 'Another account already uses that email.');
+  // (an address that has an account gets the same answer, and hears about it once this is approved: audit L2)
   await startEmailChange(req.user, email);
   await audit('email.change-requested', { req });
   res.json({ ok: true, pendingEmail: email, approveFrom: req.user.email });
@@ -322,6 +328,7 @@ export async function uploadAvatar(req, res) {
   if (!req.file) throw new HttpError(400, 'Choose a photo first.');
   const { saveAvatar } = await import('../services/avatarService.js');
   await saveAvatar(req.user, req.file.buffer);
+  await req.settleQuota?.(req.file.size);   // counts towards the day's uploads
   res.json({ user: req.user.toPublic() });
 }
 

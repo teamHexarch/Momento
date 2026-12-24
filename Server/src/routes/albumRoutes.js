@@ -124,7 +124,7 @@ albumRoutes.post('/:id/hidden', albums.setHidden);
 albumRoutes.post('/:id/save', albums.save);
 // The host's cover picture: one image up to 15 MB, re-encoded small on the server
 const coverUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024, files: 1 } });
-albumRoutes.put('/:id/cover', uploadLimit, whenOpen('uploads'), uploadBudget, coverUpload.single('cover'), albums.putCover);
+albumRoutes.put('/:id/cover', uploadLimit, whenOpen('uploads'), uploadBudget, dailyQuota, coverUpload.single('cover'), albums.putCover);
 albumRoutes.delete('/:id/cover', albums.deleteCover);
 
 albumRoutes.post('/:id/remind', albums.remind);

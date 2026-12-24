@@ -1,7 +1,6 @@
 import sharp from 'sharp';
 import { config } from '../config/env.js';
 import { Album } from '../models/Album.js';
-import { Photo } from '../models/Photo.js';
 import { Membership } from '../models/Membership.js';
 import { Group } from '../models/Group.js';
 import { GroupMember } from '../models/GroupMember.js';
@@ -15,8 +14,8 @@ import { openPhoto } from '../services/storageService.js';
 //
 // What it may show is what the code already unlocks on the site (GET /api/albums/preview/:code):
 // - an invite or public album: its name and people count, and the host's chosen cover (made to be public).
-//   Only a public album (listed on the Events map) may fall back to its most-loved photo; an invite
-//   album's photos never appear here, so a forwarded link can't show a guest's photo to strangers.
+//   Never one of the album's photos: a chat app keeps its own copy of the picture, which nobody can take back,
+//   so it's only ever one the host picked to be seen.
 // - a friend group's album: nothing (its photos are only for the group), so the generic card.
 // - a group link: the group's name and member count, with the generic picture.
 // - a wrong, expired or revoked code: the generic card. Every case still redirects.
@@ -64,17 +63,8 @@ const made = new Map();     // tag → JPEG bytes (the 50 most recent, so a link
 const making = new Map();   // tag → the job making it (so many crawlers arriving at once make it once)
 
 // Which picture an album's card shows right now, or null for the general one: { tag, key }. The tag (the cover's
-// token or the photo's id) is in the picture's address, so a new cover gets a new address.
-async function cardSource(album) {
-  if (album.cover?.key) return { tag: `c-${album.cover.token}`, key: album.cover.key };
-  if (album.visibility !== 'public') return null;
-  const [top] = await Photo.aggregate([
-    { $match: { album: album._id, deletedAt: null, flaggedAt: { $exists: false }, previewKey: { $exists: true } } },
-    { $addFields: { score: { $add: [{ $size: { $ifNull: ['$reactions', []] } }, { $ifNull: ['$likeCount', 0] }] } } },
-    { $sort: { score: -1, createdAt: -1 } }, { $limit: 1 }, { $project: { previewKey: 1 } },
-  ]);
-  return top ? { tag: `p-${top._id}`, key: top.previewKey } : null;
-}
+// token) is in the picture's address, so a new cover gets a new address.
+const cardSource = (album) => (album.cover?.key ? { tag: `c-${album.cover.token}`, key: album.cover.key } : null);
 async function cardImage({ tag, key }) {
   if (made.has(tag)) return made.get(tag);
   if (!making.has(tag)) {
@@ -111,7 +101,7 @@ export async function sharePage(req, res) {
       const album = await Album.findOne({ code });
       if (album && !album.group) {
         const guests = await Membership.countDocuments({ album: album._id, via: { $ne: 'group' } });
-        const source = await cardSource(album);
+        const source = cardSource(album);
         card = {
           title: `Join ${album.name} on Momento`,
           description: guests > 1 ? `${people(guests)} sharing photos. Open the link to see the album and add yours.` : 'Open the link to see the album and add your photos.',
@@ -145,12 +135,12 @@ export async function sharePage(req, res) {
 export async function shareImage(req, res) {
   const code = normaliseCode(req.params.code);
   const tag = String(req.params.tag || '');
-  const album = code.length === 7 && /^(c|p)-[\w-]{1,64}$/.test(tag) ? await Album.findOne({ code }) : null;
-  const source = album && !album.group ? await cardSource(album) : null;
+  const album = code.length === 7 && /^c-[\w-]{1,64}$/.test(tag) ? await Album.findOne({ code }) : null;
+  const source = album && !album.group ? cardSource(album) : null;
   const image = source?.tag === tag
     ? await cardImage(source).catch((err) => { console.error(`Share card picture for ${album.id}: ${err.message}`); return null; }) : null;
   if (!image) return res.redirect(302, GENERIC.image);
-  // The address changes whenever the cover does (its tag), so the picture can be cached for good
-  res.set({ 'Cache-Control': 'public, max-age=31536000, immutable', 'Content-Type': 'image/jpeg', 'X-Content-Type-Options': 'nosniff' });
+  // Kept by browsers and proxies for a day at most, so a cover the host takes away doesn't live on in their copies
+  res.set({ 'Cache-Control': 'public, max-age=86400', 'Content-Type': 'image/jpeg', 'X-Content-Type-Options': 'nosniff' });
   res.send(image);
 }

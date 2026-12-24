@@ -35,11 +35,8 @@ const albumSchema = new mongoose.Schema({
     radiusM: { type: Number, min: 10, max: 10000 },
   },
   // Who can join: 'invite' (the code, link or QR code) or 'public' (also listed on the Events map,
-  // where people ask the host to let them in: see approveGuests)
+  // where people ask the host to let them in)
   visibility: { type: String, enum: ['invite', 'public'], default: 'invite' },
-  // Public events: whether the host lets in each person who finds it on the Events map. Unset counts as yes. When the
-  // host turns it off, only the phone's own word about where it is stands between a stranger and the photos
-  approveGuests: Boolean,
   joiningOpen: { type: Boolean, default: true },
   joinDeadline: Date,
   locationRequired: { type: Boolean, default: true },
@@ -48,6 +45,9 @@ const albumSchema = new mongoose.Schema({
   // People the host removed: they can't see the album or join it again, whichever way in they use (code, Events map,
   // friend group), until the host allows it. Only the host sees who
   removed: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], default: undefined, index: true },
+  // Someone was removed and the code hasn't changed since, so newcomers with the code ask the host first
+  // (services/eventAdmission.js, asksNewcomers)
+  askNewcomers: Boolean,
   // When the "closes soon" email went out (once per album)
   closingNoticeAt: { type: Date, default: null },
   // When someone in it last opened it, and the warnings sent before an unused album is deleted (services/retention.js)

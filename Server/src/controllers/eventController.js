@@ -101,8 +101,8 @@ export async function nearby(req, res) {
     return {
       id: a.id, name: a.name, date: a.date, place: a.place, venue: exact && a.venue?.address ? { address: a.venue.address } : undefined,
       startsAt: a.startsAt, endsAt: a.endsAt, status: life.status, live: life.status === 'live', opensAt: life.opensAt,
-      // approx: only roughly where it is. approval: the host lets each person in
-      zone: { ...spot, radiusM: a.zone.radiusM }, approx: exact ? undefined : true, approval: a.approveGuests !== false,
+      // approx: only roughly where it is. approval: the host lets each person in (always, for older pages that ask)
+      zone: { ...spot, radiusM: a.zone.radiusM }, approx: exact ? undefined : true, approval: true,
       distanceM: d, inside: d <= reachM, inScan: d <= radiusM,
       bearing: Math.round(bearing(at, spot)), direction: d < 30 ? 'here' : COMPASS[Math.round(bearing(at, spot) / 45) % 8],
       photos: s?.photos || 0, pics: joined.has(String(a.id)) ? (s?.pics || []).map(thumbnailUrl) : [], guests: countOf.get(String(a.id)) || 0,
@@ -113,8 +113,7 @@ export async function nearby(req, res) {
   res.json({ events, scan: { lat: at.lat, lng: at.lng, radiusM, count: events.filter((e) => e.inScan).length }, signedIn: !!req.user });
 }
 
-// POST /api/events/:id/join  { location? }  Asks the host of a public event to let you in. If the host turned approving
-// guests off, joins straight away from inside its zone (with a little allowance for the phone's own uncertainty).
+// POST /api/events/:id/join  Asks the host of a public event to let you in. Always: a phone's location can be made up.
 export async function join(req, res) {
   if (!mongoose.isValidObjectId(req.params.id)) throw new HttpError(404, 'Event not found.');
   const album = await Album.findById(req.params.id);

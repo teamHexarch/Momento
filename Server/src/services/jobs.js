@@ -103,7 +103,7 @@ export async function reviewReminders(now = new Date()) {
     // Claimed first, so two servers (or two runs) never send the same reminder twice
     const claimed = await ModerationDecision.updateOne({ _id: d._id, status: 'review-requested', [flag]: { $ne: true } }, { $set: { [flag]: true } });
     if (!claimed.modifiedCount) continue;
-    const job = await UploadCheck.findById(d._id, 'originalName createdAt').lean();
+    const job = await UploadCheck.findById(d._id, 'originalName createdAt kept').lean();
     const album = d.album ? await Album.findById(d.album, 'name').lean() : null;
     const link = `${config.frontendUrl}/review?id=${d._id}`;
     const uploaded = new Date(job?.createdAt || d.at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: process.env.REVIEW_TIMEZONE || 'Australia/Sydney' });
@@ -118,7 +118,7 @@ export async function reviewReminders(now = new Date()) {
       html: `<p><b>${esc(headline)}</b></p>
         <table cellpadding="6" style="border-collapse:collapse;font-size:14px">
           <tr><td style="color:#5C596B">File</td><td><b>${esc(job?.originalName ? fixFileName(job.originalName) : 'Photo')}</b></td></tr>
-          <tr><td style="color:#5C596B">Album</td><td><b>${esc(album?.name || '')}</b></td></tr>
+          <tr><td style="color:#5C596B">Album</td><td><b>${esc(album?.name || job?.kept?.albumName || '')}</b></td></tr>
           <tr><td style="color:#5C596B">Uploaded</td><td><b>${esc(uploaded)}</b></td></tr>
           <tr><td style="color:#5C596B">Due</td><td><b>${esc(d.dueDay)}</b></td></tr>
         </table>
@@ -294,4 +294,6 @@ export async function runJobs() {
   // Nothing is saved there any more; what's left goes (looked at once a day)
   await step('old link previews', async () => { if (await claimDaily('old-link-previews', new Date())) await removePrefix('og/'); });
   await step('backup', () => backup());
+  // Last, because it can take 10 minutes: photos from before the stricter clean-up at upload
+  await step('older photos', async () => (await import('./oldPhotos.js')).cleanSomeOldPhotos());
 }

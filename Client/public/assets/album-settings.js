@@ -181,7 +181,8 @@
         <section class="as-sec" aria-labelledby="asRules">
           <h3 id="asRules">Who gets in</h3>
           ${sw('joiningOpen', a.joiningOpen !== false, 'Accept new guests', 'When off, anyone with the code asks you first')}
-          ${a.visibility === 'public' ? /* public events: the location check never applies to the code, so this switch takes its place */ sw('approveGuests', a.approveGuests !== false, 'Approve each guest from the map', Momento.event?.approveHint?.(a.approveGuests !== false) || '')
+          ${a.askNewcomers ? '<p class="as-none" data-asks>You removed someone, so new guests with the code ask you first. Make a new code to let people straight in again.</p>' : ''}
+          ${a.visibility === 'public' ? /* public events: the location check never applies to the code */ '<p class="as-none">Nobody who finds it on the map gets in until you say so.</p>'
             : a.group || !a.zone ? '' /* only albums with a venue zone (events) can check location; plain albums have no place to check against */ : sw('locationRequired', a.locationRequired !== false, 'Check location on entry', `Guests within ${km} of the venue get straight in. Anyone else waits for you`)}
           <label class="as-row is-wrap"><span><b>Join deadline</b><small>Leave empty to close joining when the event ends</small></span><input type="datetime-local" id="asDeadline" value="${local}"></label>
         </section>
@@ -359,7 +360,7 @@
     async function removeGuest(btn) {
       const name = btn.dataset.name;
       const ok = await Momento.confirm({ from: btn, title: `Remove ${name} from “${a.name}”?`,
-        body: 'They stop seeing the album and can’t join again unless you allow them back. Photos they added stay. The guest code stays the same for everyone else.', ok: 'Remove' });
+        body: 'They stop seeing the album and can’t join again unless you allow them back. Photos they added stay. From now on, new guests with the code ask you first, until you make a new code.', ok: 'Remove' });
       if (!ok) return;
       btn.disabled = true;
       try {
@@ -367,7 +368,7 @@
         paintGuests();
         card.querySelector('#asGuests')?.focus({ preventScroll: true });
         Momento.toast?.(`${name} was removed`, a.name, { danger: true });
-        a = { ...a, guests: Math.max(1, (a.guests || 1) - 1) };
+        a = { ...a, guests: Math.max(1, (a.guests || 1) - 1), askNewcomers: true };
         announce();
       } catch (err) { btn.disabled = false; Momento.toast?.('Couldn’t remove them', err.message); }
     }
@@ -387,7 +388,8 @@
       btn.disabled = true;
       try {
         const { album: made } = await momentoApi(guestUrl('new-code'), { method: 'POST' });
-        a = { ...a, code: made.code };
+        a = { ...a, code: made.code, askNewcomers: !!made.askNewcomers };
+        card.querySelector('[data-asks]')?.remove();
         const shown = card.querySelector('[data-code]');
         if (shown) shown.textContent = made.code;
         Momento.toast?.('New guest code ready', 'The old link and QR code no longer work');

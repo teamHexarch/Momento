@@ -93,11 +93,11 @@ export function pendingLoginToken(user) {
     config.jwtSecret, { audience: pendingAudience, expiresIn: '10m', algorithm: 'HS256' });
 }
 export async function sessionLimitReached(user) {
-  const { deviceView, maxSessionsFor } = await import('../utils/session.js');
+  const { deviceView, deviceLimitOf } = await import('../utils/session.js');
   const fresh = await User.findById(user.id).select('+sessions');
   const devices = (fresh?.sessions || []).filter((s) => s.expiresAt > new Date()).map((s) => deviceView(s))
     .sort((a, b) => new Date(a.lastActiveAt || 0) - new Date(b.lastActiveAt || 0));
-  const max = maxSessionsFor(user.plan);
+  const max = await deviceLimitOf(user);
   return { code: 'SESSION_LIMIT_REACHED', error: `${max} devices are logged in. Sign one out to continue here.`,
     max, devices, pendingLoginToken: pendingLoginToken(user), challenge: deviceLoginChallenge(user) };
 }
@@ -132,11 +132,11 @@ export async function takeover(req, res) {
 // ---- Settings → Active devices (signed in) ----
 // GET /api/auth/devices · DELETE /api/auth/devices/:id · POST /api/auth/devices/sign-out-others
 export async function listMine(req, res) {
-  const { deviceView, readSession, maxSessionsFor } = await import('../utils/session.js');
+  const { deviceView, readSession, deviceLimitOf } = await import('../utils/session.js');
   const current = readSession(req)?.jti;
   const devices = req.user.sessions.filter((s) => s.expiresAt > new Date()).map((s) => deviceView(s, current))
     .sort((a, b) => (b.current - a.current) || (new Date(b.lastActiveAt || 0) - new Date(a.lastActiveAt || 0)));
-  const max = maxSessionsFor(req.user.plan);
+  const max = await deviceLimitOf(req.user);
   res.set('Cache-Control', 'no-store').json({ devices, max: Number.isFinite(max) ? max : null, count: devices.length });
 }
 export async function signOutDevice(req, res) {
