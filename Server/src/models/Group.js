@@ -9,6 +9,8 @@ const groupSchema = new mongoose.Schema({
   // The invite link and QR code (events.html?group=CODE): anyone with it can join. 10 characters from 31
   // (about 50 bits), shown only to members; the owner can make a new one, which stops the old link working.
   inviteCode: { type: String, unique: true, sparse: true },
+  // People the owner removed: they can't join again, by link or invite, until the owner allows it. Only the owner sees who
+  removed: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], default: undefined, index: true },
 }, { timestamps: true });
 
 export const Group = mongoose.model('Group', groupSchema);

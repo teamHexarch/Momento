@@ -39,7 +39,33 @@ async function ensureCode(group) {
   }
   return group.inviteCode;
 }
+// A new code: the old link and QR code stop working. also: other changes to save in the same step
+async function changeCode(group, also = {}) {
+  for (let tries = 0; ; tries++) {
+    const code = newCode();
+    try { await Group.updateOne({ _id: group._id }, { $set: { inviteCode: code }, ...also }); group.inviteCode = code; return; } catch (err) { if (err.code !== 11000 || tries >= 5) throw err; }
+  }
+}
 const notFound = () => new HttpError(404, 'Group not found.');
+const removedFrom = () => new HttpError(403, 'You were removed from this group. Only the person who made it can let you back in.', 'GROUP_REMOVED');
+const wasRemoved = (group, userId) => !!group.removed?.some((id) => id.equals(userId));
+
+// Puts someone in a group; false if they were in it already. Anyone the owner removed is refused. Looked up again
+// afterwards, so a request that began before they were removed can't put them back.
+async function putIn(group, userId) {
+  if (wasRemoved(group, userId)) throw removedFrom();
+  let added = false;
+  try {
+    added = !!(await GroupMember.updateOne({ group: group._id, user: userId }, { $setOnInsert: { role: 'member' } }, { upsert: true })).upsertedCount;
+  } catch (err) {
+    if (err.code !== 11000) throw err;   // (two taps at once: they're in)
+  }
+  if (await Group.exists({ _id: group._id, removed: userId })) {
+    await GroupMember.deleteOne({ group: group._id, user: userId, role: 'member' });
+    throw removedFrom();
+  }
+  return added;
+}
 
 // saved: the group's name today, when renaming. A name saved before the rule is still accepted as it is.
 function readName(body, saved) {
@@ -72,6 +98,8 @@ async function view(group, userId) {
   ]);
   const me = members.find((m) => m.user?._id.equals(userId));
   const owner = me?.role === 'owner';
+  // Who the owner removed, for the owner only: they can allow them back
+  const removed = owner && group.removed?.length ? await User.find({ _id: { $in: group.removed } }, AVATAR_FIELDS).sort({ name: 1 }) : [];
   return {
     id: group.id,
     name: group.name,
@@ -93,6 +121,7 @@ async function view(group, userId) {
       canCancel: owner || !!i.invitedBy?._id.equals(userId),
       at: i.createdAt,
     })),
+    ...(owner && { removed: removed.map((u) => ({ id: u.id, name: (u.name || '').trim() || 'Someone', avatarUrl: avatarOf(u) })) }),
     albums: await albumSummaries(albums, userId),
   };
 }
@@ -129,6 +158,7 @@ export async function deleteGroupsOf(user) {
   for (const g of await Group.find({ owner: user._id })) await deleteGroup(g);
   for (const m of await GroupMember.find({ user: user._id })) await takeOut(m.group, user._id);
   await GroupInvite.deleteMany({ $or: [{ invitedBy: user._id }, { email: user.email }] });
+  await Group.updateMany({ removed: user._id }, { $pull: { removed: user._id } });
 }
 
 // ---- Groups ----
@@ -176,6 +206,7 @@ export async function create(req, res) {
 export async function preview(req, res) {
   const group = await Group.findOne({ inviteCode: cleanCode(req.params.code) });
   if (!group || cleanCode(req.params.code).length < 8) throw new HttpError(404, 'This group link no longer works. Ask for a new one.');
+  if (req.user && wasRemoved(group, req.user._id)) throw removedFrom();
   const [members, albums, owner, me] = await Promise.all([
     GroupMember.countDocuments({ group: group._id }),
     Album.countDocuments({ group: group._id }),
@@ -193,13 +224,7 @@ export async function joinByCode(req, res) {
   let already = !!(await GroupMember.exists({ group: group._id, user: req.user._id }));
   if (!already) {
     if (await GroupMember.countDocuments({ user: req.user._id }) >= 50) throw new HttpError(400, 'You’re in 50 groups already. Leave one to join another.');
-    try {
-      const r = await GroupMember.updateOne({ group: group._id, user: req.user._id }, { $setOnInsert: { role: 'member' } }, { upsert: true });
-      already = !r.upsertedCount;
-    } catch (err) {
-      if (err.code !== 11000) throw err;
-      already = true;
-    }
+    already = !(await putIn(group, req.user._id));
     // An invite to them for this group is answered now
     await GroupInvite.deleteMany({ group: group._id, email: req.user.email });
     await unnotify({ user: req.user._id, type: 'invite', group: group._id });
@@ -210,9 +235,7 @@ export async function joinByCode(req, res) {
 // POST /api/groups/:id/invite-link  The owner makes a new link: the old link and QR code stop working
 export async function resetLink(req, res) {
   const { group } = await ownerOf(req);
-  for (let tries = 0; ; tries++) {
-    try { group.inviteCode = newCode(); await group.save(); break; } catch (err) { if (err.code !== 11000 || tries >= 5) throw err; }
-  }
+  await changeCode(group);
   const { audit } = await import('../services/auditService.js');
   await audit('group.link-reset', { req, target: group._id });
   res.json({ group: await view(group, req.user._id) });
@@ -238,9 +261,10 @@ export async function remove(req, res) {
 
 // ---- Invites ----
 
-// Any member can invite someone by email; it waits on their Groups page and is emailed to them
+// Any member can invite someone by email; it waits on their Groups page. Someone the owner removed can only be
+// invited by the owner, which lets them back in
 export async function invite(req, res) {
-  const { group } = await memberOf(req);
+  const { group, me } = await memberOf(req);
   const email = String(req.body?.email ?? '').trim().toLowerCase();
   if (!EMAIL_RE.test(email) || email.length > 254) throw new HttpError(400, 'Enter an email address like name@example.com.');
   if (!req.user.emailVerified) throw new HttpError(403, 'Confirm your email first: we sent you a link when you signed up (My albums can send it again).');
@@ -248,6 +272,8 @@ export async function invite(req, res) {
   if (existing && await GroupMember.exists({ group: group._id, user: existing._id })) {
     throw new HttpError(400, existing._id.equals(req.user._id) ? 'You’re in this group already.' : 'They’re in this group already.');
   }
+  const back = existing && wasRemoved(group, existing._id);
+  if (back && me.role !== 'owner') throw new HttpError(403, 'They were removed from this group. Only the person who made it can invite them back.');
   if (await GroupInvite.countDocuments({ group: group._id }) >= 100) throw new HttpError(400, 'This group has a lot of invites waiting. Take some back first.');
   const made = await GroupInvite.findOneAndUpdate(
     { group: group._id, email },
@@ -259,6 +285,7 @@ export async function invite(req, res) {
     await GroupInvite.deleteOne({ _id: made.value._id });
     throw new HttpError(400, 'This group has a lot of invites waiting. Take some back first.');
   }
+  if (back) await Group.updateOne({ _id: group._id }, { $pull: { removed: existing._id } });
   // Someone with a confirmed account at that address also gets it in their inbox ("Needs you")
   const invitee = existing && await User.findOne({ _id: existing._id, emailVerified: true }, '_id');
   if (invitee) await notify({ user: invitee._id, type: 'invite', actor: req.user._id, group: group._id });
@@ -294,11 +321,7 @@ async function inviteFor(req) {
 export async function accept(req, res) {
   const { inv, group } = await inviteFor(req);
   // One membership per person per group: accepting twice (or two taps at once) changes nothing
-  try {
-    await GroupMember.updateOne({ group: group._id, user: req.user._id }, { $setOnInsert: { role: 'member' } }, { upsert: true });
-  } catch (err) {
-    if (err.code !== 11000) throw err;
-  }
+  await putIn(group, req.user._id);
   await inv.deleteOne();
   await unnotify({ user: req.user._id, type: 'invite', group: group._id });
   res.json({ group: await view(group, req.user._id) });
@@ -325,7 +348,30 @@ export async function removeMember(req, res) {
   if (me.role !== 'owner') throw new HttpError(403, 'Only the person who made the group can remove people.');
   if (!mongoose.isValidObjectId(req.params.userId)) throw new HttpError(404, 'They’re not in this group.');
   if (!(await GroupMember.exists({ group: group._id, user: req.params.userId }))) throw new HttpError(404, 'They’re not in this group.');
-  await takeOut(group._id, new mongoose.Types.ObjectId(req.params.userId));
-  res.json({ group: await view(group, req.user._id) });
+  // They know the link, so it changes, and they're remembered so that a newer link doesn't let them in either.
+  // Before taking them out: a join they send at this moment is then refused (see putIn)
+  const gone = new mongoose.Types.ObjectId(req.params.userId);
+  await changeCode(group, { $addToSet: { removed: gone } });
+  await takeOut(group._id, gone);
+  await dropInvitesOf(group, gone);
+  res.json({ group: await view(await Group.findById(group._id), req.user._id) });
+}
+
+// Takes back the invites waiting for someone who was removed, and the ones they sent
+async function dropInvitesOf(group, userId) {
+  const user = await User.findById(userId, 'email');
+  const waiting = await GroupInvite.find({ group: group._id, $or: [{ invitedBy: userId }, ...(user ? [{ email: user.email }] : [])] });
+  if (!waiting.length) return;
+  await GroupInvite.deleteMany({ _id: { $in: waiting.map((i) => i._id) } });
+  for (const u of await User.find({ email: { $in: waiting.map((i) => i.email) } }, '_id')) await unnotify({ user: u._id, type: 'invite', group: group._id });
+}
+
+// DELETE /:id/removed/:userId: the owner allows someone they removed to join again (with the link, like anyone else)
+export async function allowBack(req, res) {
+  const { group } = await ownerOf(req);
+  const id = req.params.userId;
+  if (!mongoose.isValidObjectId(id) || !wasRemoved(group, id)) throw new HttpError(404, 'They’re not on the removed list.');
+  await Group.updateOne({ _id: group._id }, { $pull: { removed: id } });
+  res.json({ group: await view(await Group.findById(group._id), req.user._id) });
 }
 

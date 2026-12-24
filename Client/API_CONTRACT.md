@@ -330,6 +330,7 @@ Paths are full paths. Generated from the server's route files on 2026-11-25; reg
 | POST | /api/groups/:id/invites |
 | DELETE | /api/groups/:id/invites/:inviteId |
 | DELETE | /api/groups/:id/members/:userId |
+| DELETE | /api/groups/:id/removed/:userId |
 | GET | /api/notifications/push/key |
 | GET | /api/notifications |
 | GET | /api/notifications/unread |

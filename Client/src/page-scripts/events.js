@@ -1385,6 +1385,10 @@ export default function start() {
         const people = g.members.map((m) => `
           <li>${face(m, 0)}<span class="grc-who"><b>${esc(m.name)}</b><small>${m.role === 'owner' ? 'Made the group' : `Joined ${new Date(m.since).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`}</small></span>
             ${owner && !m.you ? `<button class="grc-link is-danger" type="button" data-remove="${esc(m.id)}" data-name="${esc(m.name)}">Remove</button>` : ''}</li>`).join('');
+        // Only the owner is sent these: people they removed, who can't join again until they're allowed back
+        const removed = (g.removed || []).map((m) => `
+          <li>${face(m, 0)}<span class="grc-who"><b>${esc(m.name)}</b></span>
+            <button class="grc-link" type="button" data-allow="${esc(m.id)}" data-name="${esc(m.name)}" aria-label="Allow ${esc(m.name)} back">Allow back</button></li>`).join('');
         const scroll = panel.scrollTop;
         panel.innerHTML = `
           <div class="gd-top">
@@ -1412,6 +1416,9 @@ export default function start() {
           </div>
           <h3 class="gd-h3">People</h3>
           <ul class="grc-list">${people}</ul>
+          ${removed ? `<h3 class="gd-h3">Removed people</h3>
+          <p class="gd-invite-note">They can’t join with the link or QR code until you allow them back.</p>
+          <ul class="grc-list">${removed}</ul>` : ''}
           <div class="grc-foot">
             ${owner
               ? '<button class="grc-link" type="button" data-rename>Rename group</button><button class="grc-link is-danger" type="button" data-delete>Delete group</button>'
@@ -1428,6 +1435,7 @@ export default function start() {
         panel.querySelector('[data-delete]')?.addEventListener('click', (e) => removeGroup(g, e.currentTarget));
         panel.querySelector('[data-leave]')?.addEventListener('click', (e) => leave(g, e.currentTarget));
         panel.querySelectorAll('[data-remove]').forEach((b) => b.addEventListener('click', () => removeMember(g, b)));
+        panel.querySelectorAll('[data-allow]').forEach((b) => b.addEventListener('click', () => allowBack(g, b)));
       }
       const phone = matchMedia('(max-width: 600px)');
       function openPanel(id, from) {
@@ -1534,7 +1542,7 @@ export default function start() {
         if (!code) return;
         let preview;
         try { preview = await momentoApi('/api/groups/preview/' + encodeURIComponent(code)); }
-        catch (err) { Momento.toast('This group link doesn’t work', err.message || 'Ask for a new one.'); return; }
+        catch (err) { Momento.toast(err.code === 'GROUP_REMOVED' ? 'Couldn’t join the group' : 'This group link doesn’t work', err.message || 'Ask for a new one.'); return; }
         const g = preview.group;
         let user = null;
         try { user = await Momento.sessionReady; } catch (err) {}
@@ -1610,15 +1618,24 @@ export default function start() {
         const name = btn.dataset.name;
         const ok = await Momento.confirm({
           from: btn, title: `Remove ${name} from “${g.name}”?`,
-          body: 'They stop seeing the albums shared with the group, unless they joined one with its code. Albums they host leave the group with them. Their photos stay.',
+          body: 'They stop seeing the albums shared with the group, unless they joined one with its code. Albums they host leave the group with them. Their photos stay. They can’t join again unless you allow them back. The group gets a new link and QR code, and the old ones stop working.',
           ok: 'Remove',
         });
         if (!ok) return;
         try {
-          await momentoApi(`/api/groups/${encodeURIComponent(g.id)}/members/${encodeURIComponent(btn.dataset.remove)}`, { method: 'DELETE' });
-          Momento.toast(`${name} was removed`, g.name, { danger: true });
+          const { group } = await momentoApi(`/api/groups/${encodeURIComponent(g.id)}/members/${encodeURIComponent(btn.dataset.remove)}`, { method: 'DELETE' });
+          Momento.toast(`${name} was removed`, group && group.inviteCode !== g.inviteCode ? 'The old link and QR code no longer work' : g.name, { danger: true });
           await load(true);
         } catch (err) { Momento.toast('Couldn’t remove them', err.message); }
+      }
+
+      async function allowBack(g, btn) {
+        btn.disabled = true;
+        try {
+          await momentoApi(`/api/groups/${encodeURIComponent(g.id)}/removed/${encodeURIComponent(btn.dataset.allow)}`, { method: 'DELETE' });
+          Momento.toast(`${btn.dataset.name} can join again`, 'Send them the group’s link or QR code');
+          await load(true);
+        } catch (err) { btn.disabled = false; Momento.toast('Couldn’t allow them back', err.message); }
       }
 
       $('grNew')?.addEventListener('click', (e) => (Momento.account?.get?.() ? newGroup(e.currentTarget) : Momento.needLogin({ action: 'groups', from: e.currentTarget, next: 'events#groups' })));
