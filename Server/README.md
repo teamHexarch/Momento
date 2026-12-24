@@ -849,8 +849,9 @@ next copy. A switch takes a few seconds; undoing one can take a minute or two. `
 What runs is always one exact image (`@sha256:…`), kept in `/var/lib/momento/images`. The ones in `Dockerfile` (Node) and
 `deploy/docker-compose.yml` (Caddy) are only where a new server starts.
 
-**By hand: a new major version**, because those can break things. Node 22 gets security fixes until 30 April 2027: move to
-`node:24-bookworm-slim` before then (the `ARG NODE_IMAGE` line, and `node-version` in the GitHub workflows). Staff also get
+**By hand: a new major version**, because those can break things. Node 24 gets security fixes until 30 April 2028: move to
+the next even-numbered version before then (the `ARG NODE_IMAGE` line, `node-version` in the GitHub workflows, and the
+versions in `deploy/test-image-update.sh`). Staff also get
 an email once a version has had no new copy for 4 months.
 
 ## Updating the server later

@@ -2,7 +2,7 @@
 # Build: docker build -t momento-server .   Run: docker run -p 8080:8080 --env-file .env momento-server
 # One exact image (audit L8). The server moves to newer copies of the same version by itself, after trying them
 # (deploy/image-update.sh passes the one to use); this is where it starts. README, "Node and Caddy updates"
-ARG NODE_IMAGE=node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
+ARG NODE_IMAGE=node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
 FROM ${NODE_IMAGE}
 
 ENV NODE_ENV=production \
