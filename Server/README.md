@@ -115,7 +115,11 @@ team) are for the **admin team: at most 6 people** (`admin_staff`, slots 1-6; a 
   (on Lightsail inside the api container).
 - First owner: `ADMIN_OWNER_EMAIL` + `ADMIN_OWNER_CODE` (or `ADMIN_STAFF_JSON`) fill empty slots at start-up.
 - The team may have **no owner**: then everyone is a moderator and the team is managed only from the server
-  (`npm run admin-team -- add | rotate | revoke | role <slot> owner|moderator`), which needs no code.
+  (`npm run admin-team -- add | rotate | revoke | role <slot> owner|moderator`), which needs no code. The emergency
+  switches, signing everyone out and lifting a legal hold's suspension need an owner: make one first (`role <slot> owner`,
+  then `totp <slot>`).
+- A staff member whose own Momento account is suspended can't open the staff tools with it. The shared staff account is
+  never locked this way; to stop a person, revoke their slot.
 - Every code entry, lock-out, decision, threshold change and team change is in `admin_audit_logs` with the person's
   slot, name and email and the start of their IP address (append-only, kept 2 years).
 - Try it locally: `node scripts/reviewPreview.js` (throwaway database; the test admin and code are in that file).
@@ -351,7 +355,7 @@ All responses are JSON. Errors look like `{ "error": "A sentence for the person"
 | GET | `/api/photos/bookmarked` | The photos you bookmarked, newest first (the Bookmarked tab), each with `bookmarkedAt`. Photos liked before bookmarks count. (`/api/photos/liked` is the old address) |
 | POST | `/api/photos/:id/reaction` | `{ emoji }` one of 😍 😂 🔥 👏 🥹 😮 (one per person; `null` removes yours); returns `{ reactions, reaction }` |
 | POST | `/api/photos/:id/report` | `{ reason: nudity\|abuse\|privacy\|copyright\|other, note? }`: hidden for you at once; at 3 reports, for everyone until staff decide |
-| (staff) | `/api/admin/...` | Staff only (404 for everyone else): `GET reports`, `POST reports/:id/dismiss`, `POST photos/:id/takedown { reason, notice }`, `POST users/:id/unsuspend`, `GET moderation`, `POST moderation/:id { allow }`, `GET/PATCH switches`, `POST sessions/revoke-all` |
+| (staff) | `/api/admin/...` | Staff only (404 for everyone else): `GET reports`, `POST reports/:id/dismiss`, `POST photos/:id/takedown { reason, notice }`, `POST users/:id/unsuspend`, `GET moderation`, `POST moderation/:id { allow }`, `GET/PATCH switches`, `POST sessions/revoke-all`. Owners only (with their authenticator app): `PATCH switches`, `sessions/revoke-all`, and `unsuspend` for an account on legal hold |
 | GET | `/api/photos/:id/reactions` | Who reacted with what: `{ people: [{ by, emoji, mine, avatarUrl }] }` |
 | POST | `/api/trash` | Host only: `{ photoIds }` moves photos to the Recently deleted bin; returns `{ moved, skipped }` |
 | GET | `/api/trash` | `?album=` Photos in your bin (albums you host), with `deletedAt` and `purgeAt` (30 days later, when they go for good) |
@@ -423,7 +427,7 @@ are only shown to people who share an album or group with that person (or are in
 `requestId` (also in the `X-Request-Id` header); details only go to the log. Logs never contain
 passwords, tokens, keys or email addresses (they're masked automatically).
 
-**Emergency switches** (staff): pause sign-ups, uploads or joining, and sign everyone out.
+**Emergency switches** (owners, with their authenticator app): pause sign-ups, uploads or joining, and sign everyone out.
 **Alerts** (to `SECURITY_ALERT_EMAIL` / `SECURITY_ALERT_WEBHOOK`, and the log): spikes of 401/403/429,
 copied login tokens, plan changes made on the server and staff switches, suspensions, many data exports.
 
