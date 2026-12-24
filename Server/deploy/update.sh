@@ -47,11 +47,11 @@ if grep -qE "^[A-Za-z_0-9]+=[\"']?(file:/*)?/config/" /opt/momento-config/server
 fi
 
 cd /opt/momento/Server/deploy
-
-# Which address(es) Caddy gets HTTPS certificates for, e.g. "api.hexarch.org" or
-# "aws-api.hexarch.org, api.hexarch.org"
-API_DOMAINS="$(sed 's/[[:space:]]//g; s/,/, /g' /opt/momento-config/domains)"
-export API_DOMAINS
+. ./common.sh
+mkdir -p "$STATE"
+# Never at the same time as the weekly Node and Caddy update
+exec 9> "$LOCK"
+flock -w 900 9 || { echo "The weekly Node and Caddy update is still running. Try again in a few minutes."; exit 1; }
 echo "Serving on: $API_DOMAINS"
 
 # The website too, once /opt/momento-config/site-domain names it (see "Serving the website from this server" in
@@ -60,9 +60,7 @@ echo "Serving on: $API_DOMAINS"
 id momento-site > /dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin momento-site
 mkdir -p /opt/momento-www
 chown -R momento-site: /opt/momento-www
-SITE_DOMAIN="http://site.invalid"
 if [ -s /opt/momento-config/site-domain ]; then
-  SITE_DOMAIN="$(sed 's/[[:space:]]//g; s/,/, /g' /opt/momento-config/site-domain)"
   cat > /etc/systemd/system/momento-site.service <<'UNIT'
 [Unit]
 Description=Fetch the newest Momento website
@@ -92,7 +90,29 @@ UNIT
   systemctl start momento-site.service || echo "The website couldn't be fetched just now; it is tried again in 2 minutes."
   echo "Website on: $SITE_DOMAIN"
 fi
-export SITE_DOMAIN
+
+# Security updates of Node and Caddy, every week in the night (deploy/image-update.sh)
+cat > /etc/systemd/system/momento-images.service <<'UNIT'
+[Unit]
+Description=Update Node and Caddy for Momento
+After=docker.service network-online.target
+Wants=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/momento/Server/deploy/image-update.sh
+UNIT
+cat > /etc/systemd/system/momento-images.timer <<'UNIT'
+[Unit]
+Description=Update Node and Caddy for Momento every week
+[Timer]
+OnCalendar=Wed *-*-* 03:30:00 Australia/Melbourne
+RandomizedDelaySec=20min
+Persistent=true
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now momento-images.timer
 
 # A mistake in the Caddyfile would take the API's HTTPS down with it: Caddy checks it first
 docker compose run --rm --no-deps -T caddy caddy validate --config /etc/caddy/Caddyfile > /dev/null
@@ -111,7 +131,10 @@ docker image prune -f > /dev/null
 
 echo "Waiting for the API to start..."
 for _ in $(seq 1 30); do
-  if docker compose exec -T api node -e "fetch('http://127.0.0.1:8080/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" 2>/dev/null; then
+  if api_ok; then
+    # (the weekly update only touches code that got this far)
+    git -C "$REPO_DIR" rev-parse HEAD > "$STATE/deployed"
+    echo "Node and Caddy update themselves every week. Next: $(systemctl show -p NextElapseUSecRealtime --value momento-images.timer 2>/dev/null || true)"
     echo "Momento API is running. Its startup messages:"
     docker compose logs --no-log-prefix --tail 8 api
     exit 0

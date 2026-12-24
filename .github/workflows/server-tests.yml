@@ -21,11 +21,13 @@ jobs:
   # The web server's configuration (HTTPS for the API, and the website's headers), checked before the server gets it
   caddy:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - name: Check Server/deploy/Caddyfile
         run: bash Server/deploy/test-caddy.sh
+      - name: Check the weekly Node and Caddy update (Server/deploy/image-update.sh)
+        run: sudo --preserve-env=GITHUB_ACTIONS bash Server/deploy/test-image-update.sh
 
   test:
     runs-on: ubuntu-latest
