@@ -4,7 +4,7 @@ import { config } from '../config/env.js';
 import { saveFile, removeFile } from './storageService.js';
 import { HttpError } from '../utils/httpError.js';
 import { assertAllowed } from './nsfwService.js';
-import { assertNotBanned } from './contentSafety.js';
+import { assertNotBanned, sha256 } from './contentSafety.js';
 import { readableImage } from './imageService.js';
 
 // An album's cover picture, chosen by its host. The upload is decoded and re-encoded (so only the
@@ -16,7 +16,6 @@ export async function saveCover(album, upload) {
   // An iPhone HEIC is turned into a JPEG first (sharp and the photo check can't read HEIC)
   const buffer = await readableImage(upload);
   await assertNotBanned(buffer);
-  await assertAllowed(buffer, 'This cover', { user: album.host, album: album._id, kind: 'cover' });
   let big, small;
   try {
     const img = sharp(buffer, { limitInputPixels: 100_000_000, failOn: 'error' }).autoOrient();
@@ -25,6 +24,8 @@ export async function saveCover(album, upload) {
   } catch {
     throw new HttpError(400, 'That file isn’t a photo Momento can read. Try a JPEG, PNG, HEIC or WebP.');
   }
+  // The check looks at the picture people will see (the fingerprint is the uploaded file's, as staff decisions use)
+  await assertAllowed(big, 'This cover', { user: album.host, album: album._id, kind: 'cover', hash: sha256(buffer) });
   const token = crypto.randomBytes(12).toString('hex');
   const key = `covers/${album.id}/${token}.webp`, thumbKey = `covers/${album.id}/${token}.thumb.webp`;
   await saveFile(key, big, 'image/webp');

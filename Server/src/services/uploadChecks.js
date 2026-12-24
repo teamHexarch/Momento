@@ -80,9 +80,7 @@ export async function expireRefusals() {
 export async function classify(image) {
   // Check switched off: every photo passes, as it always has
   if (checkIsOff()) return { engine: 'rekognition', version: rekognition.SCORE_VERSION, labels: [], level: 0, drivers: [] };
-  const result = await scan(image);
-  if (!result) throw new Error('The nudity check is unavailable');
-  return result;
+  return scan(image);
 }
 
 // The minors check: { minor, ages } for a photo that would publish at level 25 or more, null otherwise (or when the

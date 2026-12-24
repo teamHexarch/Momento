@@ -346,7 +346,7 @@ All responses are JSON. Errors look like `{ "error": "A sentence for the person"
 | GET | `/api/notifications/push/key` | **No login needed.** The public key a browser needs to subscribe to push |
 | POST / DELETE | `/api/notifications/push` | `{ subscription }` (from PushManager.subscribe) turns push on for that device; `{ endpoint }` turns it off |
 | GET | `/api/photos/:id` | The image file, for album members only |
-| DELETE | `/api/photos/:id` | Host only: deletes for good at once (the pages use the bin below instead) |
+| DELETE | `/api/photos/:id` | Host only: deletes for good at once (the pages use the bin below instead). A photo with an open report is gone for them, but staff keep it until they decide (`src/services/heldPhotos.js`) |
 | POST | `/api/photos/:id/bookmark` | `{ bookmarked }` bookmarks it or takes it off; returns `{ bookmarked }`. Private: nobody is told, no counts. (`POST /:id/like` with `{ liked }` is the old address for the same thing.) An album's cover is its photo with the most reactions |
 | GET | `/api/photos/bookmarked` | The photos you bookmarked, newest first (the Bookmarked tab), each with `bookmarkedAt`. Photos liked before bookmarks count. (`/api/photos/liked` is the old address) |
 | POST | `/api/photos/:id/reaction` | `{ emoji }` one of 😍 😂 🔥 👏 🥹 😮 (one per person; `null` removes yours); returns `{ reactions, reaction }` |
@@ -511,7 +511,8 @@ JPEG/WebP quality 82 with a 2500px longest edge. Still WebP thumbnails use quali
 location metadata. Use Download photo or Download all for full-resolution files;
 browser Save image as saves the displayed preview. Existing photos fall back to
 their stored file and are not regenerated. Deleting photos removes all variants.
-PNG transparency and GIF/WebP animation are retained. HEIC/HEIF decoding depends on the installed
+PNG transparency is retained. A moving picture (animated GIF, WebP, PNG) is kept as its first frame only, downloads
+too, because only that frame is checked for nudity. HEIC/HEIF decoding depends on the installed
 sharp/libvips build; unsupported files receive a 400 response asking for JPEG/PNG,
 and original bytes are never stored as a fallback.
 

@@ -185,10 +185,13 @@ export async function orphans(now = new Date(), { force = false } = {}) {
     if (!rows.length) return 0;
     return (await model.deleteMany({ _id: { $in: rows.map((r) => r._id) } })).deletedCount;
   };
+  // (a deleted photo staff still have to decide on keeps its reports: services/heldPhotos.js)
+  const { HeldPhoto } = await import('../models/HeldPhoto.js');
+  const notHeld = { photo: { $nin: await HeldPhoto.distinct('_id') } };
   return {
     comments: await missing(PhotoComment, 'photo', Photo),
-    reports: await missing(Report, 'photo', Photo),
-    albumReports: await missing(Report, 'album', Album),
+    reports: await missing(Report, 'photo', Photo, notHeld),
+    albumReports: await missing(Report, 'album', Album, notHeld),
     notifications: await missing(Notification, 'album', Album),
     uploadConsents: await missing(UploadConsent, 'album', Album) + await missing(UploadConsent, 'user', User),
   };

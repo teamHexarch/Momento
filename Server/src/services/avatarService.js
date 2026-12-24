@@ -51,7 +51,6 @@ export async function saveAvatar(user, upload) {
   // An iPhone HEIC is turned into a JPEG first (sharp and the photo check can't read HEIC)
   const buffer = await readableImage(upload);
   await assertNotBanned(buffer);
-  await assertAllowed(buffer, 'This profile photo', { user: user._id, kind: 'avatar' });
   let webp;
   try {
     webp = await sharp(buffer, { limitInputPixels: 50_000_000, failOn: 'error' })
@@ -62,6 +61,7 @@ export async function saveAvatar(user, upload) {
   } catch {
     throw new HttpError(400, 'That file isn’t a photo Momento can read. Try a JPEG, PNG, HEIC or WebP.');
   }
+  await assertAllowed(buffer, 'This profile photo', { user: user._id, kind: 'avatar' });
   const key = `avatars/${user.id}/${crypto.randomUUID()}.webp`;
   await saveFile(key, webp, 'image/webp');
   const old = user.avatarKey;

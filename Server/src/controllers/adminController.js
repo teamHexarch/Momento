@@ -9,6 +9,7 @@ import { UploadCheck } from '../models/UploadCheck.js';
 import { Album } from '../models/Album.js';
 import { SecuritySetting } from '../models/SecuritySetting.js';
 import { deletePhotos, openPhoto } from '../services/storageService.js';
+import { photoForStaff, dropHeld } from '../services/heldPhotos.js';
 import { sha256 } from '../services/contentSafety.js';
 import { forgetSwitches } from '../services/switches.js';
 import { audit } from '../services/auditService.js';
@@ -28,12 +29,13 @@ export async function reports(req, res) {
 }
 
 // POST /api/admin/reports/:id/dismiss  Nothing wrong: the report closes, and if reports had hidden the
-// photo from everyone, it comes back
+// photo from everyone, it comes back (or, if its owner had deleted it meanwhile, that deletion is finished)
 export async function dismissReport(req, res) {
   const r = await Report.findById(id(req.params.id));
   if (!r) throw new HttpError(404, 'Not found.');
   await Report.updateMany({ photo: r.photo, status: 'open' }, { status: 'dismissed', decidedBy: req.user._id, decidedAt: new Date() });
   await Photo.updateOne({ _id: r.photo, flaggedAt: { $ne: null } }, { $unset: { flaggedAt: 1, auditHidden: 1, deletedAt: 1, deletedBy: 1 } });
+  await dropHeld({ _id: r.photo });
   await audit('report.dismissed', { req, target: r.photo });
   res.json({ ok: true });
 }
@@ -45,7 +47,7 @@ export async function takedown(req, res) {
   const reason = ['copyright', 'abuse', 'nudity', 'privacy', 'other'].includes(req.body?.reason) ? req.body.reason : null;
   if (!reason) throw new HttpError(400, 'Say why: copyright, abuse, nudity, privacy or other.');
   const notice = String(req.body?.notice ?? '').slice(0, 5000);
-  const photo = await Photo.findById(id(req.params.id));
+  const photo = await photoForStaff(id(req.params.id));
   if (!photo) throw new HttpError(404, 'Photo not found.');
   let hash = photo.hash;
   if (!hash) {
@@ -60,6 +62,8 @@ export async function takedown(req, res) {
   // Any other copy of the same file elsewhere goes too
   const copies = await Photo.find({ hash, _id: { $ne: photo._id } }, 'storageKey');
   if (copies.length) { await deletePhotos(copies.map((p) => p.storageKey)); await Photo.deleteMany({ _id: { $in: copies.map((p) => p._id) } }); }
+  await dropHeld({ _id: photo._id });
+  const alsoRemoved = copies.length + await dropHeld({ hash });
   let strikes = null, suspended = false;
   if (reason === 'copyright' && photo.uploader) {
     const u = await User.findOneAndUpdate({ _id: photo.uploader }, { $inc: { strikes: 1 } }, { returnDocument: 'after' });
@@ -70,8 +74,8 @@ export async function takedown(req, res) {
       await audit('account.suspended', { req, target: u._id, meta: { strikes: u.strikes } });
     }
   }
-  await audit('takedown', { req, target: photo._id, meta: { reason, uploader: String(photo.uploader), strikes, copies: copies.length } });
-  res.json({ removed: 1 + copies.length, strikes, suspended });
+  await audit('takedown', { req, target: photo._id, meta: { reason, uploader: String(photo.uploader), strikes, copies: alsoRemoved } });
+  res.json({ removed: 1 + alsoRemoved, strikes, suspended });
 }
 
 // POST /api/admin/users/:id/unsuspend  (also clears strikes when { clearStrikes: true })
@@ -216,7 +220,7 @@ export async function moderationPreview(req, res) {
 
 export async function reportPreview(req, res) {
   const report = await Report.findById(id(req.params.id));
-  const photo = report && await Photo.findById(report.photo);
+  const photo = report && await photoForStaff(report.photo);
   if (!photo?.thumbnailKey) throw new HttpError(404, 'Review image unavailable.');
   await logPreview(req, 'report', photo._id, { reportId: String(report._id) });
   const stream = await openPhoto(photo.thumbnailKey);
@@ -260,6 +264,24 @@ export async function removeComment(req, res) {
   res.json({ ok: true });
 }
 
+// Covers and profile pictures: the admin team removes one for good (DELETE /api/admin/albums/:id/cover, /users/:id/avatar)
+export async function removeAlbumCover(req, res) {
+  const album = await Album.findById(id(req.params.id)).setOptions({ withDeleted: true });
+  if (!album?.cover?.key) throw new HttpError(404, 'That album has no cover.');
+  const { removeCover } = await import('../services/coverService.js');
+  await removeCover(album);
+  await audit('cover.removed', { req, target: album._id, meta: { host: String(album.host) } });
+  res.json({ ok: true });
+}
+export async function removeUserAvatar(req, res) {
+  const user = await User.findById(id(req.params.id));
+  if (!user?.avatarKey) throw new HttpError(404, 'That account has no profile photo.');
+  const { removeAvatar } = await import('../services/avatarService.js');
+  await removeAvatar(user);
+  await audit('avatar.removed', { req, target: user._id });
+  res.json({ ok: true });
+}
+
 // ---- Legal hold: suspected child sexual abuse material, or a police request (docs/legal/csam-procedure.md) ----
 // POST /api/admin/moderation/:id/legal-hold   an upload in the review queue (or declined)
 // POST /api/admin/photos/:id/legal-hold       a published or reported photo
@@ -269,7 +291,7 @@ export async function removeComment(req, res) {
 // review": nobody tells them why, so they are not tipped off). The team gets a security alert. Nobody can preview the
 // held copy through Momento: it is only ever handed to the police.
 const HOLD_REASONS = ['csam', 'police-request', 'other'];
-async function holdFile(req, { kind, source, fileKey, mimeType, size, hash, albumId, uploaderId, uploadedAt, fileName }) {
+async function holdFile(req, { kind, source, fileKey, mimeType, size, hash, albumId, uploaderId, uploadedAt, fileName, was = {} }) {
   const reason = HOLD_REASONS.includes(req.body?.reason) ? req.body.reason : null;
   if (!reason) throw new HttpError(400, 'Say why: csam, police-request or other.', 'hold-reason');
   const note = String(req.body?.note ?? '').trim().slice(0, 2000);
@@ -279,8 +301,8 @@ async function holdFile(req, { kind, source, fileKey, mimeType, size, hash, albu
     albumId ? Album.findById(albumId, 'name code').lean() : null,
     uploaderId ? User.findById(uploaderId, 'name email').lean() : null,
   ]);
-  const hold = new LegalHold({ kind, reason, note, source, album: albumId, albumName: album?.name, albumCode: album?.code,
-    uploader: uploaderId, uploaderName: uploader?.name, uploaderEmail: uploader?.email, uploadedAt, fileName, mimeType, size, hash,
+  const hold = new LegalHold({ kind, reason, note, source, album: albumId, albumName: album?.name || was.albumName, albumCode: album?.code || was.albumCode,
+    uploader: uploaderId, uploaderName: uploader?.name || was.uploaderName, uploaderEmail: uploader?.email || was.uploaderEmail, uploadedAt, fileName, mimeType, size, hash,
     by: req.user._id, fileKey: 'pending' });
   // The evidence copy first: if it can't be made, nothing is removed
   const ext = (/\.[a-z0-9]{2,5}$/i.exec(fileKey) || [''])[0];
@@ -306,16 +328,18 @@ export async function legalHoldUpload(req, res) {
 }
 
 export async function legalHoldPhoto(req, res) {
-  const photo = await Photo.findById(id(req.params.id));
+  const photo = await photoForStaff(id(req.params.id));
   if (!photo) throw new HttpError(404, 'Photo not found.');
   const hold = await holdFile(req, { kind: 'photo', source: photo._id, fileKey: photo.storageKey, mimeType: photo.mimeType,
-    size: photo.size, hash: photo.hash, albumId: photo.album, uploaderId: photo.uploader, uploadedAt: photo.createdAt, fileName: fixFileName(photo.originalName || '') });
+    size: photo.size, hash: photo.hash, albumId: photo.album, uploaderId: photo.uploader, uploadedAt: photo.createdAt, fileName: fixFileName(photo.originalName || ''),
+    was: photo });   // (a held photo remembers the album and account, which may be gone)
   // Every copy of the same file goes, like a takedown (the held copy stays)
-  const copies = photo.hash ? await Photo.find({ hash: photo.hash }, 'storageKey') : [photo];
+  const copies = photo.hash ? await Photo.find({ hash: photo.hash }, 'storageKey') : await Photo.find({ _id: photo._id }, 'storageKey');
   await deletePhotos(copies.map((p) => p.storageKey));
   await Photo.deleteMany({ _id: { $in: copies.map((p) => p._id) } });
-  await Report.updateMany({ photo: { $in: copies.map((p) => p._id) }, status: 'open' }, { status: 'removed', decidedBy: req.user._id, decidedAt: new Date() });
-  res.status(201).json({ hold: String(hold._id), removed: copies.length });
+  const kept = await dropHeld({ $or: [{ _id: photo._id }, ...(photo.hash ? [{ hash: photo.hash }] : [])] });
+  await Report.updateMany({ photo: { $in: [photo._id, ...copies.map((p) => p._id)] }, status: 'open' }, { status: 'removed', decidedBy: req.user._id, decidedAt: new Date() });
+  res.status(201).json({ hold: String(hold._id), removed: copies.length + kept });
 }
 
 // GET /api/admin/legal-holds   every hold (details only: no files, no previews)
