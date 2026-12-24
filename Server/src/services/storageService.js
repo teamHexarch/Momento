@@ -21,6 +21,9 @@ export async function savePhoto(albumId, inputBuffer, opts) {
   return storePhoto(albumId, await sanitizePhoto(inputBuffer, opts));
 }
 
+// Photos stored since the clean-up at upload got stricter are marked with this; services/oldPhotos.js goes through the rest
+export const CLEAN_VERSION = 1;
+
 // Stores a photo sanitizePhoto has already checked: the original, its thumbnail and its preview, all at once
 export async function storePhoto(albumId, { buffer, mimeType, size, thumbnail, mini, view, preview, previewMimeType, ext }) {
   const key = `${albumId}/${crypto.randomUUID()}${ext || EXT[mimeType] || ''}`;
@@ -40,7 +43,7 @@ export async function storePhoto(albumId, { buffer, mimeType, size, thumbnail, m
     await Promise.allSettled([driver.remove(key), driver.remove(thumbnailKey), miniKey && driver.remove(miniKey), viewKey && driver.remove(viewKey), driver.remove(previewKey)]);
     throw err;
   }
-  return { storageKey: key, thumbnailKey, miniKey, viewKey, previewKey, previewMimeType, mimeType, size };
+  return { storageKey: key, thumbnailKey, miniKey, viewKey, previewKey, previewMimeType, mimeType, size, cleaned: CLEAN_VERSION };
 }
 
 // Makes the 320px mini for a photo from before minis existed (the backfill job, scripts/makeMinis.js):

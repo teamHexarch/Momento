@@ -1,6 +1,6 @@
 # Momento server
 
-The API behind the Momento site: accounts (email and password, Google), albums, join codes and photo uploads. Live, the site (`Client/`) is on **https://hexarch.org** and this API on **https://api.hexarch.org** (AWS Lightsail). Locally, this server also serves the `Client/` pages, so one address does everything.
+The API behind the Momento site: accounts (email and password, Google), albums, join codes and photo uploads. Live, the site (`Client/`) is on **https://momento.hexarch.org** and this API on **https://api.hexarch.org** (AWS Lightsail). Locally, this server also serves the `Client/` pages, so one address does everything.
 
 Node.js + Express + MongoDB Atlas (Mongoose). Photos go to a private Amazon S3 bucket (or, when S3_BUCKET isn’t set, to `Server/uploads/` on disk); their details live in MongoDB. Email goes out through Amazon SES. The sign-up check is Google reCAPTCHA.
 
@@ -82,7 +82,7 @@ npm install
 npm run dev                 # restarts on code changes; or: npm start
 ```
 
-Open **http://localhost:4000**. You can also run `node serve.mjs` in `Client/` and open http://localhost:3000: the pages there talk to this server on port 4000, just as hexarch.org talks to api.hexarch.org.
+Open **http://localhost:4000**. You can also run `node serve.mjs` in `Client/` and open http://localhost:3000: the pages there talk to this server on port 4000, just as momento.hexarch.org talks to api.hexarch.org.
 
 `Client/assets/api.js` decides where the pages send API calls: the same address on port 4000, `http://localhost:4000` from any other local port, and `https://api.hexarch.org` everywhere else.
 
@@ -147,10 +147,10 @@ PUBLIC_URL=http://localhost:4000
 # Example: https://api.hexarch.org. Defaults to PUBLIC_URL.
 EMAIL_VERIFICATION_BASE_URL=
 # Where people open the site. Leave empty locally (this server then serves the Client pages too).
-# Live: FRONTEND_URL=https://hexarch.org  (and PUBLIC_URL=https://api.hexarch.org)
+# Live: FRONTEND_URL=https://momento.hexarch.org  (and PUBLIC_URL=https://api.hexarch.org)
 FRONTEND_URL=
 # Sites allowed to call the API with the login cookie, comma-separated. Empty = FRONTEND_URL plus localhost:3000.
-# Live: CORS_ORIGINS=https://hexarch.org,https://www.hexarch.org
+# Live: CORS_ORIGINS=https://momento.hexarch.org
 CORS_ORIGINS=
 
 # Folder with index.html and albums.html (relative to this Server folder)
@@ -172,7 +172,7 @@ GOOGLE_MAPS_API_KEY=
 RECAPTCHA_SITE_KEY=
 RECAPTCHA_SECRET_KEY=
 # Sites where the check may be solved (no https://), comma-separated. Defaults to FRONTEND_URL's.
-CAPTCHA_HOSTNAMES=localhost,127.0.0.1,hexarch.org,www.hexarch.org
+CAPTCHA_HOSTNAMES=localhost,127.0.0.1,momento.hexarch.org
 
 # ---- Amazon Web Services (see "Moving the API to AWS" below) ----
 # Region for S3 and SES (Sydney)
@@ -276,7 +276,7 @@ through the server (`services/directUploads.js`); the old way stays as the fallb
 
 1. Bucket CORS (S3 → the photo bucket → Permissions → CORS), so the site may PUT to it:
    ```json
-   [{ "AllowedOrigins": ["https://hexarch.org", "https://www.hexarch.org"], "AllowedMethods": ["PUT"],
+   [{ "AllowedOrigins": ["https://momento.hexarch.org"], "AllowedMethods": ["PUT"],
       "AllowedHeaders": ["content-type", "x-amz-checksum-sha256"], "ExposeHeaders": ["ETag"], "MaxAgeSeconds": 3000 }]
    ```
 2. A lifecycle rule on the same bucket: prefix `quarantine/direct/`, expire current versions after **2 days**
@@ -288,7 +288,8 @@ work through a stand-in (`PUT /api/uploads/local/:token`), never in production.
 
 **Daily upload limit**: each account may send 5 GB in 24 hours (`UPLOAD_DAY_GB` changes it). It's counted in the
 database before anything is sent (`uploadcharges`, deleted after 25 hours), so photos that are never processed,
-declined or deleted count too. The same photo asked for again after a dropped connection counts once.
+declined or deleted count too. The same photo asked for again after a dropped connection counts once. Album covers,
+profile pictures and competition entries count as well.
 
 ## Album life cycle
 
@@ -298,9 +299,10 @@ Each album is **upcoming** before its date, **live** around the day and the day 
 
 - Passwords are hashed with bcrypt (cost 12). The login lives in an httpOnly cookie (`momento_session`, a signed JWT, 30 days by default), so page scripts never see the token.
 - One account per email. If someone signed up with a password and later uses Google with the same verified email, they get the same account with that provider linked. If that password account never confirmed its email, linking removes the password, because someone else could have registered that address first. The person then signs in with Google. Confirmed accounts keep their password.
-- Signing up with a password sends a confirm link (valid 24 hours, single use). Only a hash of each link's token is stored. A failed email never blocks signing up, and My albums shows a "Send it again" link until the address is confirmed.
+- Signing up with a password emails a 6-digit code (30 minutes, 5 tries); the account is made, confirmed and logged in when the code is typed into the page that asked for it (`src/services/signupService.js`). The answer is the same whether or not the address already has an account: that person gets a "you already have an account" email instead, so sign-up can't be used to find out who uses Momento. Until then only a waiting sign-up is stored (`pendingsignups`, deleted after 24 hours), with hashes of the password, code and token. Logging in with its password asks for the code again. One address gets at most 5 of these emails an hour and 10 a day. Email has to work for anyone to sign up this way.
+- Accounts from before that change may still be unconfirmed: My albums shows them a "Send it again" link (valid 24 hours, single use) until the address is confirmed.
 - "Forgot your password?" emails a reset link (valid 1 hour, single use). The reply is the same whether or not the address has an account, so it can't be used to find out who uses Momento. Accounts that only use Google or Apple can use it to add a password. Saving a new password logs the person in, logs out every other device (logins issued before `passwordChangedAt` are refused), marks the email confirmed, and sends a "your password was changed" email.
-- Login, signup and social sign-in are limited to 20 tries per 15 minutes per IP address; resending the confirm email and asking for reset links to 5 per hour.
+- Signup and social sign-in are limited to 20 tries per 15 minutes per IP address, login to 20 wrong ones (so a team in one office can all log in); resending the confirm email and asking for reset links to 5 per hour.
 
 User fields: `name`, `email`, `passwordHash`, `avatarUrl`, `emailVerified`, `plan` (`free`, `plus`, `admin` or `staff`), `googleId`, `lastLoginAt`.
 
@@ -311,8 +313,10 @@ All responses are JSON. Errors look like `{ "error": "A sentence for the person"
 | Method | Path | What it does |
 |---|---|---|
 | GET | `/api/config` | Which sign-in providers are set up |
-| POST | `/api/auth/signup` | `{ name, email, password }` creates an account and logs in |
-| POST | `/api/auth/login` | `{ email, password }` |
+| POST | `/api/auth/signup` | `{ name, email, password, birthDate, captchaToken, codeStep: true, joinCode? }`: `202 { pending, signupToken, email, minutes }` and a code by email. Without `codeStep` (an old page or app): 409 `update-needed` |
+| POST | `/api/auth/signup/confirm` | `{ signupToken, code }`: `201 { user, joinCode? }`, logged in. 400 `bad-code`, `code-expired` or `signup-expired` |
+| POST | `/api/auth/signup/resend` | `{ signupToken }`: another email (a minute apart) |
+| POST | `/api/auth/login` | `{ email, password }`. 403 `confirm-email` (with a new `signupToken`) while the sign-up still waits for its code |
 | POST | `/api/auth/google` | `{ code }` from Google's popup |
 | POST | `/api/auth/logout` | Ends the session |
 | GET | `/api/auth/me` | `{ user }`, or `{ user: null }` when logged out |
@@ -380,6 +384,9 @@ Every hour (src/services/jobs.js), each job claiming its work first so nothing h
 - **Weekly recap emails** to people who turned them on, only when there are new photos.
 - **Tidying**: sign-ups never confirmed after 7 days (with no albums or photos), join requests left
   unanswered for 30 days, background zips older than 3 days.
+- **Cleaning older photos** (`src/services/oldPhotos.js`), a few at a time until none are left: photos from before hidden
+  data was removed lose it, and moving pictures become still for good, as new uploads have been since December 2026.
+  Reported photos wait until staff decide.
 - **A daily backup** of every collection into the photo storage (S3): `backups/day-YYYY-MM-DD` for each of the
   last 14 days, and `backups/month-YYYY-MM` (one per month, kept 12 months). Restore with
   `node scripts/restoreBackup.js day-2026-11-25` (shows what's in it). It reads `BACKUP_BUCKET` with its own
@@ -413,17 +420,18 @@ new one every 12 hours of use and expire after `TOKEN_DAYS` (7) unused. An old t
 2 minutes after its swap means it was copied: that login ends and staff are alerted. Logging out,
 changing the password, "sign everyone out" and deleting the account end logins on the server at once.
 
-**Plans** decide limits and powers (`src/utils/plans.js`): `free`/`plus` 3 devices, `admin` (every new account)
+**Plans** decide limits and powers (`src/utils/plans.js`): `free` (every new account) and `plus` 3 devices, `admin`
 no device limit, and `staff` = everything `admin` has plus the moderation and emergency tools under `/api/admin`
 (needs a confirmed email). Plans are changed only on the server:
 `sudo docker compose exec api node scripts/setPlan.js someone@example.com staff` (in
 `/opt/momento/Server/deploy`; `admin` takes staff away again). Everyone else gets 404 from `/api/admin`.
+The staff team has no device limit either, whatever its plan: the shared staff account and each member's own.
 Accounts that had the old `role: staff` field are moved to the staff plan automatically at start-up.
 
 **Requests**: JSON up to 100 KB; any key starting with `$` or named `__proto__`/`constructor`/`prototype`
 is refused (no MongoDB operator injection); every route reads only the fields it expects. Uploads are
 fully decoded before anything is stored (the file's real format, not its name or claimed type).
-Rate limits: login (20 per 15 min per IP, and the wrong-password limits above), signup, resets (3 an hour per address), codes, uploads (600 an hour; the page sends big selections as small uploads, 3 at a time), joins,
+Rate limits: login (20 wrong per 15 min per IP, and the wrong-password limits above), signup, resets (3 an hour per address), codes, uploads (600 an hour; the page sends big selections as small uploads, 3 at a time), joins,
 exports, new albums (30 an hour), album zips (20 an hour), and an overall ceiling. Uploads held in
 memory are capped server-wide (`UPLOAD_MEMORY_MB`, 400) and to 4 at a time per account. Profile photos
 are only shown to people who share an album or group with that person (or are in their inbox). Headers: HSTS, CSP `default-src 'none'`, X-Frame-Options, nosniff,
@@ -494,19 +502,20 @@ security (Momento uses its own server with MongoDB Atlas).
 
 ## Deploying
 
-The live setup: **the site on https://hexarch.org** (GitHub Pages) and **the API on https://api.hexarch.org**
-(an AWS Lightsail server; see "Moving the API to AWS"). Both are on hexarch.org, so the browser treats them as
+The live setup: **the site on https://momento.hexarch.org** and **the API on https://api.hexarch.org**,
+both from an AWS Lightsail server (see "Moving the API to AWS"; GitHub builds the site and the server fetches it, see
+"Serving the website from this server"). Both are on hexarch.org, so the browser treats them as
 the same site and the login cookie works everywhere, Safari and iPhones included.
 
-### The site on hexarch.org
+### The site on momento.hexarch.org
 
 The GitHub repo (teamHexarch/Momento) holds `Client/` and `Server/`. The workflow in `.github/workflows/pages.yml` publishes the site on every push that changes `Client/`, copying only the pages, `CNAME` and the files in `assets/`. `CLAUDE.md`, `serve.mjs`, `screenshot.mjs` and the screenshots stay in the repo but are never served.
 
-Repo **Settings > Pages > Source** must be **GitHub Actions**, with the custom domain `hexarch.org`. Its DNS (GoDaddy) has GitHub Pages' four A records for `@`.
+Repo **Settings > Pages > Source** must be **GitHub Actions**, with the custom domain `momento.hexarch.org` (the `CNAME` file). Its DNS (GoDaddy) points at the server, see "Serving the website from this server".
 
 ### Google sign-in on the live site
 
-In Google Cloud Console, add `https://hexarch.org` (and `https://www.hexarch.org` if used) to the OAuth client's **Authorized JavaScript origins**.
+In Google Cloud Console, add `https://momento.hexarch.org` to the OAuth client's **Authorized JavaScript origins**.
 
 # Photo location privacy
 
@@ -545,7 +554,7 @@ unreachable block sign-up; there is no bypass.
 1. Go to https://www.google.com/recaptcha/admin/create (sign in with the Google account that owns the
    Momento Google Cloud project).
 2. **Label:** `Momento sign-up`. **reCAPTCHA type:** **Challenge (v2)** > **"I'm not a robot" Checkbox**.
-3. **Domains:** `hexarch.org`, `www.hexarch.org` and `localhost` (for testing on this PC).
+3. **Domains:** `momento.hexarch.org` and `localhost` (for testing on this PC).
 4. Pick the Google Cloud project used for Google sign-in, then **Submit**.
 5. Copy the **site key** into `RECAPTCHA_SITE_KEY` and the **secret key** into `RECAPTCHA_SECRET_KEY`
    (in `.env` locally and in `/opt/momento-config/server.env` on the server), and restart.
@@ -747,8 +756,8 @@ Render settings, except where shown). Save with **Ctrl+O**, **Enter**, then exit
 | `JWT_SECRET` | **same as now**, or everyone gets logged out |
 | `TOKEN_DAYS` | 7 (or leave it out) |
 | `PUBLIC_URL` | `https://api.hexarch.org` |
-| `FRONTEND_URL` | `https://hexarch.org` |
-| `CORS_ORIGINS` | `https://hexarch.org,https://www.hexarch.org` |
+| `FRONTEND_URL` | `https://momento.hexarch.org` |
+| `CORS_ORIGINS` | `https://momento.hexarch.org` |
 | `EMAIL_VERIFICATION_BASE_URL` | same as now (or leave out) |
 | `AWS_REGION` | `ap-southeast-2` |
 | `S3_BUCKET` | `momento-photos-hexarch` |
@@ -759,15 +768,18 @@ Render settings, except where shown). Save with **Ctrl+O**, **Enter**, then exit
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | same as now |
 | `GOOGLE_MAPS_API_KEY` | when you have it |
 | `RECAPTCHA_SITE_KEY`, `RECAPTCHA_SECRET_KEY` | from "Signup CAPTCHA" above |
-| `CAPTCHA_HOSTNAMES` | `hexarch.org,www.hexarch.org` |
+| `CAPTCHA_HOSTNAMES` | `momento.hexarch.org` |
 | `MAX_UPLOAD_MB` | leave out for 50 (camera RAW files skip it; `MAX_RAW_UPLOAD_MB`, 300, is their ceiling) |
 
 Leave out `PORT`, `NODE_ENV` and `TRUST_PROXY`: the server sets them.
 
 ## 6. MongoDB Atlas network access
 
-Atlas > **Network Access**. If `0.0.0.0/0` is already there (Render needs it), nothing to do.
-Otherwise **Add IP Address** > the static IP from step 4.
+Atlas > **Network Access** > **Add IP Address** > the static IP from step 4 (live: `13.55.151.140`), with a comment such as
+"Momento server". That should be the only address in the list. If `0.0.0.0/0` is there (from the Render days), it lets the
+whole internet try the database's password: delete it, but only **after** the server's own address shows as *Active* and
+https://api.hexarch.org/api/health still answers `{"ok":true}`. To work on the live database from your own computer, use
+**Add Current IP Address** with a time limit, never "Allow access from anywhere".
 
 ## 7. Start it on a test address first
 
@@ -806,7 +818,7 @@ been removed.
    sudo momento-update
    ```
 
-3. Check on hexarch.org: log in (with email and with Google), open an album, upload a photo, and trigger
+3. Check on momento.hexarch.org: log in (with email and with Google), open an album, upload a photo, and trigger
    an email ("Forgot your password").
 
 DNS changes can take up to an hour to reach everyone; Render keeps answering for anyone still on the old

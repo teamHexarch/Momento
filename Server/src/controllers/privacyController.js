@@ -184,6 +184,7 @@ export async function requestReview(req, res) {
   }
   await audit('moderation.review-requested', { req, target: d._id });
   if (before.status === 'final') {
+    if (pending.modifiedCount) await (await import('../services/uploadChecks.js')).tellHostHeld(d);
     const job = await UploadCheck.findById(d._id, 'originalName').lean();
     const { tellStaffAboutReview } = await import('../services/reviewAlerts.js');
     tellStaffAboutReview({ decision: d, fileName: job?.originalName, user: req.user })

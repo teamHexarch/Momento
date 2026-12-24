@@ -17,7 +17,13 @@ export const SESSION_COOKIE = 'momento_session';
 export const MAX_SESSIONS = 3;
 // Accounts on the 'admin' plan (every account since 2026-11-10) and 'staff' have no device limit. Unused logins
 // still end after TOKEN_DAYS, and "sign everyone out" / a password reset ends them all.
-export const maxSessionsFor = (plan) => (ADMIN_PLANS.includes(plan) ? Infinity : MAX_SESSIONS);
+// Neither have the staff team, whatever their plan: the shared staff account (many people use it at once) and each team
+// member's own account.
+export async function deviceLimitOf(user) {
+  if (ADMIN_PLANS.includes(user.plan)) return Infinity;
+  const { staffForUser } = await import('../services/adminStaffService.js');
+  return await staffForUser(user) ? Infinity : MAX_SESSIONS;
+}
 const ISSUER = 'momento-api', AUDIENCE = 'momento-session';
 export const ROTATE_MS = 12 * 3600000;
 export const GRACE_MS = 2 * 60000;
@@ -77,16 +83,14 @@ export async function startSession(res, user, replacement) {
     await User.updateOne({ _id: user.id }, { $pull: { sessions: { expiresAt: { $lte: new Date() } } } });
     // Check capacity and reserve a slot in the same atomic update, so concurrent
     // logins cannot both claim the final slot.
+    const max = await deviceLimitOf(user);
     const result = await User.updateOne({
       _id: user.id,
-      $or: [
-        { plan: { $in: ADMIN_PLANS } },
-        { plan: { $nin: ADMIN_PLANS }, [`sessions.${MAX_SESSIONS - 1}`]: { $exists: false } },
-      ],
+      ...(Number.isFinite(max) && { [`sessions.${max - 1}`]: { $exists: false } }),
     }, {
       $push: { sessions: session },
     });
-    if (!result.matchedCount) throw new HttpError(409, `This account already has ${maxSessionsFor(user.plan)} active logins. Log out on another device or browser, then try again.`, 'session_limit');
+    if (!result.matchedCount) throw new HttpError(409, `This account already has ${max} active logins. Log out on another device or browser, then try again.`, 'session_limit');
   }
   setCookie(res, token);
 }

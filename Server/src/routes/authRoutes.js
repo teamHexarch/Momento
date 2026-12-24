@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { whenOpen } from '../services/switches.js';
-import { uploadBudget } from '../middleware/uploadBudget.js';
+import { uploadBudget, dailyQuota } from '../middleware/uploadBudget.js';
 import * as privacy from '../controllers/privacyController.js';
 import multer from 'multer';
 import { requireUser } from '../middleware/authMiddleware.js';
@@ -13,8 +13,11 @@ import * as auth from '../controllers/authController.js';
 // The limits on logins, codes and emails keep their counts in the database (dbStore), so a restart doesn't forget them
 const tooMany = (minutes) => ({ error: `Too many attempts. Wait ${minutes} minutes and try again.` });
 
-// Slows down password guessing: 20 attempts per 15 minutes per IP across signup, login and social
+// Slows down password guessing: 20 attempts per 15 minutes per IP across signup and social
 const signInLimit = rateLimit({ store: dbStore('sign-in'), windowMs: 15 * 60000, limit: 20, standardHeaders: 'draft-8', legacyHeaders: false, message: tooMany(15) });
+// Logging in: 20 wrong tries per 15 minutes per IP. Right ones don't count, so a whole team can log in from one office as
+// often as it likes. (409: the password was right, but 3 devices are logged in already; 403: the email isn't confirmed.)
+const loginLimit = rateLimit({ store: dbStore('login'), windowMs: 15 * 60000, limit: 20, skipSuccessfulRequests: true, requestWasSuccessful: (req, res) => res.statusCode < 400 || [403, 409].includes(res.statusCode), standardHeaders: 'draft-8', legacyHeaders: false, message: tooMany(15) });
 // The phone app's trips to Google and back (two requests each): counted apart from sign-in attempts, which the
 // final step (POST /google/app) still counts
 const googleTripLimit = rateLimit({ windowMs: 15 * 60000, limit: 40, standardHeaders: 'draft-8', legacyHeaders: false, message: tooMany(15) });
@@ -38,7 +41,10 @@ const codeSendLimit = rateLimit({ store: dbStore('code-send'), windowMs: 60 * 60
 export const authRoutes = Router();
 
 authRoutes.post('/signup', signInLimit, whenOpen('signups'), auth.signup);
-authRoutes.post('/login', signInLimit, auth.login);
+// The emailed code: 5 tries each (services/signupService.js), on top of this limit per IP
+authRoutes.post('/signup/confirm', approveLimit, whenOpen('signups'), auth.confirmSignupCode);
+authRoutes.post('/signup/resend', approveLimit, whenOpen('signups'), auth.resendSignupCode);
+authRoutes.post('/login', loginLimit, auth.login);
 authRoutes.post('/devices/code', emailLimit, devices.sendCode);
 authRoutes.post('/devices/verify', approveLimit, devices.verifyCode);
 authRoutes.post('/devices/replace', approveLimit, devices.replaceDevice);
@@ -78,7 +84,7 @@ authRoutes.post('/google/app', signInLimit, auth.googleApp);
 // Profile photo: one image up to 10 MB, re-encoded small on the server. 30 changes an hour at most
 const avatarUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 } });
 const avatarLimit = rateLimit({ windowMs: 60 * 60000, limit: 30, keyGenerator: (req) => 'user:' + req.user.id, standardHeaders: 'draft-8', legacyHeaders: false, message: tooMany(60) });
-authRoutes.post('/avatar', requireUser, avatarLimit, whenOpen('uploads'), uploadBudget, avatarUpload.single('avatar'), auth.uploadAvatar);
+authRoutes.post('/avatar', requireUser, avatarLimit, whenOpen('uploads'), uploadBudget, dailyQuota, avatarUpload.single('avatar'), auth.uploadAvatar);
 
 // Your data: download all of it; the Terms and Privacy Policy you accepted
 authRoutes.get('/me/export', requireUser, exportLimit, privacy.exportData);

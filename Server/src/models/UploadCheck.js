@@ -14,6 +14,9 @@ const schema = new mongoose.Schema({
   // Declined because the check is 85%+ sure it's nudity (no Request review); otherwise it was unsure
   explicit: Boolean,
   history: { type: [mongoose.Schema.Types.Mixed], default: [] },
+  // Waiting for staff when its album or its uploader's account was deleted (services/uploadChecks.js, keepWaiting): only
+  // staff can still see it. What they need to know about it is copied in, because the album or account is gone
+  kept: { type: { _id: false, albumName: String, albumCode: String, uploaderName: String, uploaderEmail: String, at: Date }, default: undefined },
   due: { type: Date, default: Date.now },
   claim: String,
   attempts: { type: Number, default: 0 },

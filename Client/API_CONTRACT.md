@@ -32,7 +32,7 @@
 
 ## Max 3 devices (Settings → Active devices, and the 4th login)
 
-- **A 4th login** (free and plus plans; admin and staff plans have no limit) answers `409`:
+- **A 4th login** (free and plus plans; admin and staff plans and the staff team's accounts have no limit) answers `409`:
   `{ "code": "SESSION_LIMIT_REACHED", "error": "…", "max": 3, "devices": [Device, …] (least recently active first),
   "pendingLoginToken": "…" (10 minutes, one use), "challenge": "…" (the older emailed-code way, still works) }`
 - **`POST /api/auth/devices/takeover`** `{ pendingLoginToken, oldest: true }` ("Sign out oldest device & continue") or
@@ -101,8 +101,9 @@ questions and prompts 160. (Server/src/utils/text.js `LIMITS`.)
 - The host chooses public or invite-only (`PATCH /api/albums/:id { visibility }`) and turns the location check on or
   off with `PATCH /api/events/:id/policy { locationRequired: true | false }`.
 - **Public events found on the Events map** (`POST /api/events/:id/join`): the host lets each person in, so the answer is
-  `202 { pending: true }` and no location is asked for. The host can turn that off (`approveGuests: false` when creating
-  the album, or in the policy); then being inside the zone is enough. A location can be faked, so that is not a lock.
+  `202 { pending: true }` and no location is asked for. It can't be turned off: a location can be faked, so it is not a lock.
+- **After the host removes someone**, newcomers with the code get `202 { pending: true }` too, until the host makes a new
+  code (`POST /api/albums/:id/new-code`) or allows the last removed person back. The host's album says `askNewcomers`.
 - `GET /api/events/nearby` gives people who aren't in the event a rough position only (`approx: true`: up to about 400 m
   off, with the distance and direction worked out from it) and no `venue`. `approval` says whether the host decides.
 
@@ -282,6 +283,8 @@ Paths are full paths. Generated from the server's route files on 2026-11-25; reg
 | DELETE | /api/albums/:id/cover |
 | POST | /api/albums/:id/remind |
 | POST | /api/auth/signup |
+| POST | /api/auth/signup/confirm |
+| POST | /api/auth/signup/resend |
 | POST | /api/auth/login |
 | POST | /api/auth/devices/code |
 | POST | /api/auth/devices/verify |
@@ -396,6 +399,15 @@ Reactions: `{ emoji }` sets or switches yours; `{ emoji: null }` or `{ emoji: ""
   code. `400 has-password` for accounts that have a password. At most 5 an hour.
 - `DELETE /api/auth/me { code }` for those accounts (five tries, ten minutes): `400 code-required`, `bad-code` or
   `code-expired`. Accounts with a password send `{ password }` as before.
+
+## Signing up with an email (the code step)
+
+- `POST /api/auth/signup` with `codeStep: true` answers `202 { pending: true, signupToken, email, minutes }`, the same whether
+  or not the address has an account. Without `codeStep`: `409 update-needed` with a message to show (old pages and apps).
+- `POST /api/auth/signup/confirm { signupToken, code }` answers `201 { user, joinCode? }` and logs in; `joinCode` is the invite
+  they signed up from. `400 bad-code`, `code-expired` (send a new one) or `signup-expired` (start again).
+- `POST /api/auth/signup/resend { signupToken }` answers `{ ok, email, minutes }`, or `429 signup-wait` (`retryAt`) / `signup-emails`.
+- `POST /api/auth/login` with that sign-up's password answers `403 confirm-email` with the same fields as the first step.
 
 ## Display names (QA audit 2, MOM-076)
 

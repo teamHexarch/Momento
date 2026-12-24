@@ -1,4 +1,4 @@
-import { admit, removedFrom } from '../services/eventAdmission.js';
+import { admit, removedFrom, asksNewcomers } from '../services/eventAdmission.js';
 import { audit } from '../services/auditService.js';
 import { tidy, lengthOf, LIMITS } from '../utils/text.js';
 import { once } from 'node:events';
@@ -22,7 +22,7 @@ import { isRawName } from '../services/imageService.js';
 import { reactionCounts, myReaction } from './photoController.js';
 import { saveCover, removeCover, removeCoverFiles, hostCover } from '../services/coverService.js';
 import { isBig, requestZip, ZipFile } from '../services/zipService.js';
-import { discardChecks, queueUpload, checkNow } from '../services/uploadChecks.js';
+import { discardChecks, discardAllBut, queueUpload, checkNow } from '../services/uploadChecks.js';
 import { UploadCheck } from '../models/UploadCheck.js';
 import { UploadConsent } from '../models/UploadConsent.js';
 import { ModerationDecision } from '../models/ModerationDecision.js';
@@ -199,7 +199,7 @@ function summary(album, role, stats = {}) {
     code: role === 'host' ? album.displayCode : undefined,
     zone: album.zone?.radiusM ? album.zone : undefined,
     visibility: album.visibility || 'invite',
-    ...(role === 'host' && album.visibility === 'public' && { approveGuests: album.approveGuests !== false }),
+    ...(role === 'host' && { askNewcomers: asksNewcomers(album) }),
     // 'album' (just photos) or 'event' (times, venue, sharing zone); older albums go by whether they have times
     kind: album.kind || (album.startsAt ? 'event' : 'album'),
     cover: coverOf(album, stats),
@@ -365,8 +365,6 @@ export async function create(req, res) {
   const isEvent = b.kind === 'event' || b.startsAt != null || b.endsAt != null;
   const fields = { ...readAlbumFields(b), ...(isEvent ? readEventFields(b) : { zone: undefined }), kind: isEvent ? 'event' : 'album' };
   fields.visibility = isEvent && b.visibility === 'public' ? 'public' : 'invite';
-  // The host lets in each person who finds it on the map, unless they said not to
-  if (fields.visibility === 'public') fields.approveGuests = b.approveGuests !== false;
   // Audit 8: a public event shows its venue to anyone nearby, so its host must be an adult
   if (fields.visibility === 'public' && req.user.isMinor) throw new HttpError(403, MINOR_PUBLIC, 'minor-public');
   // Games: an event has them unless the host said no (games: false)
@@ -438,9 +436,9 @@ export async function preview(req, res) {
       // How joining works, so the page can say it before they log in
       joining: {
         open,
-        needsLocation: open && !album.group && album.locationRequired !== false && !!album.zone?.radiusM,
+        needsLocation: open && !asksNewcomers(album) && !album.group && album.locationRequired !== false && !!album.zone?.radiusM,
         radiusM: album.zone?.radiusM || undefined,
-        approval: !open,   // closed: they can still ask the host
+        approval: !open || asksNewcomers(album),   // closed, or someone was removed: they ask the host
       },
     },
     signedIn: !!req.user,
@@ -460,6 +458,7 @@ export async function putCover(req, res) {
   // now wants to see it, so it's kept (they can switch "Keep my cover" off to hand back to the photos).
   if (albumLifecycle(m.album).status !== 'upcoming') m.album.keepHostCover = true;
   await saveCover(m.album, req.file.buffer);
+  await req.settleQuota?.(req.file.size);   // counts towards the day's uploads
   const stats = await statsFor([m.album._id], req.user._id, m.hidden || []);
   res.json({ album: summary(m.album, 'host', stats.get(String(m.album._id))) });
 }
@@ -766,8 +765,6 @@ export async function update(req, res) {
     if (req.body.visibility === 'public' && !m.album.zone?.radiusM) throw new HttpError(400, 'A public album needs a venue, so people nearby can find it.');
     if (req.body.visibility === 'public' && m.album.group) throw new HttpError(400, 'Albums shared with a friend group can’t be public. Stop sharing it with the group first.');
     if (req.body.visibility === 'public' && req.user.isMinor) throw new HttpError(403, MINOR_PUBLIC, 'minor-public');
-    // Newly public: approving each guest starts switched on, whatever it was last time
-    if (req.body.visibility === 'public' && m.album.visibility !== 'public') m.album.approveGuests = undefined;
     m.album.visibility = req.body.visibility;
   }
   await m.album.save();
@@ -789,7 +786,8 @@ export async function remove(req, res) {
 // Everything about one album goes (the host deleting it, or services/retention.js)
 export async function destroyAlbum(album) {
   const m = { album };
-  await discardChecks({ album: m.album._id });
+  // (photos waiting for staff review are kept, for staff only)
+  await discardAllBut({ album: m.album._id });
   const photos = await Photo.find({ album: m.album._id }, 'storageKey');
   // Reported photos staff haven't decided on: out of the album, but kept for staff with their reports
   const { holdReported } = await import('../services/heldPhotos.js');
@@ -870,7 +868,7 @@ export async function removeGuest(req, res) {
   const isIn = await Membership.exists({ album: album._id, user: gone, role: 'guest', via: { $ne: 'group' } }) || await hasGroupAccess(gone, album);
   if (!isIn) throw new HttpError(404, 'They’re not in this album.');
   // Remembered first, then taken out: a join they send at this moment is then refused (services/eventAdmission.js)
-  await Album.updateOne({ _id: album._id }, { $addToSet: { removed: gone }, $pull: { requests: { user: gone } } });
+  await Album.updateOne({ _id: album._id }, { $addToSet: { removed: gone }, $pull: { requests: { user: gone } }, $set: { askNewcomers: true } });
   const { Notification } = await import('../models/Notification.js');
   await Promise.all([
     Membership.deleteOne({ album: album._id, user: gone, role: 'guest' }),
@@ -886,6 +884,8 @@ export async function allowGuest(req, res) {
   const { album } = await hostOf(req);
   if (!mongoose.isValidObjectId(req.params.userId) || !wasRemoved(req.params.userId, album)) throw new HttpError(404, 'They’re not on the removed list.');
   await Album.updateOne({ _id: album._id }, { $pull: { removed: req.params.userId } });
+  // The last one: nobody is being kept out any more, so the code lets people straight in again
+  await Album.updateOne({ _id: album._id, 'removed.0': { $exists: false } }, { $set: { askNewcomers: false } });
   res.json(await guestList(album._id));
 }
 
@@ -894,7 +894,7 @@ export async function resetCode(req, res) {
   const { album, hidden } = await hostOf(req);
   for (let tries = 0; ; tries++) {
     const code = newAlbumCode();
-    try { await Album.updateOne({ _id: album._id }, { $set: { code } }); album.code = code; break; } catch (err) { if (err.code !== 11000 || tries >= 5) throw err; }
+    try { await Album.updateOne({ _id: album._id }, { $set: { code, askNewcomers: false } }); album.code = code; album.askNewcomers = false; break; } catch (err) { if (err.code !== 11000 || tries >= 5) throw err; }
   }
   await audit('album.code-reset', { req, target: album._id });
   const stats = await statsFor([album._id], req.user._id, hidden || []);

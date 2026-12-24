@@ -202,6 +202,13 @@ function hidesFrames(b) {
   return false;
 }
 
+// Is this file a moving picture? (for older photos: services/oldPhotos.js)
+export async function isMoving(b) {
+  if (hidesFrames(b)) return true;
+  // (what sharp can't read, such as an iPhone HEIC, has no frames it would show)
+  return sharp(b, { limitInputPixels: false }).metadata().then((m) => m.pages > 1 && m.format !== 'heif', () => false);
+}
+
 export const PREVIEW_EDGE = 2560;
 export async function sanitizePhoto(input, { name = '', inPlace = false } = {}) {
   const takenAt = await takenAtOf(input);

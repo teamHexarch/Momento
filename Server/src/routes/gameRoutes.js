@@ -2,7 +2,7 @@ import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import multer from 'multer';
 import { config } from '../config/env.js';
-import { uploadBudget } from '../middleware/uploadBudget.js';
+import { uploadBudget, dailyQuota } from '../middleware/uploadBudget.js';
 import * as contest from '../services/contestService.js';
 import { sendPhoto } from '../services/storageService.js';
 import { HttpError } from '../utils/httpError.js';
@@ -75,9 +75,11 @@ gameRoutes.post('/:round/answer', playLimit, async (req, res) => {
 // Photo competitions: enter a photo (one file, "photo"), take it back, see an entry; the host shortlists and picks
 // the podium
 const entryUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: config.maxUploadBytes, files: 1 } });
-gameRoutes.post('/:round/submissions', playLimit, uploadBudget, entryUpload.single('photo'), async (req, res) => {
+gameRoutes.post('/:round/submissions', playLimit, uploadBudget, dailyQuota, entryUpload.single('photo'), async (req, res) => {
   const { album } = await member(req);
-  res.status(201).json(await contest.submit(album, req.user, req.params.round, req.file));
+  const entry = await contest.submit(album, req.user, req.params.round, req.file);
+  await req.settleQuota?.(req.file.size);
+  res.status(201).json(entry);
 });
 gameRoutes.delete('/:round/submissions/:entry', async (req, res) => {
   const { album } = await member(req);

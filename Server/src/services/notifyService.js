@@ -30,6 +30,8 @@ const TEXT = {
   invite: (n) => `${n.by} invited you to ${n.groupName}`,
   'review-approved': (n) => `Your photo was approved and is now in ${n.albumName || 'the album'}`,
   'review-declined': (n) => `Our team reviewed your photo for ${n.albumName || 'the album'} and declined it`,
+  // (to the host: never whose photo it is, and no picture)
+  'photo-held': (n) => `A guest’s photo for ${n.albumName} is being checked by our team`,
   'game-won': (n) => `You won ${n.gameTitle || 'a game'} at ${n.albumName}! 🏆`,
   closing: (n) => (n.endsAt && new Date(n.endsAt) > Date.now()
     ? `${n.albumName} stops taking photos in ${until(n.endsAt)}`
@@ -39,6 +41,7 @@ const BODY = {
   request: () => 'Approve or decline them here, or in the album’s settings.',
   'review-approved': () => 'Thanks for asking. Everyone in the album can see it now.',
   'review-declined': () => 'It stays private and is deleted after 30 days.',
+  'photo-held': () => 'It stays private until they decide, usually within 1–2 working days. You don’t need to do anything.',
   'game-won': () => 'Open the event to see the final standings.',
   closing: (n) => (n.endsAt && new Date(n.endsAt) > Date.now() ? 'Add any last photos before it’s kept for good.' : undefined),
 };
@@ -83,7 +86,7 @@ export async function notify({ user, type, actor, album, photo, emoji, group, ga
     // One reaction per person per photo (a change updates it and makes it unread again); one join, request,
     // group invite and "closing soon" per album or group
     const key = { user, type, ...(actor && { actor }), ...(album && { album }), ...(photo && { photo }), ...(group && { group }), ...(game && { game }) };
-    const n = ['like', 'reaction', 'joined', 'request', 'invite', 'closing'].includes(type)
+    const n = ['like', 'reaction', 'joined', 'request', 'invite', 'closing', 'photo-held'].includes(type)
       ? await Notification.findOneAndUpdate(key, { $set: { emoji, read: false, at: new Date() } }, { upsert: true, returnDocument: 'after' })
       : await Notification.create({ ...key, emoji, ...(gameTitle && { gameTitle }) });
     if (pushReady) sendPush(n).catch((err) => console.error(`Push failed: ${err.message}`));

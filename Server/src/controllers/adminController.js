@@ -123,7 +123,7 @@ export async function decisions(req, res) {
   // (uploads waiting for a decision; refused covers and avatars were never stored)
   const ids = rows.map((d) => d._id);
   const [jobs, albums] = await Promise.all([
-    UploadCheck.find({ _id: { $in: ids } }, 'originalName state').lean(),
+    UploadCheck.find({ _id: { $in: ids } }, 'originalName state kept').lean(),
     Album.find({ _id: { $in: rows.map((d) => d.album).filter(Boolean) } }, 'name').lean(),
   ]);
   const jobOf = new Map(jobs.map((j) => [String(j._id), j]));
@@ -131,8 +131,10 @@ export async function decisions(req, res) {
   res.json({ decisions: rows.map((d) => {
     const job = jobOf.get(String(d._id));
     return { id: String(d._id), user: String(d.user), kind: d.kind, model: d.model, threshold: d.threshold, scores: d.scores, autoLevel: d.autoLevel ?? null, reason: d.reason, status: d.status, severity: d.severity ?? null, reasons: d.reasons || [], at: d.at,
-      dueDay: d.dueDay || null, album: d.album ? String(d.album) : null, albumName: (d.album && albumName.get(String(d.album))) || null, fileName: job?.originalName ? fixFileName(job.originalName) : null,
-      preview: !!job && ['review', 'rejected'].includes(job.state) };
+      dueDay: d.dueDay || null, album: d.album ? String(d.album) : null, albumName: (d.album && albumName.get(String(d.album))) || job?.kept?.albumName || null, fileName: job?.originalName ? fixFileName(job.originalName) : null,
+      preview: !!job && ['review', 'rejected'].includes(job.state),
+      // the album or the uploader's account was deleted while it waited: it can't be published any more
+      gone: !!job?.kept };
   }) });
 }
 // POST /api/admin/moderation/:id  { allow: true|false, severity: 0|25|50|75|85|95|100, reasons?: ['clothed', ...] }
@@ -162,7 +164,7 @@ export async function decide(req, res) {
   const job = await UploadCheck.findById(id(req.params.id));
   if (job) {
     const result = await UploadCheck.updateOne({ _id: job._id, state: { $in: ['review', 'rejected'] } },
-      { $set: { state: allow ? 'publish' : 'rejected', due: new Date(), attempts: 0 } });
+      { $set: { state: allow && !job.kept ? 'publish' : 'rejected', due: new Date(), attempts: 0 } });
     if (!result.matchedCount) throw new HttpError(409, 'This upload is no longer awaiting a decision.');
   }
   const d = await ModerationDecision.findOneAndUpdate({ _id: id(req.params.id) }, { $set: { status: allow ? 'allowed' : 'upheld', reviewedBy: req.user._id, reviewedAt: new Date(),
@@ -172,7 +174,9 @@ export async function decide(req, res) {
   if (!d) throw new HttpError(404, 'Not found.');
   await audit('moderation.reviewed', { req, target: d._id, meta: { allow, severity, reasons: why } });
   // The person who asked hears the answer: in their inbox and by email (only for album photos they sent for review)
-  if (job && d.requestedAt) tellUploader(d, allow).catch((err) => console.error(`Review ${d.id} decided, but telling the uploader failed: ${err.message}`));
+  // (kept only for this decision, because its album or account is gone: nothing to publish and nobody to tell)
+  if (job?.kept) await (await import('../services/uploadChecks.js')).discardChecks({ _id: job._id });
+  else if (job && d.requestedAt) tellUploader(d, allow).catch((err) => console.error(`Review ${d.id} decided, but telling the uploader failed: ${err.message}`));
   res.json({ id: d.id, status: d.status, severity: d.severity ?? null, reasons: d.reasons || [] });
 }
 
@@ -210,7 +214,7 @@ export async function decisionStatus(req, res) {
   if (!d) throw new HttpError(404, 'Not found.');
   const [reviewer, job, album] = await Promise.all([
     d.reviewedBy ? User.findById(d.reviewedBy, 'name email').lean() : null,
-    UploadCheck.findById(d._id, 'originalName').lean(),
+    UploadCheck.findById(d._id, 'originalName kept').lean(),
     d.album ? Album.findById(d.album, 'name').lean() : null,
   ]);
   res.json({
@@ -220,7 +224,8 @@ export async function decisionStatus(req, res) {
     reviewedBy: d.reviewer ? (d.reviewer === req.dev?.reviewerLabel ? 'you' : d.reviewer)
       : reviewer ? (String(reviewer._id) === String(req.user._id) ? 'you' : reviewer.name || reviewer.email) : null,
     reviewedAt: d.reviewedAt || null, severity: d.severity ?? null, reasons: d.reasons || [],
-    fileName: job?.originalName ? fixFileName(job.originalName) : null, albumName: album?.name || null,
+    fileName: job?.originalName ? fixFileName(job.originalName) : null, albumName: album?.name || job?.kept?.albumName || null,
+    gone: !!job?.kept,
   });
 }
 
@@ -291,6 +296,46 @@ export async function removeComment(req, res) {
   res.json({ ok: true });
 }
 
+// Finding a cover or profile picture to remove (review.html, "Pictures").
+// POST /api/admin/pictures  { find }: an album's code or link, or someone's email
+//   → { album?: { id, name, cover }, user?: { id, name, hasPicture }, albums?: [...the ones they host], people?: [...others in the album with a picture] }
+const PEOPLE_SHOWN = 100;
+export async function findPictures(req, res) {
+  const find = String(req.body?.find ?? '').trim().slice(0, 500);
+  const [{ hostCover }, { normaliseCode }, { Membership }] = await Promise.all([
+    import('../services/coverService.js'), import('../utils/albumCodes.js'), import('../models/Membership.js')]);
+  const pictured = (u) => u && { id: u.id, name: (u.name || '').trim() || 'Guest', hasPicture: !!u.avatarKey };
+  const covered = (a) => ({ id: a.id, name: a.name, cover: hostCover(a)?.thumbUrl || null });
+  let out = null;
+  if (/^[^\s@/]+@[^\s@/]+$/.test(find)) {
+    const user = await User.findOne({ email: find.toLowerCase() }, 'name avatarKey');
+    if (user) out = { user: pictured(user), albums: (await Album.find({ host: user._id }, 'name cover').sort({ _id: -1 }).limit(PEOPLE_SHOWN)).map(covered) };
+  } else {
+    const byId = /(?:^|[=/])([0-9a-f]{24})(?:$|[&/?#])/i.exec(find)?.[1];
+    const code = normaliseCode(/[/]s[/]([^/?#]+)/.exec(find)?.[1] || /[?&#]join=([^&#]+)/.exec(find)?.[1] || find);
+    const album = byId ? await Album.findById(byId) : code.length === 7 ? await Album.findOne({ code }) : null;
+    if (album) {
+      const { groupPeopleOf } = await import('../services/groupAccess.js');
+      const inside = [...await Membership.find({ album: album._id }, 'user').lean(), ...await groupPeopleOf(album)].map((m) => m.user);
+      const [host, people] = await Promise.all([User.findById(album.host, 'name avatarKey'),
+        User.find({ _id: { $in: inside, $ne: album.host }, avatarKey: { $type: 'string' } }, 'name avatarKey').limit(PEOPLE_SHOWN)]);
+      out = { album: covered(album), user: pictured(host), people: people.map(pictured) };
+    }
+  }
+  if (!out) throw new HttpError(404, 'Nothing found. Check the album code or email.', 'nothing-found');
+  await audit('staff.pictures-found', { req, target: out.album?.id || out.user?.id, meta: { by: out.album ? 'album' : 'email' } });
+  res.set('Cache-Control', 'private, no-store').json(out);
+}
+// GET /api/admin/users/:id/avatar  Their profile picture, for the staff page
+export async function userAvatar(req, res) {
+  const user = await User.findById(id(req.params.id), 'avatarKey');
+  if (!user?.avatarKey) throw new HttpError(404, 'That account has no profile photo.');
+  await logPreview(req, 'avatar', user._id);
+  const stream = await openPhoto(user.avatarKey);
+  res.set('Cache-Control', 'private, no-store').type('webp');
+  stream.on('error', () => res.destroy()).pipe(res);
+}
+
 // Covers and profile pictures: the admin team removes one for good (DELETE /api/admin/albums/:id/cover, /users/:id/avatar)
 export async function removeAlbumCover(req, res) {
   const album = await Album.findById(id(req.params.id)).setOptions({ withDeleted: true });
@@ -346,7 +391,8 @@ export async function legalHoldUpload(req, res) {
   const job = await UploadCheck.findById(id(req.params.id)).select('+files');
   if (!job?.files?.storageKey) throw new HttpError(404, 'That upload is no longer here.');
   const hold = await holdFile(req, { kind: 'upload', source: job._id, fileKey: job.files.storageKey, mimeType: job.files.mimeType,
-    size: job.files.size, hash: job.hash, albumId: job.album, uploaderId: job.user, uploadedAt: job.createdAt, fileName: fixFileName(job.originalName || '') });
+    size: job.files.size, hash: job.hash, albumId: job.album, uploaderId: job.user, uploadedAt: job.createdAt, fileName: fixFileName(job.originalName || ''),
+    was: job.kept || {} });
   // Out of the queue and storage (the held copy stays); its decision record closes as declined
   const { discardChecks } = await import('../services/uploadChecks.js');
   await discardChecks({ _id: job._id });

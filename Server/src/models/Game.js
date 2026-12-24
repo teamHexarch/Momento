@@ -94,6 +94,7 @@ const contestEntrySchema = new mongoose.Schema({
   key: { type: String, required: true },
   thumbKey: String,
   mime: String,
+  cleaned: Number,   // checked for a moving picture (services/oldPhotos.js)
   level: { type: Number, default: 0 },   // the nudity check's level (75+ is never shortlisted; 85+ refused)
   score: Number,
   reason: String,
