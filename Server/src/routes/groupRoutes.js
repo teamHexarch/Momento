@@ -40,3 +40,5 @@ groupRoutes.delete('/:id', groups.remove);
 groupRoutes.post('/:id/invites', inviteLimit, groups.invite);
 groupRoutes.delete('/:id/invites/:inviteId', groups.cancelInvite);
 groupRoutes.delete('/:id/members/:userId', groups.removeMember);
+// The owner lets someone they removed join again
+groupRoutes.delete('/:id/removed/:userId', writeLimit, groups.allowBack);

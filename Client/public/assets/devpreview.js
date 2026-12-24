@@ -482,7 +482,7 @@
       g.inviteCode = newGroupCode(); save();
       return { body: { group: describeGroup(g) } };
     }
-    const gm = /^\/api\/groups\/([^/]+)(?:\/(invites|members)(?:\/([^/]+))?)?$/.exec(path);
+    const gm = /^\/api\/groups\/([^/]+)(?:\/(invites|members|removed)(?:\/([^/]+))?)?$/.exec(path);
     const grp = gm && (state.groups || []).find((g) => g.id === gm[1]);
     if (gm && !grp) return fail(404, 'Group not found.');
     if (gm && !gm[2]) {
@@ -506,7 +506,16 @@
         dropGroup(grp); save(); return { body: { ok: true } };
       }
       if (grp.role !== 'owner') return fail(403, 'Only the person who made the group can remove people.');
-      grp.members = grp.members.filter((x) => x.id !== gm[3]); save();
+      const gone = grp.members.find((x) => x.id === gm[3]);
+      if (!gone) return fail(404, 'They’re not in this group.');
+      grp.members = grp.members.filter((x) => x !== gone);
+      (grp.removed ||= []).push({ id: gone.id, name: gone.name, avatarUrl: gone.avatarUrl || '' });
+      grp.inviteCode = newGroupCode(); save();
+      return { body: { group: describeGroup(grp) } };
+    }
+    if (gm && gm[2] === 'removed' && gm[3] && method === 'DELETE') {
+      if (grp.role !== 'owner') return fail(403, 'Only the person who made the group can do that.');
+      grp.removed = (grp.removed || []).filter((x) => x.id !== gm[3]); save();
       return { body: { group: describeGroup(grp) } };
     }
 

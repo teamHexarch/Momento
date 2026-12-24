@@ -68,7 +68,7 @@ export type TrashPhoto = Pick<Photo, 'id' | 'url' | 'thumbnailUrl' | 'miniUrl' |
 /** A photo you hid from your own view */
 export type HiddenPhoto = Pick<Photo, 'id' | 'url' | 'thumbnailUrl' | 'miniUrl' | 'downloadUrl' | 'by'> & { albumId: string; albumName: string };
 export type GroupMember = { id: string; name: string; avatarUrl?: string; role: 'owner' | 'member'; you: boolean; since: string };
-export type Group = { id: string; name: string; role: 'owner' | 'member'; members: GroupMember[]; inviteCode?: string; invites?: unknown[] };
+export type Group = { id: string; name: string; role: 'owner' | 'member'; members: GroupMember[]; inviteCode?: string; invites?: unknown[]; removed?: { id: string; name: string; avatarUrl?: string }[] };
 export type Config = { captcha?: { siteKey?: string }; googleClientId?: string | null; [k: string]: unknown };
 export type Device = { id: string; name: string; loggedInAt?: string; expiresAt: string };
 /** An event near you (GET /api/events/nearby) */
@@ -222,6 +222,7 @@ export const api = {
     inviteLink: (id: string) => request<{ code?: string; url?: string }>(`/api/groups/${enc(id)}/invite-link`, { method: 'POST' }),
     leave: (id: string) => request<unknown>(`/api/groups/${enc(id)}/members/me`, { method: 'DELETE' }),
     removeMember: (id: string, member: string) => request<unknown>(`/api/groups/${enc(id)}/members/${enc(member)}`, { method: 'DELETE' }),
+    allowBack: (id: string, person: string) => request<unknown>(`/api/groups/${enc(id)}/removed/${enc(person)}`, { method: 'DELETE' }),
     acceptInvite: (id: string) => request<unknown>(`/api/groups/invites/${enc(id)}/accept`, { method: 'POST' }),
     declineInvite: (id: string) => request<unknown>(`/api/groups/invites/${enc(id)}/decline`, { method: 'POST' }),
   },
