@@ -3836,7 +3836,7 @@ export default function start() {
     });
 
     // ---- Host activity on public albums ----
-    // Anyone can join a public album, so the host isn't asked. Instead a bell in the album window lists who joined,
+    // Anyone can find a public album (the host lets them in, or lets anyone nearby join). A bell in the album window lists who joined,
     // who left and who added photos. It never pops up: a small count on the bell and a dot on the album's card, and
     // closing the list marks it read. Turn it off per album (Mute) or for every album (Settings > Notifications).
     const pulseEl = document.getElementById('abPulse'), pulseBell = document.getElementById('abBell'), pulsePip = document.getElementById('abBellPip');

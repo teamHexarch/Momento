@@ -58,20 +58,19 @@ export async function admit(album, user, body = {}, { found = false } = {}) {
   if (previous?.status === 'declined') throw new HttpError(403, 'The host declined your request.');
   const deadline = album.joinDeadline ?? album.endsAt ?? new Date(Date.parse(album.date) + 31 * 86400000);
   const closed = !album.joiningOpen || (deadline && deadline <= new Date());
-  // A public event (on the Events map) lets anyone in while joining is open: no location check and no
-  // waiting for the host
-  // A public event found on the map (no code from the host) is joined only from its venue: anyone can ask where public
-  // events are with any coordinates, so without this a stranger anywhere could join and see every photo
-  const needsLocation = !album.group && !!album.zone?.radiusM && (found || (album.visibility !== 'public' && album.locationRequired));
+  // A public event found on the map (no code from the host): the host lets each person in, because nothing can prove
+  // where a phone really is. The host can turn that off (approveGuests); a young person among the guests, or asking to
+  // join, always means the host decides
+  const needsApproval = found && (album.approveGuests !== false || user.isMinor || !!(await User.exists({ _id: { $in: await Membership.distinct('user', { album: album._id }) }, isMinor: true })));
+  // Without approval it's joined only from its venue (a made-up location still gets past this). When the host decides
+  // anyway, nobody is asked where they are
+  const needsLocation = !needsApproval && !album.group && !!album.zone?.radiusM && (found || (album.visibility !== 'public' && album.locationRequired));
   if (!closed && needsLocation && body.location === undefined) throw new HttpError(409, 'Check your location to join this event.', 'check-location');
-  // A public event found on the map where a young person is (or wants to be) among the guests: the host lets each
-  // newcomer in, since where someone says they are can't be proved
-  const needsApproval = found && (user.isMinor || !!(await User.exists({ _id: { $in: await Membership.distinct('user', { album: album._id }) }, isMinor: true })));
   if (closed || needsApproval || (needsLocation && !inZone(body.location, album.zone))) {
-    await Album.updateOne({ _id: album._id, 'requests.user': { $ne: user._id } },
+    const asked = await Album.updateOne({ _id: album._id, 'requests.user': { $ne: user._id } },
       { $push: { requests: { user: user._id, name: user.name || 'Guest', status: 'pending', at: new Date() } } });
-    // The host hears someone is waiting
-    await notify({ user: album.host, type: 'request', actor: user._id, album: album._id });
+    // The host hears someone is waiting (once: asking again doesn't buzz them again)
+    if (asked.modifiedCount) await notify({ user: album.host, type: 'request', actor: user._id, album: album._id });
     return { pending: true };
   }
   // Someone still waiting who now passes the checks (joining reopened, or they reached the venue)
@@ -102,7 +101,7 @@ export async function reviewRequest(req, res) {
 export async function eventPolicy(req, res) {
   if (!mongoose.isValidObjectId(req.params.id)) throw new HttpError(404, 'Event not found.');
   const update = {};
-  for (const key of ['joiningOpen','locationRequired']) {
+  for (const key of ['joiningOpen','locationRequired','approveGuests']) {
     if (typeof req.body?.[key] === 'boolean') update[key] = req.body[key];
   }
   if ('joinDeadline' in (req.body || {})) {

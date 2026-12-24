@@ -33,10 +33,10 @@
       seen[e.id] = now;
       try { localStorage.setItem(SEEN, JSON.stringify(seen)); } catch (err) {}
       const go = () => { location.href = 'events?event=' + encodeURIComponent(e.id); };
-      window.Momento?.toast?.(`${e.name} is happening near you`, 'You’re inside its zone, so you can join and add your photos.', { action: { label: 'See it', run: go } });
+      window.Momento?.toast?.(`${e.name} is happening near you`, e.approval ? 'Ask the host to let you in, then add your photos.' : 'You’re inside its zone, so you can join and add your photos.', { action: { label: 'See it', run: go } });
       if (localStorage.getItem(NOTIFY) === '1' && 'Notification' in window && Notification.permission === 'granted') {
         try {
-          const n = new Notification(`${e.name} is happening near you`, { body: 'You’re inside its zone. Tap to see it and join.', tag: 'momento-event-' + e.id, icon: 'assets/momento-icon.png' });
+          const n = new Notification(`${e.name} is happening near you`, { body: e.approval ? 'Tap to see it and ask to join.' : 'You’re inside its zone. Tap to see it and join.', tag: 'momento-event-' + e.id, icon: 'assets/momento-icon.png' });
           n.onclick = () => { window.focus(); go(); n.close(); };
         } catch (err) {}
       }

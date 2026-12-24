@@ -199,6 +199,7 @@ function summary(album, role, stats = {}) {
     code: role === 'host' ? album.displayCode : undefined,
     zone: album.zone?.radiusM ? album.zone : undefined,
     visibility: album.visibility || 'invite',
+    ...(role === 'host' && album.visibility === 'public' && { approveGuests: album.approveGuests !== false }),
     // 'album' (just photos) or 'event' (times, venue, sharing zone); older albums go by whether they have times
     kind: album.kind || (album.startsAt ? 'event' : 'album'),
     cover: coverOf(album, stats),
@@ -364,6 +365,8 @@ export async function create(req, res) {
   const isEvent = b.kind === 'event' || b.startsAt != null || b.endsAt != null;
   const fields = { ...readAlbumFields(b), ...(isEvent ? readEventFields(b) : { zone: undefined }), kind: isEvent ? 'event' : 'album' };
   fields.visibility = isEvent && b.visibility === 'public' ? 'public' : 'invite';
+  // The host lets in each person who finds it on the map, unless they said not to
+  if (fields.visibility === 'public') fields.approveGuests = b.approveGuests !== false;
   // Audit 8: a public event shows its venue to anyone nearby, so its host must be an adult
   if (fields.visibility === 'public' && req.user.isMinor) throw new HttpError(403, MINOR_PUBLIC, 'minor-public');
   // Games: an event has them unless the host said no (games: false)
@@ -759,6 +762,8 @@ export async function update(req, res) {
     if (req.body.visibility === 'public' && !m.album.zone?.radiusM) throw new HttpError(400, 'A public album needs a venue, so people nearby can find it.');
     if (req.body.visibility === 'public' && m.album.group) throw new HttpError(400, 'Albums shared with a friend group can’t be public. Stop sharing it with the group first.');
     if (req.body.visibility === 'public' && req.user.isMinor) throw new HttpError(403, MINOR_PUBLIC, 'minor-public');
+    // Newly public: approving each guest starts switched on, whatever it was last time
+    if (req.body.visibility === 'public' && m.album.visibility !== 'public') m.album.approveGuests = undefined;
     m.album.visibility = req.body.visibility;
   }
   await m.album.save();

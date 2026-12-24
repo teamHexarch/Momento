@@ -32,6 +32,9 @@
   const fmtTime = (d) => d.toLocaleTimeString(timeLocale(), { hour: 'numeric', minute: '2-digit' });
   const fmtWhen = (d) => d.toLocaleString(timeLocale(), { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   const km = (m) => `${+(m / 1000).toFixed(1)} km`;
+  // What approving guests means for a public event, on and off (the form here, and assets/album-settings.js)
+  const approveHint = (on) => (on ? 'Nobody who finds it on the map gets in until you say so.'
+    : 'Anyone may be able to join and see the photos, even from far away. A location can be faked.');
   function distanceM(a, b) {
     const R = 6371000, rad = Math.PI / 180;
     const dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
@@ -167,6 +170,7 @@
     .ev-sec[hidden] { display: none; }
     .ev-loccheck { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: .6rem; cursor: pointer; }
     .ev-loccheck[hidden] { display: none; }
+    .ev-approve { margin-top: .9rem; padding: 0 .2rem; }
     .ev-loccheck input { width: 1.1rem; height: 1.1rem; margin: .15rem 0 0; accent-color: var(--dusk, #14332E); cursor: pointer; }
     .ev-loccheck input:focus-visible { outline: 2px solid var(--dusk, #14332E); outline-offset: 2px; }
     .ev-loccheck b { display: block; font-size: .9rem; font-weight: 650; color: var(--dusk, #14332E); }
@@ -580,10 +584,12 @@
           <label class="acct-field"><span>Who can join?</span>
             <select name="evVis" aria-describedby="evVisHint">
               <option value="invite">Invite only: code, link or QR</option>
-              <option value="public">Public: on the map, no approval</option>
+              <option value="public">Public: on the Events map</option>
             </select>
           </label>
           <small class="ev-vis-hint" id="evVisHint"></small>
+          <!-- Public only, and on unless the host turns it off: a phone's location can be faked, so the host decides -->
+          <label class="ev-loccheck ev-approve" hidden><input type="checkbox" name="evApprove" checked><span><b>Approve each guest from the map</b><small data-approve-hint></small></span></label>
         </div>
         <!-- Everything optional, folded away: the cover (mountCover puts it first), public or not, and when and
              how far away guests can add photos -->
@@ -773,13 +779,16 @@
     box._syncRadius = syncRadius;
 
     // Who can join: the line under the dropdown says what the choice means
-    const visHint = box.querySelector('.ev-vis-hint');
+    const visHint = box.querySelector('.ev-vis-hint'), approveRow = box.querySelector('.ev-approve');
     const syncVis = () => {
+      approveRow.hidden = form.evVis.value !== 'public';
+      approveRow.querySelector('[data-approve-hint]').textContent = approveHint(form.evApprove.checked);
       visHint.textContent = form.evVis.value === 'public'
-        ? 'Shown on the Events map. Anyone can join while joining is open, without waiting for your approval.'
+        ? 'Shown on the Events map with the place name you picked and only a rough position. Your code and link still let guests straight in.'
         : 'Only people you give the code, link or QR code to can join.';
     };
     form.evVis.addEventListener('change', syncVis);
+    form.evApprove.addEventListener('change', syncVis);
     box._syncVis = syncVis;
     // Moving the start moves the end with it (same length), so the end is never before the start
     let lastStart = '';
@@ -796,7 +805,7 @@
     // An album for a friend group is shared with the group, not held at a place and time: no start and
     // end, no venue, no "Who can join?" and no upload window
     // (More options stays: the cover is there)
-    const eventOnly = ['.ev-public', '.ev-when', '.ev-venue', '.ev-lead-sec', '.ev-loccheck'].map((s) => box.querySelector(s));
+    const eventOnly = ['.ev-public', '.ev-when', '.ev-venue', '.ev-lead-sec', '.ev-loccheck:not(.ev-approve)'].map((s) => box.querySelector(s));
     // The distance only matters when the location check is on
     const radiusSec = box.querySelector('.ev-radius-sec');
     const syncLocCheck = () => { radiusSec.hidden = !!box.dataset.grouped || !form.evLocCheck.checked; };
@@ -914,6 +923,7 @@
       form.evLead.value = '30';
       form.evRadius.value = '1';
       form.evLocCheck.checked = false;
+      form.evApprove.checked = true;
       if (form.evVis) { form.evVis.value = 'invite'; syncVis(); }
       box._syncRadius();
       setVenue(null);
@@ -1053,6 +1063,8 @@
         locationRequired: !!form.evLocCheck?.checked,
         venue: { address: st.venue.address || '', placeId: st.venue.placeId || '' },
         visibility: !form.group?.value && form.evVis?.value === 'public' ? 'public' : 'invite',
+        // Public events: the host lets in each person who finds it on the map (on unless they turned it off)
+        approveGuests: form.evApprove?.checked !== false,
         // "Would you like games at your event?" (step 1, CreateDialog.tsx): yes unless they chose No games
         games: form.querySelector('input[name="games"]:checked')?.value !== 'no',
       },
@@ -1701,7 +1713,7 @@
     return `Event ${when}. This album has closed to new photos.`;
   }
 
-  Momento.event = { mount, activate, read, camera, confirmUpload, forgetConsent, hasConsent, recordConsent, locate, windowText, distanceM, prepareCover, isPlaceholder };
+  Momento.event = { approveHint, mount, activate, read, camera, confirmUpload, forgetConsent, hasConsent, recordConsent, locate, windowText, distanceM, prepareCover, isPlaceholder };
 
   // ---- Your friend groups, for the Create form's "Share with" ----
   // The form used to ask the server each time it opened and only then show the field, so it popped in a

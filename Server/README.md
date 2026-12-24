@@ -329,8 +329,8 @@ All responses are JSON. Errors look like `{ "error": "A sentence for the person"
 | POST | `/api/albums/join` | `{ code, location? }` joins as a guest; any case, dash optional. Follows the album's rules: location check, host approval when closed |
 | GET | `/api/albums/preview/:code` | **No login needed.** What an album is (name, host's first name, counts, how joining works), never its photos. See GUEST-AND-NEARBY-API.md |
 | POST | `/api/albums/:id/remind` | Host only: emails guests who haven't added photos (once a day per album, at most 25 people) |
-| GET | `/api/events/nearby` | **No login needed.** `?lat&lng&radius` (1000 or 5000 metres: 1 km by default, 5 km for anything bigger) Public events that haven't finished, nearest first, with `distanceM`, `bearing`, `direction`, `inside`, `inScan`. See GUEST-AND-NEARBY-API.md |
-| POST | `/api/events/:id/join` | `{ location }` joins a public event as a guest (inside its zone, or the host approves) |
+| GET | `/api/events/nearby` | **No login needed.** `?lat&lng&radius` (1000 or 5000 metres: 1 km by default, 5 km for anything bigger) Public events that haven't finished, nearest first, with `distanceM`, `bearing`, `direction`, `inside`, `inScan`, `approval`. People who aren't in it get a rough position (`approx`) and no address. See GUEST-AND-NEARBY-API.md |
+| POST | `/api/events/:id/join` | Asks the host of a public event to let you in (`202`). If the host turned approving guests off, `{ location }` joins from inside its zone |
 | GET | `/api/albums/:id` | One album with its photos (each with `bookmarked` (yours, private; `liked` is its old name), `reactions`, `reaction`), minus any you've hidden or the host has deleted; `album.hiddenCount`, `album.saved`, and for the host `album.trashCount`. `?hidden=1` includes your hidden ones, marked `hidden: true` |
 | POST | `/api/albums/:id/save` | `{ saved }` the bookmark (saved albums show under Bookmarked) |
 | PUT | `/api/albums/:id/cover` | Host only: multipart field `cover` (one image, up to 15 MB) sets the album's cover picture, re-encoded as WebP |

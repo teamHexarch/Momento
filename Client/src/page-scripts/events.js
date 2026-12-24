@@ -23,8 +23,8 @@ export default function start() {
 
     // ---- Events near you ----
     // Public albums (the host picked "Public") around a point: your location, or a place you searched.
-    // They show on the map as round prints with a ring for their zone, and in the list beside it. Joining
-    // checks your real location against the zone, on the server.
+    // They show on the map as round prints with a ring for their zone, and in the list beside it. The host
+    // lets each person in; when they turned that off, joining checks your location against the zone, on the server.
     (() => {
       const $ = (id) => document.getElementById(id);
       const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -32,6 +32,9 @@ export default function start() {
       const evCover = (a) => a.cover?.thumbUrl || a.pics?.[0] || null;
       const plural = (n, one, many) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
       const dist = (m) => (m >= 1000 ? `${(m / 1000).toFixed(m < 10000 ? 1 : 0)} km` : `${Math.max(10, Math.round(m / 10) * 10)} m`);
+      // An event you're not in: the server only says roughly where it is, so its distance is rounded too
+      const away = (e) => (e.approx ? dist(Math.max(500, Math.round(e.distanceM / 100) * 100)) : dist(e.distanceM));
+      const whereAt = (e) => (e.approx && e.distanceM < 500 ? 'Close by' : e.direction === 'here' ? 'Right here' : `${away(e)} ${e.direction ? e.direction : 'away'}`);
       const statusEl = $('evStatus'), listEl = $('evList'), note = $('evMapNote'), mapScan = $('evMapScan'), sheet = $('evSheet'), card = $('evCard');
       const say = (t, bad) => { statusEl.textContent = t; statusEl.classList.toggle('is-error', !!bad); };
       const NOTIFY = 'momento-notify-nearby';
@@ -46,6 +49,7 @@ export default function start() {
       }
       const whereChip = (e) => e.joined
         ? '<span class="evc-in is-joined">You’re in</span>'
+        : e.approval ? '<span class="evc-in is-out">Host approves guests</span>'
         : e.inside ? '<span class="evc-in is-in">You’re inside the zone</span>'
         : `<span class="evc-in is-out">${dist(e.distanceM - e.zone.radiusM)} outside the zone</span>`;
 
@@ -470,12 +474,14 @@ export default function start() {
         root.innerHTML = `<span class="ev-pin-s"><button type="button" class="ev-pin${e.live ? ' is-live' : ''}${cover ? '' : ' is-blank'}">${cover ? '' : PIC}</button></span><span class="ev-pin-tag"></span>`;
         const btn = root.querySelector('.ev-pin');
         if (cover) btn.style.backgroundImage = `url(${JSON.stringify(cover)})`;
-        btn.setAttribute('aria-label', `${e.name}, ${dist(e.distanceM)} away${e.live ? ', live now' : ''}`);
-        root.querySelector('.ev-pin-tag').textContent = `${e.name} · ${dist(e.distanceM)}`;
+        btn.setAttribute('aria-label', `${e.name}, ${away(e)} away${e.live ? ', live now' : ''}`);
+        root.querySelector('.ev-pin-tag').textContent = `${e.name} · ${away(e)}`;
         btn.addEventListener('click', (k) => { k.stopPropagation(); pick(e, true); selectEvent(e); });
         btn.addEventListener('pointerenter', () => pick(e, false));
         btn.addEventListener('focus', () => pick(e, false));
-        return new maplibregl.Marker({ element: root, anchor: 'center', opacityWhenCovered: '0' }).setLngLat([e.zone.lng, e.zone.lat]).addTo(map);
+        // Rough positions can land on the very same spot: those prints stand side by side
+        const same = events.filter((x) => x.zone.lat === e.zone.lat && x.zone.lng === e.zone.lng);
+        return new maplibregl.Marker({ element: root, anchor: 'center', offset: [(same.indexOf(e) - (same.length - 1) / 2) * 44, 0], opacityWhenCovered: '0' }).setLngLat([e.zone.lng, e.zone.lat]).addTo(map);
       }
       // Far out, the albums of one scan sit in a single stack: a few covers and how many there are
       function stackFor(list, at) {
@@ -758,7 +764,7 @@ export default function start() {
         el.className = 'evc panel';
         el.tabIndex = 0;
         el.dataset.id = e.id;
-        el.setAttribute('aria-label', `${e.name}, ${w.text}, ${dist(e.distanceM)} away`);
+        el.setAttribute('aria-label', `${e.name}, ${w.text}, ${away(e)} away`);
         const pics = e.pics.slice(1, 5).map((p) => `<img src="${esc(p)}" alt="" loading="lazy">`).join('') + (e.photos > 5 ? `<span>+${Math.min(e.photos - 5, 999)}</span>` : '');
         el.innerHTML = `
           <div class="evc-cover">${evCover(e) ? `<img src="${esc(evCover(e))}" alt="" loading="lazy">` : '<span class="evc-none">No photos yet</span>'}<span class="evc-tag${w.live ? ' is-live' : ''}">${w.live ? '<i></i>Live now' : 'Upcoming'}</span></div>
@@ -766,7 +772,7 @@ export default function start() {
             <h3>${esc(e.name)}</h3>
             <p class="evc-meta">${esc([(window.Momento?.event?.isPlaceholder?.(e.place) ? '' : e.place), `by ${e.hostName}`].filter(Boolean).join(' · '))}</p>
             ${w.live ? '' : `<p class="evc-when">${esc(w.text)}</p>`}
-            <p class="evc-where"><b>${e.direction === 'here' ? 'Right here' : `${dist(e.distanceM)} ${e.direction ? e.direction : 'away'}`}</b>${whereChip(e)}</p>
+            <p class="evc-where"><b>${whereAt(e)}</b>${whereChip(e)}</p>
             ${pics ? `<div class="evc-pics">${pics}</div>` : ''}
           </div>`;
         el.addEventListener('click', () => selectEvent(e));
@@ -792,15 +798,16 @@ export default function start() {
           <div class="ev-hero">${evCover(e) ? `<img src="${esc(evCover(e))}" alt="">` : ''}<span class="evc-tag${w.live ? ' is-live' : ''}">${w.live ? '<i></i>' : ''}${esc(w.text)}</span><h2 id="evSheetTitle">${esc(e.name)}</h2></div>
           <div class="ev-info">
             <p class="evc-meta">${esc([e.venue?.address || (window.Momento?.event?.isPlaceholder?.(e.place) ? '' : e.place), `Hosted by ${e.hostName}`].filter(Boolean).join(' · '))}</p>
-            <p class="evc-where"><b>${e.direction === 'here' ? 'Right here' : `${dist(e.distanceM)} ${e.direction ? e.direction : 'away'}`}</b>${whereChip(e)}</p>
+            <p class="evc-where"><b>${whereAt(e)}</b>${whereChip(e)}</p>
+            ${e.approx ? '<p class="evc-meta">The map shows roughly where this is. The address shows once you’re in.</p>' : ''}
             <p class="ev-facts"><span><b>${plural(e.photos, 'photo', 'photos')}</b></span><span><b>${plural(e.guests, 'person', 'people')}</b> in it</span><span>Venue radius <b>${dist(e.zone.radiusM)}</b></span></p>
           </div>
           ${grid}
           <div class="ev-acts">
             ${e.joined
               ? `<a class="btn btn-dark" href="albums#album=${encodeURIComponent(e.id)}">Open album</a>`
-              : `<button class="btn btn-dark" type="button" data-join>Join and add photos</button>`}
-            <p class="ev-acts-note" role="status">${e.joined ? 'You’re in this album.' : 'Check in to join. If approval is needed, your request goes to the host.'}</p>
+              : `<button class="btn btn-dark" type="button" data-join>${e.approval ? 'Ask to join' : 'Join and add photos'}</button>`}
+            <p class="ev-acts-note" role="status">${e.joined ? 'You’re in this album.' : e.approval ? 'The host lets each guest in.' : 'Check in to join. If approval is needed, your request goes to the host.'}</p>
           </div>`;
         card.querySelector('[data-close]').addEventListener('click', closeSheet);
         card.querySelector('[data-join]')?.addEventListener('click', (k) => join(e, k.currentTarget));
@@ -918,7 +925,7 @@ export default function start() {
         const tell = (t, bad) => { noteEl.textContent = t; noteEl.classList.toggle('is-error', !!bad); };
         btn.disabled = true;
         const label = btn.textContent;
-        btn.textContent = 'Checking where you are…';
+        btn.textContent = e.approval ? 'Asking…' : 'Checking where you are…';
         try {
           const r = await Momento.eventAdmission('/api/events/' + encodeURIComponent(e.id) + '/join', {});
           if (r.pending) { tell('Waiting for host approval.'); btn.textContent = 'Requested'; document.dispatchEvent(new CustomEvent('momento:albums')); return; }

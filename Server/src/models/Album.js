@@ -35,8 +35,11 @@ const albumSchema = new mongoose.Schema({
     radiusM: { type: Number, min: 10, max: 10000 },
   },
   // Who can join: 'invite' (the code, link or QR code) or 'public' (also listed on the Events map,
-  // where anyone inside the zone can join)
+  // where people ask the host to let them in: see approveGuests)
   visibility: { type: String, enum: ['invite', 'public'], default: 'invite' },
+  // Public events: whether the host lets in each person who finds it on the Events map. Unset counts as yes. When the
+  // host turns it off, only the phone's own word about where it is stands between a stranger and the photos
+  approveGuests: Boolean,
   joiningOpen: { type: Boolean, default: true },
   joinDeadline: Date,
   locationRequired: { type: Boolean, default: true },
