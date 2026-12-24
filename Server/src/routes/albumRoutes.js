@@ -21,11 +21,14 @@ const createDayLimit = perAccount(24 * 60, Number(process.env.ALBUMS_PER_DAY) ||
 const downloadLimit = perAccount(60, 20, 'That’s a lot of downloads. Wait a while, then try again.');
 
 // Uploads: 600 an hour per account (the page sends big selections as several small uploads side by side)
-const uploadLimit = rateLimit({
+const uploadsAnHour = () => rateLimit({
   windowMs: 60 * 60000, limit: 600, keyGenerator: (req) => `user:${req.user.id}`,
   standardHeaders: 'draft-8', legacyHeaders: false,
   message: { error: 'That’s a lot of uploading. Wait a while, then add the rest.' },
 });
+const uploadLimit = uploadsAnHour();
+// The second step of direct uploads, counted apart so that one upload doesn't count twice (audit L10)
+const processLimit = uploadsAnHour();
 
 const upload = multer({
   // File names are UTF-8 (螢幕擷取畫面.png, café.jpg), not Latin-1
@@ -111,7 +114,7 @@ albumRoutes.post('/:id/photos', uploadLimit, whenOpen('uploads'), uploadBudget, 
 // Direct uploads (audit B3): links to send each photo straight to S3, then "process" once they're there
 // (services/directUploads.js). Counted in the same 600 uploads an hour as POST /photos.
 albumRoutes.post('/:id/uploads', uploadLimit, whenOpen('uploads'), albums.checkMember, albums.presignUploads);
-albumRoutes.post('/:id/uploads/process', whenOpen('uploads'), albums.checkMember, albums.processUploads);
+albumRoutes.post('/:id/uploads/process', processLimit, whenOpen('uploads'), albums.checkMember, albums.processUploads);
 albumRoutes.get('/:id/download', downloadLimit, albums.download);
 // The emailed link to a big album's zip (made in the background)
 albumRoutes.get('/:id/zip/:token', albums.zipFile);
