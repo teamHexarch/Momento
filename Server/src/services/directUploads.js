@@ -1,6 +1,6 @@
 // ---- Direct uploads (audit B3): the phone sends each photo straight to S3, not through this server ----
 //   1. POST /api/albums/:id/uploads { files: [{ name, size, sha256 }] }: the server checks the album, the upload
-//      agreement, the sizes and the 5 GB a day quota, and answers each file with a signed PUT link into the private
+//      agreement, the sizes and the 5 GB a day quota (counted here, before anything is sent), and answers each file with a signed PUT link into the private
 //      quarantine/direct/ area of the bucket (good for 15 minutes) and a ticket.
 //   2. The browser PUTs each file to its link. S3 itself checks the file's SHA-256 against the one signed into the
 //      link, so the server never has to read a file to know its fingerprint.
