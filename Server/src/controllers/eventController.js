@@ -11,7 +11,8 @@ import { hostCover } from '../services/coverService.js';
 import { wasRemoved } from '../services/groupAccess.js';
 
 // Events: public albums (the host chose "Public" when creating it) that anyone can find on the
-// Events map and join, as long as they're inside the album's zone. Invite-only albums never show here.
+// Events map and ask to join (or join from inside its zone, when the host turned approving guests off).
+// Invite-only albums never show here.
 
 const thumbnailUrl = (id) => `${config.publicUrl}/api/photos/${id}?size=thumb`;
 const firstName = (name) => (name || '').trim().split(/\s+/)[0] || 'Someone';
@@ -45,6 +46,17 @@ export function isDiscoverable(distance, scanM, zoneM) {
   return Number.isFinite(distance) && Number(zoneM) > 0 && distance <= scanM && distance <= Number(zoneM);
 }
 
+// People who aren't in the event see only roughly where it is: the nearest point on a grid about 550 m wide, so at most
+// about 400 m off. Everything they get (the listing, distance, direction) is worked out from that point, or scanning from
+// many places would give the real one away. Being up to ROUGH_M off, people at the edge of the zone still find it
+const ROUGH_DEG = 0.005;
+export const ROUGH_M = 400;
+export function roughly({ lat, lng }) {
+  const snap = (v, step) => +(Math.round(v / step) * step).toFixed(5);
+  const y = snap(lat, ROUGH_DEG);
+  return { lat: y, lng: snap(lng, ROUGH_DEG / Math.max(.05, Math.cos(y * Math.PI / 180))) };
+}
+
 export async function nearby(req, res) {
   const at = readPoint(req.query);
   // Exactly the distance picked on the page (500 m, 1, 2, 5 or 10 km; radius in metres, or the older km), kept within
@@ -52,7 +64,7 @@ export async function nearby(req, res) {
   const want = Number(req.query.radius) || (Number(req.query.km) || 1) * 1000;
   const radiusM = Math.round(Math.min(10000, Math.max(100, want)));
   // A box first (cheap, on the venue), then the exact distance
-  const km = radiusM / 1000 + 0.1;
+  const km = radiusM / 1000 + 0.1 + ROUGH_M / 1000;
   const dLat = km / 111, dLng = km / (111 * Math.max(.2, Math.cos(at.lat * Math.PI / 180)));
   const albums = await Album.find({
     visibility: 'public',
@@ -60,15 +72,20 @@ export async function nearby(req, res) {
     'zone.lat': { $gte: at.lat - dLat, $lte: at.lat + dLat },
     'zone.lng': { $gte: at.lng - dLng, $lte: at.lng + dLng },
   }).limit(300).populate('host', 'name isMinor');
+  const mine = req.user ? await Membership.find({ album: { $in: albums.map((a) => a._id) }, user: req.user._id }, 'album') : [];
+  const joined = new Set(mine.map((m) => String(m.album)));
   const found = albums
     // Audit 8: events a minor made public before this rule are not listed (guests with the code still get in)
     .filter((a) => !a.host?.isMinor)
     // Nor one whose host removed this person
     .filter((a) => !req.user || !wasRemoved(req.user._id, a))
-    .map((a) => ({ a, distanceM: Math.round(distanceM(at, a.zone)) }))
-    .filter((x) => isDiscoverable(x.distanceM, radiusM, x.a.zone?.radiusM));
+    .map((a) => {
+      const exact = joined.has(String(a.id)), spot = exact ? { lat: a.zone.lat, lng: a.zone.lng } : roughly(a.zone);
+      return { a, exact, spot, distanceM: Math.round(distanceM(at, spot)), reachM: a.zone?.radiusM ? a.zone.radiusM + (exact ? 0 : ROUGH_M) : undefined };
+    })
+    .filter((x) => isDiscoverable(x.distanceM, radiusM, x.reachM));
   const ids = found.map((x) => x.a._id);
-  const [stats, members, mine] = await Promise.all([
+  const [stats, members] = await Promise.all([
     Photo.aggregate([
       { $match: { album: { $in: ids }, deletedAt: null } },
       // Most reacted-to first (bookmarks are private, so they don't count)
@@ -76,19 +93,18 @@ export async function nearby(req, res) {
       { $group: { _id: '$album', photos: { $sum: 1 }, pics: { $topN: { n: PREVIEWS, sortBy: { score: -1, createdAt: -1 }, output: '$_id' } } } },
     ]),
     Membership.aggregate([{ $match: { album: { $in: ids } } }, { $group: { _id: '$album', n: { $sum: 1 } } }]),
-    req.user ? Membership.find({ album: { $in: ids }, user: req.user._id }, 'album') : [],
   ]);
   const statOf = new Map(stats.map((s) => [String(s._id), s]));
   const countOf = new Map(members.map((m) => [String(m._id), m.n]));
-  const joined = new Set(mine.map((m) => String(m.album)));
-  const events = found.map(({ a, distanceM: d }) => {
+  const events = found.map(({ a, exact, spot, reachM, distanceM: d }) => {
     const life = albumLifecycle(a), s = statOf.get(String(a.id));
     return {
-      id: a.id, name: a.name, date: a.date, place: a.place, venue: a.venue?.address ? { address: a.venue.address } : undefined,
+      id: a.id, name: a.name, date: a.date, place: a.place, venue: exact && a.venue?.address ? { address: a.venue.address } : undefined,
       startsAt: a.startsAt, endsAt: a.endsAt, status: life.status, live: life.status === 'live', opensAt: life.opensAt,
-      zone: { lat: a.zone.lat, lng: a.zone.lng, radiusM: a.zone.radiusM },
-      distanceM: d, inside: d <= a.zone.radiusM, inScan: d <= radiusM,
-      bearing: Math.round(bearing(at, a.zone)), direction: d < 30 ? 'here' : COMPASS[Math.round(bearing(at, a.zone) / 45) % 8],
+      // approx: only roughly where it is. approval: the host lets each person in
+      zone: { ...spot, radiusM: a.zone.radiusM }, approx: exact ? undefined : true, approval: a.approveGuests !== false,
+      distanceM: d, inside: d <= reachM, inScan: d <= radiusM,
+      bearing: Math.round(bearing(at, spot)), direction: d < 30 ? 'here' : COMPASS[Math.round(bearing(at, spot) / 45) % 8],
       photos: s?.photos || 0, pics: joined.has(String(a.id)) ? (s?.pics || []).map(thumbnailUrl) : [], guests: countOf.get(String(a.id)) || 0,
       hostName: a.host?.isMinor ? undefined : firstName(a.host?.name), joined: joined.has(String(a.id)),
       cover: hostCover(a),
@@ -97,8 +113,8 @@ export async function nearby(req, res) {
   res.json({ events, scan: { lat: at.lat, lng: at.lng, radiusM, count: events.filter((e) => e.inScan).length }, signedIn: !!req.user });
 }
 
-// POST /api/events/:id/join  { lat, lng, accuracy }  Joins a public event as a guest, but only from
-// inside its zone (with a little allowance for the phone's own uncertainty).
+// POST /api/events/:id/join  { location? }  Asks the host of a public event to let you in. If the host turned approving
+// guests off, joins straight away from inside its zone (with a little allowance for the phone's own uncertainty).
 export async function join(req, res) {
   if (!mongoose.isValidObjectId(req.params.id)) throw new HttpError(404, 'Event not found.');
   const album = await Album.findById(req.params.id);

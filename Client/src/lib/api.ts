@@ -35,7 +35,7 @@ export type AlbumSummary = {
   venue?: Venue; startsAt?: string; endsAt?: string; uploadLeadMin?: number;
   role: Role; status?: string; live?: boolean;
   joiningOpen?: boolean; locationRequired?: boolean; joinDeadline?: string; requests?: unknown[];
-  zone?: Zone; visibility?: 'invite' | 'public' | string;
+  zone?: Zone; visibility?: 'invite' | 'public' | string; approveGuests?: boolean;
   /** host only */ code?: string;
   photos: number; mine: number; guests: number;
   /** host only: photos of this album in the bin */ trashCount?: number;
@@ -237,7 +237,7 @@ export const api = {
     requests: () => request<unknown>('/api/events/requests'),
     answerRequest: (albumId: string, userId: string, approve: boolean) => send<unknown>('POST', `/api/events/${enc(albumId)}/requests/${enc(userId)}`, { approve }),
     /** Who gets in: joining open, whether guests' location is checked, a join deadline (host only) */
-    policy: (albumId: string, b: { joiningOpen?: boolean; locationRequired?: boolean; joinDeadline?: string | null }) => send<{ ok: true }>('PATCH', `/api/events/${enc(albumId)}/policy`, b),
+    policy: (albumId: string, b: { joiningOpen?: boolean; locationRequired?: boolean; approveGuests?: boolean; joinDeadline?: string | null }) => send<{ ok: true }>('PATCH', `/api/events/${enc(albumId)}/policy`, b),
   },
 
   /** The Reviews page: your own review only (one per person, sending again replaces it). See BACKEND-NOTES-NEXT.md */

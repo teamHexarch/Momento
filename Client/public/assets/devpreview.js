@@ -229,7 +229,7 @@
     role: a.role, ...albumLifecycle(a), live: albumLifecycle(a).status === 'live',
     joiningOpen: a.joiningOpen ?? true, locationRequired: a.locationRequired ?? true,
     joinDeadline: a.joinDeadline, requests: a.requests || [],
-    zone: a.zone?.radiusM ? a.zone : undefined, visibility: a.visibility || 'invite',
+    zone: a.zone?.radiusM ? a.zone : undefined, visibility: a.visibility || 'invite', ...(a.role === 'host' && a.visibility === 'public' && { approveGuests: a.approveGuests !== false }),
     code: a.role === 'host' ? a.code : undefined, photos: a.photos - hiddenCount(a), mine: a.mine, guests: a.guests, trashCount: a.role === 'host' ? trashOf(a).length : 0,
     pics: [...visibleOf(a)].sort((x, y) => scoreOf(y) - scoreOf(x)).slice(0, 12).map((p) => p.thumbnailUrl), hostName: a.hostName, hostIsYou: a.role === 'host',
     cover: coverOf(a), hasHostCover: !!a.coverData, keepHostCover: !!a.keepHostCover,
@@ -259,6 +259,8 @@
   // An upcoming public event shows its host's cover on the Events map (browsers already using the preview get it once)
   const EVENT_COVER = '/assets/photos/1011-480.webp';
   if (!state.seededCovers) { state.seededCovers = 1; const e5 = (state.events || []).find((e) => e.id === 'e5'); if (e5) e5.coverData = EVENT_COVER; save(); }
+  // The City Marathon lets anyone at the venue in; the other public events ask their host first
+  const needsHost = (e) => e.id !== 'e1' && e.approveGuests !== false;
   // Five public events around a spot: two you're inside (so you can try joining), the rest a bit further
   function seedEvents(at) {
     const off = (n, e) => ({ lat: at.lat + n / 111320, lng: at.lng + e / (111320 * Math.cos(at.lat * Math.PI / 180)) });
@@ -537,7 +539,7 @@
       const album = state.albums.find(a => a.id === control[1]);
       if (!album) return fail(404, 'Album not found.');
       if (album.role !== 'host') return fail(404, 'Event not found.');
-      for (const key of ['joiningOpen','locationRequired','joinDeadline']) {
+      for (const key of ['joiningOpen','locationRequired','joinDeadline','approveGuests']) {
         if (key in body) album[key] = body[key];
       }
       save(); return { body: { ok: true } };
@@ -554,9 +556,13 @@
       const mineIds = new Set(state.albums.map((a) => a.id));
       const pool = [...state.events.filter((e) => !mineIds.has(e.id)), ...state.albums.filter((a) => a.visibility === 'public' && a.zone?.radiusM)];
       const events = pool.map((e) => {
+        // Like the server: people who aren't in it see roughly where it is, and no address
+        const mine = mineIds.has(e.id), step = .005, y = Math.round(e.zone.lat / step) * step, w = step / Math.max(.05, Math.cos(y * Math.PI / 180));
+        const zone = mine ? e.zone : { ...e.zone, lat: +y.toFixed(5), lng: +(Math.round(e.zone.lng / w) * w).toFixed(5) };
+        e = { ...e, zone, venue: mine ? e.venue : undefined };
         const d = Math.round(distM(at, e.zone)), life = albumLifecycle(e);
-        return { id: e.id, name: e.name, date: e.date, place: e.place, venue: e.venue, startsAt: e.startsAt, endsAt: e.endsAt, status: life.status, live: life.status === 'live', opensAt: life.opensAt,
-          zone: e.zone, distanceM: d, inside: d <= e.zone.radiusM, inScan: d <= radiusM, bearing: Math.round(bearing(e.zone)), direction: d < 30 ? 'here' : DIRS[Math.round(bearing(e.zone) / 45) % 8], photos: e.photos, pics: mineIds.has(e.id) ? visibleOf(e).slice(0, 9).map(p => p.thumbnailUrl) : [],
+        return { id: e.id, name: e.name, date: e.date, place: e.place, venue: e.venue, approx: mine ? undefined : true, approval: needsHost(e), startsAt: e.startsAt, endsAt: e.endsAt, status: life.status, live: life.status === 'live', opensAt: life.opensAt,
+          zone: e.zone, distanceM: d, inside: d <= e.zone.radiusM + (mine ? 0 : 400), inScan: d <= radiusM, bearing: Math.round(bearing(e.zone)), direction: d < 30 ? 'here' : DIRS[Math.round(bearing(e.zone) / 45) % 8], photos: e.photos, pics: mineIds.has(e.id) ? visibleOf(e).slice(0, 9).map(p => p.thumbnailUrl) : [],
           cover: outsideCover(e, mineIds.has(e.id)), guests: e.guests, hostName: e.hostName, joined: mineIds.has(e.id) };
       }).filter((e) => (e.distanceM <= radiusM || e.inside) && e.status !== 'kept').sort((x, y) => (y.live - x.live) || (x.distanceM - y.distanceM));
       return { body: { events, scan: { lat: at.lat, lng: at.lng, radiusM, count: events.filter((e) => e.inScan).length } } };
@@ -566,11 +572,12 @@
       const e = (state.events || []).find((x) => x.id === em[1]) || state.albums.find((x) => x.id === em[1] && x.visibility === 'public');
       if (!e) return fail(404, 'Event not found.');
       if (state.albums.some((x) => x.id === e.id)) return { body: { already: true, id: e.id } };
-      if (body.location === undefined) return fail(409, 'Check your location to join.', 'check-location');
-      // Public events never wait for the host: being inside the zone is the only rule, so outside it (or with no
-      // location) the join is simply refused, with a plain sentence, and no request reaches the host
-      if (!body.location || distM(body.location, e.zone) > e.zone.radiusM + Math.min(200, body.location.accuracy || 0)) {
-        return fail(403, 'This public event is for people at the venue. Move inside the zone and try again.', 'outside-zone');
+      // Like the server: the host lets each person in, unless they turned that off. Then being inside the zone is enough
+      if (!needsHost(e) && body.location === undefined) return fail(409, 'Check your location to join.', 'check-location');
+      if (needsHost(e) || !body.location || distM(body.location, e.zone) > e.zone.radiusM + Math.min(200, body.location.accuracy || 0)) {
+        state.eventRequests ||= [];
+        if (!state.eventRequests.some((r) => r.id === e.id)) state.eventRequests.push({ id: e.id, name: e.name, status: 'pending' });
+        save(); return { status: 202, body: { pending: true, id: e.id } };
       }
       // (the real server also adds a "joined" row to the host's activity here)
       state.albums.unshift({ ...e, role: 'guest', mine: 0, waiting: 0, guests: e.guests + 1 }); save();
@@ -764,7 +771,7 @@
       if (body.groupId && (state.groups || []).some((g) => g.id === body.groupId)) a.groupId = body.groupId;
       a.eventUploadWindow = !a.groupId || body.eventUploadWindow === true;
       // Event times, venue and zone, as assets/event.js sends them
-      for (const k of ['startsAt', 'endsAt', 'uploadLeadMin', 'zone', 'venue', 'visibility']) if (body[k] != null) a[k] = body[k];
+      for (const k of ['startsAt', 'endsAt', 'uploadLeadMin', 'zone', 'venue', 'visibility', 'approveGuests']) if (body[k] != null) a[k] = body[k];
       state.albums.unshift(a); save();
       return { status: 201, body: { album: summary(a) } };
     }

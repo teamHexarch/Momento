@@ -100,6 +100,11 @@ questions and prompts 160. (Server/src/utils/text.js `LIMITS`.)
   sent: `409 check-location`; outside the zone: a join request for the host (`202 { pending: true }`).
 - The host chooses public or invite-only (`PATCH /api/albums/:id { visibility }`) and turns the location check on or
   off with `PATCH /api/events/:id/policy { locationRequired: true | false }`.
+- **Public events found on the Events map** (`POST /api/events/:id/join`): the host lets each person in, so the answer is
+  `202 { pending: true }` and no location is asked for. The host can turn that off (`approveGuests: false` when creating
+  the album, or in the policy); then being inside the zone is enough. A location can be faked, so that is not a lock.
+- `GET /api/events/nearby` gives people who aren't in the event a rough position only (`approx: true`: up to about 400 m
+  off, with the distance and direction worked out from it) and no `venue`. `approval` says whether the host decides.
 
 ## Asking for a review of a declined photo
 

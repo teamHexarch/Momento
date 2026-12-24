@@ -181,7 +181,8 @@
         <section class="as-sec" aria-labelledby="asRules">
           <h3 id="asRules">Who gets in</h3>
           ${sw('joiningOpen', a.joiningOpen !== false, 'Accept new guests', 'When off, anyone with the code asks you first')}
-          ${a.group || !a.zone ? '' /* only albums with a venue zone (events) can check location; plain albums have no place to check against */ : sw('locationRequired', a.locationRequired !== false, 'Check location on entry', `Guests within ${km} of the venue get straight in. Anyone else waits for you`)}
+          ${a.visibility === 'public' ? /* public events: the location check never applies to the code, so this switch takes its place */ sw('approveGuests', a.approveGuests !== false, 'Approve each guest from the map', Momento.event?.approveHint?.(a.approveGuests !== false) || '')
+            : a.group || !a.zone ? '' /* only albums with a venue zone (events) can check location; plain albums have no place to check against */ : sw('locationRequired', a.locationRequired !== false, 'Check location on entry', `Guests within ${km} of the venue get straight in. Anyone else waits for you`)}
           <label class="as-row is-wrap"><span><b>Join deadline</b><small>Leave empty to close joining when the event ends</small></span><input type="datetime-local" id="asDeadline" value="${local}"></label>
         </section>
 
