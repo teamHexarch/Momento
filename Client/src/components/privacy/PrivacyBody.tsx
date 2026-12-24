@@ -9,7 +9,7 @@ export default function PrivacyBody() {
 
       <main id="main-content">
         <h1>Privacy policy</h1>
-        <p className="updated">Last updated 13 December 2026</p>
+        <p className="updated">Last updated 24 December 2026</p>
         {/* LEGAL REVIEW: this policy was rewritten for Australian law on 26 November 2026 (age check, photo details,
             evidence kept for the police and breach handling updated 28 November) and has not yet been checked by a
             lawyer. Remove the draft note below once it has been reviewed and approved. */}
@@ -76,6 +76,7 @@ export default function PrivacyBody() {
           <li>Albums and their photos stay until the host deletes the album or their account. After an event, albums stop taking new photos but stay available to view and download.</li>
           <li>Photos you delete stay in the host&apos;s “Recently deleted” bin for 30 days, then are removed. Photos kept private by the automatic check are deleted after 30 days unless you ask for a review.</li>
           <li>Photo competition entries: when a competition ends only the top 10 are kept with the event; every other entry is deleted straight away.</li>
+          <li>Reported photos: if a photo that was reported or flagged to our staff team is deleted before they decide on it, we keep a copy that only they can see, with the album&apos;s name and the uploader&apos;s name and email. This applies even if the album or account is deleted. The copy is deleted once they decide, unless it has to be kept as evidence.</li>
           <li>Records of automatic photo decisions are kept for a year; security and staff action logs for two years.</li>
           <li>Unused data: an album nobody has opened or added to for 24 months, and an account nobody has used for 36 months, is deleted. We email you a month and again two weeks before, and using it once keeps it.</li>
           <li>Backups: a daily backup is kept for 14 days and a monthly one for about 13 months, in separate locked storage that can&apos;t be changed or deleted early, so deleted information is gone from every backup within 14 months.</li>
