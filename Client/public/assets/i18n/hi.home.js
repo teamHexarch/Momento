@@ -136,7 +136,7 @@ Momento.i18n.add({"Momento | Moments, kept.":"Momento | पल, सहेजे 
 "Google’s window didn’t open. Allow pop-ups for this site and try again.":"Google की विंडो नहीं खुली। इस साइट के लिए पॉप-अप की अनुमति दें और फिर कोशिश करें।",
 "Use at least 8 characters for your password.":"पासवर्ड में कम से कम 8 अक्षर रखें।",
 "By continuing with Google, you confirm you’re 16 or older and agree to Momento’s {0} and {1}.":"Google के साथ जारी रखकर, आप पुष्टि करते हैं कि आपकी उम्र 16 साल या उससे ज़्यादा है और आप Momento की {0} और {1} से सहमत हैं।",
-"By creating an account, you confirm you’re 16 or older and agree to Momento’s {0} and {1}. Please verify your email after signing up.":"खाता बनाकर, आप पुष्टि करते हैं कि आपकी उम्र 16 साल या उससे ज़्यादा है और आप Momento की {0} और {1} से सहमत हैं। साइन अप के बाद अपना ईमेल सत्यापित करें।",
+"By creating an account, you confirm you’re 16 or older and agree to Momento’s {0} and {1}. We’ll email you a code to finish.":"खाता बनाकर, आप पुष्टि करते हैं कि आपकी उम्र 16 साल या उससे ज़्यादा है और आप Momento की {0} और {1} से सहमत हैं। पूरा करने के लिए हम आपको ईमेल से एक कोड भेजेंगे।",
 "One quick check, then you’re in.":"बस एक छोटी-सी जाँच, फिर आप अंदर हैं।",
 "Creating your account…":"आपका खाता बन रहा है…",
 "Logging in…":"लॉग इन हो रहा है…",
@@ -167,4 +167,9 @@ Momento.i18n.add({"Momento | Moments, kept.":"Momento | पल, सहेजे 
 "Start the change again from Settings.":"सेटिंग्स से बदलाव फिर से शुरू करें।",
 "Log in to choose a device to log out.":"लॉग आउट करने वाला डिवाइस चुनने के लिए लॉग इन करें।",
 "This verification link has expired":"इस वेरिफ़िकेशन लिंक की अवधि खत्म हो गई है",
-"It may already have been used. Sign in to check your account or request a new link.":"शायद इसका पहले ही इस्तेमाल हो चुका है। अपना खाता देखने या नया लिंक माँगने के लिए साइन इन करें।"});
+"It may already have been used. Sign in to check your account or request a new link.":"शायद इसका पहले ही इस्तेमाल हो चुका है। अपना खाता देखने या नया लिंक माँगने के लिए साइन इन करें।",
+"Check your email":"अपना ईमेल देखें",
+"We sent an email to $1. Type the 6-digit code from it here. If it isn’t there, look in spam.":"हमने $1 पर ईमेल भेजा है। उसमें दिया 6 अंकों का कोड यहाँ लिखें। अगर ईमेल न दिखे, तो स्पैम में देखें।",
+"Finish signing up":"साइन अप पूरा करें",
+"Use a different email":"दूसरा ईमेल इस्तेमाल करें",
+"A new email is on its way. Only the code in the newest one works.":"नया ईमेल आ रहा है। केवल सबसे नए ईमेल का कोड काम करेगा।"});

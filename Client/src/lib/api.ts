@@ -35,7 +35,7 @@ export type AlbumSummary = {
   venue?: Venue; startsAt?: string; endsAt?: string; uploadLeadMin?: number;
   role: Role; status?: string; live?: boolean;
   joiningOpen?: boolean; locationRequired?: boolean; joinDeadline?: string; requests?: unknown[];
-  zone?: Zone; visibility?: 'invite' | 'public' | string; approveGuests?: boolean;
+  zone?: Zone; visibility?: 'invite' | 'public' | string; /** host only: newcomers with the code ask first (someone was removed) */ askNewcomers?: boolean;
   /** host only */ code?: string;
   photos: number; mine: number; guests: number;
   /** host only: photos of this album in the bin */ trashCount?: number;
@@ -84,6 +84,9 @@ export type Review = { id: string; rating: 1 | 2 | 3 | 4 | 5; /** only the parts
   body?: string; createdAt: string; updatedAt?: string };
 export type ReviewInput = { rating: number; scores: ReviewScores; role?: ReviewRole; body?: string };
 
+/** A sign-up waiting for the 6-digit code from the email. The same answer whether or not the address has an account */
+export type PendingSignup = { signupToken: string; email: string; minutes: number };
+
 /* ---------- Errors ---------- */
 
 /** A failed call. `message` is written for people; `status` 0 means the server couldn't be reached */
@@ -93,7 +96,9 @@ export class ApiError extends Error {
   /** session_limit: the new-device step's challenge */
   challenge?: string;
   retryAt?: string;
-  constructor(message: string, status: number, extra: { code?: string; challenge?: string; retryAt?: string } = {}) {
+  /** confirm-email: the sign-up that still needs the code from its email */
+  signup?: PendingSignup;
+  constructor(message: string, status: number, extra: { code?: string; challenge?: string; retryAt?: string; signup?: PendingSignup } = {}) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
@@ -132,6 +137,7 @@ export async function request<T = unknown>(path: string, init: RequestInit = {})
   if (!response.ok) {
     throw new ApiError(data.error || 'The request failed. Please try again.', response.status, {
       code: data.code, challenge: data.code === 'session_limit' || data.code === 'SESSION_LIMIT_REACHED' ? data.challenge : undefined, retryAt: data.retryAt,
+      signup: data.code === 'confirm-email' && data.signupToken ? { signupToken: data.signupToken, email: data.email, minutes: data.minutes } : undefined,
     });
   }
   return scrubAvatars(data) as T;
@@ -169,7 +175,10 @@ export const api = {
     acceptConsent: (v: { tos: string; privacy: string }) => send<{ upToDate: boolean }>('POST', '/api/auth/consent', v),
     update: (patch: { name?: string; notify?: Partial<Notify> }) => send<{ user: User }>('PATCH', '/api/auth/me', patch),
     login: (b: { email: string; password: string }) => send<{ user: User }>('POST', '/api/auth/login', b),
-    signup: (b: { name: string; email: string; password: string; captchaToken: string; joinCode?: string; acceptTerms: boolean; termsVersion: string; birthDate: string; guardianOk: boolean }) => send<{ user: User }>('POST', '/api/auth/signup', b),
+    signup: (b: { name: string; email: string; password: string; captchaToken: string; joinCode?: string; acceptTerms: boolean; termsVersion: string; birthDate: string; guardianOk: boolean }) =>
+      send<{ user?: User } & Partial<PendingSignup>>('POST', '/api/auth/signup', { ...b, codeStep: true }),
+    confirmSignup: (signupToken: string, code: string) => send<{ user: User; joinCode?: string }>('POST', '/api/auth/signup/confirm', { signupToken, code }),
+    resendSignup: (signupToken: string) => send<{ email: string; minutes: number }>('POST', '/api/auth/signup/resend', { signupToken }),
     google: (b: { code: string; acceptTerms?: boolean; termsVersion?: string; birthDate?: string; guardianOk?: boolean }) => send<{ user: User }>('POST', '/api/auth/google', b),
     logout: () => request<unknown>('/api/auth/logout', { method: 'POST' }),
     setAvatar: (pic: Blob, name: string) => { const fd = new FormData(); fd.append('avatar', pic, name); return request<{ user: User }>('/api/auth/avatar', { method: 'POST', body: fd }); },
@@ -237,7 +246,7 @@ export const api = {
     requests: () => request<unknown>('/api/events/requests'),
     answerRequest: (albumId: string, userId: string, approve: boolean) => send<unknown>('POST', `/api/events/${enc(albumId)}/requests/${enc(userId)}`, { approve }),
     /** Who gets in: joining open, whether guests' location is checked, a join deadline (host only) */
-    policy: (albumId: string, b: { joiningOpen?: boolean; locationRequired?: boolean; approveGuests?: boolean; joinDeadline?: string | null }) => send<{ ok: true }>('PATCH', `/api/events/${enc(albumId)}/policy`, b),
+    policy: (albumId: string, b: { joiningOpen?: boolean; locationRequired?: boolean; joinDeadline?: string | null }) => send<{ ok: true }>('PATCH', `/api/events/${enc(albumId)}/policy`, b),
   },
 
   /** The Reviews page: your own review only (one per person, sending again replaces it). See BACKEND-NOTES-NEXT.md */

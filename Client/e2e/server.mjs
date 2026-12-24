@@ -19,6 +19,17 @@ const server = (file) => import(pathToFileURL(path.join(serverDir, file)).href);
 for (const key of Object.keys(process.env)) {
   if (/^(AWS_|S3_|RECAPTCHA_|CAPTCHA_|EMAIL_|MONGODB_|FRONTEND_|CORS_|PUBLIC_|GOOGLE_|NSFW_|DEV_MODE_|VAPID_|UPLOAD_|ADMIN_)/.test(key)) delete process.env[key];
 }
+// Google's answer about the robot box (e2e/signup.spec.mjs stands in for the box itself), and the sign-up codes that
+// would be emailed, written down for that test
+const realFetch = globalThis.fetch;
+globalThis.fetch = (url, init) => (String(url).includes('/recaptcha/api/siteverify') ? Promise.resolve(Response.json({ success: true, hostname: 'localhost' })) : realFetch(url, init));
+const codesFile = path.join(here, '.run', 'codes.json'), codes = {}, realLog = console.log;
+fs.rmSync(codesFile, { force: true });
+console.log = (...a) => {
+  const m = /Sign-up code for (\S+): (\d{6})$/.exec(String(a[0]));
+  if (m) { codes[m[1]] = m[2]; fs.writeFileSync(codesFile, JSON.stringify(codes)); }
+  realLog(...a);
+};
 // The database program is downloaded once into the server's own cache, shared with its tests
 process.env.MONGOMS_DOWNLOAD_DIR ||= path.join(serverDir, 'node_modules', '.cache', 'mongodb-memory-server');
 const { MongoMemoryServer } = await load('mongodb-memory-server');

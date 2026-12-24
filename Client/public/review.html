@@ -189,6 +189,23 @@
     .beta-list dd { margin: 0; font-weight: 650; text-align: right; }
     .beta-sub { margin: 0 0 .3rem; font-weight: 650; }
     .beta-albums { margin: 0 0 1rem 1.1rem; padding: 0; font-size: .88rem; display: grid; gap: .2rem; }
+    .pop.pic-pop { width: min(32rem, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; text-align: left; }
+    .pic-form { display: flex; align-items: end; gap: .5rem; margin-top: .8rem; }
+    .pic-form .hold-field { flex: 1; min-width: 0; margin: 0; }
+    .pic-form input { width: 100%; min-height: 2.75rem; font: 500 1rem var(--font-main); padding: .55rem .8rem; border-radius: 12px; border: 1px solid rgba(46, 44, 58, .2); background: rgba(255, 255, 255, .7); color: inherit; }
+    :root[data-theme="dark"] .pic-form input { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .14); }
+    .pic-form input:focus-visible { outline: 2px solid var(--dusk); outline-offset: 2px; }
+    .pop.pic-pop .btn { min-height: 2.75rem; }
+    .pic-list { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; gap: .5rem; }
+    .pic-list li { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto; align-items: center; gap: .7rem; }
+    .pic-list .shot { width: 3.5rem; height: 3.5rem; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: var(--line); }
+    .pic-list .shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .pic-list .shot[aria-pressed="false"] img { filter: blur(9px); }
+    .pic-list b { display: block; overflow-wrap: anywhere; }
+    .pic-list small { color: var(--slate); }
+    .pic-list .btn { font-size: .85rem; padding: 0 .9rem; }
+    .pop.pic-pop .pop-acts { display: flex; justify-content: flex-end; }
+    .pop.pic-pop .back { background: transparent; color: var(--slate); cursor: pointer; }
     .pop.beta-pop .hint { font-size: .8rem; color: var(--slate); margin: 0 0 .5rem; }
     .pop.beta-pop .pop-acts { display: flex; justify-content: flex-end; }
     .pop.beta-pop .back { background: transparent; color: var(--slate); cursor: pointer; }
@@ -290,6 +307,8 @@
     .dev-exit { border: 0; border-radius: 100px; padding: .45rem .85rem; font: 650 .8rem var(--font-main); color: #fff; background: #B4503F;
       transition: transform .3s var(--spring), background-color .2s ease; white-space: nowrap; }
     .dev-exit:hover { background: #9E4535; }
+    #picOpen { color: var(--dusk); background: rgba(255, 255, 255, .55); }
+    :root[data-theme="dark"] #picOpen { background: rgba(255, 255, 255, .12); }
     .dev-exit:active { transform: scale(.96); }
     @media (max-width: 1100px) { .hdr-right .count { display: none; } }
     @media (max-width: 760px) {
@@ -405,6 +424,7 @@
       <!-- Admin: who is reviewing (their own code), and the way out -->
       <div class="devbar glass" id="devbar" hidden>
         <span class="dev-who" title="Admin: you are reviewing as this person"><span class="dev-dot" aria-hidden="true"></span><span class="dev-tag">Admin</span><b id="devWho"></b></span>
+        <button class="dev-exit" type="button" id="picOpen" aria-haspopup="dialog">Pictures</button>
         <button class="dev-exit" type="button" id="betaOpen" aria-haspopup="dialog">Beta numbers</button>
         <button class="dev-exit" type="button" id="devExit">Lock</button>
       </div>
@@ -498,6 +518,17 @@
     </div>
     <div id="betaBody"><p class="hint">Loading…</p></div>
     <div class="pop-acts"><button class="btn back" type="button" id="betaClose">Close</button></div>
+  </dialog>
+  <!-- Album covers and profile pictures: found by album code, link or email, then removed (each asks for a second tap) -->
+  <dialog class="pop glass pic-pop" id="picPop" aria-labelledby="picTitle">
+    <h2 id="picTitle">Covers and profile pictures</h2>
+    <form id="picForm" class="pic-form" autocomplete="off">
+      <label class="hold-field"><span>Album code or link, or a person’s email</span><input id="picFind" type="text" maxlength="500" spellcheck="false" autocapitalize="none" required></label>
+      <button class="btn btn-light" type="submit" id="picGo">Find</button>
+    </form>
+    <p class="hint" id="picHint" role="status" aria-live="polite"></p>
+    <ul class="pic-list" id="picList"></ul>
+    <div class="pop-acts"><button class="btn back" type="button" id="picClose">Close</button></div>
   </dialog>
   <!-- Legal hold (Server docs/legal/csam-procedure.md): the original is kept as evidence for the police, the upload is
        removed everywhere, its fingerprint banned and the uploader quietly suspended. The team gets an alert. -->
@@ -788,7 +819,9 @@
       showPreview(it);
       $('name').textContent = it.fileName || 'Photo';
       $('name').title = it.fileName || '';
-      chip('album', it.albumName || '');
+      // (gone: the album or the uploader's account was deleted while it waited; it's kept only until this decision)
+      chip('album', it.gone ? `${it.albumName || 'Album'} · deleted, kept for staff` : it.albumName || '');
+      $('publish').firstChild.textContent = it.gone ? 'Nothing wrong ' : 'Publish ';
       chip('uploaded', it.at ? fmt(it.at) : '');
       const t = today();
       chip('due', !it.dueDay ? '' : it.dueDay < t ? 'Overdue' : it.dueDay === t ? 'Due today'
@@ -1057,7 +1090,8 @@
         await momentoApi('/api/admin/moderation/' + it.id, momentoJson('POST', { allow, severity, reasons }));
         busy = false;
         if ($('whyPop').open) $('whyPop').close();
-        afterDecision(it, `${allow ? 'Published' : 'Kept private'} · level ${severity}. The uploader has been told.`);
+        afterDecision(it, it.gone ? `Decided · level ${severity}. Its album or account is gone, so the photo was deleted.`
+          : `${allow ? 'Published' : 'Kept private'} · level ${severity}. The uploader has been told.`);
       } catch (err) {
         busy = false;
         if (isDevEnd(err)) { if ($('whyPop').open) back(); return lockOut(err.message); }
@@ -1104,7 +1138,8 @@
       $('photo').removeAttribute('src'); $('photo').dataset.id = '';
       $('stage').hidden = true; $('count').hidden = true;
       clearReports();
-      for (const d of [$('whyPop'), $('stdPop'), $('pop'), $('holdPop'), $('repPop'), $('betaPop')]) if (d.open) d.close();
+      for (const d of [$('whyPop'), $('stdPop'), $('pop'), $('holdPop'), $('repPop'), $('betaPop'), $('picPop')]) if (d.open) d.close();
+      clearPictures();
     }
     function lockOut(message) {
       dev = null; showDev(); clearReview();
@@ -1284,6 +1319,68 @@
     $('betaOpen').addEventListener('click', () => { $('betaPop').showModal(); loadBeta(7); });
     $('betaClose').addEventListener('click', () => $('betaPop').close());
     document.querySelectorAll('.beta-range button').forEach((b) => b.addEventListener('click', () => loadBeta(Number(b.dataset.days))));
+
+    // ---- Covers and profile pictures ----
+    const picUrls = [];
+    function clearPictures() {
+      for (const url of picUrls.splice(0)) URL.revokeObjectURL(url);
+      $('picList').replaceChildren(); $('picHint').textContent = ''; $('picFind').value = '';
+    }
+    // One row: the picture (blurred until tapped), whose it is, and Remove, which asks for a second tap
+    function pictureRow({ name, what, path, src }) {
+      const li = document.createElement('li'), shot = make('button', '', 'shot'), text = document.createElement('div'), img = document.createElement('img');
+      shot.type = 'button'; shot.setAttribute('aria-pressed', 'false'); shot.setAttribute('aria-label', `Show the ${what} of ${name}`);
+      shot.addEventListener('click', () => shot.setAttribute('aria-pressed', String(shot.getAttribute('aria-pressed') !== 'true')));
+      img.alt = ''; shot.append(img);
+      fetch(src || window.MOMENTO_API + path, { credentials: src ? 'omit' : 'include', cache: 'no-store' }).then((r) => (r.ok ? r.blob() : null)).then((b) => {
+        if (!b || !li.isConnected) return;
+        const url = URL.createObjectURL(b); picUrls.push(url); img.src = url;
+      }).catch(() => {});
+      text.append(make('b', name), make('small', what === 'cover' ? 'Album cover' : 'Profile picture'));
+      const go = make('button', 'Remove', 'btn btn-light'); go.type = 'button';
+      go.setAttribute('aria-label', `Remove the ${what} of ${name}`);
+      let sure = null;
+      go.addEventListener('click', async () => {
+        if (!sure) {
+          go.textContent = 'Tap again'; go.setAttribute('aria-label', `Tap again to remove the ${what} of ${name} for good`);
+          $('picHint').className = 'hint'; $('picHint').textContent = `Tap again to remove the ${what} of ${name} for good.`;
+          sure = setTimeout(() => { sure = null; go.textContent = 'Remove'; go.setAttribute('aria-label', `Remove the ${what} of ${name}`); }, 5000);
+          return;
+        }
+        clearTimeout(sure); sure = null; go.disabled = true;
+        try {
+          await momentoApi(path, { method: 'DELETE' });
+          li.remove(); $('picHint').textContent = `Removed the ${what} of ${name}.`; $('picFind').focus();
+        } catch (err) {
+          if (isDevEnd(err)) return lockOut(err.message);
+          if (err.status === 404) { li.remove(); $('picHint').textContent = 'It was removed already.'; return; }
+          go.disabled = false; go.textContent = 'Remove'; $('picHint').className = 'hint is-warn'; $('picHint').textContent = err.message;
+        }
+      });
+      li.append(shot, text, go);
+      return li;
+    }
+    $('picOpen').addEventListener('click', () => { clearPictures(); $('picPop').showModal(); $('picFind').focus(); });
+    $('picClose').addEventListener('click', () => $('picPop').close());
+    $('picPop').addEventListener('close', clearPictures);
+    $('picForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const find = $('picFind').value.trim();
+      if (!find || $('picGo').disabled) return;
+      $('picGo').disabled = true; $('picHint').className = 'hint'; $('picHint').textContent = 'Looking…'; $('picList').replaceChildren();
+      try {
+        const found = await momentoApi('/api/admin/pictures', momentoJson('POST', { find }));
+        if (!$('picPop').open) return;
+        const covers = [found.album, ...(found.albums || [])].filter((a) => a?.cover), people = [found.user, ...(found.people || [])].filter((u) => u?.hasPicture);
+        $('picList').replaceChildren(...covers.map((a) => pictureRow({ name: a.name, what: 'cover', path: `/api/admin/albums/${a.id}/cover`, src: a.cover })),
+          ...people.map((u) => pictureRow({ name: u.name, what: 'profile picture', path: `/api/admin/users/${u.id}/avatar` })));
+        const n = covers.length + people.length;
+        $('picHint').textContent = n ? `${n} picture${n === 1 ? '' : 's'} found. Tap one to see it clearly.` : `Found ${found.album?.name || found.user?.name}, but there is no cover or profile picture.`;
+      } catch (err) {
+        if (isDevEnd(err)) return lockOut(err.message);
+        $('picHint').className = 'hint is-warn'; $('picHint').textContent = err.message;
+      } finally { $('picGo').disabled = false; }
+    });
     $('holdConfirm').addEventListener('click', async () => {
       // An upload waiting for a decision, or a reported photo
       const reported = view === 'reports' ? asking?.g : null, it = reported || items[index];
@@ -1312,7 +1409,7 @@
     document.addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || $('pop').open || $('stdPop').open || $('gate').open || $('stage').hidden) return;
       // Typing a note for a police hold, or looking at the numbers, never rates or decides the photo behind the window
-      if ($('holdPop').open || $('betaPop').open) return;
+      if ($('holdPop').open || $('betaPop').open || $('picPop').open) return;
       // In the keep-private pop-up only D (confirm) works; Esc closes it by itself
       if ($('whyPop').open) { if (e.key === 'd' || e.key === 'D') decide(false); return; }
       const n = Number(e.key);

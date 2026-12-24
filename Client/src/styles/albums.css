@@ -1099,6 +1099,12 @@
       #abHead .ab-acts { order: -1; margin-left: auto; }
       #abHead .ab-title { flex: 1 1 100%; }
     }
+    /* A host's public event has six of them: on the narrowest phones Games is its icon alone (its name stays for screen
+       readers), so Close is always on the screen */
+    @media (max-width: 400px) {
+      #abHead .ab-games { justify-content: center; width: 2.5rem; padding: 0; gap: 0; font-size: 0; }
+      #abHead #abSelect { padding: 0 .7rem; }
+    }
     :root[data-theme="dark"] .new-pip i { background: #FFB27A; box-shadow: 0 0 0 2px rgba(232, 242, 240,.28); }
 
     :root[data-theme="dark"] .pulse-foot { border-top-color: rgba(255,255,255,.1); }

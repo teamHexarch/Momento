@@ -465,7 +465,7 @@ export default function installGames() {
     const mine = myPhotos();
     const used = new Set(G.pick?.used || []);
     return `${G.pick?.title ? `<p class="gm-q">${esc(G.pick.title)}</p>` : ''}<p class="gm-hint">${esc(G.pick?.prompt || 'Choose one of your photos from this event.')}</p>
-      ${mine.length ? `<div class="gm-thumbs">${mine.map((p) => `<button class="gm-thumb gm-choose" type="button" data-choose="${esc(p.id)}" ${used.has(p.id) ? 'disabled' : ''}><img src="${esc(p.thumbnailUrl || p.url)}" alt=""></button>`).join('')}</div>`
+      ${mine.length ? `<div class="gm-thumbs">${mine.map((p, i) => `<button class="gm-thumb gm-choose" type="button" data-choose="${esc(p.id)}" aria-label="Photo ${i + 1} of ${mine.length}" ${used.has(p.id) ? 'disabled' : ''}><img src="${esc(p.thumbnailUrl || p.url)}" alt=""></button>`).join('')}</div>`
         : '<p class="gm-empty">You haven’t added any photos to this event yet. Close Games, add photos, then come back.</p>'}
       ${G.pick?.remove ? '<button class="gm-ghost gm-danger" type="button" data-unclaim>Empty this square</button>' : ''}`;
   }

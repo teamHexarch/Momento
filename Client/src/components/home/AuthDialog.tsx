@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { setUpAuth } from './authLogic';
 
-/** Sign up / log in (window.openAuth), the new-device step, and the popups for links from emails (see authLogic.ts) */
+/** Sign up / log in (window.openAuth), the code from the sign-up email, the new-device step, and the popups for links from emails (see authLogic.ts) */
 export default function AuthDialog() {
   useEffect(() => setUpAuth(), []);
   return (
@@ -44,7 +44,7 @@ export default function AuthDialog() {
             <div className="auth-captcha" id="captchaStep" data-only="signup" hidden><p className="auth-captcha-hint">One quick check, then you’re in.</p><div id="signupCaptcha"></div><p id="captchaStatus" role="status"></p></div>
             <button className="btn btn-dark auth-submit" type="submit" id="authSubmit">Create account</button>
             <button className="auth-skip" type="button" id="authSkip" hidden>Just look at the album for now</button>
-            <p className="auth-note" data-only="signup">By creating an account, you confirm you’re 16 or older and agree to Momento’s <a href="terms" target="_blank" rel="noopener">Terms</a> and <a href="privacy" target="_blank" rel="noopener">Privacy Policy</a>. Please verify your email after signing up.</p>
+            <p className="auth-note" data-only="signup">By creating an account, you confirm you’re 16 or older and agree to Momento’s <a href="terms" target="_blank" rel="noopener">Terms</a> and <a href="privacy" target="_blank" rel="noopener">Privacy Policy</a>. We’ll email you a code to finish.</p>
           </div>
           <section id="deviceStep" hidden>
             <h2 id="deviceTitle">Three devices are logged in</h2>
@@ -61,6 +61,7 @@ export default function AuthDialog() {
             <p className="auth-error" id="deviceError" role="alert"></p>
             <button className="auth-alt auth-submit" type="button" id="deviceAction"></button>
             <button className="auth-skip" type="button" id="deviceResend" hidden>Send a new code</button>
+            <button className="auth-skip" type="button" id="deviceBack" hidden>Use a different email</button>
           </section>
           <div className="auth-done" id="authDone" hidden role="status">
             <i><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></i>
