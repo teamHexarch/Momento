@@ -2,6 +2,7 @@ import { Router } from 'express';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { requireTeamAccount, requireAdminCode, requireOwner } from '../middleware/adminAccess.js';
 import { logAdmin } from '../services/adminStaffService.js';
+import { dbStore } from '../utils/dbLimit.js';
 import * as admin from '../controllers/adminController.js';
 import * as access from '../controllers/adminAccessController.js';
 
@@ -13,16 +14,17 @@ adminRoutes.use(requireTeamAccount);
 adminRoutes.use(rateLimit({ windowMs: 10 * 60000, limit: 300, keyGenerator: (req) => 'staff:' + req.user.id, standardHeaders: 'draft-8', legacyHeaders: false }));
 
 // Entering the code: 5 wrong tries in 15 minutes, per IP address and per email, locks it until the 15 minutes are up
-const codeLock = (key) => rateLimit({
+const codeLock = (name, key) => rateLimit({
+  store: dbStore(name),   // (in the database: a restart doesn't forget it)
   windowMs: 15 * 60000, limit: 5, skipSuccessfulRequests: true, keyGenerator: key, standardHeaders: 'draft-8', legacyHeaders: false,
   handler: async (req, res) => {
     await logAdmin('code.locked-out', { req, staff: req.teamMember });
     res.status(429).json({ error: 'Too many wrong codes. Wait 15 minutes, then try again.', code: 'ADMIN_CODE_LOCKED' });
   },
 });
-const lockByIp = codeLock((req) => 'admin-code-ip:' + ipKeyGenerator(req.ip));
+const lockByIp = codeLock('admin-code-ip', (req) => ipKeyGenerator(req.ip));
 // (per account: on the shared staff account the whole team shares this one)
-const lockByAccount = codeLock((req) => 'admin-code-account:' + req.user.id);
+const lockByAccount = codeLock('admin-code-account', (req) => req.user.id);
 
 adminRoutes.get('/session', access.session);
 adminRoutes.post('/verify-code', lockByIp, lockByAccount, access.verifyCode);
@@ -65,7 +67,7 @@ adminRoutes.get('/audit', requireOwner, access.auditLog);
 // Choosing your own code from the emailed one-time link (no sign-in; mounted at /api/admin-setup in app.js).
 // 20 requests in 15 minutes per IP address, on top of the link's own 5 tries.
 export const adminSetupRoutes = Router();
-adminSetupRoutes.use(rateLimit({ windowMs: 15 * 60000, limit: 20, keyGenerator: (req) => 'admin-setup:' + ipKeyGenerator(req.ip), standardHeaders: 'draft-8', legacyHeaders: false,
+adminSetupRoutes.use(rateLimit({ store: dbStore('admin-setup'), windowMs: 15 * 60000, limit: 20, keyGenerator: (req) => ipKeyGenerator(req.ip), standardHeaders: 'draft-8', legacyHeaders: false,
   message: { error: 'Too many tries. Wait 15 minutes, then try again.' } }));
 adminSetupRoutes.get('/:token', access.setupInfo);
 adminSetupRoutes.post('/:token', access.setupChoose);

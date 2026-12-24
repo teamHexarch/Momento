@@ -7,6 +7,10 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const SENDER = process.env.EMAIL_POSTAL_ADDRESS || 'HexArch Limited, Victoria, Australia';
 const firstName = (user) => (user?.name || '').trim().split(/\s+/)[0];
 
+// Mail apps show the start of an email in the list and on a locked phone. An email with a code starts with this line
+// (hidden once it's opened) and enough blanks to keep the code out of that preview
+const hideFromPreview = `<div style="display:none;max-height:0;overflow:hidden;mso-hide:all">Open this email to see your code.${'&#8199;&#65279;&#847; '.repeat(80)}</div>`;
+
 /**
  * heading and paragraphs are plain text (escaped here). With a button, the link is
  * also printed underneath for mail apps that block buttons.
@@ -14,7 +18,7 @@ const firstName = (user) => (user?.name || '').trim().split(/\s+/)[0];
 function layout({ heading, paragraphs, button, footer, code, unsubscribe }) {
   const para = (t) => `<p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#5C596B">${esc(t)}</p>`;
   return `<!doctype html>
-<html><body style="margin:0;padding:32px 16px;background:#F8F7FA;font-family:-apple-system,'Segoe UI',Inter,Arial,sans-serif;color:#2E2C3A">
+<html><body style="margin:0;padding:32px 16px;background:#F8F7FA;font-family:-apple-system,'Segoe UI',Inter,Arial,sans-serif;color:#2E2C3A">${code ? hideFromPreview : ''}
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:24px;padding:36px 32px">
       <tr><td>

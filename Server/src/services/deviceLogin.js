@@ -4,6 +4,8 @@ import { User } from '../models/User.js';
 import { config } from '../config/env.js';
 import { HttpError } from '../utils/httpError.js';
 import { startSession } from '../utils/session.js';
+import { countHit, hashKey } from '../utils/dbLimit.js';
+import { RateCount } from '../models/RateCount.js';
 import { isEmailConfigured, sendEmail } from './emailService.js';
 
 const audience = 'momento-device-replacement';
@@ -34,8 +36,9 @@ export async function sendCode(req, res) {
   ] }, { $set: { deviceVerification: { challenge: nonce, expiresAt, codeHash, sentAt: new Date(), tries: 0 } } });
   if (!user) throw new HttpError(429, 'Wait a minute before requesting another code, or log in again.');
   try {
+    // (the code isn't in the subject: that shows on a locked phone)
     const { deviceCodeHtml } = await import('./emailTemplates.js');
-    await sendEmail({ to: user.email, subject: `${code} is your Momento code to verify a new device`, html: deviceCodeHtml(code, 10, config.frontendUrl) });
+    await sendEmail({ to: user.email, subject: 'Your Momento code to verify a new device', html: deviceCodeHtml(code, 10, config.frontendUrl) });
   } catch (err) {
     await User.updateOne({ ...account, 'deviceVerification.codeHash': codeHash }, { $unset: { deviceVerification: 1 } });
     throw err;
@@ -82,7 +85,9 @@ export async function replaceDevice(req, res) {
 // ({ oldest: true }) or a chosen one ({ deviceId }) and finishes the login here, in one tap. (The emailed-code way
 // above, with `challenge`, still works.)
 const pendingAudience = 'momento-pending-login';
-const usedPending = new Map();   // one use each: nonce → expiry (kept in memory until the token would expire anyway)
+// One use each, remembered in the database until the token would expire anyway (a restart doesn't forget it)
+const usedId = (claim) => `takeover:${hashKey(claim.nonce)}`;
+const alreadyUsed = () => new HttpError(403, 'This sign-in was already used. Log in again.', 'PENDING_LOGIN_EXPIRED');
 export function pendingLoginToken(user) {
   return jwt.sign({ sub: user.id, changed: user.passwordChangedAt?.getTime() ?? null, nonce: crypto.randomUUID() },
     config.jwtSecret, { audience: pendingAudience, expiresIn: '10m', algorithm: 'HS256' });
@@ -101,9 +106,7 @@ export async function takeover(req, res) {
   let claim;
   try { claim = jwt.verify(req.body?.pendingLoginToken, config.jwtSecret, { algorithms: ['HS256'], audience: pendingAudience }); }
   catch { throw new HttpError(403, 'This sign-in has expired. Log in again.', 'PENDING_LOGIN_EXPIRED'); }
-  const now = Date.now();
-  for (const [n, exp] of usedPending) if (exp < now) usedPending.delete(n);
-  if (usedPending.has(claim.nonce)) throw new HttpError(403, 'This sign-in was already used. Log in again.', 'PENDING_LOGIN_EXPIRED');
+  if (await RateCount.exists({ _id: usedId(claim) })) throw alreadyUsed();
   const user = await User.findById(claim.sub).select('+sessions +passwordHash');
   if (!user || user.deletingAt || (user.passwordChangedAt?.getTime() ?? null) !== claim.changed) {
     throw new HttpError(403, 'This sign-in has expired. Log in again.', 'PENDING_LOGIN_EXPIRED');
@@ -113,7 +116,7 @@ export async function takeover(req, res) {
     ? live.slice().sort((a, b) => new Date(a.lastActiveAt || a.loggedInAt || 0) - new Date(b.lastActiveAt || b.loggedInAt || 0))[0]
     : live.find((s) => s.id === req.body?.deviceId);
   if (!pick) throw new HttpError(404, 'That device is no longer logged in. Try logging in again.', 'DEVICE_NOT_FOUND');
-  usedPending.set(claim.nonce, claim.exp * 1000);
+  if ((await countHit(usedId(claim), claim.exp * 1000 - Date.now())).hits > 1) throw alreadyUsed();
   await startSession(res, user, { filter: { _id: user._id }, deviceId: pick.id });
   const { audit } = await import('./auditService.js');
   await audit('session.replaced', { req, actor: user._id, target: user._id, meta: { replaced: pick.deviceName, oldest: req.body?.oldest === true } });
