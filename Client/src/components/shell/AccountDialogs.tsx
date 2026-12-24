@@ -20,7 +20,7 @@ export const HelpDialog = forwardRef<OpenHandle, { onSupportPage: boolean }>(fun
         <h2 id="acctHelpTitle">Help and support</h2>
         <p className="acct-sub">Quick answers. If you’re still stuck, email us.</p>
         <details><summary>How do guests join an album?</summary><p>They point their phone camera at the host’s QR code and the album opens. Signing up lets them add their own photos.</p></details>
-        <details><summary>Who can see the photos?</summary><p>Only the people who joined the album. The host decides whether guests can see the gallery while the event is on.</p></details>
+        <details><summary>Who can see the photos?</summary><p>Only the people in the album. If the host shares it with a friend group, everyone in that group can see it too.</p></details>
         <details><summary>How long does an album stay open?</summary><p>Uploads and downloads stay open for a while after the event, then the album is kept as an archive. Download your photos before it closes.</p></details>
         <div className="acct-links">
           {/* already here on the Support page */}
