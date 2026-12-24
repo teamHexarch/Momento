@@ -36,7 +36,7 @@ const upload = multer({
   // so one oversized file never sinks the rest of the upload
   limits: { fileSize: Math.max(config.maxUploadBytes, config.maxRawUploadBytes), files: 30 },
   // MIME types and names come from the client and are not proof of image content.
-  // sanitizePhoto fully decodes and re-encodes allowed image formats before any write.
+  // sanitizePhoto decodes the whole picture, and keeps the original without its location or hidden data.
 });
 
 // Codes have ~17 billion combinations, but guessing is capped anyway: 30 tries an hour per account
