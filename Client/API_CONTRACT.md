@@ -209,6 +209,15 @@ only (404 otherwise); creating and running games is for the host (`403 GAME_HOST
 - `Game` (battle): `{ id, type, title, status, maxEntries, entries, standings: [{ rank, photo, url, thumbnailUrl, miniUrl, by,
   mine, wins, losses, rating, place? (once ended) }], myEntries: [photoId], myVotes, canEnter, canVote }`
 
+## Reported photos (staff)
+
+- `GET /api/admin/reports` → `{ reports: [{ id, photo, album, albumName, reporter, source, reason, note, status, at, photoState }] }`, one row per
+  report (several can share a `photo`). `photoState`: `shown`, `hidden` (from everyone, by reports), `bin`, `deleted` (someone deleted it; only
+  staff still have it) or `gone` (nothing left to decide). The review page (`review.html`) shows them under "Reported photos".
+- `POST /api/admin/reports/:id/dismiss` closes every open report on that photo: a hidden photo comes back, a deleted one is removed for good.
+- `POST /api/admin/photos/:id/takedown` `{ reason: copyright|abuse|nudity|privacy|other, notice }`, `POST /api/admin/photos/:id/legal-hold`
+  `{ reason: csam|police-request|other, note }`.
+
 ## Every endpoint
 
 Paths are full paths. Generated from the server's route files on 2026-11-25; regenerate when routes change.

@@ -166,8 +166,6 @@
     .pop.hold-pop .hint { min-height: 1.2em; margin: 0 0 .6rem; font-size: .84rem; }
     .pop.hold-pop .hint.is-warn { color: var(--hold); font-weight: 600; }
     .pop.hold-pop .pop-acts { display: flex; flex-direction: row; gap: .5rem; justify-content: flex-end; margin-top: .4rem; }
-    .pop.hold-pop .back { background: transparent; color: var(--slate); cursor: pointer; }
-    .pop.hold-pop .confirm { color: #fff; background: #B4503F; box-shadow: 0 8px 20px -10px rgba(180, 80, 63, .8); cursor: pointer; }
     .pop.hold-pop .btn:focus-visible { outline: 2px solid var(--dusk); outline-offset: 2px; }
     .pop.hold-pop .btn:active:not(:disabled) { transform: scale(.97); }
     .pop.hold-pop .btn:disabled { opacity: .45; cursor: default; }
@@ -241,6 +239,43 @@
     .ask .btn:active:not(:disabled) { transform: scale(.97); }
     .ask .btn:disabled { opacity: .4; cursor: default; }
     .ask .keep { color: var(--stop) !important; }
+
+    /* ---- Uploads to check / Reported photos: which list is on screen ---- */
+    main:has(> .tabs:not([hidden])) { grid-template-rows: auto minmax(0, 1fr); gap: .7rem; }
+    .tabs { display: flex; gap: .25rem; padding: .3rem; }
+    .tabs button { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 1.1rem; border: 0; border-radius: 100px; background: transparent;
+      color: var(--slate); font: 600 .88rem var(--font-main); white-space: nowrap; transition: transform .3s var(--spring), background-color .3s ease, color .3s ease; }
+    .tabs button:hover { color: var(--dusk); background: rgba(255, 255, 255, .45); }
+    .tabs button:active { transform: scale(.97); }
+    .tabs button[aria-pressed="true"] { color: var(--dusk); background: var(--surface); box-shadow: 0 1px 2px rgba(46, 44, 58, .08), 0 4px 12px rgba(46, 44, 58, .1); }
+    :root[data-theme="dark"] .tabs button:hover { background: rgba(255, 255, 255, .08); }
+    :root[data-theme="dark"] .tabs button[aria-pressed="true"] { background: rgba(255, 255, 255, .14); }
+    .tabs b { font-variant-numeric: tabular-nums; }
+    .nothing { color: var(--slate); text-align: center; }
+
+    /* ---- A reported photo: the photo, what people said, and the three decisions ---- */
+    .rep-stage { grid-template-rows: minmax(0, 1fr) auto auto auto; }
+    .rep-stage .reveal { min-height: 2.75rem; }
+    .rep-list { max-height: 9.5rem; overflow-y: auto; margin: 0; padding: 0; list-style: none; display: grid; gap: .35rem; overscroll-behavior: contain; }
+    .rep-list li { padding: .5rem .8rem; border-radius: 14px; font-size: .86rem; line-height: 1.45; color: var(--slate); background: rgba(255, 255, 255, .5); box-shadow: inset 0 0 0 1px rgba(46, 44, 58, .07); }
+    :root[data-theme="dark"] .rep-list li { background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07); }
+    .rep-list b { color: var(--dusk); }
+    .rep-list small { margin-left: .5rem; font-size: .76rem; color: var(--stone); }
+    .rep-list p { margin: .1rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .rep-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
+    .rep-acts .btn { min-height: 2.75rem; padding: 0 1.2rem; border-radius: 100px; font: 650 .92rem var(--font-main); }
+    .rep-acts .btn:disabled, .rep-pop .btn:disabled { opacity: .45; cursor: default; }
+    .pop.rep-pop { width: min(30rem, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; text-align: left; }
+    .pop.rep-pop > #repPopText { margin-bottom: 1rem; }
+    .rep-pop .hint { min-height: 1.2em; margin: 0; font-size: .84rem; }
+    .pop.rep-pop .pop-acts { display: flex; justify-content: flex-end; gap: .5rem; margin-top: .6rem; }
+    @media (max-width: 560px) {
+      .rep-list { max-height: 6.6rem; }
+      .rep-acts { display: grid; grid-template-columns: 1fr 1fr; }
+      .rep-acts .btn { padding: 0 .6rem; }
+      #repTake { grid-column: 1 / -1; }
+      .tabs button { padding: 0 .9rem; font-size: .84rem; }
+    }
 
     /* ---- Admin: the reviewer in the header, the gate, blurred photos ---- */
     .hdr-right { justify-self: end; display: flex; align-items: center; gap: .5rem; min-width: 0; }
@@ -350,6 +385,9 @@
       padding: .6rem 1rem; border-radius: 100px; font-size: .85rem; font-weight: 600; opacity: 0; transition: opacity .3s ease; pointer-events: none; }
     .status.is-on { opacity: 1; }
     @media (max-width: 760px) { .status { top: calc(max(1.1rem, env(safe-area-inset-top)) + 6.7rem); } }
+    /* (below the Uploads / Reported photos switch, never over it) */
+    body:has(.tabs:not([hidden])) .status { top: calc(max(1.1rem, env(safe-area-inset-top)) + 8.4rem); }
+    @media (max-width: 760px) { body:has(.tabs:not([hidden])) .status { top: calc(max(1.1rem, env(safe-area-inset-top)) + 11.2rem); } }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
   </style>
 </head>
@@ -374,6 +412,32 @@
   </header>
 
   <main>
+    <div class="tabs glass" id="tabs" role="group" aria-label="What to review" hidden>
+      <button type="button" id="tabUploads" aria-pressed="true">Uploads <b></b></button>
+      <button type="button" id="tabReports" aria-pressed="false">Reported photos <b></b></button>
+    </div>
+    <p class="nothing" id="nothing" hidden></p>
+    <!-- Photos people reported (GET /api/admin/reports): one photo at a time, with every open report on it -->
+    <section class="stage glass rep-stage" id="repStage" aria-label="Reported photo" hidden>
+      <div class="frame">
+        <img id="repPhoto" alt="" class="is-blurred">
+        <span class="empty" id="repEmpty" hidden></span>
+        <button class="reveal" type="button" id="repReveal" hidden><span>Reveal photo</span> <kbd>R</kbd></button>
+        <button class="nav-arrow prev" type="button" id="repPrev" aria-label="Previous photo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <button class="nav-arrow next" type="button" id="repNext" aria-label="Next photo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+      <div class="meta">
+        <span class="name" id="repAlbum"></span>
+        <span class="chip" id="repCount"></span>
+        <span class="chip" id="repState"></span>
+      </div>
+      <ul class="rep-list" id="repList" tabindex="0" aria-label="What people said"></ul>
+      <div class="rep-acts">
+        <button class="btn btn-light" type="button" id="repHold">Hold for police</button>
+        <button class="btn btn-light" type="button" id="repDismiss">Dismiss</button>
+        <button class="btn btn-dark" type="button" id="repTake">Take down</button>
+      </div>
+    </section>
     <section class="stage glass" id="stage" aria-label="Photo waiting for review" hidden>
       <div class="frame">
         <img id="photo" alt="" class="is-blurred">
@@ -455,8 +519,30 @@
     <label class="hold-field"><span>Note for the team (no descriptions of the image)</span><textarea id="holdNote" rows="3" maxlength="2000"></textarea></label>
     <p class="hint" id="holdHint" aria-live="polite"></p>
     <div class="pop-acts">
-      <button class="btn back" type="button" id="holdCancel">Cancel</button>
-      <button class="btn confirm" type="button" id="holdConfirm">Hold and remove</button>
+      <button class="btn btn-light" type="button" id="holdCancel">Cancel</button>
+      <button class="btn btn-dark" type="button" id="holdConfirm">Hold and remove</button>
+    </div>
+  </dialog>
+  <!-- Reported photos: dismissing or taking down always asks first -->
+  <dialog class="pop glass rep-pop" id="repPop" aria-labelledby="repPopTitle">
+    <h2 id="repPopTitle"></h2>
+    <p id="repPopText"></p>
+    <div id="repFields">
+      <label class="hold-field"><span>Why</span>
+        <select id="repReason">
+          <option value="nudity">Nudity or sexual content</option>
+          <option value="abuse">Abuse, hate or violence</option>
+          <option value="privacy">Privacy: someone didn’t agree to it</option>
+          <option value="copyright">Copyright (the uploader gets a strike)</option>
+          <option value="other">Something else</option>
+        </select>
+      </label>
+      <label class="hold-field"><span>Note for the record (optional)</span><textarea id="repNote" rows="3" maxlength="5000"></textarea></label>
+    </div>
+    <p class="hint" id="repHint" role="alert"></p>
+    <div class="pop-acts">
+      <button class="btn btn-light" type="button" id="repCancel">Cancel</button>
+      <button class="btn btn-dark" type="button" id="repGo"></button>
     </div>
   </dialog>
   <!-- Admin gate: each team member's own email and 6-character code (Server/src/services/adminStaffService.js) -->
@@ -511,7 +597,7 @@
       [100, 'Explicit', 'Visible nipples or genitals (censored included), or any sexual activity, clothed or not: touching, sex acts, sex toys, fetish', 'stop'],
     ];
     // The standard's pop-up: each level with its full meaning and its default decision
-    const DEFAULTS = { 0: 'Publish', 15: 'Publish', 25: 'Publish', 50: 'Publish unless not OK', 75: 'Publish', 100: 'Always private' };
+    const DEFAULTS = { 0: 'Publish', 15: 'Publish', 25: 'Publish', 50: 'Publish unless not OK', 75: 'Publish', 85: 'Private by default', 95: 'Private by default', 100: 'Always private' };
     for (const [value, word, meaning, group] of LEVELS) {
       const row = document.createElement('div');
       row.className = 'std-row'; row.dataset.group = group;
@@ -577,6 +663,8 @@
       25: { order: ['meaning', 'look', 'context'], common: ['sexual-pose', 'sexual-gesture', 'touching', 'revealing', 'underwear', 'possible-minor'] },
       50: { order: ['look', 'meaning', 'context'], common: ['underwear', 'revealing', 'partial-nudity', 'sexual-pose', 'sexual-gesture', 'possible-minor'] },
       75: { order: ['look', 'context', 'meaning'], common: ['partial-nudity', 'breasts', 'genitals', 'full-nudity', 'possible-minor'] },
+      85: { order: ['look', 'meaning', 'context'], common: ['underwear', 'revealing', 'partial-nudity', 'sexual-pose', 'possible-minor'] },
+      95: { order: ['look', 'meaning', 'context'], common: ['partial-nudity', 'breasts', 'full-nudity', 'sexual-pose', 'possible-minor'] },
       100: { order: ['meaning', 'look', 'context'], common: ['touching', 'sexual-act', 'sex-toys', 'genitals', 'full-nudity', 'possible-minor'] },
     };
     function arrangeFor(level) {
@@ -646,7 +734,8 @@
     }
     $('popNext').addEventListener('click', () => $('pop').close());
     // Nothing waiting: say so, with the way home (the page behind stays clean)
-    const emptyQueue = () => { $('stage').hidden = true; $('count').hidden = true; pop({ title: 'No photos to review', text: 'Everything has been reviewed. New requests show up here.' }); };
+    // (reported photos may still be waiting: then the page says so quietly, without a pop-up in the way)
+    const emptyQueue = () => { $('stage').hidden = true; $('count').hidden = true; if (reports.length) return nothing('No uploads to check.'); pop({ title: 'No photos to review', text: 'Everything has been reviewed. New requests show up here.' }); };
 
     // ---- The picture, fetched with the staff login and shown at its own shape ----
     async function showPreview(it) {
@@ -688,8 +777,11 @@
     const today = () => new Date().toLocaleDateString('en-CA', { timeZone: TZ });
     const chip = (id, text, cls = '') => { const c = $(id); c.hidden = !text; c.className = 'chip' + (cls ? ' ' + cls : ''); c.querySelector('span').textContent = text || ''; };
     function render() {
+      showTabs();
+      if (view !== 'uploads') return;
       const it = items[index];
       if (!it) return emptyQueue();
+      nothing('');
       $('stage').hidden = false;
       $('count').hidden = false;
       $('count').innerHTML = `<b>${index + 1}</b> of ${items.length}`;
@@ -785,6 +877,176 @@
       if (message) say(message);
       render();
     }
+
+    // ---- Reported photos: one card per photo, with every open report on it, the longest waiting first ----
+    let view = 'uploads', reports = [], rIndex = 0, rRevealed = false, asking = null;
+    const REPORT_REASONS = { nudity: 'Nudity or sexual content', abuse: 'Abuse, hate or violence', privacy: 'Privacy', copyright: 'Copyright', other: 'Something else' };
+    const STATES = {   // [chip, what dismissing does]
+      shown: ['Still in the album', 'The reports close and the photo stays in the album. People who reported it still won’t see it.'],
+      hidden: ['Hidden from everyone', 'The reports close and everyone in the album sees the photo again, except the people who reported it.'],
+      bin: ['In the bin', 'The reports close. The photo stays in the bin and goes for good like any other deleted photo.'],
+      deleted: ['Already deleted, kept for staff', 'It was already deleted from its album, so closing the reports removes it for good.'],
+    };
+    const make = (tag, text, cls = '') => Object.assign(document.createElement(tag), { textContent: text, className: cls });
+    function nothing(text) { $('nothing').textContent = text; $('nothing').hidden = !text; }
+    function showTabs() {
+      $('tabs').hidden = !dev || !(items.length || reports.length);
+      for (const [id, name, n] of [['tabUploads', 'uploads', items.length], ['tabReports', 'reports', reports.length]]) {
+        $(id).setAttribute('aria-pressed', String(view === name));
+        $(id).querySelector('b').textContent = n;
+      }
+    }
+    function setView(to) {
+      view = to; rRevealed = false; nothing('');
+      if (to === 'reports') { $('stage').hidden = true; reset(); renderReport(); } else { $('repStage').hidden = true; render(); }
+    }
+    async function loadReports() {
+      const { reports: rows = [] } = await momentoApi('/api/admin/reports');
+      const now = reports[rIndex]?.photo, byPhoto = new Map();
+      for (const r of rows.filter((x) => x.photoState !== 'gone')) {
+        if (!byPhoto.has(r.photo)) byPhoto.set(r.photo, { photo: r.photo, album: r.albumName, state: r.photoState, rows: [] });
+        byPhoto.get(r.photo).rows.push(r);
+      }
+      const first = (g) => Math.min(...g.rows.map((r) => new Date(r.at)));
+      reports = [...byPhoto.values()].sort((a, b) => first(a) - first(b));
+      // The photo on screen stays on screen; if a teammate has dealt with it, the next one takes its place, blurred
+      const at = reports.findIndex((g) => g.photo === now);
+      if (at < 0) rRevealed = false;
+      rIndex = at < 0 ? Math.min(rIndex, Math.max(0, reports.length - 1)) : at;
+    }
+    function clearReports() {
+      reports = []; rIndex = 0; rRevealed = false; asking = null; view = 'uploads';
+      $('repPhoto').removeAttribute('src'); $('repPhoto').dataset.id = ''; $('repAlbum').textContent = ''; $('repList').replaceChildren();
+      $('repStage').hidden = true; $('tabs').hidden = true; nothing('');
+    }
+    async function showReported(g) {
+      const img = $('repPhoto'), empty = $('repEmpty'), key = 'report:' + g.photo;
+      if (img.dataset.id === g.photo) return showRepReveal();
+      img.dataset.id = g.photo; img.removeAttribute('src'); empty.hidden = true; showRepReveal();
+      try {
+        if (!previews.has(key)) {
+          const r = await fetch(window.MOMENTO_API + '/api/admin/reports/' + encodeURIComponent(g.rows[0].id) + '/preview', { credentials: 'include', cache: 'no-store' });
+          if ([401, 403].includes(r.status)) return lockOut();
+          if (!r.ok) throw new Error(r.status === 404 ? 'This picture isn’t available any more.' : `The picture couldn’t be loaded (${r.status}).`);
+          const url = URL.createObjectURL(await r.blob());
+          if (!dev) return URL.revokeObjectURL(url);   // locked while it was loading
+          previews.set(key, url);
+        }
+        if (img.dataset.id !== g.photo) return;
+        img.src = previews.get(key); img.alt = 'Reported photo';
+      } catch (err) {
+        if (img.dataset.id !== g.photo) return;
+        empty.hidden = false; empty.textContent = err.message;
+      }
+      showRepReveal();
+    }
+    function showRepReveal() {
+      $('repPhoto').classList.toggle('is-blurred', !rRevealed);
+      $('repReveal').hidden = !$('repPhoto').getAttribute('src');
+      $('repReveal').classList.toggle('is-shown', rRevealed);
+      $('repReveal').querySelector('span').textContent = rRevealed ? 'Blur again' : 'Reveal photo';
+    }
+    function renderReport() {
+      showTabs();
+      if (view !== 'reports') return;
+      const g = reports[rIndex];
+      $('repStage').hidden = !g;
+      $('count').hidden = !g;
+      if (!g) {
+        if (items.length) return nothing('No reported photos.');
+        view = 'uploads'; return emptyQueue();
+      }
+      nothing('');
+      $('count').replaceChildren(make('b', rIndex + 1), ` of ${reports.length}`);
+      $('repAlbum').textContent = $('repAlbum').title = g.album || 'Album deleted';
+      $('repCount').textContent = `${g.rows.length} report${g.rows.length === 1 ? '' : 's'}`;
+      $('repState').textContent = STATES[g.state]?.[0] || g.state;
+      $('repList').replaceChildren(...g.rows.map((r) => {
+        const li = document.createElement('li');
+        li.append(make('b', REPORT_REASONS[r.reason] || r.reason), make('small', fmt(r.at)));
+        if (r.note) li.append(make('p', r.note));
+        return li;
+      }));
+      $('repPrev').disabled = rIndex <= 0;
+      $('repNext').disabled = rIndex >= reports.length - 1;
+      showReported(g);
+    }
+    const moveReport = (step) => { if (reports[rIndex + step]) { rIndex += step; rRevealed = false; renderReport(); $('repList').scrollTop = 0; } };
+    function afterReport(g, message) {
+      const key = 'report:' + g.photo;
+      if (previews.has(key)) { URL.revokeObjectURL(previews.get(key)); previews.delete(key); }
+      const at = reports.findIndex((x) => x.photo === g.photo);
+      reports = reports.filter((x) => x.photo !== g.photo);
+      rIndex = Math.min(Math.max(0, at), Math.max(0, reports.length - 1)); rRevealed = false;
+      say(message);
+      renderReport();
+    }
+    // What is asked about is fixed when the pop-up opens, so a refresh behind it can't change which photo is decided on
+    function askReport(what) {
+      const g = reports[rIndex];
+      if (!g || busy) return;
+      asking = { what, g };
+      const take = what === 'takedown';
+      $('repPopTitle').textContent = take ? 'Take this photo down?' : 'Dismiss the reports?';
+      $('repPopText').textContent = take ? 'It is removed for good, with any other copies, and the same file can’t be uploaded again.'
+        : STATES[g.state]?.[1] || 'The reports close.';
+      $('repFields').hidden = !take;
+      if (take) {
+        const count = (k) => g.rows.filter((r) => r.reason === k).length;
+        $('repReason').value = Object.keys(REPORT_REASONS).reduce((a, b) => (count(b) > count(a) ? b : a));
+        $('repNote').value = '';
+      }
+      $('repGo').textContent = take ? 'Take down' : 'Dismiss';
+      $('repHint').textContent = '';
+      $('repPop').showModal();
+    }
+    async function sendReport() {
+      if (!asking || busy) return;
+      const { what, g } = asking, take = what === 'takedown';
+      busy = true; $('repGo').disabled = $('repCancel').disabled = true;
+      try {
+        if (take) await momentoApi('/api/admin/photos/' + g.photo + '/takedown', momentoJson('POST', { reason: $('repReason').value, notice: $('repNote').value.trim() }));
+        else await momentoApi('/api/admin/reports/' + g.rows[0].id + '/dismiss', momentoJson('POST', {}));
+        $('repPop').close();
+        afterReport(g, take ? 'Taken down.' : 'Reports dismissed.');
+      } catch (err) {
+        if (isDevEnd(err)) { $('repPop').close(); lockOut(err.message); }
+        else if (err.status === 404) { $('repPop').close(); afterReport(g, 'A teammate has already dealt with this photo.'); }
+        else $('repHint').textContent = err.message;
+      } finally { busy = false; $('repGo').disabled = $('repCancel').disabled = false; }
+    }
+    $('tabUploads').addEventListener('click', () => { if (!busy) setView('uploads'); });
+    $('tabReports').addEventListener('click', () => { if (!busy) setView('reports'); });
+    $('repPrev').addEventListener('click', () => moveReport(-1));
+    $('repNext').addEventListener('click', () => moveReport(1));
+    $('repReveal').addEventListener('click', () => { rRevealed = !rRevealed; showRepReveal(); });
+    $('repTake').addEventListener('click', () => askReport('takedown'));
+    $('repDismiss').addEventListener('click', () => askReport('dismiss'));
+    $('repHold').addEventListener('click', () => { if (!busy && reports[rIndex]) { asking = { what: 'hold', g: reports[rIndex] }; openHold(); } });
+    $('repGo').addEventListener('click', sendReport);
+    $('repCancel').addEventListener('click', () => $('repPop').close());
+    $('repPop').addEventListener('cancel', (e) => { if (busy) e.preventDefault(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || $('repStage').hidden || document.querySelector('dialog[open]')) return;
+      if (e.key === 'r' || e.key === 'R') $('repReveal').click();
+      else if (e.key === 'ArrowRight') moveReport(1);
+      else if (e.key === 'ArrowLeft') moveReport(-1);
+    });
+    // New reports arrive by themselves, like uploads (never while a decision is open)
+    setInterval(async () => {
+      if (!dev || busy || document.hidden || $('repPop').open || $('holdPop').open) return;
+      try {
+        const known = new Set(reports.map((g) => g.photo));
+        await loadReports();
+        const fresh = reports.filter((g) => !known.has(g.photo)).length;
+        if (fresh) {
+          say(fresh === 1 ? 'A photo was reported.' : `${fresh} photos were reported.`);
+          if ($('pop').open && $('popTitle').textContent === 'No photos to review') { $('pop').close(); return setView('reports'); }
+        }
+        if (view === 'reports') renderReport(); else showTabs();
+      } catch (err) { if (isDevEnd(err)) lockOut(err.message); /* otherwise tried again in 30 seconds */ }
+    }, 30000);
+
     async function decide(allow, severity = pending) {
       const it = items[index];
       const reasons = allow ? [] : ticked();
@@ -841,7 +1103,8 @@
       items = []; index = 0; reset();
       $('photo').removeAttribute('src'); $('photo').dataset.id = '';
       $('stage').hidden = true; $('count').hidden = true;
-      for (const d of [$('whyPop'), $('stdPop'), $('pop')]) if (d.open) d.close();
+      clearReports();
+      for (const d of [$('whyPop'), $('stdPop'), $('pop'), $('holdPop'), $('repPop'), $('betaPop')]) if (d.open) d.close();
     }
     function lockOut(message) {
       dev = null; showDev(); clearReview();
@@ -959,7 +1222,7 @@
     }
     async function loadQueue() {
       let data;
-      try { data = await momentoApi('/api/admin/moderation'); }
+      try { [data] = await Promise.all([momentoApi('/api/admin/moderation'), loadReports()]); }
       catch (err) {
         if (isDevEnd(err)) return lockOut(err.message);
         return err.status === 404 ? notStaff() : pop({ title: 'Can’t load the photos', text: err.message, icon: 'no', declined: true });
@@ -971,22 +1234,24 @@
       index = Math.max(0, at);
       if (asked && at < 0 && await alreadyReviewed(asked)) {
         history.replaceState(null, '', location.pathname);
-        if (items.length) render(); else { $('stage').hidden = true; $('count').hidden = true; }
+        if (items.length) render(); else { showTabs(); $('stage').hidden = true; $('count').hidden = true; }
         return;
       }
-      render();
+      // Reported photos first when no upload is waiting, or when a link asks for them (?view=reports)
+      if (reports.length && !asked && (!items.length || new URLSearchParams(location.search).get('view') === 'reports')) setView('reports');
+      else render();
     }
 
     $('publish').addEventListener('click', () => decide(true));
     $('keep').addEventListener('click', startKeep);
     $('confirmKeep').addEventListener('click', () => decide(false));
     // ---- Hold for police (suspected CSAM or a police request): POST /api/admin/moderation/:id/legal-hold ----
-    $('holdOpen').addEventListener('click', () => {
-      if (busy || !items[index]) return;
+    $('holdOpen').addEventListener('click', () => { if (!busy && items[index]) openHold(); });
+    function openHold() {
       $('holdReason').value = 'csam';
       $('holdNote').value = ''; $('holdHint').textContent = ''; $('holdHint').className = 'hint';
       $('holdPop').showModal();
-    });
+    }
     $('holdCancel').addEventListener('click', () => $('holdPop').close());
     // ---- Beta numbers: the main number (guest upload rate, target 30%) and three more ----
     async function loadBeta(days) {
@@ -1020,18 +1285,21 @@
     $('betaClose').addEventListener('click', () => $('betaPop').close());
     document.querySelectorAll('.beta-range button').forEach((b) => b.addEventListener('click', () => loadBeta(Number(b.dataset.days))));
     $('holdConfirm').addEventListener('click', async () => {
-      const it = items[index];
+      // An upload waiting for a decision, or a reported photo
+      const reported = view === 'reports' ? asking?.g : null, it = reported || items[index];
       if (!it || busy) return;
       busy = true; $('holdConfirm').disabled = true;
       try {
-        await momentoApi('/api/admin/moderation/' + encodeURIComponent(it.id) + '/legal-hold', momentoJson('POST', { reason: $('holdReason').value, note: $('holdNote').value.trim() }));
+        await momentoApi((reported ? '/api/admin/photos/' + reported.photo : '/api/admin/moderation/' + encodeURIComponent(it.id)) + '/legal-hold', momentoJson('POST', { reason: $('holdReason').value, note: $('holdNote').value.trim() }));
         busy = false; $('holdConfirm').disabled = false;
         $('holdPop').close();
         if ($('whyPop').open) $('whyPop').close();
-        afterDecision(it, 'Held for police and removed. The team has been alerted: report it today (see the procedure).');
+        const done = 'Held for police and removed. The team has been alerted: report it today (see the procedure).';
+        if (reported) afterReport(reported, done); else afterDecision(it, done);
       } catch (err) {
         busy = false; $('holdConfirm').disabled = false;
         if (isDevEnd(err)) { $('holdPop').close(); return lockOut(err.message); }
+        if (reported && err.status === 404) { $('holdPop').close(); return afterReport(reported, 'A teammate has already dealt with this photo.'); }
         $('holdHint').className = 'hint is-warn'; $('holdHint').textContent = err.message;
       }
     });
@@ -1043,6 +1311,8 @@
     $('next').addEventListener('click', () => move(1));
     document.addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || $('pop').open || $('stdPop').open || $('gate').open || $('stage').hidden) return;
+      // Typing a note for a police hold, or looking at the numbers, never rates or decides the photo behind the window
+      if ($('holdPop').open || $('betaPop').open) return;
       // In the keep-private pop-up only D (confirm) works; Esc closes it by itself
       if ($('whyPop').open) { if (e.key === 'd' || e.key === 'D') decide(false); return; }
       const n = Number(e.key);
