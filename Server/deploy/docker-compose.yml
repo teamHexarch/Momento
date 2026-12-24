@@ -3,7 +3,10 @@
 # Run by deploy/update.sh; settings come from /opt/momento-config/server.env (never in Git).
 services:
   api:
-    build: ..
+    build:
+      context: ..
+      # (which Node to build on, from deploy/common.sh; without it, the one the Dockerfile names)
+      args: [NODE_IMAGE]
     restart: unless-stopped
     # A small init process passes stop signals on to Node, and an update waits up to 30 s for requests in
     # progress (uploads) to finish before stopping the old container (src/server.js stops cleanly in 25 s)
@@ -28,8 +31,8 @@ services:
       options: { max-size: 10m, max-file: '3' }
 
   caddy:
-    # Pinned to one exact image (README, "Updating the pinned images")
-    image: caddy:2.8-alpine@sha256:af32e97399febea808609119bb21544d0265c58a02836576e32a2d082c262c17
+    # One exact image, and the server moves to newer copies of version 2 by itself (README, "Node and Caddy updates")
+    image: ${CADDY_IMAGE:-caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0}
     restart: unless-stopped
     mem_limit: 256m
     depends_on: [api]

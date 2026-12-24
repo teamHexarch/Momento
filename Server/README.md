@@ -835,12 +835,23 @@ record, so nobody is cut off in between.
 - The `aws-api` test record and the Certificate Manager certificate for api.hexarch.org aren't needed any
   more (Caddy makes its own certificates); delete them whenever you like.
 
-## Updating the pinned images
+## Node and Caddy updates
 
-`Dockerfile` (Node) and `deploy/docker-compose.yml` (Caddy) each name one exact image by its fingerprint (`@sha256:…`), so
-what runs can't change without a commit. Security updates to Node and Caddy therefore only arrive when that line is changed:
-look every month or two. On any computer with Docker, `docker buildx imagetools inspect node:22-bookworm-slim` (or
-`caddy:2.8-alpine`) prints the current one as `Digest`; put it after the `@` and open a pull request.
+They happen by themselves. Every Wednesday at about 03:30 (Melbourne), `deploy/image-update.sh` gets the newest copy of the
+Node and Caddy versions Momento uses, tries each one, and keeps it only if the API and the website still answer. If not,
+the old one goes straight back, staff get an email (`SECURITY_ALERT_EMAIL`, or else the team inbox), and it waits for the
+next copy. A switch takes a few seconds; undoing one can take a minute or two. `sudo momento-update` sets this up.
+
+- What it did: `sudo journalctl -u momento-images`
+- Run it now: `sudo systemctl start momento-images`
+- Stop it until the next `sudo momento-update`: `sudo systemctl disable --now momento-images.timer`
+
+What runs is always one exact image (`@sha256:…`), kept in `/var/lib/momento/images`. The ones in `Dockerfile` (Node) and
+`deploy/docker-compose.yml` (Caddy) are only where a new server starts.
+
+**By hand: a new major version**, because those can break things. Node 22 gets security fixes until 30 April 2027: move to
+`node:24-bookworm-slim` before then (the `ARG NODE_IMAGE` line, and `node-version` in the GitHub workflows). Staff also get
+an email once a version has had no new copy for 4 months.
 
 ## Updating the server later
 

@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 # (::error:: lines show on the run's page on GitHub, which can be read without signing in; the log can't)
 trap 'echo "::error::test-caddy.sh stopped at line $LINENO: $BASH_COMMAND"' ERR
 # (the same image as on the server)
-img="$(sed -n 's/^ *image: \(caddy:[^ ]*\)$/\1/p' docker-compose.yml)"
+img="$(sed -n 's/.*image: ${CADDY_IMAGE:-\(caddy:[^}]*\)}.*/\1/p' docker-compose.yml)"
 [ -n "$img" ]
 d="$(mktemp -d)"
 
