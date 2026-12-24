@@ -14,11 +14,13 @@ import { photoForStaff, dropHeld } from '../services/heldPhotos.js';
 import { sha256 } from '../services/contentSafety.js';
 import { forgetSwitches } from '../services/switches.js';
 import { audit } from '../services/auditService.js';
+import { notOwner } from '../middleware/adminAccess.js';
 import { HttpError } from '../utils/httpError.js';
 import { REASON_KEYS, MUST_STAY_PRIVATE } from '../utils/reviewReasons.js';
 
 // Staff tools (all under /api/admin, staff only: everyone else gets 404). Every action is in the audit log.
 const STRIKES_TO_SUSPEND = 3;
+const UNDER_REVIEW = 'Account under review';   // what a legal hold sets
 const id = (v) => { if (!mongoose.isValidObjectId(v)) throw new HttpError(404, 'Not found.'); return v; };
 
 // ---- Reports ----
@@ -96,7 +98,15 @@ export async function takedown(req, res) {
 }
 
 // POST /api/admin/users/:id/unsuspend  (also clears strikes when { clearStrikes: true })
+// Only an owner can lift a legal hold's suspension (security audit M7). The holds are looked at too: an account that was
+// already suspended for something else when it was put on hold keeps its first reason.
 export async function unsuspend(req, res) {
+  const refused = notOwner(req);
+  if (refused) {
+    const { LegalHold } = await import('../models/LegalHold.js');
+    const user = await User.findById(id(req.params.id), 'suspendedReason').lean();
+    if (user?.suspendedReason === UNDER_REVIEW || await LegalHold.exists({ uploader: id(req.params.id), releasedAt: null })) throw refused;
+  }
   const set = { $unset: { suspendedAt: 1, suspendedReason: 1 }, ...(req.body?.clearStrikes === true && { $set: { strikes: 0 } }) };
   const r = await User.updateOne({ _id: id(req.params.id) }, set);
   if (!r.matchedCount) throw new HttpError(404, 'Not found.');
@@ -327,7 +337,7 @@ async function holdFile(req, { kind, source, fileKey, mimeType, size, hash, albu
   await saveStream(hold.fileKey, await openPhoto(fileKey), mimeType || 'application/octet-stream');
   await hold.save();
   if (hash) await Takedown.create({ hash, photo: source, album: albumId, uploader: uploaderId, reason: 'abuse', notice: `Legal hold ${hold._id}`, by: req.user._id });
-  if (uploaderId) await User.updateOne({ _id: uploaderId, suspendedAt: null }, { $set: { suspendedAt: new Date(), suspendedReason: 'Account under review' } });
+  if (uploaderId) await User.updateOne({ _id: uploaderId, suspendedAt: null }, { $set: { suspendedAt: new Date(), suspendedReason: UNDER_REVIEW } });
   await audit('legal.hold', { req, target: hold._id, meta: { kind, reason, source: String(source), album: albumId ? String(albumId) : null } });
   return hold;
 }

@@ -51,9 +51,10 @@ adminRoutes.get('/moderation-status', admin.moderationStatus);
 adminRoutes.get('/moderation/:id/preview', admin.moderationPreview);
 adminRoutes.get('/moderation/:id', admin.decisionStatus);
 adminRoutes.post('/moderation/:id', admin.decide);
+// The emergency controls: owners only (security audit M7); everyone on the team can see how they're set
 adminRoutes.get('/switches', admin.getSwitches);
-adminRoutes.patch('/switches', admin.setSwitches);
-adminRoutes.post('/sessions/revoke-all', admin.revokeAll);
+adminRoutes.patch('/switches', requireOwner, admin.setSwitches);
+adminRoutes.post('/sessions/revoke-all', requireOwner, admin.revokeAll);
 // The team (owners)
 adminRoutes.get('/team', requireOwner, access.team);
 adminRoutes.put('/team/:slot', requireOwner, access.assign);
