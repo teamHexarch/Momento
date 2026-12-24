@@ -160,7 +160,7 @@ export async function listHidden(req, res) {
   const only = req.query.album;
   if (only && !mongoose.isValidObjectId(only)) return res.json({ photos: [] });
   const rows = await Membership.find({ user: req.user._id, 'hidden.0': { $exists: true }, ...(only && { album: only }) }, 'album hidden via')
-    .populate('album', 'name group');
+    .populate('album', 'name group removed');
   const out = [];
   for (const m of rows) {
     if (!m.album) continue;

@@ -96,6 +96,12 @@ albumRoutes.delete('/:id/checks/:check', albums.removeCheck);
 albumRoutes.patch('/:id', albums.update);
 albumRoutes.delete('/:id', albums.remove);
 albumRoutes.delete('/:id/membership', albums.leave);
+// The host's guest list: remove someone (they stay out until allowed back), and a new code when the old one leaked
+const guestLimit = perAccount(10, 120, 'That’s a lot at once. Wait a few minutes, then try again.');
+albumRoutes.get('/:id/guests', guestLimit, albums.guests);
+albumRoutes.delete('/:id/guests/:userId', guestLimit, albums.removeGuest);
+albumRoutes.delete('/:id/removed/:userId', guestLimit, albums.allowGuest);
+albumRoutes.post('/:id/new-code', perAccount(60, 20, 'That’s a lot of new codes. Wait a while, then try again.'), albums.resetCode);
 
 // Which files the album already has (by SHA-256), so the page skips them before uploading
 albumRoutes.post('/:id/photos/known', albums.knownHashes);

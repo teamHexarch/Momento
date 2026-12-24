@@ -163,6 +163,8 @@ export async function deleteAccount(user) {
     ModerationDecision.deleteMany({ user: user._id }),
     // Join requests they left in other people's albums
     Album.updateMany({ 'requests.user': user._id }, { $pull: { requests: { user: user._id } } }),
+    // ...and from the lists of people removed from an album
+    Album.updateMany({ removed: user._id }, { $pull: { removed: user._id } }).setOptions({ withDeleted: true }),
   ]);
   await keepReported(reported);
   const avatarKey = user.avatarKey || (await User.findById(user._id, 'avatarKey'))?.avatarKey;

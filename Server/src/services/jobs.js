@@ -4,7 +4,7 @@ import { promisify } from 'node:util';
 import { config } from '../config/env.js';
 import { Album } from '../models/Album.js';
 import { Membership } from '../models/Membership.js';
-import { GroupMember } from '../models/GroupMember.js';
+import { groupPeopleOf } from './groupAccess.js';
 import { Photo } from '../models/Photo.js';
 import { User } from '../models/User.js';
 import { sendEmail } from './emailService.js';
@@ -28,7 +28,7 @@ const gzip = promisify(zlib.gzip);
 async function peopleIn(album) {
   const [rows, group] = await Promise.all([
     Membership.find({ album: album._id, via: { $ne: 'group' } }, 'user'),
-    album.group ? GroupMember.find({ group: album.group }, 'user') : [],
+    groupPeopleOf(album),
   ]);
   return [...new Set([...rows, ...group].map((r) => String(r.user)))];
 }

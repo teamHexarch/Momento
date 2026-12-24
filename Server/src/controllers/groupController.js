@@ -94,7 +94,8 @@ async function view(group, userId) {
   const [members, invites, albums] = await Promise.all([
     GroupMember.find({ group: group._id }).sort({ createdAt: 1 }).populate('user', AVATAR_FIELDS),
     GroupInvite.find({ group: group._id, expiresAt: { $gt: new Date() } }).sort({ createdAt: 1 }).populate('invitedBy', 'name'),
-    Album.find({ group: group._id }).sort({ date: -1 }),
+    // (an album whose host removed this person isn't shown to them)
+    Album.find({ group: group._id, removed: { $ne: userId } }).sort({ date: -1 }),
   ]);
   const me = members.find((m) => m.user?._id.equals(userId));
   const owner = me?.role === 'owner';

@@ -23,7 +23,7 @@ async function photoFor(req, { react = false } = {}) {
   let m = photo && await Membership.findOne({ album: photo.album, user: req.user._id });
   // Friend-group members: checked live on every photo, so leaving the group ends access at once
   if (photo && (!m || m.via === 'group')) {
-    const album = await Album.findById(photo.album, 'group');
+    const album = await Album.findById(photo.album, 'group removed');
     m = await hasGroupAccess(req.user._id, album) ? (m || { role: 'guest', via: 'group' }) : null;
   }
   // A photo in the bin: its album's host still sees it, and so does the person who added and deleted it (both can

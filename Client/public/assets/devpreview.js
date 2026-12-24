@@ -789,6 +789,24 @@
       state.albums.unshift(a); state.invites = state.invites.filter((i) => i !== inv); save();
       return { status: 201, body: { already: false, album: summary(a) } };
     }
+    // The host's guest list, removing someone (and allowing them back), and a new guest code
+    const people = /^\/api\/albums\/([^/]+)\/(guests|removed|new-code)(?:\/([^/]+))?$/.exec(path);
+    if (people) {
+      const a = state.albums.find((x) => x.id === people[1]), who = people[3] && decodeURIComponent(people[3]);
+      if (!a) return fail(404, 'Album not found.');
+      if (a.role !== 'host') return fail(403, 'Only the host can do that.');
+      if (people[2] === 'new-code') { a.code = newCode(); save(); return { body: { album: summary(a) } }; }
+      a.guestList ||= Array.from({ length: Math.max(0, (a.guests || 1) - 1) }, (_, i) => ({ id: 'guest-' + i, name: NAMES[i] || `Guest ${i + 1}`, avatarUrl: '', since: new Date(Date.now() - (i + 1) * DAY).toISOString() }));
+      a.removedList ||= [];
+      if (method === 'DELETE') {
+        const [from, to] = people[2] === 'guests' ? ['guestList', 'removedList'] : ['removedList', null];
+        const p = a[from].find((x) => x.id === who);
+        if (!p) return fail(404, to ? 'They’re not in this album.' : 'They’re not on the removed list.');
+        a[from] = a[from].filter((x) => x !== p);
+        if (to) { a[to].push({ id: p.id, name: p.name, avatarUrl: p.avatarUrl }); a.guests = Math.max(1, a.guests - 1); }
+      }
+      save(); return { body: { guests: a.guestList, total: a.guestList.length, removed: a.removedList } };
+    }
     const m = /^\/api\/albums\/([^/]+)(?:\/(membership|remind|download|hidden|activity\/seen|activity))?$/.exec(path);
     const a = m && state.albums.find((x) => x.id === m[1]);
     if (m && !a) return fail(404, 'Album not found.');

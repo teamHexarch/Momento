@@ -42,6 +42,9 @@ const albumSchema = new mongoose.Schema({
   locationRequired: { type: Boolean, default: true },
   requests: [{ _id: false, user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     status: { type: String, enum: ['pending', 'approving', 'declined'] }, name: String, at: { type: Date, default: Date.now } }],
+  // People the host removed: they can't see the album or join it again, whichever way in they use (code, Events map,
+  // friend group), until the host allows it. Only the host sees who
+  removed: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], default: undefined, index: true },
   // When the "closes soon" email went out (once per album)
   closingNoticeAt: { type: Date, default: null },
   // When someone in it last opened it, and the warnings sent before an unused album is deleted (services/retention.js)

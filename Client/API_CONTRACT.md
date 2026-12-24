@@ -261,6 +261,10 @@ Paths are full paths. Generated from the server's route files on 2026-11-25; reg
 | PATCH | /api/albums/:id |
 | DELETE | /api/albums/:id |
 | DELETE | /api/albums/:id/membership |
+| GET | /api/albums/:id/guests |
+| DELETE | /api/albums/:id/guests/:userId |
+| DELETE | /api/albums/:id/removed/:userId |
+| POST | /api/albums/:id/new-code |
 | POST | /api/albums/:id/photos/known |
 | POST | /api/albums/:id/photos |
 | POST | /api/albums/:id/uploads |
