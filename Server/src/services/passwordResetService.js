@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import { config } from '../config/env.js';
 import { sendEmail, isEmailConfigured } from './emailService.js';
 import { issueToken, redeemToken } from './emailTokenService.js';
+import { clearTries } from './loginGuard.js';
 import { resetHtml, passwordChangedHtml } from './emailTemplates.js';
 
 // Reset links are single-use (redeemed atomically), random (256 bits) and short-lived
@@ -29,14 +30,13 @@ export async function resetPassword(token, newPassword) {
   const user = await redeemToken(token, 'reset');
   if (!user) return null;
   user.passwordHash = await bcrypt.hash(newPassword, 12);
-  // A reset also lifts a lock from too many wrong passwords
-  user.loginFails = 0;
-  user.lockedUntil = undefined;
   user.passwordChangedAt = new Date();
   user.sessions = [];
   // Opening the link proved they own the address
   user.emailVerified = true;
   await user.save();
+  // A reset also lifts a lock from too many wrong passwords
+  await clearTries(user.email);
   if (isEmailConfigured()) {
     sendEmail({ to: user.email, subject: 'Your Momento password was changed', html: passwordChangedHtml(user) })
       .catch((err) => console.error(`Password-changed email to ${user.email} failed: ${err.message}`));

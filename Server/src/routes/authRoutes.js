@@ -6,38 +6,39 @@ import { uploadBudget } from '../middleware/uploadBudget.js';
 import * as privacy from '../controllers/privacyController.js';
 import multer from 'multer';
 import { requireUser } from '../middleware/authMiddleware.js';
+import { dbStore } from '../utils/dbLimit.js';
 import * as devices from '../services/deviceLogin.js';
 import * as auth from '../controllers/authController.js';
 
+// The limits on logins, codes and emails keep their counts in the database (dbStore), so a restart doesn't forget them
 const tooMany = (minutes) => ({ error: `Too many attempts. Wait ${minutes} minutes and try again.` });
 
 // Slows down password guessing: 20 attempts per 15 minutes per IP across signup, login and social
-const signInLimit = rateLimit({ windowMs: 15 * 60000, limit: 20, standardHeaders: 'draft-8', legacyHeaders: false, message: tooMany(15) });
+const signInLimit = rateLimit({ store: dbStore('sign-in'), windowMs: 15 * 60000, limit: 20, standardHeaders: 'draft-8', legacyHeaders: false, message: tooMany(15) });
 // The phone app's trips to Google and back (two requests each): counted apart from sign-in attempts, which the
 // final step (POST /google/app) still counts
 const googleTripLimit = rateLimit({ windowMs: 15 * 60000, limit: 40, standardHeaders: 'draft-8', legacyHeaders: false, message: tooMany(15) });
 // Each resend is a real email, so it gets a tighter limit
-const emailLimit = rateLimit({ windowMs: 60 * 60000, limit: 5, standardHeaders: 'draft-8', legacyHeaders: false, message: tooMany(60) });
+const emailLimit = rateLimit({ store: dbStore('email'), windowMs: 60 * 60000, limit: 5, standardHeaders: 'draft-8', legacyHeaders: false, message: tooMany(60) });
 // The email-change approval page: links can't be guessed, but this still caps anyone trying
-const approveLimit = rateLimit({ windowMs: 15 * 60000, limit: 20, standardHeaders: 'draft-8', legacyHeaders: false, message: tooMany(15) });
+const approveLimit = rateLimit({ store: dbStore('approve'), windowMs: 15 * 60000, limit: 20, standardHeaders: 'draft-8', legacyHeaders: false, message: tooMany(15) });
 
-// Per account as well as per IP: 10 logins per 15 minutes for one email address (from anywhere), and
-// 3 reset emails an hour. The address is only kept as a hash inside the limiter.
+// Per account as well as per IP: 3 reset emails an hour for one email address, from anywhere. (Wrong passwords are
+// counted per account in services/loginGuard.js.)
 const byEmail = (req) => 'acct:' + crypto.createHash('sha256').update(String(req.body?.email ?? '').trim().toLowerCase()).digest('hex').slice(0, 32);
-const loginPerAccount = rateLimit({ windowMs: 15 * 60000, limit: 10, keyGenerator: byEmail, standardHeaders: 'draft-8', legacyHeaders: false, message: tooMany(15) });
-const resetPerAccount = rateLimit({ windowMs: 60 * 60000, limit: 3, keyGenerator: byEmail, standardHeaders: 'draft-8', legacyHeaders: false, message: tooMany(60) });
+const resetPerAccount = rateLimit({ store: dbStore('reset-account'), windowMs: 60 * 60000, limit: 3, keyGenerator: byEmail, standardHeaders: 'draft-8', legacyHeaders: false, message: tooMany(60) });
 // A full data export is heavy: 3 an hour
 const exportLimit = rateLimit({ windowMs: 60 * 60000, limit: 3, keyGenerator: (req) => 'user:' + req.user.id, standardHeaders: 'draft-8', legacyHeaders: false, message: tooMany(60) });
 
 // The code and new-password steps: counted per account (each code also dies after 5 wrong tries)
-const passwordStepLimit = rateLimit({ windowMs: 15 * 60000, limit: 30, keyGenerator: (req) => 'user:' + req.user.id, standardHeaders: 'draft-8', legacyHeaders: false, message: tooMany(15) });
+const passwordStepLimit = rateLimit({ store: dbStore('password-step'), windowMs: 15 * 60000, limit: 30, keyGenerator: (req) => 'user:' + req.user.id, standardHeaders: 'draft-8', legacyHeaders: false, message: tooMany(15) });
 
 // Each code is a real email: at most 5 an hour per account (on top of the per-address email limit)
-const codeSendLimit = rateLimit({ windowMs: 60 * 60000, limit: 5, keyGenerator: (req) => 'user:' + req.user.id, standardHeaders: 'draft-8', legacyHeaders: false, message: tooMany(60) });
+const codeSendLimit = rateLimit({ store: dbStore('code-send'), windowMs: 60 * 60000, limit: 5, keyGenerator: (req) => 'user:' + req.user.id, standardHeaders: 'draft-8', legacyHeaders: false, message: tooMany(60) });
 export const authRoutes = Router();
 
 authRoutes.post('/signup', signInLimit, whenOpen('signups'), auth.signup);
-authRoutes.post('/login', signInLimit, loginPerAccount, auth.login);
+authRoutes.post('/login', signInLimit, auth.login);
 authRoutes.post('/devices/code', emailLimit, devices.sendCode);
 authRoutes.post('/devices/verify', approveLimit, devices.verifyCode);
 authRoutes.post('/devices/replace', approveLimit, devices.replaceDevice);

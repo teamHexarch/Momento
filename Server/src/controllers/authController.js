@@ -15,6 +15,7 @@ import { sendResetEmail, resetPassword as applyNewPassword } from '../services/p
 import { startEmailChange, peekEmailApproval, approveEmailChange, cancelEmailChange, finishEmailChange, dropEmailChange, deleteAccount } from '../services/accountService.js';
 import { normaliseCode } from '../utils/albumCodes.js';
 import { audit } from '../services/auditService.js';
+import { countTry } from '../services/loginGuard.js';
 import { switches } from '../services/switches.js';
 import { recordConsent } from './privacyController.js';
 import { currentPolicies, hasAccepted } from '../middleware/authMiddleware.js';
@@ -86,13 +87,8 @@ export async function signup(req, res) {
   if (req.body?.acceptTerms !== true) throw new HttpError(400, 'Agree to the Terms and Privacy Policy to create an account.', 'terms-required');
   await verifySignupCaptcha(req.body?.captchaToken, config.captcha);
   const { name, email, password } = readCredentials(req.body, { needName: true });
-  const existing = await User.findOne({ email }).select('+passwordHash');
-  if (existing) {
-    if (!existing.passwordHash && providerNames(existing)) {
-      throw new HttpError(409, `This email already has an account. Continue with ${providerNames(existing)} instead.`);
-    }
-    throw new HttpError(409, 'An account with this email already exists. Log in instead.');
-  }
+  // (the same answer for an account that uses Google: how someone signs in is nobody else's business, audit L2)
+  if (await User.exists({ email })) throw new HttpError(409, 'An account with this email already exists. Log in instead.');
   const user = new User({ name, email, passwordHash: await bcrypt.hash(password, 12), ...age });
   // Signed up through an invite link: they're added to that album once their email is confirmed
   const joinCode = normaliseCode(req.body?.joinCode);
@@ -111,32 +107,22 @@ export async function signup(req, res) {
   sendVerificationEmail(user).catch((err) => console.error(`Confirm email to ${user.email} failed: ${err.message}`));
 }
 
-// After 5 wrong passwords in a row, the account can't log in for 15 minutes (on top of the per-address
-// limit), so a password can't be guessed by spreading tries over many addresses. Resetting the
-// password, or the time passing, opens it again.
-const MAX_FAILS = 5, LOCK_MS = 15 * 60000;
-const minutesLeft = (until) => Math.max(1, Math.ceil((until - Date.now()) / 60000));
+// Too many wrong passwords: services/loginGuard.js. The answer is the same whether the email has no account, has one, or
+// has one that uses Google (audit L2).
 export async function login(req, res) {
   const { email, password } = readCredentials(req.body, { needName: false });
-  const user = await User.findOne({ email }).select('+passwordHash +loginFails +lockedUntil');
-  if (user?.lockedUntil > new Date()) {
-    throw new HttpError(429, `Too many wrong passwords. Try again in ${minutesLeft(user.lockedUntil)} minutes, or reset your password.`, 'locked');
-  }
+  const tries = await countTry(email, req.ip);
+  const user = await User.findOne({ email }).select('+passwordHash');
   const ok = await bcrypt.compare(password, user?.passwordHash || DUMMY_HASH);
-  if (user && !user.passwordHash && providerNames(user)) {
-    throw new HttpError(401, `This account signs in with ${providerNames(user)}. Use that button above.`);
-  }
-  if (user && !ok) {
-    // Counted in one step, so tries sent at the same moment can't slip past the limit
-    const now = await User.findOneAndUpdate({ _id: user._id }, { $inc: { loginFails: 1 } }, { returnDocument: 'after', projection: { loginFails: 1 } });
-    if (now.loginFails >= MAX_FAILS) {
-      await User.updateOne({ _id: user._id }, { $set: { loginFails: 0, lockedUntil: new Date(Date.now() + LOCK_MS) } });
-      await audit('login.locked', { req, actor: null, target: user._id });
-      throw new HttpError(429, 'Too many wrong passwords. Try again in 15 minutes, or reset your password.', 'locked');
+  if (!user?.passwordHash || !ok) {
+    const stop = tries.lastTry();
+    if (stop) {
+      if (user) await audit('login.locked', { req, actor: null, target: user._id });
+      throw stop;
     }
+    throw new HttpError(401, 'That email and password don’t match an account. If you signed up with Google, use that button above.');
   }
-  if (!user || !ok) throw new HttpError(401, 'That email and password don’t match an account.');
-  if (user.loginFails || user.lockedUntil) await User.updateOne({ _id: user._id }, { $set: { loginFails: 0 }, $unset: { lockedUntil: 1 } });
+  await tries.right();
   await signedIn(res, user);
 }
 

@@ -30,7 +30,7 @@
 # again, for its error pages: those are served by a route of their own.
 (security_headers) {
 	header {
-		Strict-Transport-Security "max-age=31536000"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		Content-Security-Policy "frame-ancestors 'self'"
 		X-Frame-Options SAMEORIGIN
 		X-Content-Type-Options nosniff

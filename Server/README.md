@@ -398,7 +398,8 @@ Other things to know:
   after 30 days. Covers and profile pictures are checked as they're added (422, `code: "nsfw"` when explicit).
 - New photos skip duplicates (the same file twice in one album), and their originals are stored in S3
   Intelligent-Tiering (the same speed, cheaper once a photo hasn't been opened for a while).
-- 5 wrong passwords in a row lock that account for 15 minutes (resetting the password lifts it).
+- 5 wrong passwords in 15 minutes from one address (IP) stop that address for that account until the 15 minutes are up; 30 from everywhere together stop all of them (`services/loginGuard.js`). Resetting the password lifts it. The owner, somewhere else, isn't locked out by a stranger's tries.
+- The counts behind the login, code and email limits are in the database (`ratecounts`, hashes only), so a restart doesn't forget them.
 - `/api/health` answers 200 only when the database is reachable, so an uptime check catches real outages.
 - `npm test` runs every test (no settings or real data needed). `npm run clean:old-data` shows what's left
   of the old chat, comments and email invites in the database; add `-- --apply` to remove it.
@@ -422,8 +423,7 @@ Accounts that had the old `role: staff` field are moved to the staff plan automa
 **Requests**: JSON up to 100 KB; any key starting with `$` or named `__proto__`/`constructor`/`prototype`
 is refused (no MongoDB operator injection); every route reads only the fields it expects. Uploads are
 fully decoded before anything is stored (the file's real format, not its name or claimed type).
-Rate limits: per IP and per account on login (10 per 15 min per address, plus a 15-minute lock after
-5 wrong passwords), signup, resets (3 an hour per address), codes, uploads (600 an hour; the page sends big selections as small uploads, 3 at a time), joins,
+Rate limits: login (20 per 15 min per IP, and the wrong-password limits above), signup, resets (3 an hour per address), codes, uploads (600 an hour; the page sends big selections as small uploads, 3 at a time), joins,
 exports, new albums (30 an hour), album zips (20 an hour), and an overall ceiling. Uploads held in
 memory are capped server-wide (`UPLOAD_MEMORY_MB`, 400) and to 4 at a time per account. Profile photos
 are only shown to people who share an album or group with that person (or are in their inbox). Headers: HSTS, CSP `default-src 'none'`, X-Frame-Options, nosniff,
@@ -822,6 +822,13 @@ record, so nobody is cut off in between.
   isn't needed any more).
 - The `aws-api` test record and the Certificate Manager certificate for api.hexarch.org aren't needed any
   more (Caddy makes its own certificates); delete them whenever you like.
+
+## Updating the pinned images
+
+`Dockerfile` (Node) and `deploy/docker-compose.yml` (Caddy) each name one exact image by its fingerprint (`@sha256:…`), so
+what runs can't change without a commit. Security updates to Node and Caddy therefore only arrive when that line is changed:
+look every month or two. On any computer with Docker, `docker buildx imagetools inspect node:22-bookworm-slim` (or
+`caddy:2.8-alpine`) prints the current one as `Digest`; put it after the `@` and open a pull request.
 
 ## Updating the server later
 

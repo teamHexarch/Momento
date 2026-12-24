@@ -38,6 +38,14 @@ print(runs[0]["status"] + ":" + str(runs[0]["conclusion"]) if runs else "none")'
   fi
 fi
 
+# The API can't open the settings folder any more (it used to see it as /config). None of Momento's own settings name a
+# file there; if one was added by hand, stop before anything changes, and name the setting (never its value).
+if grep -qE "^[A-Za-z_0-9]+=[\"']?(file:/*)?/config/" /opt/momento-config/server.env; then
+  echo "These settings point at a file in /config, which the API can no longer open. Not deploying:"
+  grep -E "^[A-Za-z_0-9]+=[\"']?(file:/*)?/config/" /opt/momento-config/server.env | cut -d= -f1
+  exit 1
+fi
+
 cd /opt/momento/Server/deploy
 
 # Which address(es) Caddy gets HTTPS certificates for, e.g. "api.hexarch.org" or

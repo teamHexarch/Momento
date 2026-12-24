@@ -3,8 +3,8 @@
 //
 // Scripts: only from this site and the services listed below, plus the inline scripts each page actually has, by
 // their SHA-256 hash (worked out from the built files every time, so a script that isn't in the page can't run).
-// No 'unsafe-inline' and no 'unsafe-eval' for scripts. Styles keep 'unsafe-inline' (the pages and their scripts set
-// style attributes everywhere); styles can't run code.
+// No 'unsafe-inline', 'unsafe-eval' or blob: for scripts (the globe's worker is a blob:, which worker-src allows).
+// Styles keep 'unsafe-inline' (the pages and their scripts set style attributes everywhere); styles can't run code.
 //
 // When the site starts using something new from another address (a script, an API, images, a frame), add it here,
 // or the browser will block it. To check: open the page with DevTools' Console showing; a block says
@@ -28,7 +28,7 @@ const GLOBE_DATA = ['https://server.arcgisonline.com', 'https://photon.komoot.io
 export function policy(inlineHashes = []) {
   const d = {
     'default-src': ["'self'"],
-    'script-src': ["'self'", ...inlineHashes.map((h) => `'sha256-${h}'`), ...GLOBE_SCRIPT, ...GOOGLE_SIGN_IN, ...RECAPTCHA, 'blob:'],
+    'script-src': ["'self'", ...inlineHashes.map((h) => `'sha256-${h}'`), ...GLOBE_SCRIPT, ...GOOGLE_SIGN_IN, ...RECAPTCHA],
     'style-src': ["'self'", "'unsafe-inline'", ...GOOGLE_SIGN_IN],
     'font-src': ["'self'", 'data:'],
     'img-src': ["'self'", 'data:', 'blob:', ...API, ...PHOTO_STORAGE, ...GLOBE_DATA],

@@ -1,5 +1,7 @@
 node_modules/
 .env
+**/.env.*
+!**/.env.example
 Server/uploads/*
 !Server/uploads/.gitkeep
 *.test.js
@@ -20,3 +22,10 @@ Server/tests/
 Server/docs/
 Server/playwright-report/
 Server/test-results/
+Client/tests/
+Client/test-results/
+Client/playwright-report/
+/web-agent-testers/
+SECURITY_AUDIT.md
+REPORT.md
+/report/
