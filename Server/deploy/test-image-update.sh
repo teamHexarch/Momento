@@ -60,5 +60,15 @@ bash image-update.sh | tee /tmp/out
 check "an API that fails on the newer Node: back on $n" '[ "$(node_now)" = "$n" ] && answers'
 check "staff are emailed" 'grep -q "MAIL to team: An automatic update was undone" /tmp/out'
 check "it isn't tried again" 'bash image-update.sh | grep -q "didn.t work before"'
+
+# ---- Caddy goes back too: this curl fails for as long as the newer one runs ----
+start "A=1"
+real="$(command -v curl)"; mkdir -p /tmp/fake
+printf '#!/bin/bash\ncd %s/deploy; [ "$(docker compose exec -T caddy caddy version < /dev/null | cut -d" " -f1)" = "%s" ] || exit 22\nexec %s "$@"\n' "$S" "$c" "$real" > /tmp/fake/curl
+chmod +x /tmp/fake/curl
+PATH="/tmp/fake:$PATH" bash image-update.sh | tee /tmp/out
+check "a newer Caddy that doesn't answer: back on $c" '[ "$(caddy_now)" = "$c" ] && answers'
+check "staff are emailed about it" 'grep -q "MAIL to team: An automatic update was undone" /tmp/out'
+check "Node still moved on" '[ "$(node_now)" != "$n" ]'
 docker compose down -v > /dev/null 2>&1
 exit $fail

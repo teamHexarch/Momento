@@ -95,8 +95,14 @@ if newer "$old"; then
   id="$(docker compose ps -q api)"
   oldBuild="$(docker inspect -f '{{.Image}}' "$id")"; name="$(docker inspect -f '{{.Config.Image}}' "$id")"
   export NODE_IMAGE="$new"
-  back() { export NODE_IMAGE="$old"; docker tag "$oldBuild" "$name"; }
-  if ! docker compose build api > /dev/null 2>&1; then
+  # The running build gets a second name first: the new one takes over $name, and Docker throws away a build without a
+  # name, so there would be nothing to go back to
+  spare=momento-api:before
+  back() { export NODE_IMAGE="$old"; docker tag "$spare" "$name"; }
+  if ! docker tag "$oldBuild" "$spare"; then
+    export NODE_IMAGE="$old"; failed=1
+    tell "An automatic update was skipped" "The running API couldn't be set aside to go back to, so Node wasn't updated. It is tried again next week. If this email comes again, run sudo momento-update."
+  elif ! docker compose build api > /dev/null 2>&1; then
     # (often just the network: tried again next week)
     back; echo "The API couldn't be built on it. Trying again next week."; failed=1
   elif ! same_code; then
@@ -112,5 +118,6 @@ if newer "$old"; then
   fi
 fi
 
+docker rmi momento-api:before > /dev/null 2>&1 || true
 docker image prune -f > /dev/null
 exit $failed
