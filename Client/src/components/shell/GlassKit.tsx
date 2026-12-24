@@ -586,12 +586,20 @@ function Field({ original, dark }: { original: HTMLInputElement; dark: boolean }
     return () => original.removeEventListener('focus', over);
   }, [original]);
   const name = original.getAttribute('aria-label') || original.closest('label')?.querySelector('span')?.textContent?.trim() || original.placeholder || original.name;
+  const take = (text: string) => {
+    setTyped(text);
+    if (original.value === text) return;
+    original.value = text;
+    original.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  // The text is kept on its way in (capture), before the library's own listeners hear it: between those, React may redraw
+  // the field, and with the old text still in `typed` that emptied a name filled in just as the window opened
   return (
-    <div ref={ref} hidden={state.hidden}>
+    <div ref={ref} hidden={state.hidden} onInputCapture={(e) => take((e.target as HTMLInputElement).value)}>
       <GlassInput size="lg" material="clear" tint={dark ? 0.6 : original.closest(WINDOWS) ? 0.9 : 0.26} blur={24} optics={!dark && original.closest(WINDOWS) ? { shadow: 0.4, shadowSoftness: 2.2 } : undefined} className="w-full" clearable={!original.dataset.eye && state.type !== 'password'} aria-label={name} aria-invalid={state.invalid || undefined} aria-describedby={state.said || undefined}
         type={state.type} placeholder={state.placeholder} disabled={state.off} autoComplete={original.getAttribute('autocomplete-was') || 'off'}
         inputMode={(original.inputMode || undefined) as never} maxLength={original.maxLength > 0 ? original.maxLength : undefined} value={typed}
-        onValueChange={(v: unknown) => { const text = String(v ?? ''); setTyped(text); original.value = text; original.dispatchEvent(new Event('input', { bubbles: true })); }}
+        onValueChange={(v: unknown) => take(String(v ?? ''))}
         onBlur={() => original.dispatchEvent(new Event('change', { bubbles: true }))}
         onKeyDown={(e) => {
           const copy = new KeyboardEvent('keydown', { key: e.key, code: e.code, shiftKey: e.shiftKey, bubbles: true, cancelable: true });
