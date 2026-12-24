@@ -3,7 +3,7 @@
 # week by the momento-images timer (deploy/update.sh), or by hand: sudo systemctl start momento-images
 # What it did: journalctl -u momento-images
 #
-# For each of the two: gets the newest copy of the version named in the code (node:22…, caddy:2…), tries it, and keeps it
+# For each of the two: gets the newest copy of the version named in the code (node:24…, caddy:2…), tries it, and keeps it
 # only if Momento still answers. If not, the old one goes straight back, staff get an email, and that copy isn't tried
 # again. It never moves to another major version: that is a change in the code (README, "Node and Caddy updates").
 # The images stay exact (name@sha256:…): what was tried is what runs, also after the next momento-update.
