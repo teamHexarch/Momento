@@ -660,6 +660,12 @@ html:root:root:root:root:root:root:root:root:root[data-theme="dark"] :is(.panel,
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, .24), inset 0 0 0 1px rgba(255, 255, 255, .1), 0 18px 40px -26px rgba(0, 0, 0, .7) !important;
 }
 
+/* An event's window and a group's window, where the page behind isn't blurred (phones: only [data-glass] blurs it, "windows are
+   clear too" above). The event's is also a .panel, so the see-through card fill above let the map and the list run through its
+   words: both get the near-solid fill the other windows have there */
+html:root:root:root:root:root:root:root:root:root:root:not([data-glass]) :is(.ev-sheet .ev-card, .gd-card) { background: linear-gradient(180deg, rgba(255, 255, 255, .97), rgba(250, 253, 252, .94)), #f6f9f7 !important; }
+html:root:root:root:root:root:root:root:root:root:root:not([data-glass])[data-theme="dark"] :is(.ev-sheet .ev-card, .gd-card) { background: linear-gradient(180deg, rgb(24, 52, 60), rgb(16, 38, 46)) !important; }
+
 /* lite (assets/api.js saw this computer missing frames): nothing is blurred behind */
 html:root.perf-lite *, html:root.perf-lite *::before, html:root.perf-lite *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 /* ...so the bars that stick while the page scrolls under them need a denser fill, or the headings passing underneath show through the words */
