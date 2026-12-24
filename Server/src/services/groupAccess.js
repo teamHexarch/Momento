@@ -5,10 +5,19 @@ import { Membership } from '../models/Membership.js';
 // shared with a group only while they have a GroupMember row for that group. Nothing is copied
 // into album memberships, so leaving or being removed takes access away at once.
 
-// Whether this person is in the group the album is shared with
+// Whether the host removed this person from the album (the album has to be loaded with its `removed` list)
+export const wasRemoved = (userId, album) => !!album?.removed?.some((id) => id.equals(userId));
+
+// Whether this person is in the group the album is shared with (and wasn't removed from the album itself)
 export async function hasGroupAccess(userId, album) {
-  if (!album?.group) return false;
+  if (!album?.group || wasRemoved(userId, album)) return false;
   return !!(await GroupMember.exists({ group: album.group, user: userId }));
+}
+
+// The people an album's friend group brings in: everyone in the group, except anyone the host removed from the album
+export async function groupPeopleOf(album, filter = {}) {
+  if (!album?.group) return [];
+  return GroupMember.find({ group: album.group, ...filter, $nor: [{ user: { $in: album.removed || [] } }] }, 'user').lean();
 }
 
 // The groups this person is in

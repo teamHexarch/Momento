@@ -6,7 +6,7 @@ import { Photo } from '../models/Photo.js';
 import { Album } from '../models/Album.js';
 import { User } from '../models/User.js';
 import { Membership } from '../models/Membership.js';
-import { GroupMember } from '../models/GroupMember.js';
+import { groupPeopleOf, wasRemoved } from './groupAccess.js';
 import { notifyPhotos } from './notifyService.js';
 import { scan, checkIsOff, isAllowedFile } from './nsfwService.js';
 import * as rekognition from './rekognitionService.js';
@@ -91,8 +91,9 @@ export async function minorsCheck(image, level) {
 }
 
 async function publish(job) {
-  const album = await Album.findById(job.album, 'group');
-  if (!album || !await User.exists({ _id: job.user, deletingAt: null }) || await isBanned(job.hash)) {
+  const album = await Album.findById(job.album, 'group removed');
+  // (the album or the account is gone, the photo is banned, or the host removed this person while it was checked)
+  if (!album || wasRemoved(job.user, album) || !await User.exists({ _id: job.user, deletingAt: null }) || await isBanned(job.hash)) {
     await discardChecks({ _id: job._id });
     return;
   }
@@ -104,7 +105,7 @@ async function publish(job) {
   });
   if (result.upsertedCount) {
     const members = await Membership.find({ album: job.album, via: { $ne: 'group' } }, 'user');
-    const group = album.group ? await GroupMember.find({ group: album.group }, 'user') : [];
+    const group = await groupPeopleOf(album);
     await notifyPhotos({ users: [...members, ...group].map(m => m.user), actor: job.user, album: job.album, count: 1, photoIds: [job.id] });
   }
 }

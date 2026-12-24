@@ -8,6 +8,7 @@ import { Photo } from '../models/Photo.js';
 import { HttpError } from '../utils/httpError.js';
 import { albumLifecycle, distanceM } from './albumController.js';
 import { hostCover } from '../services/coverService.js';
+import { wasRemoved } from '../services/groupAccess.js';
 
 // Events: public albums (the host chose "Public" when creating it) that anyone can find on the
 // Events map and join, as long as they're inside the album's zone. Invite-only albums never show here.
@@ -62,6 +63,8 @@ export async function nearby(req, res) {
   const found = albums
     // Audit 8: events a minor made public before this rule are not listed (guests with the code still get in)
     .filter((a) => !a.host?.isMinor)
+    // Nor one whose host removed this person
+    .filter((a) => !req.user || !wasRemoved(req.user._id, a))
     .map((a) => ({ a, distanceM: Math.round(distanceM(at, a.zone)) }))
     .filter((x) => isDiscoverable(x.distanceM, radiusM, x.a.zone?.radiusM));
   const ids = found.map((x) => x.a._id);

@@ -445,7 +445,7 @@ uploaded again anywhere) and, for copyright, give the uploader a strike: 3 strik
 | Where | What | Removed |
 |---|---|---|
 | MongoDB `users` | name, email, password hash (bcrypt 12), Google id, avatar, logins (device name, times), email choices, age check result, strikes | account deletion |
-| `albums`, `memberships`, `groups`, `groupmembers`, `groupinvites` | albums hosted, places and venue coordinates, join requests, group memberships, who a group's owner removed (kept so they can't rejoin until allowed), invites by email | account deletion |
+| `albums`, `memberships`, `groups`, `groupmembers`, `groupinvites` | albums hosted, places and venue coordinates, join requests, group memberships, who a group's owner or an album's host removed (kept so they can't rejoin until allowed), invites by email | account deletion |
 | `photos` (+ S3 `<albumId>/…`) | photos added (no location), reactions, bookmarks | account deletion; bin after 30 days |
 | `notifications`, `pushsubscriptions` | inbox items, push endpoints | account deletion; 90 days |
 | `consents` | policy versions accepted, time, hashed IP | account deletion |

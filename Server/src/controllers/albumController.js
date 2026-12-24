@@ -1,4 +1,5 @@
-import { admit } from '../services/eventAdmission.js';
+import { admit, removedFrom } from '../services/eventAdmission.js';
+import { audit } from '../services/auditService.js';
 import { tidy, lengthOf, LIMITS } from '../utils/text.js';
 import { once } from 'node:events';
 import mongoose from 'mongoose';
@@ -10,7 +11,7 @@ import { Photo } from '../models/Photo.js';
 import { User } from '../models/User.js';
 import { Group } from '../models/Group.js';
 import { GroupMember } from '../models/GroupMember.js';
-import { hasGroupAccess, groupIdsOf, dropGroupRows } from '../services/groupAccess.js';
+import { hasGroupAccess, groupIdsOf, dropGroupRows, wasRemoved, groupPeopleOf } from '../services/groupAccess.js';
 import { avatarOf, AVATAR_FIELDS } from '../services/avatarService.js';
 import { sendEmail } from '../services/emailService.js';
 import { reminderHtml } from '../services/emailTemplates.js';
@@ -97,7 +98,7 @@ export async function membershipOf(req, albumId) {
 // Album memberships plus the albums this person reaches through their friend groups
 async function albumsOf(userId) {
   const [rows, groupIds] = await Promise.all([Membership.find({ user: userId }).populate('album'), groupIdsOf(userId)]);
-  const groupAlbums = groupIds.length ? await Album.find({ group: { $in: groupIds } }) : [];
+  const groupAlbums = groupIds.length ? await Album.find({ group: { $in: groupIds }, removed: { $ne: userId } }) : [];
   const reachable = new Set(groupAlbums.map((a) => String(a._id)));
   // A group row only counts while the album is still shared with one of their groups
   const mine = rows.filter((m) => m.album && (m.via !== 'group' || reachable.has(String(m.album._id))));
@@ -136,7 +137,7 @@ async function statsFor(albumIds, userId, hidden = []) {
     // Who hosts each album, so everyone in it can see it clearly
     Membership.find({ album: { $in: albumIds }, role: 'host' }, 'album user').populate('user', AVATAR_FIELDS),
     // Albums shared with a friend group: the group's name, and its people count as guests
-    Album.find({ _id: { $in: albumIds }, group: { $ne: null } }, 'group').populate('group', 'name'),
+    Album.find({ _id: { $in: albumIds }, group: { $ne: null } }, 'group removed').populate('group', 'name'),
   ]);
   const groupIds = grouped.filter((a) => a.group).map((a) => a.group._id);
   const groupPeople = new Map();
@@ -153,7 +154,7 @@ async function statsFor(albumIds, userId, hidden = []) {
   for (const a of grouped) {
     if (!a.group) continue;
     const set = people.get(String(a._id)) || new Set();
-    for (const u of groupPeople.get(String(a.group._id)) || []) set.add(u);
+    for (const u of groupPeople.get(String(a.group._id)) || []) if (!wasRemoved(u, a)) set.add(u);
     people.set(String(a._id), set);
     // anywhere: this person is in the album's group, so they can add photos from anywhere (no zone check)
     Object.assign(byAlbum.get(String(a._id)), { group: { id: a.group.id, name: a.group.name }, anywhere: (groupPeople.get(String(a.group._id)) || []).includes(String(userId)) });
@@ -406,6 +407,7 @@ export async function preview(req, res) {
   if (code.length !== 7) throw new HttpError(400, 'Codes are 7 letters and numbers, like K7Q-48DM.');
   const album = await Album.findOne({ code }).populate('host', AVATAR_FIELDS);
   if (!album) throw new HttpError(404, 'No album has that code. Check it against the host’s card.');
+  if (req.user && wasRemoved(req.user._id, album)) throw removedFrom();
   const [photos, guests, member] = await Promise.all([
     Photo.countDocuments({ album: album._id, deletedAt: null }),
     Membership.countDocuments({ album: album._id, via: { $ne: 'group' } }),
@@ -811,6 +813,83 @@ export async function leave(req, res) {
   }
   await m.deleteOne();
   res.json({ ok: true });
+}
+
+// ---- The guest list, and a new code (host only) ----
+
+const GUESTS_SHOWN = 500;
+async function hostOf(req) {
+  const m = await membershipOf(req, req.params.id);
+  if (m.role !== 'host') throw new HttpError(403, 'Only the host can do that.');
+  return m;
+}
+// Everyone in the album but the host, newest first (viaGroup: they're here through the album's friend group), and the
+// people the host removed. Names and pictures only, never emails
+async function guestList(albumId) {
+  const album = await Album.findById(albumId, 'host group removed');
+  if (!album) throw new HttpError(404, 'Album not found.');
+  const [rows, group] = await Promise.all([
+    Membership.find({ album: album._id, role: 'guest', via: { $ne: 'group' } }, 'user createdAt').sort({ createdAt: -1 }).lean(),
+    groupPeopleOf(album),
+  ]);
+  const joined = new Set(rows.map((r) => String(r.user)));
+  const all = [...rows.map((r) => ({ user: r.user, since: r.createdAt })),
+    ...group.filter((r) => !joined.has(String(r.user)) && !album.host.equals(r.user)).map((r) => ({ user: r.user, viaGroup: true }))];
+  const shown = all.slice(0, GUESTS_SHOWN), removed = album.removed || [];
+  const people = new Map((await User.find({ _id: { $in: [...shown.map((r) => r.user), ...removed] } }, AVATAR_FIELDS)).map((u) => [u.id, u]));
+  const person = (id) => { const u = people.get(String(id)); return u && { id: u.id, name: (u.name || '').trim() || 'Guest', avatarUrl: avatarOf(u) }; };
+  return {
+    guests: shown.filter((r) => people.has(String(r.user))).map((r) => ({ ...person(r.user), ...(r.since && { since: r.since }), ...(r.viaGroup && { viaGroup: true }) })),
+    total: all.length,
+    removed: removed.map(person).filter(Boolean),
+  };
+}
+
+// GET /api/albums/:id/guests → { guests: [{ id, name, avatarUrl, since?, viaGroup? }] (newest 500), total, removed: [{ id, name, avatarUrl }] }
+export async function guests(req, res) {
+  const { album } = await hostOf(req);
+  res.set('Cache-Control', 'private, no-store').json(await guestList(album._id));
+}
+
+// DELETE /api/albums/:id/guests/:userId  The host removes someone. Their photos stay; the code stays too (it may be
+// printed on cards): it just doesn't work for them any more
+export async function removeGuest(req, res) {
+  const { album } = await hostOf(req);
+  if (!mongoose.isValidObjectId(req.params.userId)) throw new HttpError(404, 'They’re not in this album.');
+  const gone = new mongoose.Types.ObjectId(req.params.userId);
+  if (album.host.equals(gone)) throw new HttpError(400, 'You’re the host. Delete the album instead.');
+  const isIn = await Membership.exists({ album: album._id, user: gone, role: 'guest', via: { $ne: 'group' } }) || await hasGroupAccess(gone, album);
+  if (!isIn) throw new HttpError(404, 'They’re not in this album.');
+  // Remembered first, then taken out: a join they send at this moment is then refused (services/eventAdmission.js)
+  await Album.updateOne({ _id: album._id }, { $addToSet: { removed: gone }, $pull: { requests: { user: gone } } });
+  const { Notification } = await import('../models/Notification.js');
+  await Promise.all([
+    Membership.deleteOne({ album: album._id, user: gone, role: 'guest' }),
+    Notification.deleteMany({ user: gone, album: album._id }),
+    User.updateOne({ _id: gone }, { $pull: { savedAlbums: album._id } }),
+  ]);
+  await audit('album.guest-removed', { req, target: album._id, meta: { guest: String(gone) } });
+  res.json(await guestList(album._id));
+}
+
+// DELETE /api/albums/:id/removed/:userId  The host allows someone they removed to join again (like anyone else)
+export async function allowGuest(req, res) {
+  const { album } = await hostOf(req);
+  if (!mongoose.isValidObjectId(req.params.userId) || !wasRemoved(req.params.userId, album)) throw new HttpError(404, 'They’re not on the removed list.');
+  await Album.updateOne({ _id: album._id }, { $pull: { removed: req.params.userId } });
+  res.json(await guestList(album._id));
+}
+
+// POST /api/albums/:id/new-code  The old code, link and QR code stop working. Everyone in the album stays in
+export async function resetCode(req, res) {
+  const { album, hidden } = await hostOf(req);
+  for (let tries = 0; ; tries++) {
+    const code = newAlbumCode();
+    try { await Album.updateOne({ _id: album._id }, { $set: { code } }); album.code = code; break; } catch (err) { if (err.code !== 11000 || tries >= 5) throw err; }
+  }
+  await audit('album.code-reset', { req, target: album._id });
+  const stats = await statsFor([album._id], req.user._id, hidden || []);
+  res.json({ album: summary(album, 'host', stats.get(String(album._id))) });
 }
 
 // ---- Photos ----

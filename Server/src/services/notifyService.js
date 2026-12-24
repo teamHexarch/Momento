@@ -61,14 +61,14 @@ async function wantActivity(users, album) {
 const MEMBERS_ONLY = new Set(['like', 'reaction', 'photos']);
 async function inAlbum(users, album) {
   if (!album || !users.length) return users;
-  const [{ Album }, { Membership }, { GroupMember }] = await Promise.all([
-    import('../models/Album.js'), import('../models/Membership.js'), import('../models/GroupMember.js')]);
-  const a = await Album.findById(album, 'host group').lean();
+  const [{ Album }, { Membership }, { groupPeopleOf }] = await Promise.all([
+    import('../models/Album.js'), import('../models/Membership.js'), import('./groupAccess.js')]);
+  const a = await Album.findById(album, 'host group removed').lean();
   if (!a) return [];
   const [rows, group] = await Promise.all([
     // ('group' rows only remember hidden photos; group access is checked through the group itself)
     Membership.find({ album, user: { $in: users }, via: { $ne: 'group' } }, 'user').lean(),
-    a.group ? GroupMember.find({ group: a.group, user: { $in: users } }, 'user').lean() : [],
+    groupPeopleOf(a, { user: { $in: users } }),
   ]);
   const ok = new Set([String(a.host), ...rows.map((r) => String(r.user)), ...group.map((r) => String(r.user))]);
   return users.filter((u) => ok.has(String(u)));

@@ -1,6 +1,7 @@
 // Album settings for hosts, on every page.
 // - Momento.albumSettings.open(albumId, from)   a sheet to change the album's name, date and place, its cover, who gets in,
-//                                               the join deadline, and to let waiting guests in. Hosts only.
+//                                               the join deadline, to let waiting guests in, to remove a guest (and allow
+//                                               them back), and to make a new guest code. Hosts only.
 // - Momento.groupLink(code)                     the link a group's "Copy link" / share hold (https://momento.hexarch.org/g/CODE); its QR code keeps events.html?group=CODE
 // An "Album settings" button is also added to the "Album created" screen on every page.
 // Built from the site's popup glass (.acct-dialog / .acct-card), like the QR slab, so it matches every other popup.
@@ -65,6 +66,11 @@
     .as-reqs li.is-asked { box-shadow: inset 0 0 0 2px var(--copper, #94450A); }
     :root[data-theme="dark"] .as-reqs li.is-asked { box-shadow: inset 0 0 0 2px #FFB27A; }
     .as-av { display: grid; place-items: center; flex: none; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: linear-gradient(135deg, #CBE1D7, #E6DFD8 55%, #C6DEDA); color: #14332E; font-style: normal; font-weight: 700; font-size: .9rem; }
+    .as-av { position: relative; overflow: hidden; }
+    .as-av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .as-more { margin-top: .6rem; }
+    .as-sec h3.as-h3-next { margin: 1.2rem 0 .4rem; }
+    .as-h3-next + .as-none { margin-bottom: .7rem; }
     .as-reqs li > span { display: grid; flex: 1; min-width: 0; }
     .as-reqs li b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .as-reqs li small { color: var(--slate, #2F4F48); font-size: .8rem; }
@@ -102,6 +108,10 @@
       .as-reqs li { flex-wrap: wrap; row-gap: .55rem; }
       .as-reqs li > span { flex: 1 1 calc(100% - 3rem); }
       .as-reqs li .as-mini { flex: 1 1 0; min-height: 2.5rem; }
+      /* A guest has one short button, so it stays beside the name */
+      .as-guests li { flex-wrap: nowrap; }
+      .as-guests li > span { flex: 1 1 0; }
+      .as-guests li .as-mini { flex: none; }
     }
     @media (prefers-reduced-motion: reduce) { .as-save, .as-ghost, .as-mini { transition: none; scale: none !important; } }`;
   document.head.append(css);
@@ -124,6 +134,7 @@
     const card = d.querySelector('.as-card');
     current = { d, id, from };
     let a = album, closing = false;
+    let people = null, allGuests = false;   // the guest list ({ guests, total, removed }), fetched once the sheet is open
 
     const say = (text, bad) => { const s = card.querySelector('.as-status'); if (s) { s.textContent = text || ''; s.classList.toggle('is-error', !!bad); } };
     const announce = () => document.dispatchEvent(new CustomEvent('momento:albums', { detail: { type: 'update', album: a } }));
@@ -189,13 +200,16 @@
           : '<p class="as-none">No one is waiting. Guests who can’t check in, or who try after joining closes, show up here.</p>'}
         </section>
 
+        <section class="as-sec" aria-labelledby="asGuests" data-guests></section>
+
         ${a.code ? `
         <section class="as-sec" aria-labelledby="asShare">
           <h3 id="asShare">Invite guests</h3>
-          <div class="as-code"><span><small>Guest code</small><b>${esc(a.code)}</b></span></div>
+          <div class="as-code"><span><small>Guest code</small><b data-code>${esc(a.code)}</b></span></div>
           <div class="as-share">
             <button class="as-ghost" type="button" data-link>Copy link</button>
             <button class="as-ghost" type="button" data-qr>Show QR code</button>
+            <button class="as-ghost" type="button" data-new-guest-code>New code</button>
           </div>
         </section>` : ''}
         <p class="as-status" role="status"></p>`;
@@ -300,6 +314,85 @@
       // Sharing
       card.querySelector('[data-link]')?.addEventListener('click', (e) => Momento.shareInvite?.(a, e.currentTarget, 'Copy link'));
       card.querySelector('[data-qr]')?.addEventListener('click', (e) => Momento.qr?.show(a, e.currentTarget));
+      card.querySelector('[data-new-guest-code]')?.addEventListener('click', (e) => newCode(e.currentTarget));
+      paintGuests();
+    }
+
+    // ---- Guests: who's in the album, and who was removed from it ----
+    // Only this part is drawn again, so details being typed above it are never lost
+    const GUESTS_FIRST = 5;
+    const guestUrl = (what, who) => '/api/albums/' + encodeURIComponent(id) + '/' + what + (who ? '/' + encodeURIComponent(who) : '');
+    const face = (p) => `<i class="as-av" aria-hidden="true">${esc((String(p.name || 'G').trim()[0] || 'G').toUpperCase())}${p.avatarUrl ? `<img src="${esc(p.avatarUrl)}" alt="" loading="lazy">` : ''}</i>`;
+    const joinedOn = (g) => (g.viaGroup ? 'Through the friend group' : g.since ? `Joined ${new Date(g.since).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : '');
+    function paintGuests() {
+      const box = card.querySelector('[data-guests]');
+      if (!box) return;
+      if (!people) { box.innerHTML = '<h3 id="asGuests">Guests</h3><p class="as-none">Loading…</p>'; return; }
+      if (people.error) { box.innerHTML = '<h3 id="asGuests">Guests</h3><p class="as-none">Couldn’t load the guests</p>'; return; }
+      const { guests, total, removed } = people;
+      const shown = allGuests ? guests : guests.slice(0, GUESTS_FIRST);
+      box.innerHTML = `
+        <h3 id="asGuests" tabindex="-1">Guests ${total ? `<b class="as-badge">${total}</b>` : ''}</h3>
+        ${guests.length ? `<ul class="as-reqs as-guests">${shown.map((g) => `
+          <li>${face(g)}<span><b>${esc(g.name)}</b><small>${esc(joinedOn(g))}</small></span>
+            <button class="as-mini" type="button" data-remove="${esc(g.id)}" data-name="${esc(g.name)}" aria-label="Remove ${esc(g.name)}">Remove</button></li>`).join('')}</ul>`
+        : '<p class="as-none">No guests yet.</p>'}
+        ${shown.length < guests.length ? '<button class="as-ghost as-more" type="button" data-all-guests>Show all guests</button>' : ''}
+        ${allGuests && total > guests.length ? `<p class="as-none as-more">Only the newest ${guests.length} guests are listed.</p>` : ''}
+        ${removed.length ? `<h3 class="as-h3-next">Removed people</h3>
+          <p class="as-none">They can’t join again until you allow them back.</p>
+          <ul class="as-reqs as-guests">${removed.map((g) => `
+          <li>${face(g)}<span><b>${esc(g.name)}</b></span>
+            <button class="as-mini" type="button" data-allow="${esc(g.id)}" data-name="${esc(g.name)}" aria-label="Allow ${esc(g.name)} back">Allow back</button></li>`).join('')}</ul>` : ''}`;
+      // A picture that doesn't load leaves the initial
+      box.querySelectorAll('.as-av img').forEach((img) => img.addEventListener('error', () => img.remove()));
+      box.querySelector('[data-all-guests]')?.addEventListener('click', () => { allGuests = true; paintGuests(); box.querySelectorAll('[data-remove]')[GUESTS_FIRST]?.focus(); });
+      box.querySelectorAll('[data-remove]').forEach((b) => b.addEventListener('click', () => removeGuest(b)));
+      box.querySelectorAll('[data-allow]').forEach((b) => b.addEventListener('click', () => allowBack(b)));
+    }
+    async function loadGuests() {
+      try { people = await momentoApi(guestUrl('guests')); }
+      catch (err) { people = { error: true }; }
+      paintGuests();
+    }
+    async function removeGuest(btn) {
+      const name = btn.dataset.name;
+      const ok = await Momento.confirm({ from: btn, title: `Remove ${name} from “${a.name}”?`,
+        body: 'They stop seeing the album and can’t join again unless you allow them back. Photos they added stay. The guest code stays the same for everyone else.', ok: 'Remove' });
+      if (!ok) return;
+      btn.disabled = true;
+      try {
+        people = await momentoApi(guestUrl('guests', btn.dataset.remove), { method: 'DELETE' });
+        paintGuests();
+        card.querySelector('#asGuests')?.focus({ preventScroll: true });
+        Momento.toast?.(`${name} was removed`, a.name, { danger: true });
+        a = { ...a, guests: Math.max(1, (a.guests || 1) - 1) };
+        announce();
+      } catch (err) { btn.disabled = false; Momento.toast?.('Couldn’t remove them', err.message); }
+    }
+    async function allowBack(btn) {
+      btn.disabled = true;
+      try {
+        people = await momentoApi(guestUrl('removed', btn.dataset.allow), { method: 'DELETE' });
+        paintGuests();
+        card.querySelector('#asGuests')?.focus({ preventScroll: true });
+        Momento.toast?.(`${btn.dataset.name} can join again`, 'Send them the guest code or link');
+      } catch (err) { btn.disabled = false; Momento.toast?.('Couldn’t allow them back', err.message); }
+    }
+    async function newCode(btn) {
+      const ok = await Momento.confirm({ from: btn, title: 'Make a new guest code?',
+        body: 'The current code, link and QR code stop working, including any you’ve printed. Guests already in the album stay in.', ok: 'New code', danger: false });
+      if (!ok) return;
+      btn.disabled = true;
+      try {
+        const { album: made } = await momentoApi(guestUrl('new-code'), { method: 'POST' });
+        a = { ...a, code: made.code };
+        const shown = card.querySelector('[data-code]');
+        if (shown) shown.textContent = made.code;
+        Momento.toast?.('New guest code ready', 'The old link and QR code no longer work');
+        announce();
+      } catch (err) { Momento.toast?.('Couldn’t make a new code', err.message); }
+      finally { btn.disabled = false; }
     }
 
     const dismiss = async () => {
@@ -314,6 +407,7 @@
     d.addEventListener('click', (e) => { if (e.target === d && d._down) dismiss(); });
 
     paint();
+    loadGuests();
     d.showModal();
     if (!still()) {
       card.animate([{ opacity: 0, transform: 'translateY(14px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.34, 1.4, .64, 1)' });

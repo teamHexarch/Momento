@@ -3,15 +3,26 @@ import { Album } from '../models/Album.js';
 import { Membership } from '../models/Membership.js';
 import { User } from '../models/User.js';
 import { HttpError } from '../utils/httpError.js';
-import { hasGroupAccess } from './groupAccess.js';
+import { hasGroupAccess, wasRemoved } from './groupAccess.js';
 
 import { notify } from './notifyService.js';
+
+// Someone the host removed stays out, by whichever way in, until the host allows them back
+export const removedFrom = () => new HttpError(403, 'The host removed you from this album. Only they can let you back in.', 'ALBUM_REMOVED');
+
+// Looked up again once they're in: joining that began before they were removed can't put them back
+async function stillWelcome(album, user) {
+  if (!await Album.exists({ _id: album._id, removed: user })) return;
+  await Membership.deleteOne({ album: album._id, user, role: 'guest' });
+  throw removedFrom();
+}
 
 async function grant(album, user, via) {
   try {
     await Membership.updateOne({ album: album._id, user }, { $setOnInsert: { role: 'guest', via } }, { upsert: true });
   } catch (err) { if (err.code !== 11000) throw err; }
   await Membership.updateOne({ album: album._id, user, via: 'group' }, { $set: { via } });
+  await stillWelcome(album, user);
 }
 
 // Inside the sharing zone: within its radius plus the phone's own uncertainty (coords.accuracy), but at most
@@ -34,10 +45,12 @@ export function inZone(point, zone) {
 // does this album check location, and is the guest in range? → otherwise a pending request the host
 // approves or declines. Approved, location and invite admissions each save one membership.
 export async function admit(album, user, body = {}, { found = false } = {}) {
+  if (wasRemoved(user._id, album)) throw removedFrom();
   const member = await Membership.findOne({ album: album._id, user: user._id });
   if (member && member.via !== 'group') return { already: true };
   if (await hasGroupAccess(user._id, album)) {
     await Membership.updateOne({ album: album._id, user: user._id }, { $set: { via: 'invite' }, $setOnInsert: { role: 'guest' } }, { upsert: true });
+    await stillWelcome(album, user._id);
     return { already: true };
   }
   const previous = album.requests.find(r => r.user.equals(user._id));
