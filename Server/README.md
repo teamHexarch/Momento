@@ -435,8 +435,10 @@ passwords, tokens, keys or email addresses (they're masked automatically).
 **Alerts** (to `SECURITY_ALERT_EMAIL` / `SECURITY_ALERT_WEBHOOK`, and the log): spikes of 401/403/429,
 copied login tokens, plan changes made on the server and staff switches, suspensions, many data exports.
 
-**Photos**: originals are kept as uploaded **minus where they were taken** (GPS in EXIF and XMP is
-emptied in place, so nothing else changes); previews and thumbnails carry no metadata at all. Storage is a
+**Photos**: originals are kept as uploaded **minus where they were taken** (GPS in EXIF and XMP) and
+**minus anything hidden in the file** (a motion photo's video, a second picture, embedded copies, comments:
+`utils/gpsStrip.js`); the picture itself never changes. An HDR JPEG loses its extra brightness layer, which is
+stored as a second picture. Previews and thumbnails carry no metadata at all. Storage is a
 private bucket served through links that expire in an hour. Uploads are checked for nudity by a model on
 the server; every refusal is recorded (model, threshold, scores, time) and the person can ask a human
 to review it. Reports hide a photo for the reporter at once and for everyone at 3 reports. Staff

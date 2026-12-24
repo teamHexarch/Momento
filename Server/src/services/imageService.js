@@ -205,8 +205,9 @@ function hidesFrames(b) {
 export const PREVIEW_EDGE = 2560;
 export async function sanitizePhoto(input, { name = '', inPlace = false } = {}) {
   const takenAt = await takenAtOf(input);
-  // The original is kept as uploaded, minus where it was taken (GPS); see utils/gpsStrip.js. A moving picture is the
-  // exception: only its first frame is kept, in the original too
+  // The original is kept as uploaded, minus where it was taken (GPS) and anything hidden in the file (a motion photo's
+  // video, a second picture); see utils/gpsStrip.js. A moving picture is the exception: only its first frame is kept,
+  // in the original too
   const { buffer } = stripLocation(input, { inPlace });
   const raw = isRawName(name) && looksRaw(buffer);
   try {
