@@ -1,4 +1,5 @@
 import { HttpError } from '../utils/httpError.js';
+import { UploadCharge } from '../models/UploadCharge.js';
 
 // Uploads are read into memory (so they can be checked before anything is stored), and one request may
 // carry 30 photos. So there's a ceiling on how much upload data the server holds at once
@@ -43,36 +44,68 @@ export function uploadBudget(req, res, next) {
 // For tests
 export const uploadsInFlight = () => ({ bytes: inFlight, users: perUser.size });
 
-// ---- Daily storage quota (audit M3) ----
-// What one account may add in 24 hours, in bytes: UPLOAD_DAY_GB (5 GB unless set). Stops one account filling the
-// photo bucket (and the bill) through albums it made itself. The total is read from the database (photos by uploader,
-// an indexed query) at most once a minute per account, plus what has been sent since.
+// ---- Daily storage quota (audit M3, M5) ----
+// What one account may send in 24 hours, in bytes: UPLOAD_DAY_GB (5 GB unless set). Stops one account filling the
+// photo bucket (and the bill) through albums it made itself. Counted in the database (models/UploadCharge.js) before
+// anything is sent, so it holds after a restart and for photos that are never published.
+const DAY = 86400000;
 const DAY_QUOTA = (Number(process.env.UPLOAD_DAY_GB) || 5) * 1024 ** 3;
-const dayUse = new Map();   // account → { bytes, at }
-// Counts `bytes` against the account's day (throws a 429 daily-quota when it would go over). Also used by direct
-// uploads (services/directUploads.js), which ask before any byte is sent.
-export async function chargeDailyQuota(req, bytes) {
-  const who = String(req.user?._id || '');
-  if (!who) return;
-  let use = dayUse.get(who);
-  if (!use || use.at < Date.now() - 60000) {
-    const { Photo } = await import('../models/Photo.js');
-    const [row] = await Photo.aggregate([
-      { $match: { uploader: req.user._id, createdAt: { $gt: new Date(Date.now() - 86400000) } } },
-      { $group: { _id: null, bytes: { $sum: '$size' } } },
-    ]);
-    use = { bytes: row?.bytes || 0, at: Date.now() };
-    dayUse.set(who, use);
-    if (dayUse.size > 20000) dayUse.clear();
-  }
-  if (use.bytes + bytes > DAY_QUOTA) {
+// Adds the rows first and counts after, so requests sent at the same moment can't each see the same free room.
+// Over the limit: they're taken out again and it throws a 429 daily-quota.
+async function charge(userId, rows) {
+  if (!rows.length) return [];
+  const at = new Date(Date.now());
+  const added = await UploadCharge.insertMany(rows.map((r) => ({ ...r, user: userId, at })));
+  const [day] = await UploadCharge.aggregate([
+    { $match: { user: userId, at: { $gt: new Date(at.getTime() - DAY) } } },
+    { $group: { _id: null, bytes: { $sum: '$bytes' } } },
+  ]);
+  if (day.bytes > DAY_QUOTA) {
+    await UploadCharge.deleteMany({ _id: { $in: added.map((r) => r._id) } });
     throw new HttpError(429, `You’ve added a lot today (the limit is ${DAY_QUOTA / 1024 ** 3} GB a day). Try the rest tomorrow.`, 'daily-quota');
   }
-  use.bytes += bytes;
+  return added;
 }
+
+// Direct uploads: a place in storage for each file ({ size, sha256 }), counted against the day. A photo that was
+// asked for before and never processed (a dropped connection) keeps its place and isn't counted again.
+export async function chargeDirect(userId, albumId, files, newKey) {
+  const open = await UploadCharge.find({ user: userId, at: { $gt: new Date(Date.now() - DAY / 2) }, album: albumId,
+    hash: { $in: files.map((f) => f.sha256) }, used: false }).lean();
+  const keys = files.map((f) => {
+    const i = open.findIndex((r) => r.hash === f.sha256 && r.bytes === f.size);
+    return i < 0 ? null : open.splice(i, 1)[0].key;
+  });
+  const rows = [];
+  files.forEach((f, i) => {
+    if (keys[i]) return;
+    keys[i] = newKey();
+    rows.push({ bytes: f.size, key: keys[i], album: albumId, hash: f.sha256, used: false });
+  });
+  await charge(userId, rows);
+  return keys;
+}
+// True for the one request that gets to process what was sent to this place: from then on it isn't given out again
+export async function claimDirect(userId, key) {
+  return Boolean(await UploadCharge.findOneAndUpdate({ user: userId, key, used: false }, { $set: { used: true } }));
+}
+
+// Uploads through the server: the whole request is counted before it's read. req.settleQuota(bytes) then corrects it
+// to what was really kept (copies and photos left out aren't stored). An upload that's cut off or refused counts nothing.
 export async function dailyQuota(req, res, next) {
   try {
-    await chargeDailyQuota(req, Number(req.get('content-length')) || 0);
+    const [row] = await charge(req.user._id, [{ bytes: Number(req.get('content-length')) || 0 }]);
+    let settled = false, last = Promise.resolve();
+    // One after the other: the connection may close while the photos it did send are still being queued
+    req.settleQuota = (bytes) => {
+      settled = true;
+      last = last.then(() => (bytes
+        ? UploadCharge.updateOne({ _id: row._id }, { $set: { user: row.user, at: row.at, bytes } }, { upsert: true })
+        : UploadCharge.deleteOne({ _id: row._id })))
+        .catch((err) => console.error('Daily upload total not corrected:', err.message));
+      return last;
+    };
+    res.on('close', () => { if (!settled) req.settleQuota(0); });
     next();
   } catch (err) { next(err); }
 }

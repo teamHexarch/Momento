@@ -145,9 +145,9 @@ export async function deleteAccount(user) {
     Review.deleteMany({ user: user._id }),
     SupportMessage.deleteMany({ $or: [{ user: user._id }, ...(user.email && user.emailVerified ? [{ email: user.email, user: null }] : [])] }),
   ]);
-  const [{ Consent }, { Report }, { ModerationDecision }, { UploadConsent }] = await Promise.all([
+  const [{ Consent }, { Report }, { ModerationDecision }, { UploadConsent }, { UploadCharge }] = await Promise.all([
     import('../models/Consent.js'), import('../models/Report.js'), import('../models/ModerationDecision.js'),
-    import('../models/UploadConsent.js'),
+    import('../models/UploadConsent.js'), import('../models/UploadCharge.js'),
   ]);
   const reported = await Report.distinct('photo', { reporter: user._id, status: 'open' });
   await Promise.all([
@@ -157,6 +157,7 @@ export async function deleteAccount(user) {
     Album.deleteMany({ _id: { $in: hostedIds } }).setOptions({ withDeleted: true }),
     ZipFile.deleteMany({ _id: { $in: zips.map((z) => z._id) } }),
     Consent.deleteMany({ user: user._id }),
+    UploadCharge.deleteMany({ user: user._id }),
     // Their upload agreements, and everyone's for the albums they host
     UploadConsent.deleteMany({ $or: [{ user: user._id }, { album: { $in: hostedIds } }] }),
     Report.deleteMany({ $or: [{ reporter: user._id }, { album: { $in: hostedIds }, photo: { $nin: [...held] } }] }),

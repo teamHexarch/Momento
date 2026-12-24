@@ -29,7 +29,7 @@ import { ModerationDecision } from '../models/ModerationDecision.js';
 import { isBanned, BANNED_MESSAGE } from '../services/contentSafety.js';
 import { sendPhoto, removeFile, presignUpload, headFile } from '../services/storageService.js';
 import { directUploadsOn, issueTicket, readTicket, newKey, hexToBase64, LINK_SECONDS } from '../services/directUploads.js';
-import { chargeDailyQuota } from '../middleware/uploadBudget.js';
+import { chargeDirect, claimDirect } from '../middleware/uploadBudget.js';
 
 const PREVIEW_PICS = 12;
 // Absolute, because the pages may be on another address (hexarch.org) than this API
@@ -963,7 +963,10 @@ async function acceptPhotoBatch(req, res) {
   const files = req.files || [];
   if (!files.length) throw new HttpError(400, 'Choose at least one photo.');
   // The turn covers counting and queuing only; the photo checks below run side by side again
-  const batch = await inTurn(String(req.membership.album._id), () => queueBatch(req, files));
+  let batch;
+  try { batch = await inTurn(String(req.membership.album._id), () => queueBatch(req, files)); }
+  // Only what was kept counts towards the day
+  finally { await req.settleQuota?.(files.reduce((t, f) => t + (f.queued ? f.size : 0), 0)); }
   return answerBatch(req, res, batch);
 }
 async function queueBatch(req, files) {
@@ -1030,10 +1033,10 @@ export async function presignUploads(req, res) {
   const tooBig = files.filter((f) => f.size > (isRawName(f.name) ? config.maxRawUploadBytes : config.maxUploadBytes));
   const there = new Set((await Photo.find({ album: album._id, hash: { $in: files.map((f) => f.sha256) }, deletedAt: null }, 'hash')).map((p) => p.hash));
   const send = files.filter((f) => !tooBig.includes(f) && !there.has(f.sha256));
-  // The day's quota is counted before anything is sent (audit M3)
-  await chargeDailyQuota(req, send.reduce((t, f) => t + f.size, 0));
-  const uploads = await Promise.all(send.map(async (f) => {
-    const key = newKey(req.user._id);
+  // The day's quota is counted before anything is sent (audit M3, M5)
+  const keys = await chargeDirect(req.user._id, album._id, send, () => newKey(req.user._id));
+  const uploads = await Promise.all(send.map(async (f, n) => {
+    const key = keys[n];
     const link = await presignUpload(key, { sha256Base64: hexToBase64(f.sha256), size: f.size }, LINK_SECONDS);
     return { i: f.i, ticket: issueTicket({ key, userId: req.user._id, albumId: album._id, name: f.name, size: f.size, sha256: f.sha256 }), ...link };
   }));
@@ -1055,6 +1058,8 @@ export async function processUploads(req, res) {
     const got = await headFile(t.key);
     if (!got) { missing.push(t.name); return; }
     if (got.size !== t.size || got.sha256Base64 !== hexToBase64(t.sha256)) { missing.push(t.name); wrong.push(t.key); return; }
+    // Another request has it already (the same ticket sent twice): left alone, it may be being checked right now
+    if (!await claimDirect(req.user._id, t.key)) { missing.push(t.name); return; }
     files.push({ rawKey: t.key, hash: t.sha256, size: got.size, originalname: t.name });
   }));
   await Promise.all(wrong.map((k) => removeFile(k).catch(() => {})));

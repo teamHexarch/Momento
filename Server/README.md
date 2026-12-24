@@ -286,6 +286,10 @@ through the server (`services/directUploads.js`); the old way stays as the fallb
 The server's key already has `s3:PutObject` on the bucket, which is what the links use. Locally (no S3) direct uploads
 work through a stand-in (`PUT /api/uploads/local/:token`), never in production.
 
+**Daily upload limit**: each account may send 5 GB in 24 hours (`UPLOAD_DAY_GB` changes it). It's counted in the
+database before anything is sent (`uploadcharges`, deleted after 25 hours), so photos that are never processed,
+declined or deleted count too. The same photo asked for again after a dropped connection counts once.
+
 ## Album life cycle
 
 Each album is **upcoming** before its date, **live** around the day and the day after, **wrapping** until 30 days after the event (its `closes` date), then **kept**: still there to view and download, but closed to new photos and invites. The date is the host's local day and the server doesn't know their time zone, so "live" runs from the UTC day before to two UTC days after. The 30 days are `OPEN_DAYS` in `src/controllers/albumController.js`.
