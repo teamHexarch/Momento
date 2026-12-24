@@ -82,7 +82,7 @@ Momento.i18n.add({"Momento | Moments, kept.":"Momento | لمحے، محفوظ۔"
 "%1 photos saved":"%1 تصاویر محفوظ",
 "It all lands in one album":"سب کچھ ایک البم میں آتا ہے",
 "Full quality, grouped by camera and phone, kept in Momento’s private cloud. Yours to download, print or relive.":"مکمل کوالٹی، کیمرے اور فون کے لحاظ سے ترتیب، Momento کے نجی کلاؤڈ میں محفوظ۔ ڈاؤن لوڈ کریں، پرنٹ کریں یا پھر سے جئیں۔",
-"Want it kept to the people at the venue? Turn on the venue check for an event, and guests can join only while they’re there, so a wedding album never fills with strangers’ photos.":"چاہتے ہیں کہ صرف وہاں موجود لوگ شامل ہوں؟ ایونٹ کے لیے جگہ کی جانچ آن کریں، مہمان وہاں رہتے ہوئے ہی شامل ہو سکیں گے، تاکہ شادی کا البم اجنبیوں کی تصاویر سے نہ بھرے۔",
+"Want it kept to the people at the venue? Turn on the venue check for an event: guests who are there can join, and anyone else has to ask the host. That helps keep strangers’ photos out of a wedding album.":"چاہتے ہیں کہ صرف وہاں موجود لوگ شامل ہوں؟ ایونٹ کے لیے جگہ کی جانچ آن کریں: وہاں موجود مہمان شامل ہو سکتے ہیں، اور باقی سب کو میزبان سے پوچھنا ہوگا۔ اس سے شادی کے البم کو اجنبیوں کی تصاویر سے بچانے میں مدد ملتی ہے۔",
 "Sharing zone":"شیئرنگ زون",
 "Your people, in one place":"آپ کے لوگ، ایک جگہ پر",
 "Start a group for the friends you share with most. Everyone in it sees every album shared with it, and new people join with an invite link, QR code or album code.":"جن دوستوں کے ساتھ آپ سب سے زیادہ شیئر کرتے ہیں ان کا گروپ بنائیں۔ اس میں ہر کوئی اس کے ساتھ شیئر کیا ہر البم دیکھتا ہے، اور نئے لوگ دعوتی لنک، QR کوڈ یا البم کوڈ سے شامل ہوتے ہیں۔",

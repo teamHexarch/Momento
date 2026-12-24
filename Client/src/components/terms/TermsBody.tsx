@@ -9,7 +9,7 @@ export default function TermsBody() {
 
       <main id="main-content">
         <h1>Terms of Service</h1>
-        <p className="updated">Last updated 28 November 2026</p>
+        <p className="updated">Last updated 24 December 2026</p>
         {/* LEGAL REVIEW: these terms were rewritten for Australian law on 26 November 2026 (child safety, age check
             and photo details updated 28 November) and have not yet been checked by a lawyer (in particular the
             consumer-law wording, liability, governing law, the takedown process, the age rules and whether the
@@ -37,7 +37,7 @@ export default function TermsBody() {
         <ul>
           <li><strong>Your photos stay yours.</strong> You keep all the rights you have in them.</li>
           <li>When you add a photo (or a comment) to an album, you give HexArch Limited permission to store it, make smaller copies of it, check it automatically, and show it to the people in that album (and, for a public event or one shared with a group, to the people it&apos;s shared with), only to run Momento. This permission ends when it&apos;s deleted, except for copies in backups, which are gone within 14 months.</li>
-          <li>Camera RAW files are kept as full-size, high-quality JPEGs; other photos are kept at full quality as you uploaded them, except that we remove where they were taken (GPS) and details that identify a person or camera (such as the owner&apos;s name, author, copyright notes and serial numbers). The camera make and model and the date taken stay.</li>
+          <li>Camera RAW files are kept as full-size, high-quality JPEGs; other photos keep the same picture at full quality, but we remove where they were taken (GPS), details that identify a person or camera (such as the owner&apos;s name, author, copyright notes and serial numbers), and extra data hidden in the file (such as the short video in a motion photo, or the extra brightness layer in an HDR JPEG). The camera make and model and the date taken stay.</li>
           <li>Everyone in an album can see and download its photos. Only add photos you&apos;re happy for them to have.</li>
           <li><strong>You confirm that you took each photo or have permission to share it</strong>, and that sharing it doesn&apos;t break anyone&apos;s copyright or privacy. Ask before adding photos of people who wouldn&apos;t want them shared.</li>
           <li>In a photo competition, only the top 10 entries are kept when it ends; every other entry is deleted.</li>

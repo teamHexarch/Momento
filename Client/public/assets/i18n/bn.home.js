@@ -82,7 +82,7 @@ Momento.i18n.add({"Momento | Moments, kept.":"Momento | মুহূর্ত, �
 "%1 photos saved":"%1টি ছবি সংরক্ষিত",
 "It all lands in one album":"সব এক অ্যালবামে চলে আসে",
 "Full quality, grouped by camera and phone, kept in Momento’s private cloud. Yours to download, print or relive.":"পূর্ণ মানে, ক্যামেরা ও ফোন অনুযায়ী সাজানো, Momento-র ব্যক্তিগত ক্লাউডে রাখা। ডাউনলোড, প্রিন্ট বা আবার উপভোগ করার জন্য আপনার।",
-"Want it kept to the people at the venue? Turn on the venue check for an event, and guests can join only while they’re there, so a wedding album never fills with strangers’ photos.":"শুধু উপস্থিতদের জন্য রাখতে চান? ইভেন্টে জায়গা যাচাই চালু করুন, অতিথিরা সেখানে থাকলেই যোগ দিতে পারবেন, ফলে বিয়ের অ্যালবামে অচেনা লোকের ছবি ঢুকবে না।",
+"Want it kept to the people at the venue? Turn on the venue check for an event: guests who are there can join, and anyone else has to ask the host. That helps keep strangers’ photos out of a wedding album.":"শুধু উপস্থিতদের জন্য রাখতে চান? ইভেন্টে জায়গা যাচাই চালু করুন: সেখানে থাকা অতিথিরা যোগ দিতে পারবেন, আর বাকিদের আয়োজকের কাছে অনুমতি চাইতে হবে। এতে বিয়ের অ্যালবামে অচেনা লোকের ছবি ঠেকানো সহজ হয়।",
 "Sharing zone":"শেয়ারিং জোন",
 "Your people, in one place":"আপনার মানুষ, এক জায়গায়",
 "Start a group for the friends you share with most. Everyone in it sees every album shared with it, and new people join with an invite link, QR code or album code.":"যে বন্ধুদের সাথে সবচেয়ে বেশি শেয়ার করেন তাঁদের জন্য একটি গ্রুপ শুরু করুন। গ্রুপের সবাই এর সাথে শেয়ার করা প্রতিটি অ্যালবাম দেখেন, আর নতুনরা আমন্ত্রণ লিংক, QR কোড বা অ্যালবাম কোড দিয়ে যোগ দেন।",
