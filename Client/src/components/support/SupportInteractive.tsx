@@ -8,7 +8,7 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const QA = [
   ['How do guests join an album?', 'They point their phone camera at the host’s QR code and the album opens. Signing up lets them add their own photos.'],
   ['Who can see the photos?', 'Only the people in the album. If the host shares it with a friend group, everyone in that group can see it too.'],
-  ['How long does an album stay open?', 'Uploads and downloads stay open for a while after the event, then the album is kept as an archive. Download your photos before it closes.'],
+  ['How long does an album stay open?', 'An event takes new photos until it ends. Other albums take them any time. After an event, everyone in the album can still see and download its photos.'],
   ['Does it work with real cameras?', 'Yes. Sony ARW, Canon CR3, iPhone HEIC and ProRAW files all upload; camera RAW files are kept as full-size, high-quality JPEGs.'],
   ['Can I remove a photo I added?', 'Yes. Open the album, choose your photo and pick Delete. You can only remove the photos you added yourself.'],
 ];
