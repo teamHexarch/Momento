@@ -290,5 +290,8 @@ export async function runJobs() {
   await step('beta numbers', async () => (await import('./betaMetrics.js')).weeklyBetaEmail());
   await step('orphans', () => orphans());
   await step('unused data', async () => (await claimDaily('retention', new Date())) ? (await import('./retention.js')).retention() : null);
+  // Link-preview pictures used to be kept under og/ in storage, and stayed after their photo was deleted (audit M8).
+  // Nothing is saved there any more; what's left goes (looked at once a day)
+  await step('old link previews', async () => { if (await claimDaily('old-link-previews', new Date())) await removePrefix('og/'); });
   await step('backup', () => backup());
 }

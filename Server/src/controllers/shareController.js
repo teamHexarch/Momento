@@ -6,7 +6,7 @@ import { Membership } from '../models/Membership.js';
 import { Group } from '../models/Group.js';
 import { GroupMember } from '../models/GroupMember.js';
 import { normaliseCode } from '../utils/albumCodes.js';
-import { openPhoto, saveFile } from '../services/storageService.js';
+import { openPhoto } from '../services/storageService.js';
 
 // ---- Share links: GET /s/:code ----
 // Chat apps (WhatsApp, iMessage, Slack...) don't run the site's JavaScript, so a link to the static site can
@@ -56,42 +56,42 @@ function page({ title, description, image, url, target }) {
 }
 
 // ---- The card picture: 1200×630 JPEG under 300 KB (WhatsApp ignores bigger ones) ----
-// Made once per album and cover (the file name carries the cover's token or the photo id), then kept in
-// storage, so a new cover gets a new picture and the old address keeps working for caches that have it.
+// Made when an app asks for it and kept in memory for an hour at most, never in storage: a photo or cover that's
+// deleted (by anyone, in any way) leaves no copy behind (audit M8).
 const readAll = async (key) => { const chunks = []; for await (const c of await openPhoto(key)) chunks.push(c); return Buffer.concat(chunks); };
-const made = new Map();     // file → JPEG bytes (the 50 most recent, so a link shared widely isn't re-read each time)
-const making = new Map();   // file → the job making it (so many crawlers arriving at once make it once)
-async function cardImage(album) {
-  let source = null;
-  if (album.cover?.key) source = { tag: `c-${album.cover.token}`, key: album.cover.key };
-  else if (album.visibility === 'public') {
-    const [top] = await Photo.aggregate([
-      { $match: { album: album._id, deletedAt: null, flaggedAt: { $exists: false }, previewKey: { $exists: true } } },
-      { $addFields: { score: { $add: [{ $size: { $ifNull: ['$reactions', []] } }, { $ifNull: ['$likeCount', 0] }] } } },
-      { $sort: { score: -1, createdAt: -1 } }, { $limit: 1 }, { $project: { previewKey: 1 } },
-    ]);
-    if (top) source = { tag: `p-${top._id}`, key: top.previewKey };
-  }
-  if (!source) return null;
-  const file = `og/${album.id}/${source.tag}.jpg`;
-  if (made.has(file)) return { tag: source.tag, jpg: made.get(file) };
-  if (!making.has(file)) {
-    making.set(file, (async () => {
-      let jpg = await readAll(file).catch(() => null);   // made before (kept in storage)
-      if (!jpg) {
-        const base = sharp(await readAll(source.key), { limitInputPixels: 100_000_000 }).autoOrient().resize(1200, 630, { fit: 'cover', position: 'attention' });
-        for (const quality of [80, 70, 60, 50]) {
-          jpg = await base.clone().jpeg({ quality, mozjpeg: true }).toBuffer();
-          if (jpg.length < 300 * 1024) break;
-        }
-        await saveFile(file, jpg, 'image/jpeg');
+const KEEP_MS = 3600000;
+const made = new Map();     // tag → JPEG bytes (the 50 most recent, so a link shared widely isn't made again each time)
+const making = new Map();   // tag → the job making it (so many crawlers arriving at once make it once)
+
+// Which picture an album's card shows right now, or null for the general one: { tag, key }. The tag (the cover's
+// token or the photo's id) is in the picture's address, so a new cover gets a new address.
+async function cardSource(album) {
+  if (album.cover?.key) return { tag: `c-${album.cover.token}`, key: album.cover.key };
+  if (album.visibility !== 'public') return null;
+  const [top] = await Photo.aggregate([
+    { $match: { album: album._id, deletedAt: null, flaggedAt: { $exists: false }, previewKey: { $exists: true } } },
+    { $addFields: { score: { $add: [{ $size: { $ifNull: ['$reactions', []] } }, { $ifNull: ['$likeCount', 0] }] } } },
+    { $sort: { score: -1, createdAt: -1 } }, { $limit: 1 }, { $project: { previewKey: 1 } },
+  ]);
+  return top ? { tag: `p-${top._id}`, key: top.previewKey } : null;
+}
+async function cardImage({ tag, key }) {
+  if (made.has(tag)) return made.get(tag);
+  if (!making.has(tag)) {
+    making.set(tag, (async () => {
+      const base = sharp(await readAll(key), { limitInputPixels: 100_000_000 }).autoOrient().resize(1200, 630, { fit: 'cover', position: 'attention' });
+      let jpg;
+      for (const quality of [80, 70, 60, 50]) {
+        jpg = await base.clone().jpeg({ quality, mozjpeg: true }).toBuffer();
+        if (jpg.length < 300 * 1024) break;
       }
-      made.set(file, jpg);
+      made.set(tag, jpg);
+      setTimeout(() => made.delete(tag), KEEP_MS).unref();
       if (made.size > 50) made.delete(made.keys().next().value);
       return jpg;
-    })().finally(() => making.delete(file)));
+    })().finally(() => making.delete(tag)));
   }
-  return { tag: source.tag, jpg: await making.get(file) };
+  return making.get(tag);
 }
 
 // GET /s/:code (an album's link; a group's longer code also works here, as it always has) and GET /g/:code (a group's link)
@@ -111,11 +111,11 @@ export async function sharePage(req, res) {
       const album = await Album.findOne({ code });
       if (album && !album.group) {
         const guests = await Membership.countDocuments({ album: album._id, via: { $ne: 'group' } });
-        const image = await cardImage(album).catch((err) => { console.error(`Share card picture for ${album.id}: ${err.message}`); return null; });
+        const source = await cardSource(album);
         card = {
           title: `Join ${album.name} on Momento`,
           description: guests > 1 ? `${people(guests)} sharing photos. Open the link to see the album and add yours.` : 'Open the link to see the album and add your photos.',
-          image: image ? `${config.publicUrl}/s/${encodeURIComponent(code)}/${image.tag}.jpg` : GENERIC.image,
+          image: source ? `${config.publicUrl}/s/${encodeURIComponent(code)}/${source.tag}.jpg` : GENERIC.image,
         };
       }
     } else if (groupCode.length >= 8) {
@@ -146,9 +146,11 @@ export async function shareImage(req, res) {
   const code = normaliseCode(req.params.code);
   const tag = String(req.params.tag || '');
   const album = code.length === 7 && /^(c|p)-[\w-]{1,64}$/.test(tag) ? await Album.findOne({ code }) : null;
-  const image = album && !album.group ? await cardImage(album).catch(() => null) : null;
-  if (!image || image.tag !== tag) return res.redirect(302, GENERIC.image);
+  const source = album && !album.group ? await cardSource(album) : null;
+  const image = source?.tag === tag
+    ? await cardImage(source).catch((err) => { console.error(`Share card picture for ${album.id}: ${err.message}`); return null; }) : null;
+  if (!image) return res.redirect(302, GENERIC.image);
   // The address changes whenever the cover does (its tag), so the picture can be cached for good
   res.set({ 'Cache-Control': 'public, max-age=31536000, immutable', 'Content-Type': 'image/jpeg', 'X-Content-Type-Options': 'nosniff' });
-  res.send(image.jpg);
+  res.send(image);
 }
