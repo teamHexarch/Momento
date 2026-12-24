@@ -14,6 +14,7 @@ services:
     # Caddy and the system; on a different size of server, export API_MEM_LIMIT (e.g. 700m on 1 GB) before updating.
     mem_limit: ${API_MEM_LIMIT:-3g}
     memswap_limit: ${API_MEMSWAP_LIMIT:-4g}
+    # (the settings reach the API only as these variables: it can't open the settings folder itself, audit L9)
     env_file: /opt/momento-config/server.env
     environment:
       NODE_ENV: production
@@ -22,15 +23,13 @@ services:
       TRUST_PROXY: '1'
     expose:
       - '8080'
-    # Read-only settings folder (/opt/momento-config on the server)
-    volumes:
-      - /opt/momento-config:/config:ro
     logging:
       driver: json-file
       options: { max-size: 10m, max-file: '3' }
 
   caddy:
-    image: caddy:2.8-alpine
+    # Pinned to one exact image (README, "Updating the pinned images")
+    image: caddy:2.8-alpine@sha256:af32e97399febea808609119bb21544d0265c58a02836576e32a2d082c262c17
     restart: unless-stopped
     mem_limit: 256m
     depends_on: [api]

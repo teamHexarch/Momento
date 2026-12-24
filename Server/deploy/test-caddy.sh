@@ -5,7 +5,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 # (::error:: lines show on the run's page on GitHub, which can be read without signing in; the log can't)
 trap 'echo "::error::test-caddy.sh stopped at line $LINENO: $BASH_COMMAND"' ERR
-img=caddy:2.8-alpine
+# (the same image as on the server)
+img="$(sed -n 's/^ *image: \(caddy:[^ ]*\)$/\1/p' docker-compose.yml)"
+[ -n "$img" ]
 d="$(mktemp -d)"
 
 # ---- site-update.sh: takes the "site" branch, switches in one step, keeps the last version's files for open pages ----
@@ -46,7 +48,7 @@ expect() {  # path, status, text that must be in the headers
   if grep -q "^HTTP/[0-9.]* $2" <<< "$head" && grep -qi -- "$3" <<< "$head"; then echo "ok   $1: $2, $3"; else echo "::error::FAIL $1: wanted $2 and '$3'"; echo "$head"; fail=1; fi
 }
 expect /                     200 "cache-control: no-cache"
-expect /albums               200 "strict-transport-security: max-age=31536000"
+expect /albums               200 "strict-transport-security: max-age=31536000; includeSubDomains"
 expect /albums               200 "content-security-policy: frame-ancestors 'self'"
 expect /albums               200 "x-content-type-options: nosniff"
 expect /_next/static/a.js    200 "cache-control: public, max-age=31536000, immutable"
