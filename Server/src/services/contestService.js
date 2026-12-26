@@ -41,9 +41,9 @@ export async function submit(album, user, roundId, file) {
   const round = await liveRound(album, roundId, 'contest');
   if (round.settings.phase !== 'entries') throw new HttpError(409, 'Entries for this competition have closed.', 'GAME_ENTRIES_CLOSED');
   if (!file?.buffer?.length) throw new HttpError(400, 'Choose a photo to enter.', 'GAME_INVALID');
-  if (await ContestEntry.countDocuments({ round: round._id, user: user._id }) >= round.settings.maxEntries) {
-    throw new HttpError(409, `You can enter up to ${round.settings.maxEntries} photo${round.settings.maxEntries === 1 ? '' : 's'}.`, 'GAME_ENTRY_LIMIT');
-  }
+  const max = round.settings.maxEntries, mine = { round: round._id, user: user._id };
+  const full = () => new HttpError(409, `You can enter up to ${max} photo${max === 1 ? '' : 's'}.`, 'GAME_ENTRY_LIMIT');
+  if (await ContestEntry.countDocuments(mine) >= max) throw full();
   // Checked like any upload: not a file staff banned, a real picture, no GPS, upright; the photo check on the result
   await assertNotBanned(file.buffer);
   const clean = await sanitizePhoto(file.buffer, { name: file.originalname || '' });
@@ -52,13 +52,23 @@ export async function submit(album, user, roundId, file) {
   const key = `temp-minigames/${album._id}/${round._id}/${id}.jpg`, thumbKey = `${key}.thumb.webp`;
   await Promise.all([saveFile(key, clean.preview, clean.previewMimeType), saveFile(thumbKey, clean.thumbnail, 'image/webp')]);
   try {
-    const e = await ContestEntry.create({ round: round._id, album: album._id, user: user._id, key, thumbKey, mime: clean.previewMimeType, cleaned: 1, level });
+    const e = await takePlace({ ...mine, album: album._id, key, thumbKey, mime: clean.previewMimeType, cleaned: 1, level }, max);
+    if (!e) throw full();
     forgetGames(album._id);
     return { id: String(e._id), ...links(round, e) };
   } catch (error) {
     await Promise.allSettled([removeFile(key), removeFile(thumbKey)]);
     throw error;
   }
+}
+// Saves an entry in the person's first free place, or returns null when they're all taken (models/Game.js: slot).
+// Entries from before places were numbered count as the first ones
+async function takePlace(entry, max) {
+  for (let slot = await ContestEntry.countDocuments({ round: entry.round, user: entry.user, slot: { $exists: false } }); slot < max; slot++) {
+    try { return await ContestEntry.create({ ...entry, slot }); }
+    catch (error) { if (error.code !== 11000) throw error; }
+  }
+  return null;
 }
 export async function withdraw(album, user, roundId, entryId) {
   const { liveRound, forgetGames } = await games();
