@@ -7,7 +7,7 @@ import mongoose from 'mongoose';
 const decisionSchema = new mongoose.Schema({
   user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   album: mongoose.Schema.Types.ObjectId,
-  kind: { type: String, enum: ['photo', 'cover', 'avatar'], required: true },
+  kind: { type: String, enum: ['photo', 'cover', 'avatar', 'contest'], required: true },
   hash: { type: String, required: true },
   model: { type: String, required: true },
   threshold: Number,
