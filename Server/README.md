@@ -327,7 +327,7 @@ All responses are JSON. Errors look like `{ "error": "A sentence for the person"
 | GET / POST | `/api/auth/unsubscribe?u=&k=&s=` | **No login.** The signed one-click unsubscribe link in emails (`k`: closing, recap, photos) |
 | POST | `/api/auth/moderation/:id/review` | Ask a person to look at a declined upload (the album's `checks` id) or a refused cover/profile picture (`decisionId` from the 422). Emails staff |
 | POST | `/api/auth/email` | `{ email, password }`: emails a confirm link to the new address and a notice to the old one |
-| GET | `/api/auth/email/confirm?token=` | The link in that email: switches the address, then goes to `settings.html?email=changed` (or `taken` / `invalid`) |
+| GET | `/api/auth/email/confirm?token=` | The link in that email. Only from a browser signed in to the account that asked: switches the address, then goes to `/?login=1&email=changed` (or `taken` / `invalid`). Signed out, it goes to log in first and nothing changes |
 | GET | `/api/auth/verify-email?token=` | The link in the email: confirms the address, then goes to `/?verified=1` (or `=invalid`) |
 | POST | `/api/auth/verify-email/resend` | Emails a new confirm link to the logged-in person |
 | POST | `/api/auth/password/forgot` | `{ email }` emails a reset link; always `{ ok: true }` |

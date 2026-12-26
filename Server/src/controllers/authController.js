@@ -315,10 +315,18 @@ export async function cancelEmail(req, res) {
   res.json({ result: await cancelEmailChange(req.body?.token) });
 }
 
-// The link in the new address's email lands here. The move logs every device out, so it goes on to
-// the home page's log in window, which says how it went.
+// The link in the new address's email lands here. Like verifyEmail below, it only works from a browser signed in to the
+// account that asked: otherwise a stranger could move their own account onto this address by having its owner, or a mail
+// scanner, open the link (audit BE-01). The move logs every device out, so it goes on to the home page's log in window,
+// which says how it went.
 export async function confirmEmailChange(req, res) {
-  const result = await finishEmailChange(req.query.token);
+  const token = String(req.query.token || '');
+  const found = await peekTokenRow(token, 'email');
+  // Nothing is changed and the link isn't used up in either of these two cases. (After logging in, the website follows
+  // the link again through /verify-email, which hands it back here)
+  if (found && !req.user) return res.redirect(303, `${config.frontendUrl}/?login=1&verify=${encodeURIComponent(token)}`);
+  if (found && String(req.user._id) !== String(found.user._id)) return res.redirect(303, `${config.frontendUrl}/?verified=other`);
+  const result = await finishEmailChange(token);
   res.redirect(303, `${config.frontendUrl}/?login=1&email=${result}`);
 }
 
@@ -383,6 +391,7 @@ export async function deleteMe(req, res) {
 export async function verifyEmail(req, res) {
   const token = String(req.query.token || '');
   const found = await peekTokenRow(token, 'verify');
+  if (!found && await peekTokenRow(token, 'email')) return confirmEmailChange(req, res);
   if (!found) return res.redirect(303, `${config.frontendUrl}/?verified=invalid`);
   // Nothing is confirmed and the link isn't used up in either of these two cases
   if (!req.user) return res.redirect(303, `${config.frontendUrl}/?login=1&verify=${encodeURIComponent(token)}`);
