@@ -177,7 +177,8 @@ export async function react(req, res) {
   if (want !== null && !isEmoji(want)) throw new HttpError(400, 'Pick one emoji to react with.');
   const uid = req.user._id;
   await Photo.updateOne({ _id: photo._id }, { $pull: { reactions: { user: uid } } });
-  if (want) await Photo.updateOne({ _id: photo._id }, { $push: { reactions: { user: uid, emoji: want, at: new Date() } } });
+  // (only if they have none: another request of theirs at the same moment may have added one, audit BE-07)
+  if (want) await Photo.updateOne({ _id: photo._id, 'reactions.user': { $ne: uid } }, { $push: { reactions: { user: uid, emoji: want, at: new Date() } } });
   const who = { user: photo.uploader, actor: uid, album: photo.album, photo: photo._id, type: 'reaction' };
   if (want) await notify({ ...who, emoji: want }); else await unnotify(who);
   const now = await Photo.findById(photo._id, 'reactions');

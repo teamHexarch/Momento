@@ -18,6 +18,7 @@ import { Album } from '../models/Album.js';
 import { HttpError } from '../utils/httpError.js';
 import { config } from '../config/env.js';
 import { sha256, assertNotBanned } from './contentSafety.js';
+import { createInSlot } from '../utils/slots.js';
 import { sanitizePhoto } from './imageService.js';
 import { saveFile, removeFile, openPhoto } from './storageService.js';
 
@@ -41,9 +42,9 @@ export async function submit(album, user, roundId, file) {
   const round = await liveRound(album, roundId, 'contest');
   if (round.settings.phase !== 'entries') throw new HttpError(409, 'Entries for this competition have closed.', 'GAME_ENTRIES_CLOSED');
   if (!file?.buffer?.length) throw new HttpError(400, 'Choose a photo to enter.', 'GAME_INVALID');
-  if (await ContestEntry.countDocuments({ round: round._id, user: user._id }) >= round.settings.maxEntries) {
-    throw new HttpError(409, `You can enter up to ${round.settings.maxEntries} photo${round.settings.maxEntries === 1 ? '' : 's'}.`, 'GAME_ENTRY_LIMIT');
-  }
+  const max = round.settings.maxEntries;
+  const full = () => new HttpError(409, `You can enter up to ${max} photo${max === 1 ? '' : 's'}.`, 'GAME_ENTRY_LIMIT');
+  if (await ContestEntry.countDocuments({ round: round._id, user: user._id }) >= max) throw full();
   await assertNotBanned(file.buffer);
   // Checked like any upload: a real picture, no GPS, upright; the nudity check on the result
   const clean = await sanitizePhoto(file.buffer, { name: file.originalname || '' });
@@ -64,7 +65,10 @@ export async function submit(album, user, roundId, file) {
   const key = `temp-minigames/${album._id}/${round._id}/${id}.jpg`, thumbKey = `${key}.thumb.webp`;
   await Promise.all([saveFile(key, clean.preview, clean.previewMimeType), saveFile(thumbKey, clean.thumbnail, 'image/webp')]);
   try {
-    const e = await ContestEntry.create({ round: round._id, album: album._id, user: user._id, key, thumbKey, mime: clean.previewMimeType, hash: sha256(file.buffer), cleaned: 1, level });
+    const e = await createInSlot(ContestEntry, { round: round._id, album: album._id, user: user._id, key, thumbKey, mime: clean.previewMimeType, hash: sha256(file.buffer), cleaned: 1, level }, max);
+    if (!e) throw full();
+    // Looked up again now it's in: staff may have taken this file down while it was being checked
+    await assertNotBanned(file.buffer).catch(async (error) => { await ContestEntry.deleteOne({ _id: e._id }); throw error; });
     forgetGames(album._id);
     return { id: String(e._id), ...links(round, e) };
   } catch (error) {

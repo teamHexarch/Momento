@@ -67,9 +67,11 @@ const entrySchema = new mongoose.Schema({
   album: { type: mongoose.Schema.Types.ObjectId, ref: 'Album', required: true },
   user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   photo: { type: mongoose.Schema.Types.ObjectId, ref: 'Photo', required: true },
+  slot: Number,   // which of this person's places it takes (utils/slots.js)
 }, { collection: 'game_entries', timestamps: { createdAt: 'at', updatedAt: false }, versionKey: false });
 entrySchema.index({ round: 1, photo: 1 }, { unique: true });
 entrySchema.index({ round: 1, user: 1 });
+entrySchema.index({ round: 1, user: 1, slot: 1 }, { unique: true, partialFilterExpression: { slot: { $type: 'number' } } });
 entrySchema.index({ photo: 1 });
 entrySchema.index({ album: 1 });
 const voteSchema = new mongoose.Schema({
@@ -91,6 +93,7 @@ const contestEntrySchema = new mongoose.Schema({
   round: { type: mongoose.Schema.Types.ObjectId, ref: 'GameRound', required: true },
   album: { type: mongoose.Schema.Types.ObjectId, ref: 'Album', required: true },
   user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  slot: Number,   // which of this person's places it takes (utils/slots.js)
   key: { type: String, required: true },
   thumbKey: String,
   mime: String,
@@ -103,6 +106,7 @@ const contestEntrySchema = new mongoose.Schema({
   rank: Number,
 }, { collection: 'game_contest_entries', timestamps: true, versionKey: false });
 contestEntrySchema.index({ round: 1, user: 1 });
+contestEntrySchema.index({ round: 1, user: 1, slot: 1 }, { unique: true, partialFilterExpression: { slot: { $type: 'number' } } });
 contestEntrySchema.index({ album: 1 });
 contestEntrySchema.index({ user: 1 });
 contestEntrySchema.index({ hash: 1 }, { partialFilterExpression: { hash: { $type: 'string' } } });

@@ -89,6 +89,11 @@ await check('a file staff took down: refused', async () => {
   await Takedown.create({ hash: sha256(file), reason: 'abuse' });
   await refused(await newRound(), file, 422, 'removed-content');
 });
+await check('taken down while it was being checked: refused, nothing kept', async () => {
+  const file = await picture();
+  rk.useDetector(async () => { await Takedown.create({ hash: sha256(file), reason: 'abuse' }); return []; });
+  await refused(await newRound(), file, 422, 'removed-content');
+});
 await check('level 25 with adults: accepted', async () => {
   rk.useDetector(async () => SWIM);
   assert.equal((await enter(await newRound(), await picture())).status, 201);
@@ -147,6 +152,35 @@ await check('taking down an album photo also removes the same file from competit
   const photo = await Photo.create({ album: album._id, uploader: guest._id, storageKey: 'photos/none.jpg', hash: sha256(file), originalName: 'a.jpg', mimeType: 'image/jpeg', size: file.length });
   const r = await fetch(`${origin}/api/admin/photos/${photo.id}/takedown`, { method: 'POST', headers: { cookie: staff, 'Content-Type': 'application/json' }, body: JSON.stringify({ reason: 'abuse' }) });
   assert.equal(r.status, 200);
+  assert.equal(await ContestEntry.exists({ _id: body.id }), null);
+});
+// Suspected illegal content is kept as evidence, not just deleted
+const hold = (path, who, body = { reason: 'police-request', note: 'test' }) => fetch(`${origin}/api/admin/${path}/legal-hold`, { method: 'POST', headers: { cookie: who, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+const { LegalHold } = await import('../src/models/LegalHold.js');
+await check('legal hold on a competition photo: a copy is kept, the entry goes, the file is refused afterwards', async () => {
+  const round = await newRound(), file = await picture();
+  const { body } = await enter(round, file);
+  assert.equal((await hold('contest-entries/' + body.id, cookie)).status, 404);
+  assert.ok(await ContestEntry.exists({ _id: body.id }));
+  const r = await hold('contest-entries/' + body.id, staff);
+  assert.equal(r.status, 201);
+  const kept = await LegalHold.findById((await r.json()).hold);
+  assert.equal(kept.kind, 'contest-entry');
+  assert.equal(String(kept.uploader), guest.id);
+  assert.ok((await readdir(dir, { recursive: true })).some((f) => f.includes(String(kept._id))));
+  assert.equal(await ContestEntry.exists({ _id: body.id }), null);
+  assert.ok(await Takedown.exists({ hash: sha256(file) }));
+  assert.ok((await User.findById(guest._id)).suspendedAt);
+  await User.updateOne({ _id: guest._id }, { $set: { suspendedAt: null } });
+});
+await check('legal hold on an album photo also removes the same file from competitions', async () => {
+  const file = await picture();
+  const { body } = await enter(await newRound(), file);
+  assert.ok(body.id);
+  const { saveFile } = await import('../src/services/storageService.js');
+  await saveFile('photos/held.jpg', file, 'image/jpeg');
+  const photo = await Photo.create({ album: album._id, uploader: guest._id, storageKey: 'photos/held.jpg', hash: sha256(file), originalName: 'a.jpg', mimeType: 'image/jpeg', size: file.length });
+  assert.equal((await hold('photos/' + photo.id, staff)).status, 201);
   assert.equal(await ContestEntry.exists({ _id: body.id }), null);
 });
 
