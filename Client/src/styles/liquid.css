@@ -193,7 +193,9 @@ html:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) .kit-the
 /* words in the library's search fields: the page's ink */
 html:root:root:root:root:root:root[data-glass] :is(glass-places, glass-search, glass-input) [data-glass-host] { color: var(--ink) !important; }
 /* (the library draws the placeholder itself, at half strength, and makes the input's own transparent: it was made ink above, so every placeholder showed twice, a little apart) */
-html:root:root:root:root:root:root[data-glass] :is(glass-places, glass-search, glass-input) input::placeholder { color: transparent !important; opacity: 0 !important; }
+html:root:root:root:root:root:root[data-glass] :is(glass-places, glass-search) input::placeholder { color: transparent !important; opacity: 0 !important; }
+/* (a plain text field has only the browser's placeholder, and hiding it left the box empty: MOM-092) */
+html:root:root:root:root:root:root[data-glass] glass-input input::placeholder { color: var(--field-hint) !important; opacity: 1 !important; }
 /* "Scan the code" sits on the white print: dark words */
 html:root:root:root:root:root:root:root:root:root:root[data-glass] .qr-card [data-kit="clear"], html:root:root:root:root:root:root:root:root:root:root[data-glass] .qr-card [data-kit="clear"] * { color: #12302a !important; }
 
@@ -446,15 +448,19 @@ glass-under[data-icon]::after { content: ""; position: absolute; right: 16px; to
 glass-under[data-icon="date"], glass-under[data-icon="datetime-local"] { --kit-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='3'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E"); }
 glass-under[data-icon="time"] { --kit-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M12 7.5V12l3 2'/%3E%3C/svg%3E"); }
 
-#mCreate > .acct-card > .m-view[data-fit="1"] { overflow-y: hidden; }
+#mCreate > .acct-card :is(.m-view, .m-body)[data-fit="1"] { overflow-y: hidden; }
 /* Create an album with a mouse never scrolls: when the screen is short the fields tighten (GlassKit.tsx sets data-compact) */
-#mCreate[data-compact] > .acct-card > .m-view { padding: 1.5rem 1.7rem 1.1rem; }
+#mCreate[data-compact] > .acct-card > .m-view[data-view="done"] { padding: 1.5rem 1.7rem 1.1rem; }
+#mCreate[data-compact] .win-head { padding: 1.5rem 1.7rem .2rem; }
+#mCreate[data-compact] > .acct-card > .m-view > .m-body { padding: .8rem 1.7rem 1.1rem; }
 #mCreate[data-compact] .acct-field { margin-bottom: .65rem; }
 #mCreate[data-compact] .acct-field > span, #mCreate[data-compact] .m-kind-title { line-height: 1.1; margin-bottom: .2rem; }
 #mCreate[data-compact] .m-kind { margin-bottom: .65rem; }
 #mCreate[data-compact] .m-kind > label { padding-block: .6rem; }
 #mCreate[data-compact] .acct-actions { margin-top: .8rem; }
-#mCreate[data-compact="2"] > .acct-card > .m-view { padding: 1.1rem 1.5rem .8rem; }
+#mCreate[data-compact="2"] > .acct-card > .m-view[data-view="done"] { padding: 1.1rem 1.5rem .8rem; }
+#mCreate[data-compact="2"] .win-head { padding: 1.1rem 1.5rem .1rem; }
+#mCreate[data-compact="2"] > .acct-card > .m-view > .m-body { padding: .7rem 1.5rem .8rem; }
 #mCreate[data-compact="2"] .acct-field { margin-bottom: .4rem; }
 #mCreate[data-compact="2"] .m-kind { margin-bottom: .4rem; }
 #mCreate[data-compact="2"] .m-kind > label { padding-block: .4rem; }
@@ -712,13 +718,14 @@ html:root:root:root:root:root:root:not([data-glass]) .is-touched[data-glass-read
 /* ---------- The mouse is always visible ----------
    The site draws its own pointer (a small ring) and hides the mouse. A window that opens over the page (a modal <dialog>)
    sits above everything, the site's pointer included, so the mouse vanished inside it. While one is open the ordinary
-   mouse is back, as a hand over anything that can be pressed. */
-html:root:root:root:root:root:root:has(dialog:modal),
-html:root:root:root:root:root:root:has(dialog:modal) * { cursor: auto !important; }
-html:root:root:root:root:root:root:has(dialog:modal) :is(button, a[href], label, select, summary, [role="button"], [role="radio"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"], input[type="checkbox"], input[type="radio"]),
-html:root:root:root:root:root:root:has(dialog:modal) :is(button, a[href], label, select, summary, [role="button"], [role="radio"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"]) * { cursor: pointer !important; }
-html:root:root:root:root:root:root:has(dialog:modal) :is(input:not([type="checkbox"], [type="radio"]), textarea) { cursor: text !important; }
-html:root:root:root:root:root:root:has(dialog:modal) .cursor { opacity: 0 !important; }
+   mouse is back, as a hand over anything that can be pressed. (has-dialog is set by the pointer code, pageEffects.js and home.js: as
+   :has(dialog:modal) these rules made the browser restyle the whole page after every small change to it, MOM-088) */
+html:root:root:root:root:root:root.has-dialog,
+html:root:root:root:root:root:root.has-dialog * { cursor: auto !important; }
+html:root:root:root:root:root:root.has-dialog :is(button, a[href], label, select, summary, [role="button"], [role="radio"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"], input[type="checkbox"], input[type="radio"]),
+html:root:root:root:root:root:root.has-dialog :is(button, a[href], label, select, summary, [role="button"], [role="radio"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"]) * { cursor: pointer !important; }
+html:root:root:root:root:root:root.has-dialog :is(input:not([type="checkbox"], [type="radio"]), textarea) { cursor: text !important; }
+html:root:root:root:root:root:root.has-dialog .cursor { opacity: 0 !important; }
 
 /* ---------- Switching Light / Dark / System: one slow, even cross-fade of the whole page ---------- */
 html:root:root:root.theming::view-transition-old(root), html:root:root:root.theming::view-transition-new(root) { animation-duration: .45s; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
@@ -796,7 +803,7 @@ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:
   background: linear-gradient(to bottom, rgb(var(--veil) / .95) 0%, rgb(var(--veil) / .92) 52%, rgb(var(--veil) / .62) 72%, rgb(var(--veil) / .25) 88%, rgb(var(--veil) / 0) 100%);
 }
 #veil.on { opacity: 1; }
-html:root:root:root body:has(> #veil) .header::before { display: none !important; }
+html:root:root:root.has-veil .header::before { display: none !important; }   /* (a class, not body:has(...): see .years-in in albums.css) */
 
 /* The site's own navigation stays hidden under the glass one, but its current item still carried an animation name, so
    every theme fade and page change lifted it out of hiding and drew it on top for a moment: a stray "Settings" pill under
@@ -998,3 +1005,49 @@ html:root:root:root:root:not([data-glass]):not(.motion-still) :is(.acct-menu.is-
 @keyframes kit-drop { from { opacity: 0; translate: 0 -12px; } }
 html:root:root:root:root:not([data-glass]):not(.motion-still) :is(.ab-menu, .s-lang-menu) { transition: opacity .18s ease, scale .2s cubic-bezier(.4, 0, 1, 1), display .2s allow-discrete; }
 html:root:root:root:root:not([data-glass]):not(.motion-still) :is(.ab-menu, .s-lang-menu)[hidden] { opacity: 0; scale: .6 .4; pointer-events: none; }
+
+/* ============ Audit 3 ============ */
+:root { --field-fill: #FFFFFF; --field-line: #84928F; --field-on: #1F7A63; --field-hint: #52665F; }
+:root[data-theme="dark"] { --field-fill: #1A343C; --field-line: #6F8A8F; --field-on: #79E0C0; --field-hint: #B4C6C6; }
+/* One look for every field of a window, whatever draws it (name box, date, venue, dropdown): the same fill, 14px corners, a thin grey line;
+   the green edge is only for the field you are in (MOM-093) */
+html:root:root:root:root:root:root:root:root:root:root:root:root :is(dialog.acct-dialog, dialog.ev-ask) :is(glass-input [data-glass-host], glass-select [data-glass-host], glass-under, .ev-venue-search input:not([data-kit]), .ms-select, .acct-field input:not([data-kit], [type="hidden"]), .acct-field textarea:not([data-kit]), .acct-field select:not([data-kit])) {
+  box-sizing: border-box; border: 1px solid var(--field-line) !important; border-radius: 14px !important; background-color: var(--field-fill) !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html:root:root:root:root:root:root:root:root:root:root:root:root :is(dialog.acct-dialog, dialog.ev-ask) :is(glass-input [data-glass-host], .ms-select, .ev-venue-search input:not([data-kit]), .acct-field input:not([data-kit]), .acct-field textarea:not([data-kit])) { background-image: none !important; }
+html:root:root:root:root:root:root:root:root:root:root:root:root :is(dialog.acct-dialog, dialog.ev-ask) :is(glass-input [data-glass-host], glass-select [data-glass-anchor], glass-under) > canvas { visibility: hidden !important; }
+html:root:root:root:root:root:root:root:root:root:root:root:root :is(dialog.acct-dialog, dialog.ev-ask) glass-select [data-glass-host] { color: var(--ink) !important; animation: none !important; clip-path: none !important; }
+html:root:root:root:root:root:root:root:root:root:root:root:root :is(dialog.acct-dialog, dialog.ev-ask) :is(glass-input [data-glass-host]:focus-within, glass-select [data-glass-host]:is(:focus-visible, [aria-expanded="true"]), glass-under:has(+ :focus), :focus + glass-under, .ms-select:is(:focus-visible, [aria-expanded="true"]), .ev-venue-search input:focus, .acct-field input:not([data-kit]):focus, .acct-field textarea:not([data-kit]):focus, .acct-field select:not([data-kit]):focus) {
+  border-color: var(--field-on) !important; box-shadow: inset 0 0 0 1px var(--field-on) !important; outline: none !important;
+}
+html:root:root:root:root:root:root:root:root:root:root:root:root :is(dialog.acct-dialog, dialog.ev-ask) :is(input, textarea)::placeholder { color: var(--field-hint) !important; }
+/* (the field itself is clear over its box, and every field's words are the same size, weight and distance from the edge) */
+html:root:root:root:root:root:root:root:root:root:root:root:root :is(dialog.acct-dialog, dialog.ev-ask) input[data-kit="field"] { background: transparent !important; box-shadow: none !important; border: 0 !important; padding-inline: 1rem !important; }
+html:root:root:root:root:root:root:root:root:root:root:root:root :is(dialog.acct-dialog, dialog.ev-ask) glass-input [data-glass-host] input { padding-inline: 1rem !important; }
+/* (one outline: the box's. The words inside it have none of their own, seen as a second ring beside the clear button: MOM-102) */
+html:root:root:root:root:root:root:root:root:root:root:root:root:root:root :is(dialog.acct-dialog, dialog.ev-ask) glass-input [data-glass-host] input { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; outline: none !important; }
+html:root:root:root:root:root:root:root:root:root:root:root:root :is(dialog.acct-dialog, dialog.ev-ask) glass-select [data-glass-host] { padding-inline: 1rem !important; font: 500 1rem var(--font-main) !important; }
+
+/* The ring belongs to the choice you are on, never to the list or panel around it (MOM-087, MOM-091) */
+html:root:root:root:root:root:root:root:root:root:root:root:root:is([data-glass], [data-glass-cards]) [data-glass-popup], html:root:root:root:root:root:root:root:root:root:root:root:root :is(.gd, .gd-card, .ms-menu, .ab-menu, .acct-menu, .nav-menu) { outline: 0 !important; }
+
+/* Tags on a cover: solid, so they read the same on a white photo and a dark one (MOM-098) */
+html:root:root:root:root:root:root:root:root:root:root:root:root :is(.cover .tag, .live-media .tag, .live-media .live-pill) { background: #0b2a28 !important; border: 1px solid rgba(255, 255, 255, .28) !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; font-size: 13.5px; font-weight: 700; line-height: 1.35; letter-spacing: 0; text-shadow: none; }
+html:root:root:root:root:root:root:root:root:root:root:root:root :is(.cover .tag, .live-media .tag, .live-media .live-pill) * { text-shadow: none; }
+html:root:root:root:root:root:root:root:root:root:root:root:root :is(.cover .tag.status, .live-media .tag.status, .live-media .live-pill) i, html:root:root:root:root:root:root:root:root:root:root:root:root :is(.tag.live, .live-pill) i::after { background: #4ADE9C; }
+html:root:root:root:root:root:root:root:root:root:root:root:root :is(.cover, .live-media) .tag.closing i { background: #FF6B6B; }
+/* (green is only for Live now) */
+html:root:root:root:root:root:root:root:root:root:root:root:root :is(.cover, .live-media) .tag.status:is(.soon, .kept) i { background: #C3D3CF; }
+@media (max-width: 600px) { html:root:root:root:root:root:root:root:root:root:root:root:root .cover .tag { font-size: 13px; } }
+
+/* Your groups: Make a group and Join a group side by side; the scan button inside the join window */
+.gr-empty-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin-top: 1rem; }
+.gr-empty-acts > * { margin: 0 !important; }
+#groups .so-sec-head > .gr-join { flex: none; }
+html:root:root:root:root:root:root:root:root:root:root:root:root #mAsk .join-scan { width: 100%; min-height: 2.75rem; margin: .6rem 0 0; }
+
+/* Country flags where the system has none (html.flag-font, set before the first paint: src/legacy/headScripts.ts). Downloaded only if a flag is shown */
+@font-face { font-family: 'Twemoji Country Flags'; src: url(/assets/fonts/TwemojiCountryFlags.woff2) format('woff2'); font-display: swap;
+  unicode-range: U+1F1E6-1F1FF, U+1F3F4, U+E0062-E0063, U+E0065, U+E0067, U+E006C, U+E006E, U+E0073-E0074, U+E0077, U+E007F; }
+:root.flag-font { --font-main: 'Twemoji Country Flags', var(--f-body); }
+:root.flag-font body, :root.flag-font :is(button, input, textarea, select) { font-family: 'Twemoji Country Flags', var(--f-body); }

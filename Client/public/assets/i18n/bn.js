@@ -1169,4 +1169,5 @@ Momento.i18n.add({"More options":"আরও বিকল্প",
 "No places match “$1”":"“$1”-এর সঙ্গে মেলে এমন কোনো জায়গা নেই",
 "Couldn’t search places right now.":"এখন জায়গা খোঁজা যাচ্ছে না।",
 "1 place found":"1টি জায়গা পাওয়া গেছে",
-"%1 places found":"%1টি জায়গা পাওয়া গেছে"});
+"%1 places found":"%1টি জায়গা পাওয়া গেছে",
+"Join a group":"গ্রুপে যোগ দিন"});

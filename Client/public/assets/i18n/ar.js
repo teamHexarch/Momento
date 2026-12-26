@@ -1169,4 +1169,5 @@ Momento.i18n.add({"More options":"خيارات أخرى",
 "No places match “$1”":"لا توجد أماكن تطابق «$1»",
 "Couldn’t search places right now.":"تعذّر البحث عن الأماكن الآن.",
 "1 place found":"تم العثور على مكان واحد",
-"%1 places found":"تم العثور على %1 أماكن"});
+"%1 places found":"تم العثور على %1 أماكن",
+"Join a group":"انضم إلى مجموعة"});

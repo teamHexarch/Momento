@@ -37,6 +37,7 @@ export default function EventsPage() {
                 <div>
                   <h2 className="so-h2" id="soGroupsTitle">Your groups</h2>
                 </div>
+                <button className="btn btn-light gr-join" type="button" id="groupJoin">Join a group</button>
               </div>
               <p className="gr-status" id="grStatus" role="status"></p>
               <div className="gr-body" id="grBody" aria-label="Your groups" aria-busy="true">
@@ -53,7 +54,7 @@ export default function EventsPage() {
                   <h2 className="so-h2" id="soEventsTitle">Events near you</h2>
                 </div>
                 <div className="ev-actions">
-                  <button className="btn btn-light" type="button" id="joinOpen">Join with a code</button>
+                  <button className="btn btn-light" type="button" id="joinOpen">Join an album</button>
                   <a className="btn btn-light" href="/#how-it-works" data-create="" data-create-kind="event"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Create an album</a>
                 </div>
               </div>
@@ -119,7 +120,7 @@ export default function EventsPage() {
         <dialog className="modal" id="joinModal" aria-labelledby="joinTitle">
           <form className="modal-card small" id="joinForm" noValidate>
             <button className="close" type="button" data-close="" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
-            <h2 id="joinTitle" style={{ paddingRight: '2.5rem' } as CSSProperties}>Join with a code</h2>
+            <h2 id="joinTitle" style={{ paddingRight: '2.5rem' } as CSSProperties}>Join an album</h2>
             <p className="modal-sub">Enter the 7-character code the host shared with you.</p>
             <div className="field"><span id="joinCodeLabel">Album code</span>
               <div className="otp" id="joinOtp" role="group" aria-labelledby="joinCodeLabel">

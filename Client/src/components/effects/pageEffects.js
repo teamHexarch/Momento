@@ -10,7 +10,7 @@
    (Home has its own, larger set of effects in src/page-scripts/home.js.) */
 /* eslint-disable */
 import { isReduced, isStill, onMotion } from './motion.js';
-import { WATER_FRAG, makeProgram, WATER_T0, waterUniforms, setWater } from './water.js';
+import { WATER_FRAG, makeProgramSoon, WATER_T0, waterUniforms, setWater } from './water.js';
 import { createGlass, glassSupported } from './glassPass.js';
 import { startLens } from './lens.js';
 export function createPageEffects({ hover = 'a, button, input, .live-media', rimThrottle = false } = {}) {
@@ -111,8 +111,8 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
     let renderFluid = () => {};
     if (gl) {
       const vert = 'attribute vec2 a; void main() { gl_Position = vec4(a, 0.0, 1.0); }';
-      const prog = makeProgram(gl, WATER_FRAG);
-      if (prog) {
+      makeProgramSoon(gl, WATER_FRAG, (prog) => {
+        if (!prog) return;
         gl.useProgram(prog);
         gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -171,7 +171,8 @@ export function createPageEffects({ hover = 'a, button, input, .live-media', rim
           // Shown once there is something drawn: before that an opaque canvas is blank (glass.css, canvas.bg)
           if (!drawn) { drawn = true; canvas.classList.add('is-drawn'); }
         };
-      }
+        wake();   // (the loop may be asleep by now, when nothing moves)
+      });
     }
 
     // ---- Liquid Glass: the controls bend the water at their rim (effects/lens.js) ----

@@ -127,17 +127,40 @@ export function setWater(gl, u, a, b) {
   for (const k of NUM_LIGHT) gl.uniform1f(u[k], mix1(k, b));
 }
 
-/** Compiles a program from the vertex and fragment sources, or null if it doesn't link */
-export function makeProgram(gl, frag, name = 'Water') {
-  const prog = gl.createProgram();
+/** Hands the vertex and fragment sources to the graphics driver, without waiting for it */
+function startProgram(gl, frag) {
+  const prog = gl.createProgram(), shaders = [];
   for (const [type, src] of [[gl.VERTEX_SHADER, 'attribute vec2 a; void main() { gl_Position = vec4(a, 0.0, 1.0); }'], [gl.FRAGMENT_SHADER, frag]]) {
     const sh = gl.createShader(type);
     gl.shaderSource(sh, src);
     gl.compileShader(sh);
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) console.warn(`${name} shader did not compile:`, gl.getShaderInfoLog(sh));
     gl.attachShader(prog, sh);
+    shaders.push(sh);
   }
   gl.bindAttribLocation(prog, 0, 'a');
   gl.linkProgram(prog);
-  return gl.getProgramParameter(prog, gl.LINK_STATUS) ? prog : null;
+  return { prog, shaders };
+}
+/** The program if it linked, or null (and why, in the console). Asking makes the page wait until the driver has finished */
+function linked(gl, { prog, shaders }, name) {
+  if (gl.getProgramParameter(prog, gl.LINK_STATUS)) return prog;
+  for (const sh of shaders) if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) console.warn(`${name} shader did not compile:`, gl.getShaderInfoLog(sh));
+  return null;
+}
+
+/** Compiles a program from the vertex and fragment sources, or null if it doesn't link */
+export function makeProgram(gl, frag, name = 'Water') { return linked(gl, startProgram(gl, frag), name); }
+
+/**
+ * The same, without holding the page up: the driver compiles on its own thread while the page goes on starting, and `then`
+ * gets the program (or null) once it is ready. Compiling in one go froze a phone for a fifth of a second (MOM-085).
+ */
+export function makeProgramSoon(gl, frag, then, name = 'Water') {
+  const ext = gl.getExtension('KHR_parallel_shader_compile'), job = startProgram(gl, frag), from = performance.now();
+  const look = () => {
+    if (gl.isContextLost()) { then(null); return; }
+    if (ext && performance.now() - from < 4000 && !gl.getProgramParameter(job.prog, ext.COMPLETION_STATUS_KHR)) { setTimeout(look, 30); return; }
+    then(linked(gl, job, name));
+  };
+  setTimeout(look, 30);
 }

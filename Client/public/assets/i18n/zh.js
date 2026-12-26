@@ -1169,4 +1169,5 @@ Momento.i18n.add({"More options":"更多选项",
 "No places match “$1”":"没有与“$1”匹配的地点",
 "Couldn’t search places right now.":"暂时无法搜索地点。",
 "1 place found":"找到 1 个地点",
-"%1 places found":"找到 %1 个地点"});
+"%1 places found":"找到 %1 个地点",
+"Join a group":"加入群组"});

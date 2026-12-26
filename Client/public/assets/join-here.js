@@ -13,7 +13,7 @@
     d.innerHTML = `
       <form class="modal-card small" id="joinForm" novalidate>
         <button class="close" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
-        <h2 id="joinTitle" style="padding-right: 2.5rem">Join with a code</h2>
+        <h2 id="joinTitle" style="padding-right: 2.5rem">Join an album</h2>
         <p class="modal-sub">Enter the 7-character code the host shared with you.</p>
         <div class="field"><span id="joinCodeLabel">Album code</span>
           <div class="otp" id="joinOtp" role="group" aria-labelledby="joinCodeLabel">${box(1)}${box(2)}${box(3)}<span class="otp-dash" aria-hidden="true"></span>${box(4)}${box(5)}${box(6)}${box(7)}</div>
@@ -36,7 +36,7 @@
     boxes.forEach((b, i) => {
       b.addEventListener('focus', () => b.select());
       b.addEventListener('input', (e) => { const v = e.data || b.value; b.value = ''; fillFrom(i, v); });   // e.data: just the typed character (Safari)
-      b.addEventListener('paste', (e) => { e.preventDefault(); fillFrom(i, e.clipboardData?.getData('text') || ''); });
+      b.addEventListener('paste', (e) => { const text = e.clipboardData?.getData('text'); if (text) { e.preventDefault(); fillFrom(i, text); } });
       b.addEventListener('keydown', (e) => {
         if (e.key === 'Backspace' && !b.value && i > 0) { e.preventDefault(); boxes[i - 1].value = ''; boxes[i - 1].focus(); sync(); }
         else if (e.key === 'ArrowLeft' && i > 0) { e.preventDefault(); boxes[i - 1].focus(); }

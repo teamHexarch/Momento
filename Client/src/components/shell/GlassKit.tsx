@@ -452,7 +452,7 @@ const ALBUM_ICON = <svg viewBox="0 0 24 24" width="18" height="18" fill="none" s
 type Found = { value: string; label: string; description: string; keywords: string[]; icon: ReactNode };
 
 /** The albums on the page, for the list under the search field */
-const albumsShown = (): Found[] => [...document.querySelectorAll<HTMLElement>('article.album')].map((a) => {
+const albumsShown = (): Found[] => [...document.querySelectorAll<HTMLElement>('article.album:not([hidden])')].map((a) => {
   const name = a.querySelector('.name')?.textContent?.trim() ?? '', when = a.querySelector('.when')?.textContent?.trim() ?? '';
   const cover = a.querySelector('.cover img')?.getAttribute('src');
   return { value: a.dataset.id ?? name, label: name, description: when, keywords: [when], icon: cover ? <span className="kit-thumb" style={{ backgroundImage: `url(${JSON.stringify(cover)})` }} /> : ALBUM_ICON };
@@ -774,6 +774,7 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
     const veil = document.getElementById('veil') ?? Object.assign(document.createElement('div'), { id: 'veil', className: 'veil' });
     veil.setAttribute('aria-hidden', 'true');
     if (!veil.isConnected) bg.after(veil);
+    document.documentElement.classList.add('has-veil');
     const look = () => { for (const h of header.querySelectorAll<HTMLElement>('[data-glass-host][data-glass-ready]')) h.dispatchEvent(new Event('glass-measure')); };
     let fade = 0;
     const sync = () => {
@@ -806,7 +807,8 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
       if (!still) settled = false;
       // (still: the water doesn't drift, so there is nothing new to copy: once the still water is drawn, every piece looks one last
       // time, so a copy taken later by anything (a field being focused, a screenshot) is the same picture and nothing seems to move)
-      if (document.hidden || scrolling || (still && settled) || !document.getElementById('bg')?.classList.contains('is-drawn')) return;
+      // (nor while a bar's lens glides to a new choice: redrawing every piece then made it stutter, MOM-088)
+      if (document.hidden || scrolling || document.querySelector('[data-glass-traveling]') || (still && settled) || !document.getElementById('bg')?.classList.contains('is-drawn')) return;
       if (still) settled = true;
       const vh = innerHeight, vw = innerWidth;
       for (const host of document.querySelectorAll<HTMLElement>('[data-glass-host][data-glass-ready]')) {
@@ -973,7 +975,7 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
       compactRaf = requestAnimationFrame(() => {
         const dlg = document.getElementById('mCreate') as HTMLDialogElement | null;
         if (!dlg) return;
-        const views = [...dlg.querySelectorAll<HTMLElement>(':scope > .acct-card > .m-view')];
+        const views = [...dlg.querySelectorAll<HTMLElement>(':scope > .acct-card > .m-view[data-view="form"] > .m-body, :scope > .acct-card > .m-view[data-view="done"]')];
         if (!dlg.open || !matchMedia('(hover: hover) and (pointer: fine)').matches) { dlg.removeAttribute('data-compact'); return; }
         for (const v of views) if (!watchedViews.has(v)) { watchedViews.add(v); const ro = new ResizeObserver(compact); [...v.children].forEach((c) => ro.observe(c)); }
         const canvases = [...dlg.querySelectorAll<HTMLElement>('canvas')];
@@ -1033,7 +1035,7 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
             ...(wideOf(m.el) ? { swell: false, pull: false } : {}),
             // in a dark window the glass is firmly tinted too (liquid.css gives it a deep teal): left at the page's 0.15 it picked up a
             // bright patch of the water behind the dim and went milky under white words (Add photo, Show QR code, Copy link)
-            ...(dark && m.el.closest(WINDOWS) ? { tint: m.el.closest('.gd-card, .as-card') ? 0.5 : 0.6 } : {}),
+            ...(dark && m.el.closest(WINDOWS) ? { tint: m.el.closest('.gd-card, .as-card') ? 0.88 : 0.6 } : {}),
             // (in the group's panel and on the event sheet every button is the same clear glass: Show QR code next to Copy link)
             ...(m.el.matches(MAIN) && !m.el.closest('.gd-card, .as-card') ? { tint: MAIN_TINT(dark), optics: mainOptics } : {}),
             ...(!dark && m.el.closest(WINDOWS) ? { tint: m.el.closest('.gd-card, .as-card') ? 0.22 : 0.62 } : {}),

@@ -1276,8 +1276,7 @@ html .header { top: env(safe-area-inset-top, 0px); left: env(safe-area-inset-lef
    with it (about 1320px at 1920, 1440px at 2560), so a big monitor isn't mostly empty margin around small text.
    Everything sized in rem follows; nothing changes below 1700px */
 @media (min-width: 1700px) {
-  html { font-size: calc(12.05px + .2326vw); }
-  html body .page { width: min(80rem, 92%); }
+  html body .page { width: min(75rem, 92%); }
   html body .site-foot { width: min(78.5rem, 100% - 3rem); }
   html body :is(.hiw-head, .hiw-steps, .divider, .feat-list, .zone-panel, .quality-panel) { width: min(78.5rem, 100%); }
 }
