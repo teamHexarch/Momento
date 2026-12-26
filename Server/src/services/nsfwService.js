@@ -5,14 +5,14 @@ import * as rekognition from './rekognitionService.js';
 // The nudity check, for everything people upload: AWS Rekognition on AWS's computers (services/rekognitionService.js,
 // the 7 levels). Nothing heavy runs on this server. Album photos go through the private check queue
 // (services/uploadChecks.js, using scan); cover pictures and profile pictures are checked here (assertAllowed) and
-// refused at level 85 or more (near-nude, nude or explicit), or from level 25 if someone in it may be under 18, as album
-// photos are. Photo competition entries (services/contestService.js) are checked here too.
+// refused at level 75 or more (suggestive, near-nude, nude or explicit): they aren't kept, so staff couldn't look at them
+// as they do for album photos. From level 25 they're refused if someone in it may be under 18. Photo competition entries (services/contestService.js) are checked here too.
 // NSFW_CHECK=off turns the check off. Tests pass a stand-in for Rekognition (rekognition.useDetector).
 
 const enabled = process.env.NSFW_CHECK !== 'off';
 const testing = process.env.NODE_ENV === 'test';
-// Covers and profile pictures: refused at this level or more
-export const REFUSE_LEVEL = 85;
+// Covers, profile pictures and competition entries: refused at this level or more
+export const REFUSE_LEVEL = 75;
 export const MODEL_NAME = rekognition.MODEL_NAME;
 export const threshold = () => REFUSE_LEVEL;
 
@@ -38,7 +38,7 @@ async function mayBeMinor(buffer, level) {
   try { return (await rekognition.checkAges(buffer)).minor; } catch (err) { throw unavailable(err); }
 }
 
-export const isExplicit = (scores) => scores?.engine === 'rekognition' && scores.level >= REFUSE_LEVEL;
+const isRefused = (scores) => scores?.engine === 'rekognition' && scores.level >= REFUSE_LEVEL;
 
 // ---- Automatic decisions are recorded (models/ModerationDecision.js) ----
 // Which model and level refused what, with its scores. An album photo staff looked at and allowed passes next time
@@ -48,28 +48,29 @@ export async function isAllowedFile(hash) {
   return Boolean(await ModerationDecision.exists({ hash, kind: 'photo', status: 'allowed' }));
 }
 /**
- * Checks one upload: { blocked: false, level } or { blocked: true, minor } (the refusal is recorded).
+ * Checks one upload: { blocked: false, level } or { blocked: true, level, minor } (the refusal is recorded).
  * ctx: { user, album?, kind: 'photo' | 'cover' | 'avatar' | 'contest', hash? }
  * ctx.hash: the uploaded file's fingerprint, when `buffer` is a smaller copy of it
  */
 export async function judge(buffer, ctx) {
   const scores = await scan(buffer);
   const level = scores?.level ?? 0;
-  const minor = !isExplicit(scores) && await mayBeMinor(buffer, level);
-  if (!isExplicit(scores) && !minor) return { blocked: false, level };
+  const minor = !isRefused(scores) && await mayBeMinor(buffer, level);
+  if (!isRefused(scores) && !minor) return { blocked: false, level };
   const hash = ctx.hash || sha256(buffer);
   if (await isAllowedFile(hash)) return { blocked: false, level };
   const { ModerationDecision } = await import('../models/ModerationDecision.js');
   await ModerationDecision.create({ user: ctx.user, album: ctx.album, kind: ctx.kind, hash, model: MODEL_NAME, threshold: threshold(), scores,
-    autoLevel: level, ...(minor && { minor, reason: `Level ${level}: someone in it may be under 18` }) });
-  return { blocked: true, minor };
+    autoLevel: level, ...(minor ? { minor, reason: `Level ${level}: someone in it may be under 18` } : level === 75 && { reason: 'Level 75: suggestive' }) });
+  return { blocked: true, level, minor };
 }
 
-// The photo's level. Throws a friendly 422 when it's explicit, or shows a lot of skin and someone in it may be under 18.
-// No review of either: the picture isn't kept, so staff would have nothing to look at
+// The photo's level. Throws a friendly 422 when it's suggestive, nude or explicit, or shows a lot of skin and someone in
+// it may be under 18. No review of any of them: the picture isn't kept, so staff would have nothing to look at
 export async function assertAllowed(buffer, what, ctx) {
   const r = await judge(buffer, ctx);
   if (r.minor) throw new HttpError(422, `${what} can’t be added: it shows a lot of skin, and someone in it may be under 18.`, 'may-be-minor');
+  if (r.blocked && r.level === 75) throw new HttpError(422, `${what} can’t be added: it looks sexually suggestive, which isn’t allowed for covers, profile photos or competition entries.`, 'too-suggestive');
   if (r.blocked) {
     throw new HttpError(422, `${what} can’t be added: it looks like it contains nudity, which isn’t allowed on Momento.`, 'nsfw');
   }

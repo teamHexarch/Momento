@@ -1,6 +1,6 @@
 // Host-judged photo competitions ("Best dance move"): a game type ("contest") in services/gameService.js.
 //  1. While it's open, guests upload photos for it (1-3 each; the host's choice). Each is checked like any upload
-//     (no GPS; no banned files; the check refuses level 85+, and a lot of skin on someone who may be under 18) and stored under temp-minigames/<event>/<round>/.
+//     (no GPS; no banned files; the check refuses level 75+, and a lot of skin on someone who may be under 18) and stored under temp-minigames/<event>/<round>/.
 //  2. The host closes entries and asks for a shortlist: Rekognition (labels and faces) scores each entry against the
 //     competition's name, and the best 5-7 become finalists, each with a one-line reason. Entries at level 75+ are
 //     never shortlisted. Without Rekognition (no permission, an error) the sharpest photos are shortlisted instead.

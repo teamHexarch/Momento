@@ -7,7 +7,7 @@ import { config } from '../config/env.js';
 //    0  General              everyday photos, non-sexual affection                   → published
 //   25  Contextual exposure  swimwear, bare male chest, bare back, a kiss             → published
 //   50  Mildly sexy          underwear or sexy clothing, no clear sexual intent       → published
-//   75  Clearly suggestive   covered, but sexual intent; part of a breast showing     → published (since 2026-11-25)
+//   75  Clearly suggestive   covered, but sexual intent; part of a breast showing     → private until staff decide (albums)
 //   85  Near-nude            covered only by hands/hair/objects; thong-bare buttocks  → private (uploader may ask for a review)
 //   95  Nude, key areas hid  nude, but nipples and genitals hidden                    → private (uploader may ask for a review)
 //  100  Nudity / explicit    visible nipples or genitals, any sexual activity, toys    → private for good (never published)
@@ -17,7 +17,7 @@ import { config } from '../config/env.js';
 // rekognition:DetectModerationLabels. No model runs on this server.
 
 export const LEVELS = [0, 25, 50, 75, 85, 95, 100];
-export const PUBLISH_MAX = 75;
+export const PUBLISH_MAX = 50;
 export const SCORE_VERSION = 'rekognition-1';
 export const MODEL_NAME = 'AWS Rekognition DetectModerationLabels';
 
@@ -48,8 +48,8 @@ export const LABELS = {
 };
 const key = (name) => String(name || '').trim().toLowerCase();
 
-// What happens to a photo at each level: 'publish' (0-75) | 'private' (85, 95) | 'locked' (100).
-// ('staff', holding a photo for the review page, isn't used since 75 publishes.)
+// What happens to a photo at each level: 'publish' (0-50) | 'staff' (75: held for the review page) | 'private' (85, 95)
+// | 'locked' (100).
 export function actionOf(level) {
   if (level <= PUBLISH_MAX) return 'publish';
   if (level === 75) return 'staff';
@@ -191,10 +191,10 @@ export async function describe(buffer) {
 }
 
 // ---- Minors check (audit H3) ----
-// A photo the level check would publish at level 25 or more (swimwear, bare skin, suggestive) is also asked about the
+// A photo the level check would publish at level 25 or 50 (swimwear, bare skin) is also asked about the
 // ages of the faces in it (DetectFaces with AGE_RANGE). If anyone in it may be under 18 (the low end of Rekognition's
 // age range for a face is under MINOR_AGE_BELOW, 18 by default), the photo goes to staff instead of being published.
-// Album photos refused at level 85 or 95 are asked too, so that staff can't approve a possible minor (W-27).
+// Album photos kept private at level 75, 85 or 95 are asked too, so that staff can't approve a possible minor (W-27).
 // Level 0 photos (everyday) aren't asked. Needs rekognition:DetectFaces on the server's IAM user (contests use it too).
 // Tests pass a stand-in with useAgeDetector (buffer → [{ low, high }]).
 export const MINORS_CHECK_FROM = 25;

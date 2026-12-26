@@ -16,7 +16,7 @@ const decisionSchema = new mongoose.Schema({
   // AWS Rekognition's level for it (0/25/50/75/85/95/100, services/rekognitionService.js). Level 100 is never published.
   autoLevel: Number,
   // Refused: whether someone in it may be under 18. True is never approved; nor is an album photo with no answer here
-  // and none in secondLook (its ages were never read). Photos held at level 25 to 75 don't have this
+  // and none in secondLook (its ages were never read). Photos held at level 25 or 50 don't have this
   minor: Boolean,
   // Which staff passes loaded which file of it (adminController.moderationPreview): approving a refused photo needs yours
   seen: { type: [String], default: undefined, select: false },
@@ -36,7 +36,7 @@ const decisionSchema = new mongoose.Schema({
   // and the reminders staff have had about it (each sent once)
   requestedAt: Date,
   // The automatic second look when a review was asked for (uploadChecks.secondLook): its level, labels and when.
-  // At 75 or below the photo was published without staff (status 'allowed', reviewer 'Automatic second look').
+  // At 50 or below the photo was published without staff (status 'allowed', reviewer 'Automatic second look').
   secondLook: { type: mongoose.Schema.Types.Mixed },
   dueDay: String,
   oneDayReminderSent: Boolean,

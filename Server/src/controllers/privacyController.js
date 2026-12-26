@@ -159,7 +159,7 @@ export async function requestReview(req, res) {
     throw new HttpError(400, 'Momento’s check is very sure this photo shows nudity, so it can’t be sent for review.', 'explicit');
   };
   await stopIfExplicit();
-  // A second, closer look first: if it now comes out at level 75 or below, the photo is published and no person
+  // A second, closer look first: if it now comes out at level 50 or below, the photo is published and no person
   // needs to look (uploadChecks.secondLook). Otherwise (or if the look fails) it goes to staff as before.
   // (usually already done when the photo was declined; done again here in case it couldn’t run then)
   if (await UploadCheck.exists({ _id: req.params.id, user: req.user._id, state: 'rejected' })) {

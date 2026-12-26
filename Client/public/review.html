@@ -105,7 +105,7 @@
     .lv b { font-size: 1.2rem; font-weight: 750; letter-spacing: -.02em; line-height: 1.1; }
     .lv small { font-size: .72rem; font-weight: 600; color: var(--slate); }
     .lv[data-group="safe"] b { color: var(--safe); }
-    /* 75 is published (since 2026-11-25), so it's a softer green than 0-50, not the amber of the held levels */
+    /* 75 waits for staff, who often publish it: a softer green than 0-50, not the amber of the levels refused by default */
     .lv[data-group="pass"] b { color: var(--pass); }
     .lv[data-group="pass"]:hover:not(:disabled), .lv.is-on[data-group="pass"] { color: var(--pass); }
     .lv[data-group="hold"] b { color: var(--hold); }
@@ -628,7 +628,7 @@
       [100, 'Explicit', 'Visible nipples or genitals (censored included), or any sexual activity, clothed or not: touching, sex acts, sex toys, fetish', 'stop'],
     ];
     // The standard's pop-up: each level with its full meaning and its default decision
-    const DEFAULTS = { 0: 'Publish', 15: 'Publish', 25: 'Publish', 50: 'Publish unless not OK', 75: 'Publish', 85: 'Private by default', 95: 'Private by default', 100: 'Always private' };
+    const DEFAULTS = { 0: 'Publish', 15: 'Publish', 25: 'Publish', 50: 'Publish unless not OK', 75: 'Held for review', 85: 'Private by default', 95: 'Private by default', 100: 'Always private' };
     for (const [value, word, meaning, group] of LEVELS) {
       const row = document.createElement('div');
       row.className = 'std-row'; row.dataset.group = group;

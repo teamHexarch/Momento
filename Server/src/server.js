@@ -39,8 +39,8 @@ startRefusalCleanup();
 // Big album downloads that a restart or update cut off are made again
 resumeZips().then((n) => n && console.log(`Album downloads: ${n} cut off by the restart, being made again`))
   .catch((err) => console.error(`Album downloads not resumed: ${err.message}`));
-console.log('Photo checks: AWS Rekognition (7 levels). 0-75 publish (from 25, staff look first if someone may be under 18), '
-  + '85-95 stay private (the uploader may ask for a review), 100 is never published.');
+console.log('Photo checks: AWS Rekognition (7 levels). 0-50 publish (from 25, staff look first if someone may be under 18), '
+  + '75 waits for staff, 85-95 stay private (the uploader may ask for a review), 100 is never published.');
 // The admin team (at most 6, each with their own code): empty slots filled from ADMIN_STAFF_JSON / ADMIN_OWNER_* at start-up
 try {
   const added = await seedFromEnv();

@@ -117,14 +117,14 @@ export async function unsuspend(req, res) {
 }
 
 // ---- What staff may approve (W-26) ----
-// Refused by the check, or never checked; the rest are held only for a look at ages
+// Above what publishes by itself (75 and up), or never checked; the rest are held only for a look at ages
 const refused = (d) => !(d.autoLevel <= PUBLISH_MAX);
 // Why this one can't be approved, whoever asks (null: it can). Only album photos are kept for staff to see.
-// Level 75 is only ever held because someone in it may be under 18, and it's too sexual to approve then (W-27); at 25 and
-// 50 (swimwear, bare skin) staff decide. Level 100 counts from either look. A refused one needs an answer about ages on
-// record: if they were never read (the check failed, or it's from before they were asked), it may show a minor.
+// From level 75 up it's too sexual to approve if someone in it may be under 18 (W-27); at 25 and 50 (swimwear, bare skin)
+// staff decide. Level 100 counts from either look. One from 75 up needs an answer about ages on record: if they were never
+// read (the check failed, or it's from before they were asked), it may show a minor.
 const cannotApprove = (d, job) => {
-  if (d.minor || d.autoLevel === PUBLISH_MAX || (refused(d) && d.secondLook?.minor)) return 'may-be-minor';
+  if (d.minor || (refused(d) && d.secondLook?.minor)) return 'may-be-minor';
   if (!job?.files) return 'no-picture';
   if ([d.autoLevel, d.secondLook?.level].includes(100)) return 'level-100-locked';
   return refused(d) && d.minor !== false && d.secondLook?.minor !== false ? 'may-be-minor' : null;

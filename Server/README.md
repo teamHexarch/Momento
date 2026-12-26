@@ -398,11 +398,12 @@ Every 6 hours: photos more than 30 days in the Recently deleted bin are removed 
 
 Other things to know:
 - **Nudity check**: AWS Rekognition (services/rekognitionService.js) gives each photo one of 7 levels, with fixed
-  label thresholds. Album photos are saved privately, checked in the background and published at level 0-75; from
-  level 25, only if nobody in it may be under 18 (otherwise staff look first). Level 85-95 is declined: the uploader
+  label thresholds. Album photos are saved privately, checked in the background and published at level 0-50; from
+  level 25, only if nobody in it may be under 18 (otherwise staff look first). Level 75 (suggestive) stays private until
+  staff decide. Level 85-95 is declined: the uploader
   sees "Declined" with **Request review**, which puts the photo on `review.html` for staff and emails
   `STAFF_REVIEW_EMAIL` (team@hexarch.org). Level 100 is never published. Declined photos nobody asks about are deleted
-  after 30 days. Covers and profile pictures are checked as they're added (422, `code: "nsfw"` when explicit).
+  after 30 days. Covers and profile pictures are checked as they're added (422 from level 75: `code: "too-suggestive"` at 75, `"nsfw"` above it).
 - New photos skip duplicates (the same file twice in one album), and their originals are stored in S3
   Intelligent-Tiering (the same speed, cheaper once a photo hasn't been opened for a while).
 - 5 wrong passwords in 15 minutes from one address (IP) stop that address for that account until the 15 minutes are up; 30 from everywhere together stop all of them (`services/loginGuard.js`). Resetting the password lifts it. The owner, somewhere else, isn't locked out by a stranger's tries.

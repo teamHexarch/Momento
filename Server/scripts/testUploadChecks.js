@@ -1,5 +1,5 @@
-// The nudity check for album photos (AWS Rekognition, services/uploadChecks.js): level 0-75 publishes (from level 25
-// only if nobody may be under 18), 85-95 is declined and private, and only "Request review" sends one to staff
+// The nudity check for album photos (AWS Rekognition, services/uploadChecks.js): level 0-50 publishes (from level 25
+// only if nobody may be under 18), 75 waits for staff, 85-95 is declined and private, and only "Request review" sends one to staff
 // (emailing them). Rekognition's answers come from stand-ins, so nothing is sent to AWS.
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -52,10 +52,12 @@ const today = new Date().toISOString().slice(0, 10);
 rk.useAgeDetector(async () => ADULTS);
 
 try {
-  // ---- The levels: 0-75 publish, 85/95 declined (review possible unless very sure), 100 never ----
+  // ---- The levels: 0-50 publish, 75 waits for staff, 85/95 declined (review possible unless very sure), 100 never ----
   const scored = (labels) => ({ engine: 'rekognition', labels, ...rk.levelOf(labels) });
   assert.deepEqual(routeScore(scored([])), { action: 'allow', level: 0 });
   assert.equal(routeScore(scored([{ name: 'Swimwear or Underwear', confidence: 90 }])).action, 'allow', 'swimwear publishes');
+  assert.equal(routeScore(scored([{ name: 'Revealing Clothes', confidence: 90 }])).action, 'allow', 'level 50 publishes');
+  assert.deepEqual(routeScore(scored([{ name: 'Sexual Situations', confidence: 90 }])), { action: 'decline', staff: true, level: 75 }, 'level 75 waits for staff');
   assert.equal(routeScore(scored(UNSURE)).action, 'decline');
   assert.equal(routeScore(scored(UNSURE)).explicit, false);
   assert.equal(routeScore(scored([{ name: 'Partial Nudity', confidence: 92 }])).explicit, true, 'very sure 85: no review');
@@ -365,7 +367,7 @@ try {
   assert.equal(status.rekognition.labels['partial nudity'].threshold, 70);
   await request('/api/admin/moderation-status/relearn', 404, staff, 'POST', {});   // nothing to relearn any more
   console.log = log;
-  console.log(`Passed: photo checks (${checks} requests): levels 0-75 publish, possible minors go to staff, 85-95 are declined and private, Request review sends them to staff with an email, staff decide, 30-day clean-up, background queue and check failures.`);
+  console.log(`Passed: photo checks (${checks} requests): levels 0-50 publish, 75 waits for staff, possible minors go to staff, 85-95 are declined and private, Request review sends them to staff with an email, staff decide, 30-day clean-up, background queue and check failures.`);
 } finally {
   console.log = log;
   server.closeAllConnections();

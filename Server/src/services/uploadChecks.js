@@ -19,7 +19,8 @@ import { sanitizePhoto } from './imageService.js';
 // For each photo:
 //   1. its location data is removed and its previews made (sanitizePhoto);
 //   2. Rekognition scores its preview, and the level decides:
-//        0-75  published at once (from level 25, only if nobody in it may be under 18: the minors check below)
+//        0-50  published at once (from level 25, only if nobody in it may be under 18: the minors check below)
+//        75    private, and straight to staff, who decide (never if someone in it may be under 18)
 //        85/95 private; the uploader can ask for a review (a level the check is very sure of has no review)
 //        100   private for good: no Request review, and staff can't publish it
 //   3. a declined photo stays private. The uploader sees "Declined" with a Request review button
@@ -154,7 +155,7 @@ export async function tellHostHeld({ album, user }) {
 }
 
 // Straight to staff, as if the uploader had asked (privacyController.requestReview): due 2 working days after the
-// upload, and staff are emailed with a link to it. Used by the minors check (someone in it may be under 18).
+// upload, and staff are emailed with a link to it. Used for level 75, and when someone in it may be under 18.
 async function holdForStaff(job) {
   const { dueDay } = await import('../utils/workingDays.js');
   const before = await ModerationDecision.findOneAndUpdate({ _id: job._id, status: 'final' },
@@ -163,7 +164,7 @@ async function holdForStaff(job) {
   await tellHostHeld(job);
   const user = await User.findById(job.user, 'name email');
   const { tellStaffAboutReview } = await import('./reviewAlerts.js');
-  tellStaffAboutReview({ decision: { ...before.toObject(), id: before.id }, fileName: job.originalName, user })
+  tellStaffAboutReview({ decision: { ...before.toObject(), id: before.id }, fileName: job.originalName, user, held: true })
     .catch((err) => console.error(`Photo ${job.id} is held for staff, but the staff email failed: ${err.message}`));
 }
 
@@ -226,12 +227,12 @@ export async function processCheck(step, infer = classify, only, ages = minorsCh
     console.log('Photo check %s: %s, %d ms in all', job.id, Object.entries(times).map(([k, v]) => `${k} ${v} ms`).join(', '), Date.now() - started);
     let { action, explicit = false, staff = false, sure = false, level } = routeScore(scores);
     // Minors check: a photo that would publish at level 25+ waits for staff if anyone in it may be under 18. One at
-    // level 85 or 95 stays private anyway: its ages are asked so that staff can't approve a possible minor (W-27)
+    // level 75, 85 or 95 is private anyway: its ages are asked so that staff can't approve a possible minor (W-27)
     let minors = null;
-    const refused = [85, 95].includes(level);
-    if (action === 'allow' || refused) {
+    const refused = [85, 95].includes(level), above = level > rekognition.PUBLISH_MAX;
+    if (action === 'allow' || staff || refused) {
       minors = await ages(image, level);
-      if (minors?.minor && !refused) { action = 'decline'; staff = true; }
+      if (minors?.minor && !above) { action = 'decline'; staff = true; }
     }
     const entry = { stage: 1, model: MODEL_NAME, scores, action, level, ...((staff || minors?.minor) && { rule: minors?.minor ? 'minor' : 'staff' }),
       ...(minors && { ages: minors.ages }) };
@@ -241,11 +242,11 @@ export async function processCheck(step, infer = classify, only, ages = minorsCh
       const reason = minors?.minor ? `Level ${level}: someone in it may be under 18, ${staff ? 'waiting for staff' : 'kept private'}`
         : explicit && sure ? `Level ${level}: kept private, the check is very sure (no review)`
         : explicit ? 'Level 100: nudity or explicit content'
-        : staff ? `Level ${level}: waiting for staff`
+        : staff ? `Level ${level}: suggestive, waiting for staff`
         : level !== undefined ? `Level ${level}: near-nude or nude, kept private` : 'The automatic check couldn’t read this photo';
-      await decline(job, owns, { scores, entry, explicit, staff, reason, minor: refused ? minors?.minor : undefined });
+      await decline(job, owns, { scores, entry, explicit, staff, reason, minor: above ? minors?.minor : undefined });
       // Rekognition decides on its own: a level 85 or 95 it isn't very sure about gets the second, closer look at
-      // once (no one has to ask), and is published if that comes out at 75 or below
+      // once (no one has to ask), and is published if that comes out at 50 or below
       if (!explicit && refused) await secondLookDecides(job.id).catch((err) => console.error('Second look: %s', err.message));
     }
   } catch (error) {
@@ -321,7 +322,7 @@ export async function secondLook(checkId) {
   return { ...look, ...(minors && { minor: minors.minor, ages: minors.ages }) };
 }
 
-// The second look, deciding: at level 75 or below the photo is published (decision 'allowed' by 'Automatic second
+// The second look, deciding: at level 50 or below the photo is published (decision 'allowed' by 'Automatic second
 // look'), unless someone in it may be under 18 (either look); otherwise what it found is kept for staff. True when it
 // published.
 export async function secondLookDecides(checkId, { userId } = {}) {
