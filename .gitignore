@@ -29,3 +29,16 @@ Client/playwright-report/
 SECURITY_AUDIT.md
 REPORT.md
 /report/
+
+# Backend security audit: kept on the PC only
+.env
+/reports/
+.court/
+APP_BACKEND_SECURITY_AUDIT.md
+APP_BACKEND_FULL_REPORT.*
+/Server/tmp-uploads/
+/Server/test-uploads/
+/Server/tmp/uploads/
+/Server/.tmp/uploads/
+/tmp-uploads/
+/test-uploads/
