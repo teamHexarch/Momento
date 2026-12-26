@@ -41,8 +41,8 @@ async function mayBeMinor(buffer, level) {
 const isRefused = (scores) => scores?.engine === 'rekognition' && scores.level >= REFUSE_LEVEL;
 
 // ---- Automatic decisions are recorded (models/ModerationDecision.js) ----
-// Which model and level refused what, with its scores. An album photo staff looked at and allowed passes next time
-// (only album photos: nobody could see the others, W-26).
+// Which model and level refused what, with its scores. An album photo staff looked at and allowed passes next time, in
+// albums only (uploadChecks.js): it's still refused as a cover, profile picture or competition entry, as the Terms say.
 export async function isAllowedFile(hash) {
   const { ModerationDecision } = await import('../models/ModerationDecision.js');
   return Boolean(await ModerationDecision.exists({ hash, kind: 'photo', status: 'allowed' }));
@@ -58,7 +58,6 @@ export async function judge(buffer, ctx) {
   const minor = !isRefused(scores) && await mayBeMinor(buffer, level);
   if (!isRefused(scores) && !minor) return { blocked: false, level };
   const hash = ctx.hash || sha256(buffer);
-  if (await isAllowedFile(hash)) return { blocked: false, level };
   const { ModerationDecision } = await import('../models/ModerationDecision.js');
   await ModerationDecision.create({ user: ctx.user, album: ctx.album, kind: ctx.kind, hash, model: MODEL_NAME, threshold: threshold(), scores,
     autoLevel: level, ...(minor ? { minor, reason: `Level ${level}: someone in it may be under 18` } : level === 75 && { reason: 'Level 75: suggestive' }) });

@@ -157,7 +157,7 @@ export async function decisions(req, res) {
   }) });
 }
 // POST /api/admin/moderation/:id  { allow: true|false, severity: 0|25|50|75|85|95|100, reasons?: ['clothed', ...] }
-// Allowed: that exact file passes the check next time. Refused with an error: a picture nobody can see (409 no-picture), a
+// Allowed: that exact file passes the check next time, in albums only. Refused with an error: a picture nobody can see (409 no-picture), a
 // possible minor (403 may-be-minor), and a refused photo this person hasn't loaded (409 view-first). The severity (Momento's content level) is always required.
 // Keeping a photo private also needs at least one reason (utils/reviewReasons.js: what is shown, what is happening,
 // the context); publishing needs none. Staff may keep any
