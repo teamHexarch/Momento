@@ -961,7 +961,7 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
       card.dataset.fit = need <= card.clientHeight + 1 ? '1' : '';
     };
     const fitWindows = () => {
-      for (const card of document.querySelectorAll<HTMLElement>('dialog[open] :is(.acct-card, .auth-card, .vgate-card)')) {
+      for (const card of document.querySelectorAll<HTMLElement>('dialog[open] :is(.acct-card, .auth-scroll, .vgate-card)')) {
         if (!watched.has(card)) { watched.add(card); new ResizeObserver(() => fit(card)).observe(card); }
         fit(card);
       }
@@ -989,7 +989,9 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
         canvases.forEach((c) => { c.style.display = ''; });
       });
     };
-    new MutationObserver(() => { setTimeout(fitWindows, 150); setTimeout(fitWindows, 700); [100, 400, 900, 1600, 2600].forEach((ms) => setTimeout(compact, ms)); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+    const opened = () => { setTimeout(fitWindows, 150); setTimeout(fitWindows, 700); [100, 400, 900, 1600, 2600].forEach((ms) => setTimeout(compact, ms)); };
+    if (document.querySelector('dialog[open]')) { behind(); opened(); }   // a window opened before the glass had started
+    new MutationObserver(opened).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
     addEventListener('resize', () => { fitWindows(); compact(); });
     const grown = new MutationObserver(() => { if (started && !queued) queued = requestAnimationFrame(scan); });
     grown.observe(document.body, { childList: true, subtree: true });

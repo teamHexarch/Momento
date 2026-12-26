@@ -21,6 +21,9 @@ export function setUpAuth(): () => void {
   const dialog = $<HTMLDialogElement>('authDialog');
   const form = $<HTMLFormElement>('authForm');
   const body = form.querySelector<HTMLElement>('.auth-body')!;
+  const scroller = form.querySelector<HTMLElement>('.auth-scroll')!;
+  // On a short screen the form scrolls under the heading: its top fades by as much as has gone under, up to 36px
+  on(scroller, 'scroll', () => scroller.style.setProperty('--fade', `${Math.min(36, Math.max(0, scroller.scrollTop))}px`));
   const done = $('authDone');
   const title = $('authTitle');
   const sub = $('authSub');
@@ -213,7 +216,7 @@ export function setUpAuth(): () => void {
     }
     scanNote.hidden = !fromScan;
     skip.hidden = !fromScan;
-    body.hidden = false; done.hidden = true;
+    showStep('form'); done.hidden = true;
     setMode(opts.mode || 'signup');
     // The custom cursor can't draw above a modal, so the normal cursor comes back
     document.documentElement.classList.remove('has-cursor');
@@ -267,6 +270,13 @@ export function setUpAuth(): () => void {
   // account (POST /api/auth/google): a new account, or the existing one with that email.
   const googleBtn = form.querySelector<HTMLButtonElement>('.auth-alt[data-provider="Google"]')!;
   const deviceStep = $('deviceStep');
+  const deviceTitle = $('deviceTitle');
+  // The form, or the code and devices step: each has its own heading in the window's top row, which doesn't scroll
+  function showStep(step: 'form' | 'device') {
+    title.hidden = body.hidden = step === 'device';
+    deviceTitle.hidden = deviceStep.hidden = step === 'form';
+    dialog.setAttribute('aria-labelledby', step === 'form' ? 'authTitle' : 'deviceTitle');
+  }
   const deviceHelp = $('deviceHelp');
   const deviceAction = $<HTMLButtonElement>('deviceAction');
   const deviceCode = $<HTMLInputElement>('deviceCode');
@@ -300,16 +310,14 @@ export function setUpAuth(): () => void {
   function loginError(err: Err) {
     if (err.signup && dialog.open) { showSignupCode(err.signup); return; }
     if (!err.challenge || !dialog.open) { showError(err.message); return; }
-    $('deviceTitle').textContent = 'Three devices are logged in';
+    deviceTitle.textContent = 'Three devices are logged in';
     challenge = err.challenge;
     ticket = null;
     field('password').value = '';
     setCode('');
     choices.replaceChildren();
     codeField.hidden = resend.hidden = true;
-    body.hidden = true;
-    deviceStep.hidden = false;
-    dialog.setAttribute('aria-labelledby', 'deviceTitle');
+    showStep('device');
     deviceHelp.textContent = 'Verify your email to choose which device to log out.';
     deviceError.textContent = '';
     deviceAction.textContent = 'Email me a code';
@@ -326,10 +334,9 @@ export function setUpAuth(): () => void {
     field('password').value = '';
     hideCaptcha();
     choices.replaceChildren();
-    body.hidden = true;
-    deviceStep.hidden = codeField.hidden = resend.hidden = back.hidden = false;
-    dialog.setAttribute('aria-labelledby', 'deviceTitle');
-    $('deviceTitle').textContent = 'Check your email';
+    showStep('device');
+    codeField.hidden = resend.hidden = back.hidden = false;
+    deviceTitle.textContent = 'Check your email';
     deviceHelp.textContent = `We sent an email to ${signup.email}. Type the 6-digit code from it here. If it isn’t there, look in spam.`;
     deviceError.textContent = '';
     deviceAction.textContent = 'Finish signing up';
@@ -340,9 +347,8 @@ export function setUpAuth(): () => void {
   // Back to the form, with the message (if any) under it
   function leaveSignupCode(message = '') {
     waiting = null;
-    deviceStep.hidden = back.hidden = true;
-    body.hidden = false;
-    dialog.setAttribute('aria-labelledby', 'authTitle');
+    back.hidden = true;
+    showStep('form');
     setMode('signup');
     if (message) showError(message);
     field('email').focus();
@@ -394,8 +400,7 @@ export function setUpAuth(): () => void {
     challenge = ticket = null;
     waiting = null;
     back.hidden = true;
-    deviceStep.hidden = true;
-    dialog.setAttribute('aria-labelledby', 'authTitle');
+    showStep('form');
   });
   async function deviceRequest(step: 'code' | 'verify' | 'replace') {
     const current = challenge;
