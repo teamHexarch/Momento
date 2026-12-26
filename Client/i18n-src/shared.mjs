@@ -213,6 +213,13 @@ export default {
   "Minutes": ["分钟", "मिनट", "Minutos", "الدقائق", "Minutes", "মিনিট", "Minutos", "Минуты", "منٹ", "分鐘", "Menit"],
   "AM or PM": ["上午或下午", "AM या PM", "a. m. o p. m.", "ص أو م", "Matin ou après-midi", "AM বা PM", "AM ou PM", "До или после полудня", "AM یا PM", "上晝定下晝", "AM atau PM"],
   "Choose a time": ["选择时间", "समय चुनें", "Elige una hora", "اختر وقتًا", "Choisissez une heure", "একটি সময় বেছে নিন", "Escolha um horário", "Выберите время", "وقت چنیں", "揀時間", "Pilih waktu"],
+  "Choose your date of birth": ["选择出生日期", "अपनी जन्मतिथि चुनें", "Elige tu fecha de nacimiento", "اختر تاريخ ميلادك", "Choisissez votre date de naissance", "আপনার জন্মতারিখ বেছে নিন", "Escolha a sua data de nascimento", "Выберите дату рождения", "اپنی تاریخِ پیدائش چنیں", "揀出生日期", "Pilih tanggal lahir Anda"],
+  "Choose a year": ["选择年份", "साल चुनें", "Elige un año", "اختر السنة", "Choisissez une année", "বছর বেছে নিন", "Escolha um ano", "Выберите год", "سال چنیں", "揀年份", "Pilih tahun"],
+  "Choose a month": ["选择月份", "महीना चुनें", "Elige un mes", "اختر الشهر", "Choisissez un mois", "মাস বেছে নিন", "Escolha um mês", "Выберите месяц", "مہینہ چنیں", "揀月份", "Pilih bulan"],
+  "Earlier years": ["更早的年份", "पहले के साल", "Años anteriores", "سنوات أقدم", "Années précédentes", "আগের বছরগুলো", "Anos anteriores", "Более ранние годы", "پہلے کے سال", "更早嘅年份", "Tahun-tahun sebelumnya"],
+  "Later years": ["更晚的年份", "बाद के साल", "Años posteriores", "سنوات أحدث", "Années suivantes", "পরের বছরগুলো", "Anos posteriores", "Более поздние годы", "بعد کے سال", "更遲嘅年份", "Tahun-tahun berikutnya"],
+  "Previous year": ["上一年", "पिछला साल", "Año anterior", "السنة السابقة", "Année précédente", "আগের বছর", "Ano anterior", "Предыдущий год", "پچھلا سال", "上一年", "Tahun sebelumnya"],
+  "Next year": ["下一年", "अगला साल", "Año siguiente", "السنة التالية", "Année suivante", "পরের বছর", "Ano seguinte", "Следующий год", "اگلا سال", "下一年", "Tahun berikutnya"],
   "Choose a date": ["选择日期", "तारीख चुनें", "Elige una fecha", "اختر تاريخًا", "Choisissez une date", "একটি তারিখ বেছে নিন", "Escolha uma data", "Выберите дату", "تاریخ چنیں", "揀日期", "Pilih tanggal"],
   "Choose a date and time": ["选择日期和时间", "तारीख और समय चुनें", "Elige fecha y hora", "اختر التاريخ والوقت", "Choisissez une date et une heure", "তারিখ ও সময় বেছে নিন", "Escolha data e horário", "Выберите дату и время", "تاریخ اور وقت چنیں", "揀日期同時間", "Pilih tanggal dan waktu"],
 

@@ -2,6 +2,7 @@
 // and the flows that load from other addresses (sign-up's reCAPTCHA and Google sign-in, the Events globe and its
 // tiles, the album and its Games, the event form's venue search, which works without Google Maps, as on the live site). Any block fails the test. Also
 // checks that the policy is really there and that an injected inline script can't run.
+import { pickBirth } from './pick-birth.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,7 +50,7 @@ test('signed out: every page loads with nothing blocked, sign-up loads reCAPTCHA
   await form.locator('[name="name"]').fill('Policy Check');
   await form.locator('[name="email"]').fill('policy-check@example.invalid');
   await form.locator('[name="password"]').fill('Policy-check-123');
-  await form.locator('[name="birthDate"]').fill('1990-01-01');
+  await pickBirth(page, form, '1990-01-01');
   await form.locator('[type="submit"]').click();
   await expect(page.locator('iframe[src*="/recaptcha/"]').first()).toBeAttached({ timeout: 20000 });
   await settle(page, 3000);

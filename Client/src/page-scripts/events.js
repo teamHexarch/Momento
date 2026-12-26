@@ -1386,7 +1386,7 @@ export default function start() {
         const more = g.members.length - shown.length;
         const albums = g.albums.map((a) => `
           <a class="gra" href="albums#album=${encodeURIComponent(a.id)}" aria-label="${esc(a.name)}, ${esc(dateOf(a))}, ${plural(a.photos, 'photo', 'photos')}">
-            <span class="gra-pic">${evCover(a) ? `<img src="${esc(evCover(a))}" alt="" loading="lazy">` : '<span class="gra-none">No photos yet</span>'}${a.live ? '<span class="gra-live"><i></i>Live</span>' : ''}</span>
+            <span class="gra-pic">${evCover(a) ? `<img src="${esc(evCover(a))}" alt="" loading="lazy">` : '<span class="gra-none">No photos yet</span>'}${a.live ? '<span class="gra-live"><i></i>Live now</span>' : ''}</span>
             <b>${esc(a.name)}</b>
             <small>${esc(dateOf(a))}, ${plural(a.photos, 'photo', 'photos')}</small>
             <small>${a.hostIsYou ? 'You’re hosting' : `Host: ${esc(a.hostName)}`}</small>

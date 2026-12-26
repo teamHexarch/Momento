@@ -773,7 +773,14 @@ html:root:root:root:root:root[data-theme="dark"] .mp { background-color: #10222A
 html:root:root:root .pw-wrap:has(glass-input) { position: relative; display: block; }
 html:root:root:root:root:root .pw-wrap:has(glass-input) > .pw-eye { position: absolute; top: 50%; right: .45rem; translate: 0 -50%; margin: 0; z-index: 3; }
 html:root:root:root .pw-wrap:has(glass-input) glass-input input { padding-inline-end: 3rem; }
-/* fields the library does not draw (date of birth): the same white pill as the fields beside them */
+/* date of birth opens Momento's own calendar (assets/pickers.js), so the library lays plain glass under it: the same pill, height and tint as the fields beside it */
+html:root:root:root:root:root:root:root:root:root:root[data-glass] .auth-field input.mp-on { height: 3rem; border-radius: 999px !important; padding-inline-start: 1.1rem !important; }
+html:root:root:root:root:root:root:root:root:root:root[data-glass]:not([data-theme="dark"]) .auth-field input.mp-on { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235C596B' stroke-width='2' stroke-linecap='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='3'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E") right 16px center / 18px no-repeat, linear-gradient(rgba(255, 255, 255, .88), rgba(255, 255, 255, .88)) !important; box-shadow: inset 0 0 0 1px rgba(40, 60, 70, .08) !important; }
+html:root:root:root:root:root:root:root:root:root:root[data-glass][data-theme="dark"] .auth-field input.mp-on { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C9C4D8' stroke-width='2' stroke-linecap='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='3'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E") right 16px center / 18px no-repeat, linear-gradient(90deg, rgba(38, 72, 80, .86), rgba(22, 66, 78, .9) 45%) !important; }
+html:root:root:root:root:root:root:root:root:root:root[data-glass] .auth-field glass-under::after { content: none; }   /* (its icon is on the field itself) */
+/* phones, light: the fields' sheen had painted over its calendar icon */
+html:root:root:root:root:root:root:root:root:not([data-glass]):not([data-theme="dark"]) .auth-field input.mp-on { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235C596B' stroke-width='2' stroke-linecap='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='3'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E") right .95rem center / 17px no-repeat, var(--lg-sheen) !important; }
+/* fields the library does not draw (a plain date field): the same white pill as the fields beside them */
 html:root:root:root:root:root:root:root:root:root:root[data-glass]:not([data-theme="dark"]) :is(.auth-card, .modal-card, .acct-card, .vgate-card) input[type="date"] {
   height: 3rem; border-radius: 999px; padding-inline: 1.1rem;
   background: linear-gradient(180deg, rgba(255, 255, 255, .98), rgba(255, 255, 255, .86)) !important;
@@ -835,8 +842,9 @@ html:root:root:root:root:root:root:root:root:root:root .kit-themes .kit-track [r
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .me-slot { margin-left: auto; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .nav-wrap { position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); top: auto; z-index: 100; flex: none; order: 0; display: flex; justify-content: center; min-width: 0; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .nav-wrap > :is(.nav, glass-nav) { flex: 1 1 auto; max-width: 27rem; min-width: 0; }
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .nav-wrap > .nav { display: flex; align-items: stretch; padding: 3px; }
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .nav-wrap > .nav > :is(.nav-split, .nav-item) { flex: 1 1 0; min-width: 0; display: flex; }
+  /* (as tall as the glass bar that takes its place a few seconds later: any shorter and the names sat on its lower edge, then jumped) */
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .nav-wrap > .nav { display: flex; align-items: stretch; box-sizing: border-box; height: 56px !important; padding: 3px !important; clip-path: inset(0 round 28px); }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .nav-wrap > .nav > :is(.nav-split, .nav-item) { flex: 1 1 0; min-width: 0; height: 100% !important; box-sizing: border-box; display: flex; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .nav .nav-split > .nav-home { flex: 1; min-width: 0; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .nav :is(.nav-item, .nav-home) { flex-direction: column; justify-content: center; align-items: center; gap: .15rem !important; padding: .3rem .15rem !important; min-height: 48px; font-size: .68rem !important; line-height: 1.2; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root #header .nav :is(.nav-item, .nav-home) svg { display: block !important; }
@@ -1037,6 +1045,16 @@ html:root:root:root:root:root:root:root:root:root:root:root:root :is(.cover .tag
 html:root:root:root:root:root:root:root:root:root:root:root:root :is(.cover .tag.status, .live-media .tag.status, .live-media .live-pill) i, html:root:root:root:root:root:root:root:root:root:root:root:root :is(.tag.live, .live-pill) i::after { background: #4ADE9C; }
 html:root:root:root:root:root:root:root:root:root:root:root:root :is(.cover, .live-media) .tag.closing i { background: #FF6B6B; }
 /* (green is only for Live now) */
+/* Live now: one look wherever it appears (album covers, My albums' big card, event cards, groups, the group panel, album settings, games) */
+html:root:root:root:root:root:root:root:root:root:root:root:root :is(.tag.status.live, .live-pill.is-live, .evc-tag, .gt-live, .gra-live, .eh-state.is-live, .live-tag) { display: inline-flex; align-items: center; gap: .45rem; box-sizing: border-box; width: max-content; max-width: 100%; padding: .34rem .8rem .34rem .65rem; border: 1px solid rgba(255, 255, 255, .28) !important; border-radius: 100px; background: #0b2a28 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; color: #fff !important; font: 700 13.5px/1.35 var(--font-main); letter-spacing: 0; text-shadow: none; white-space: nowrap; }
+html:root:root:root:root:root:root:root:root:root:root:root:root .evc-tag.evc-tag.evc-tag:not(.is-live) { padding-inline: .75rem; }
+html:root:root:root:root:root:root:root:root:root:root:root:root :is(.evc-tag.evc-tag.evc-tag, .gra-live) { max-width: calc(100% - .8rem); overflow: hidden; }   /* (a longer language never runs off the picture) */
+html:root:root:root:root:root:root:root:root:root:root:root:root :is(.tag.status.live, .live-pill.is-live, .evc-tag.is-live, .gt-live, .gra-live, .eh-state.is-live, .live-tag) > i { position: relative; flex: none; width: 9px; height: 9px; margin: 0; border-radius: 50%; background: #4ADE9C; animation: none; }
+html:root:root:root:root:root:root:root:root:root:root:root:root :is(.tag.status.live, .live-pill.is-live, .evc-tag.is-live, .gt-live, .gra-live, .eh-state.is-live, .live-tag) > i::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: #4ADE9C; opacity: 0; animation: live-now-ring 1.8s ease-out infinite; }
+html:root:root:root:root:root:root:root:root:root:root:root:root :is(.gm-gtext, .arc-txt) .live-tag { margin-top: .25rem; }
+@keyframes live-now-ring { from { transform: scale(1); opacity: .6; } to { transform: scale(3.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { html:root:root:root:root:root:root:root:root:root:root:root:root :is(.tag.status.live, .live-pill.is-live, .evc-tag.is-live, .gt-live, .gra-live, .eh-state.is-live, .live-tag) > i::after { animation: none; } }
+@media (max-width: 600px) { html:root:root:root:root:root:root:root:root:root:root:root:root :is(.tag.status.live, .live-pill.is-live, .evc-tag, .gt-live, .gra-live, .eh-state.is-live, .live-tag) { font-size: 13px; } }
 html:root:root:root:root:root:root:root:root:root:root:root:root :is(.cover, .live-media) .tag.status:is(.soon, .kept) i { background: #C3D3CF; }
 @media (max-width: 600px) { html:root:root:root:root:root:root:root:root:root:root:root:root .cover .tag { font-size: 13px; } }
 

@@ -50,6 +50,11 @@
     .mp-btn:focus-visible { outline: 2px solid var(--focus-ring, #14332E); outline-offset: 1px; }
     .mp-btn:disabled { opacity: .3; cursor: default; background: none; transform: none; }
     .mp-week, .mp-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: .1rem; }
+    /* A birth date: the year first, then the month, then the day; the title goes back to the years */
+    .mp-title.mp-btn { display: inline-flex; align-items: center; gap: .3rem; min-width: 0; height: 2.4rem; margin-inline-start: -.5rem; padding: 0 .7rem; border-radius: 100px; font-size: .98rem; font-weight: 700; }
+    .mp-pick { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 1fr; gap: .25rem; height: 16.6rem; }
+    .mp-pick.is-months { grid-template-columns: repeat(3, 1fr); }
+    .mp-pick .mp-btn { width: 100%; min-width: 0; height: 100%; border-radius: 14px; font-size: .95rem; }
     .mp-week span { display: grid; place-items: center; height: 1.9rem; color: var(--slate, #2F4F48); font-size: .74rem; font-weight: 650; }
     .mp-days .mp-btn { width: 100%; height: 2.35rem; border-radius: 12px; }
     .mp-days .is-out { color: var(--stone, #8E9896); }
@@ -90,7 +95,16 @@
     :root[data-theme="dark"] .mp-cal + .mp-time { border-left-color: rgba(255, 255, 255, .1); }
     :root[data-theme="dark"] .mp-foot { border-top-color: rgba(255, 255, 255, .08); }
     /* Phones: bigger targets, and date over time when both are asked for */
-    @media (pointer: coarse) { .mp-days .mp-btn { height: 2.6rem; } .mp-ampm .mp-btn { height: 2rem; } }
+    @media (pointer: coarse) { .mp-days .mp-btn { height: 2.6rem; } .mp-ampm .mp-btn { height: 2rem; } .mp-pick { height: 18.1rem; } }
+    /* Not enough room above or below the field: tighter rows, and no week that is all another month, so Today and Done stay in sight */
+    .mp.is-short { padding-block: .45rem; }
+    .mp.is-short .mp-head { padding-block: 0 .15rem; }
+    .mp.is-short .mp-week span { height: 1.5rem; }
+    .mp.is-short .mp-days .mp-btn { height: 2rem; }
+    .mp.is-short .mp-days .is-tail { display: none; }
+    .mp.is-short .mp-pick { height: 11.6rem; }
+    .mp.is-short .mp-foot { margin-top: .3rem; padding-top: .35rem; }
+    .mp.is-short .mp-foot .mp-btn { height: 2.2rem; }
     @media (max-width: 480px) {
       .mp-body.is-both { flex-direction: column; align-items: center; }
       .mp-body.is-both .mp-time { align-self: stretch; }
@@ -120,8 +134,9 @@
 
   const valueDesc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
   // 2026-11-25 → "Wed 25 Nov 2026"; 19:00 → "7:00 pm"; 2026-11-25T19:00 → "Wed 25 Nov 2026, 7:00 pm"
-  function fmtValue(kind, v) {
+  function fmtValue(kind, v, birth) {
     if (!v) return '';
+    if (birth && parseDate(v)) return parseDate(v).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
     const d = kind === 'time' ? null : parseDate(v);
     const t = kind === 'date' ? null : parseTime(kind === 'time' ? v : v.split('T')[1]);
     const day = d ? d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : '';
@@ -157,36 +172,101 @@
     foot.className = 'mp-foot';
     const btn = (label, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'mp-btn ' + cls; b.textContent = label; b.addEventListener('click', fn); return b; };
     if (!input.required && input.value) foot.append(btn('Clear', 'mp-clear', () => { emit(input, ''); close(true); }));
-    if (kind !== 'time') foot.append(btn('Today', 'mp-today', () => { const t = new Date(); cur.view = new Date(t.getFullYear(), t.getMonth(), 1); pickDay(t, true); }));
+    if (kind !== 'time' && !cur.birth) foot.append(btn('Today', 'mp-today', () => { const t = new Date(); cur.view = new Date(t.getFullYear(), t.getMonth(), 1); pickDay(t, true); }));
     foot.append(document.createElement('span'));
     foot.append(btn('Done', 'mp-done', () => close(true)));
     el.replaceChildren(...(quick ? [quick] : []), body, foot);
   }
 
+  // ---- A birth date: years, then months ----
+  // Twenty years at a time (1990 to 2009 first), then the twelve months. What lies wholly after today (or before 1900) can't be chosen
+  const YEARS = 20;
+  const monthName = (m) => new Date(2000, m, 1).toLocaleDateString('en-GB', { month: 'short' });   // (in the site's language: assets/i18n.js)
+  const spanOk = (input, from, to) => { const min = parseDate(input.min), max = parseDate(input.max); return !(min && to < min) && !(max && from > max); };
+  const yearOk = (y) => spanOk(cur.input, new Date(y, 0, 1), new Date(y, 11, 31));
+  const monthOk = (y, m) => spanOk(cur.input, new Date(y, m, 1), new Date(y, m + 1, 0));
+  const arrows = (names) => `<span class="mp-nav">
+      <button class="mp-btn" type="button" data-step="-1" aria-label="${names[0]}">${SVG('<path d="M15 6l-6 6 6 6"/>')}</button>
+      <button class="mp-btn" type="button" data-step="1" aria-label="${names[1]}">${SVG('<path d="M9 6l6 6-6 6"/>')}</button></span>`;
+  function toYears() { cur.page = cur.view.getFullYear() - (((cur.view.getFullYear() - 1990) % YEARS) + YEARS) % YEARS; cur.pane = 'years'; rebuild('.mp-pick [tabindex="0"]'); }
+  // the title as a way back: a small arrow says it can be pressed
+  function toYearsFrom(title) { title.insertAdjacentHTML('beforeend', SVG('<path d="M6 9l6 6 6-6"/>', 15)); title.addEventListener('click', toYears); }
+  function pickPane() {
+    const years = cur.pane === 'years', year = cur.view.getFullYear();
+    const box = document.createElement('div');
+    box.className = 'mp-cal';
+    box.innerHTML = `<div class="mp-head">${years ? '<span class="mp-title" aria-live="polite"></span>' : '<button class="mp-title mp-btn" type="button"></button>'}${arrows(years ? ['Earlier years', 'Later years'] : ['Previous year', 'Next year'])}</div>
+      <div class="mp-pick${years ? '' : ' is-months'}" role="group" aria-label="${years ? 'Choose a year' : 'Choose a month'}"></div>`;
+    const title = box.querySelector('.mp-title'), grid = box.querySelector('.mp-pick');
+    title.textContent = years ? 'Choose a year' : year;
+    if (!years) toYearsFrom(title);
+    const size = years ? YEARS : 12, first = years ? cur.page : 0, ok = (n) => (years ? yearOk(n) : monthOk(year, n));
+    const on = cur.date ? (years ? cur.date.getFullYear() : cur.date.getFullYear() === year ? cur.date.getMonth() : -1) : -1;
+    const choose = (n) => { cur.view = new Date(years ? n : year, years ? 0 : n, 1); cur.pane = years ? 'months' : 'days'; cur.focusDay = null; rebuild(years ? '.mp-pick [tabindex="0"]' : '.mp-days [tabindex="0"]'); };
+    for (let n = first; n < first + size; n++) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'mp-btn'; b.dataset.n = n; b.tabIndex = -1;
+      b.textContent = years ? n : monthName(n);
+      b.disabled = !ok(n);
+      b.setAttribute('aria-pressed', n === on);
+      b.addEventListener('click', () => choose(n));
+      grid.append(b);
+    }
+    const start = grid.querySelector(`[data-n="${cur.focusN}"]:not(:disabled)`) || grid.querySelector('[aria-pressed="true"]') || grid.querySelector('.mp-btn:not(:disabled)');
+    cur.focusN = null;
+    if (start) start.tabIndex = 0;
+    const turn = (by) => { if (years) cur.page += by * YEARS; else cur.view = new Date(year + by, 0, 1); };
+    box.querySelectorAll('[data-step]').forEach((b) => {
+      const by = +b.dataset.step;
+      b.disabled = years ? !(by < 0 ? yearOk(first - 1) : yearOk(first + size)) : !yearOk(year + by);
+      b.addEventListener('click', () => { turn(by); rebuild(`[data-step="${by}"]:not(:disabled), .mp-pick [tabindex="0"]`); });
+    });
+    grid.addEventListener('keydown', (e) => {
+      const at = e.target.closest('[data-n]'), row = years ? 4 : 3;
+      const move = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -row, ArrowDown: row }[e.key];
+      if (!at || !move) return;
+      e.preventDefault();
+      const n = +at.dataset.n + move;
+      if (years ? !yearOk(n) : !monthOk(year, n)) return;
+      if (n < first || n >= first + size) { cur.focusN = years ? n : (n + 12) % 12; turn(n < first ? -1 : 1); rebuild('.mp-pick [tabindex="0"]'); return; }
+      at.tabIndex = -1;
+      const to = grid.querySelector(`[data-n="${n}"]`); to.tabIndex = 0; to.focus();
+    });
+    return box;
+  }
+
   function calendar() {
+    if (cur.birth && cur.pane !== 'days') return pickPane();
     const { input } = cur;
     const box = document.createElement('div');
     box.className = 'mp-cal';
     const view = cur.view;
     const title = view.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-    box.innerHTML = `<div class="mp-head"><span class="mp-title" aria-live="polite"></span><span class="mp-nav">
+    box.innerHTML = `<div class="mp-head">${cur.birth ? '<button class="mp-title mp-btn" type="button"></button>' : '<span class="mp-title" aria-live="polite"></span>'}<span class="mp-nav">
       <button class="mp-btn" type="button" data-step="-1" aria-label="Previous month">${SVG('<path d="M15 6l-6 6 6 6"/>')}</button>
       <button class="mp-btn" type="button" data-step="1" aria-label="Next month">${SVG('<path d="M9 6l6 6-6 6"/>')}</button></span></div>
       <div class="mp-week" aria-hidden="true">${['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => `<span>${d}</span>`).join('')}</div>
       <div class="mp-days" role="grid" aria-label="${title}"></div>`;
     box.querySelector('.mp-title').textContent = title;
-    box.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => { cur.view = new Date(view.getFullYear(), view.getMonth() + +b.dataset.step, 1); rebuild('[data-step="' + b.dataset.step + '"]'); }));
+    if (cur.birth) toYearsFrom(box.querySelector('.mp-title'));
+    box.querySelectorAll('[data-step]').forEach((b) => {
+      if (cur.birth) b.disabled = !monthOk(view.getFullYear(), view.getMonth() + +b.dataset.step);
+      b.addEventListener('click', () => { cur.view = new Date(view.getFullYear(), view.getMonth() + +b.dataset.step, 1); rebuild('[data-step="' + b.dataset.step + '"]'); });
+    });
     const grid = box.querySelector('.mp-days');
     const first = new Date(view.getFullYear(), view.getMonth(), 1);
     const start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7));
     const today = iso(new Date()), chosen = cur.date ? iso(cur.date) : '';
+    let tail = false;   // from here on every week is all next month
     for (let i = 0; i < 42; i++) {
       const d = new Date(start); d.setDate(start.getDate() + i);
+      if (i && i % 7 === 0 && d.getMonth() !== view.getMonth()) tail = true;
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'mp-btn';
       b.textContent = d.getDate();
       b.dataset.day = iso(d);
       if (d.getMonth() !== view.getMonth()) b.classList.add('is-out');
+      if (tail) b.classList.add('is-tail');
       if (b.dataset.day === today) b.classList.add('is-today');
       b.setAttribute('aria-pressed', b.dataset.day === chosen);
       b.setAttribute('aria-label', d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
@@ -207,6 +287,7 @@
       else if (e.key === 'PageUp' || e.key === 'PageDown') d.setMonth(d.getMonth() + (e.key === 'PageUp' ? -1 : 1));
       else return;
       e.preventDefault();
+      if (cur.birth && !dayOk(input, d)) return;
       cur.focusDay = iso(d);
       if (d.getMonth() !== view.getMonth() || d.getFullYear() !== view.getFullYear()) { cur.view = new Date(d.getFullYear(), d.getMonth(), 1); rebuild(); }
       else { grid.querySelectorAll('[data-day]').forEach((x) => { x.tabIndex = x.dataset.day === cur.focusDay ? 0 : -1; }); grid.querySelector(`[data-day="${cur.focusDay}"]`)?.focus(); }
@@ -380,30 +461,34 @@
     if (cur?.input === input) return;
     close(false);
     const kind = input.dataset.mpKind || input.type;
-    const v = input.value;
+    const v = input.value, birth = 'mpBirth' in input.dataset;
+    if (birth) input.max = iso(new Date());   // (read as it opens, so a page left open overnight is right too)
     const date = kind === 'time' ? null : parseDate(v);
     const time = kind === 'date' ? null : parseTime(kind === 'time' ? v : v.split('T')[1]);
     const base = date || parseDate(input.min) && new Date() < parseDate(input.min) && parseDate(input.min) || new Date();
     const el = document.createElement('div');
     el.className = 'mp';
     el.setAttribute('role', 'dialog');
-    el.setAttribute('aria-label', kind === 'time' ? 'Choose a time' : kind === 'date' ? 'Choose a date' : 'Choose a date and time');
+    el.setAttribute('aria-label', kind === 'time' ? 'Choose a time' : birth ? 'Choose your date of birth' : kind === 'date' ? 'Choose a date' : 'Choose a date and time');
     // Inside an open dialog it has to live in that dialog, or the dialog makes it unclickable
     (input.closest('dialog[open]') || document.body).append(el);
     if (el.showPopover) { el.setAttribute('popover', 'manual'); try { el.showPopover(); } catch (e) {} }
-    cur = { input, el, kind, date, time, view: new Date(base.getFullYear(), base.getMonth(), 1), focusDay: date ? iso(date) : null };
+    cur = { input, el, kind, date, time, view: new Date(base.getFullYear(), base.getMonth(), 1), focusDay: date ? iso(date) : null, birth, pane: birth && !date ? 'years' : 'days', page: 1990, focusN: birth && !date ? 2000 : null };
     input.setAttribute('aria-expanded', 'true');
     build();
     place();
     if (!still) el.animate([{ opacity: 0, transform: 'translateY(-6px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.22, 1, .36, 1)' });
-    (el.querySelector('.mp-days [tabindex="0"]') || el.querySelector('.mp-dial'))?.focus({ preventScroll: true });
+    (el.querySelector('.mp-days [tabindex="0"], .mp-pick [tabindex="0"]') || el.querySelector('.mp-dial'))?.focus({ preventScroll: true });
   }
   function place() {
     if (!cur) return;
     const { input, el } = cur;
-    el.style.maxHeight = '';
-    const r = input.getBoundingClientRect(), w = el.offsetWidth, full = el.offsetHeight, gap = 8, edge = 8;
+    el.style.maxHeight = el.style.overflowY = '';
+    el.classList.remove('is-short');
+    const r = input.getBoundingClientRect(), w = el.offsetWidth, gap = 8, edge = 8;
     const below = innerHeight - r.bottom - gap - edge, above = r.top - gap - edge;
+    if (el.offsetHeight > Math.max(below, above)) el.classList.add('is-short');
+    const full = el.offsetHeight;
     const down = below >= full || below >= above;
     // taller than the room on its side (a short window, or a zoomed page): it keeps to that room and scrolls, so it never sits over the field
     const h = Math.max(Math.min(full, down ? below : above), 140);
@@ -439,7 +524,7 @@
     input.readOnly = true;   // no keyboard, and the forms check these fields themselves
     input.inputMode = 'none';
     input.autocomplete = 'off';
-    const show = () => { valueDesc.set.call(input, fmtValue(kind, held)); input.classList.toggle('mp-empty', !held); };
+    const show = () => { valueDesc.set.call(input, fmtValue(kind, held, 'mpBirth' in input.dataset)); input.classList.toggle('mp-empty', !held); };
     Object.defineProperty(input, 'value', {
       configurable: true,
       get() { return held; },

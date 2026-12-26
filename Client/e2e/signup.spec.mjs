@@ -1,6 +1,7 @@
 // Signing up with an email and password (Server: services/signupService.js): the form, then the 6-digit code from the email,
 // then in. An address that already has an account gets the very same screens, so the page never says who has one.
 // Google's robot box is stood in for by a button; everything else is the real site and API. Desktop and phone.
+import { pickBirth } from './pick-birth.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,7 +22,7 @@ async function open(page, to = '/?login=1&signup=1') {
 }
 async function fill(page, email) {
   await page.locator('#authForm [name="name"]').fill('Nora New');
-  await page.locator('#authForm [name="birthDate"]').fill('1994-05-06');
+  await pickBirth(page, page.locator('#authForm'), '1994-05-06');
   await page.locator('#authForm [name="email"]').fill(email);
   await page.locator('#authForm [name="password"]').fill(PASS);
   await page.locator('#authSubmit').click();

@@ -211,7 +211,7 @@ export default function installGames() {
       return `<button class="arc-game" type="button" data-arc-open="${esc(r.id)}" style="--gc:${t.color}">
         <span class="arc-ic" aria-hidden="true">${t.icon}</span>
         <span class="arc-txt"><small>${esc(t.name)}</small><b>${esc(r.title || t.name)}</b>
-          <em>${r.endsAt ? `<span class="arc-clock" data-arc-ends="${esc(r.endsAt)}">${timeLeft(new Date(r.endsAt) - Date.now())}</span> left` : '<i class="arc-pulse" aria-hidden="true"></i>Live now'}</em></span>
+          <em>${r.endsAt ? `<span class="arc-clock" data-arc-ends="${esc(r.endsAt)}">${timeLeft(new Date(r.endsAt) - Date.now())}</span> left` : '<span class="live-tag"><i aria-hidden="true"></i>Live now</span>'}</em></span>
         <span class="arc-go">Play</span></button>`;
     });
     if (!live.length) {
@@ -287,7 +287,7 @@ export default function installGames() {
   function gameCard(r) {
     const t = typeOf(r);
     let line;
-    if (r.status === 'live') line = r.endsAt ? `<span data-ends="${esc(r.endsAt)}" data-long="1"></span>` : '<i class="gm-pulse" aria-hidden="true"></i>Live now';
+    if (r.status === 'live') line = r.endsAt ? `<span data-ends="${esc(r.endsAt)}" data-long="1"></span>` : '<span class="live-tag"><i aria-hidden="true"></i>Live now</span>';
     else if (r.status === 'draft') line = r.minutes ? `Runs ${limitText(r.minutes)} once started` : r.untilEventEnds ? 'Runs until the event ends' : 'Not started yet';
     else {
       const w = (r.results || []).filter((p) => p.place === 1);
@@ -342,7 +342,7 @@ export default function installGames() {
     const clock = r.status === 'live' && r.endsAt ? `<span class="gm-timer" data-ends="${esc(r.endsAt)}" data-long="1"></span>` : '';
     const head = `<div class="gm-hero" style="--gc:${t.color}">
         <span class="gm-ic is-big" aria-hidden="true">${t.icon}</span>
-        <span class="gm-hero-txt"><small>${esc(t.name)}</small><span class="gm-status is-${r.status}">${r.status === 'live' ? '<i class="gm-pulse" aria-hidden="true"></i>' : ''}${STATUS[r.status]}</span></span>
+        <span class="gm-hero-txt"><small>${esc(t.name)}</small>${r.status === 'live' ? '<span class="live-tag"><i aria-hidden="true"></i>Live now</span>' : `<span class="gm-status is-${r.status}">${STATUS[r.status]}</span>`}</span>
         ${clock}</div>`;
     let main = '';
     if (r.type === 'poll') main = pollView(r);

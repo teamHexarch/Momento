@@ -153,7 +153,7 @@
     'No photos yet': ['还没有照片', 'अभी कोई फ़ोटो नहीं', 'Aún no hay fotos', 'لا توجد صور بعد', 'Pas encore de photos', 'এখনও কোনো ছবি নেই', 'Nenhuma foto ainda', 'Фото пока нет', 'ابھی کوئی تصویر نہیں', '未有相', 'Belum ada foto'],
     'No albums yet': ['还没有相册', 'अभी कोई एल्बम नहीं', 'Aún no hay álbumes', 'لا توجد ألبومات بعد', "Pas encore d'albums", 'এখনও কোনো অ্যালবাম নেই', 'Nenhum álbum ainda', 'Альбомов пока нет', 'ابھی کوئی البم نہیں', '未有相簿', 'Belum ada album'],
     'Your albums will live here': ['你的相册会显示在这里', 'आपके एल्बम यहाँ रहेंगे', 'Tus álbumes vivirán aquí', 'ستظهر ألبوماتك هنا', 'Vos albums apparaîtront ici', 'আপনার অ্যালবাম এখানে থাকবে', 'Seus álbuns ficarão aqui', 'Здесь будут ваши альбомы', 'آپ کے البم یہاں ہوں گے', '你嘅相簿會喺度', 'Album Anda akan ada di sini'],
-    'Live now': ['正在进行', 'अभी लाइव', 'En directo', 'مباشر الآن', 'En direct', 'এখন লাইভ', 'Ao vivo', 'Сейчас идёт', 'ابھی لائیو', '進行緊', 'Sedang berlangsung'],
+    'Live now': ['正在进行', 'अभी लाइव', 'En directo', 'مباشر الآن', 'En direct', 'লাইভ', 'Ao vivo', 'Идёт', 'ابھی لائیو', '進行緊', 'Langsung'],
     'Full quality': ['原画质', 'पूरी क्वालिटी', 'Calidad completa', 'جودة كاملة', 'Qualité maximale', 'পূর্ণ মান', 'Qualidade total', 'Полное качество', 'مکمل معیار', '原畫質', 'Kualitas penuh'],
     'Show all photos': ['显示所有照片', 'सभी फ़ोटो दिखाएँ', 'Mostrar todas las fotos', 'عرض كل الصور', 'Afficher toutes les photos', 'সব ছবি দেখান', 'Mostrar todas as fotos', 'Показать все фото', 'تمام تصاویر دکھائیں', '顯示所有相', 'Tampilkan semua foto'],
     'Recover': ['恢复', 'वापस लाएँ', 'Recuperar', 'استعادة', 'Récupérer', 'পুনরুদ্ধার', 'Recuperar', 'Восстановить', 'بحال کریں', '還原', 'Pulihkan'],
