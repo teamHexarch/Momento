@@ -269,8 +269,10 @@ async function logPreview(req, kind, target, meta) {
 export async function moderationPreview(req, res) {
   const job = await UploadCheck.findOne({ _id: id(req.params.id), state: { $in: ['review', 'rejected'] } }).select('+files');
   if (!job?.files) throw new HttpError(404, 'Review image unavailable.');
-  // Near-nude and may be under 18: nobody needs to see it to keep it private, report it or delete it
-  if (cannotApprove(await ModerationDecision.findById(job._id).lean() || {}, job) === 'may-be-minor') throw new HttpError(403, 'This photo may show someone under 18, so it isn’t shown.', 'may-be-minor');
+  // May be under 18, or level 100 (W-28): nobody needs to see it to keep it private or hold it for police
+  const never = cannotApprove(await ModerationDecision.findById(job._id).lean() || {}, job);
+  if (never === 'may-be-minor') throw new HttpError(403, 'This photo may show someone under 18, so it isn’t shown.', never);
+  if (never === 'level-100-locked') throw new HttpError(403, 'The automatic check found level 100 in this photo, so it isn’t shown.', never);
   await logPreview(req, 'upload-check', job._id, { album: String(job.album) });
   const big = !!job.files.previewKey;
   const stream = await openPhoto(shownKey(job));
