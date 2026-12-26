@@ -431,7 +431,7 @@ Accounts that had the old `role: staff` field are moved to the staff plan automa
 **Requests**: JSON up to 100 KB; any key starting with `$` or named `__proto__`/`constructor`/`prototype`
 is refused (no MongoDB operator injection); every route reads only the fields it expects. Uploads are
 fully decoded before anything is stored (the file's real format, not its name or claimed type).
-Rate limits: login (20 wrong per 15 min per IP, and the wrong-password limits above), signup, resets (3 an hour per address), codes, uploads (600 an hour; the page sends big selections as small uploads, 3 at a time), joins,
+New passwords: 8 characters to 72 bytes, and not a common one (`src/utils/password.js`). Rate limits: login (20 wrong per 15 min per IP, and the wrong-password limits above; also for the password asked when signed in), signup, resets (3 an hour per address), codes, uploads (600 an hour; the page sends big selections as small uploads, 3 at a time), joins,
 exports, new albums (30 an hour), album zips (20 an hour), and an overall ceiling. Uploads held in
 memory are capped server-wide (`UPLOAD_MEMORY_MB`, 400) and to 4 at a time per account. Profile photos
 are only shown to people who share an album or group with that person (or are in their inbox). Headers: HSTS, CSP `default-src 'none'`, X-Frame-Options, nosniff,
@@ -490,9 +490,8 @@ security (Momento uses its own server with MongoDB Atlas).
   that writes backups could delete them.
 - Atlas: limit network access to the Lightsail IP (13.55.151.140) instead of 0.0.0.0/0, and turn on
   Atlas's own backups when the plan allows.
-- Known dependency issue: `npm audit` reports a moderate denial-of-service in `minimatch` (inside
-  `archiver`'s folder globbing). Momento never globs folders (zips are built from photo streams), so it
-  can't be reached; npm's only "fix" downgrades `archiver`. Re-check when archiver updates.
+- `package.json` overrides `minimatch` (inside `archiver`'s folder globbing, which Momento never uses) with a version
+  without its denial-of-service issue. Remove the override when `archiver` brings a fixed one itself.
 
 ## Not built yet
 
