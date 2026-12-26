@@ -98,7 +98,7 @@ export default function EventsPage() {
                   <button className="ev-more glass" type="button" id="evMore" hidden></button>
                   {/* Under the results, not above them: a setting, not the next step */}
                   <div className="ev-side-foot">
-                    <label className="ev-notify" htmlFor="evNotify"><span>Alert me about events nearby</span><button className="acct-sw" type="button" role="switch" id="evNotify" aria-checked="false"></button></label>
+                    <label className="ev-notify" htmlFor="evNotify"><span>Alert me about events nearby</span><button className="acct-sw" type="button" role="switch" id="evNotify" aria-label="Alert me about events nearby" aria-checked="false"></button></label>
                   </div>
                 </div>
               </div>
