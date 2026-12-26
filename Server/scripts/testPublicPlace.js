@@ -37,6 +37,10 @@ const CASES = [
   ['13 Example Road', 'Fitzroy, Melbourne, Australia', ''],
   ['Unit 4/13a Example Road', 'Fitzroy, Melbourne', ''],
   ['221B Example Street', '', ''],
+  ['Unit 4, 13 Example Road', '', ''],
+  ['The Example Hall, 12 Example Road', 'Fitzroy, Melbourne', ''],
+  ['Beispielstraße 12', 'Beispielstraße 12, 10115 Berlin', ''],
+  ['example lane,  fitzroy', 'Example Lane, Fitzroy', ''],
 ];
 const albums = [];
 for (const [place, address] of CASES) {

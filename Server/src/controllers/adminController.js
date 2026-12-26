@@ -96,16 +96,19 @@ export async function takedownEntry(req, res) {
   if (!entry) throw new HttpError(404, 'Photo not found.');
   const { hash } = entry;
   if (hash) await Takedown.create({ hash, photo: entry._id, album: entry.album, uploader: entry.user, reason, notice, by: req.user._id });
-  let removed = await removeContestEntries({ _id: entry._id });
   // Any other copy of the same file goes too
-  if (hash) {
-    const copies = await Photo.find({ hash }, 'storageKey');
-    if (copies.length) { await deletePhotos(copies.map((p) => p.storageKey)); await Photo.deleteMany({ _id: { $in: copies.map((p) => p._id) } }); }
-    removed += copies.length + await removeContestEntries({ hash }) + await dropHeld({ hash });
-  }
+  const removed = await removeContestEntries({ _id: entry._id }) + await removeCopies(hash);
   const { strikes, suspended } = await strike(req, reason, entry.user);
   await audit('takedown', { req, target: entry._id, meta: { kind: 'contest-entry', reason, uploader: String(entry.user), strikes, removed } });
   res.json({ removed, strikes, suspended });
+}
+// Every copy of a file, by its fingerprint: in albums, held for staff, and in competitions. Returns how many
+async function removeCopies(hash) {
+  if (!hash) return 0;
+  const { removeContestEntries } = await import('../services/contestService.js');
+  const copies = await Photo.find({ hash }, 'storageKey');
+  if (copies.length) { await deletePhotos(copies.map((p) => p.storageKey)); await Photo.deleteMany({ _id: { $in: copies.map((p) => p._id) } }); }
+  return copies.length + await removeContestEntries({ hash }) + await dropHeld({ hash });
 }
 function readTakedown(req) {
   const reason = ['copyright', 'abuse', 'nudity', 'privacy', 'other'].includes(req.body?.reason) ? req.body.reason : null;
@@ -426,8 +429,21 @@ export async function legalHoldUpload(req, res) {
   // Out of the queue and storage (the held copy stays); its decision record closes as declined
   const { discardChecks } = await import('../services/uploadChecks.js');
   await discardChecks({ _id: job._id });
+  if (job.hash) await (await import('../services/contestService.js')).removeContestEntries({ hash: job.hash });
   await ModerationDecision.updateOne({ _id: job._id }, { $set: { status: 'upheld', reviewedBy: req.user._id, reviewedAt: new Date() } }).catch(() => {});
   res.status(201).json({ hold: String(hold._id) });
+}
+
+// POST /api/admin/contest-entries/:id/legal-hold   the same for a photo entered in a competition
+export async function legalHoldEntry(req, res) {
+  const { ContestEntry } = await import('../models/Game.js');
+  const { removeContestEntries } = await import('../services/contestService.js');
+  const entry = await ContestEntry.findById(id(req.params.id)).lean();
+  if (!entry) throw new HttpError(404, 'Photo not found.');
+  const hold = await holdFile(req, { kind: 'contest-entry', source: entry._id, fileKey: entry.key, mimeType: entry.mime, hash: entry.hash,
+    albumId: entry.album, uploaderId: entry.user, uploadedAt: entry.createdAt });
+  const removed = await removeContestEntries({ _id: entry._id }) + await removeCopies(entry.hash);
+  res.status(201).json({ hold: String(hold._id), removed });
 }
 
 export async function legalHoldPhoto(req, res) {
@@ -442,7 +458,8 @@ export async function legalHoldPhoto(req, res) {
   await Photo.deleteMany({ _id: { $in: copies.map((p) => p._id) } });
   const kept = await dropHeld({ $or: [{ _id: photo._id }, ...(photo.hash ? [{ hash: photo.hash }] : [])] });
   await Report.updateMany({ photo: { $in: [photo._id, ...copies.map((p) => p._id)] }, status: 'open' }, { status: 'removed', decidedBy: req.user._id, decidedAt: new Date() });
-  res.status(201).json({ hold: String(hold._id), removed: copies.length + kept });
+  const entries = photo.hash ? await (await import('../services/contestService.js')).removeContestEntries({ hash: photo.hash }) : 0;
+  res.status(201).json({ hold: String(hold._id), removed: copies.length + kept + entries });
 }
 
 // GET /api/admin/legal-holds   every hold (details only: no files, no previews)
