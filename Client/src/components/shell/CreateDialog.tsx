@@ -4,6 +4,7 @@ import { forwardRef, memo, useEffect, useImperativeHandle, useRef } from 'react'
 import ShellDialog, { type DialogHandle } from './ShellDialog';
 import { ICON, momentoGlobal, reducedMotion } from './core';
 import { api, type AlbumSummary } from '@/lib/api';
+import { onLegacyReady } from '@/lib/legacy';
 
 export type CreateOpts = { groupId?: string; groupName?: string; kind?: string };
 export type CreateHandle = { open(opts?: CreateOpts): void };
@@ -171,6 +172,21 @@ const CreateDialog = forwardRef<CreateHandle, { viewAlbum: (id: string) => void 
       if (JSON.stringify(groups.map((g) => [String(g.id), g.name])) !== JSON.stringify((known || []).map((g) => [g.id, g.name]))) fill(groups);
     }
 
+    // An event's times and venue come from assets/event.js. On a slow connection the form can open before that has loaded:
+    // they're put in once it has, or step two would be empty
+    let opened: { fromGroup: boolean } | null = null;
+    const addEventFields = () => { if (opened && M.event && !form.querySelector('.ev')) { M.event.mount(form, opened); showStep(step); } };
+    const stop = onLegacyReady(addEventFields);
+    // Next (or Create album, for a group) pressed before then: the button waits for it, as M.signedIn does
+    async function eventLoaded() {
+      if (M.event) return true;
+      form.dataset.busy = 'true'; submit.setAttribute('aria-busy', 'true'); submit.setAttribute('data-waiting', '');
+      let cancel = () => {};
+      await Promise.race([new Promise<void>((done) => { cancel = onLegacyReady(() => done()); }), new Promise((done) => setTimeout(done, 15000))]);
+      cancel(); delete form.dataset.busy; submit.removeAttribute('aria-busy'); submit.removeAttribute('data-waiting');
+      return !!M.event;
+    }
+
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (form.dataset.busy || made) return;
@@ -182,7 +198,7 @@ const CreateDialog = forwardRef<CreateHandle, { viewAlbum: (id: string) => void 
       // Group albums finish here. Event albums collect times and a venue on the next screen.
       const groupId = shareList.value || '', groupName = groupId ? shareList.selectedOptions[0]?.textContent || '' : '';
       const event = isEvent();
-      if ((event || groupId) && !M.event) { say('Event details couldn’t load. Refresh the page and try again.'); return; }
+      if ((event || groupId) && !await eventLoaded()) { say('Event details couldn’t load. Refresh the page and try again.'); return; }
       if (event && step === 'details') { say(''); showStep('event', true); return; }
       // An event: its times and venue. A group album: what the group needs. An album: nothing more
       const ev = event || groupId ? M.event.read(form) : { fields: { place: '' } };
@@ -233,12 +249,14 @@ const CreateDialog = forwardRef<CreateHandle, { viewAlbum: (id: string) => void 
       // "Create an event" opens with Event chosen, "Create an album" with Album
       const kind = form.querySelector<HTMLInputElement>(`input[name="kind"][value="${opts.kind === 'event' ? 'event' : 'album'}"]`);
       if (kind) kind.checked = true;
-      M.event?.mount(form, { fromGroup: Boolean(opts.groupId) });
+      opened = { fromGroup: Boolean(opts.groupId) };
+      M.event?.mount(form, opened);
       showStep('details');
       showView('form');
       dlg.current!.launch();
       F.name.focus();
     };
+    return stop;
   }, []);
 
   return <ShellDialog id="mCreate" ref={dlg}><CreateMarkup /></ShellDialog>;

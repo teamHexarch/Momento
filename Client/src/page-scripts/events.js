@@ -921,7 +921,9 @@ export default function start() {
         }
       }
       async function join(e, btn) {
-        if (!Momento.account?.get?.()) { Momento.needLogin({ action: 'join', from: btn, next: 'events#events', album: { name: e.name, hostName: e.hostName, photos: e.photos, guests: e.guests, live: e.live, cover: e.cover } }); return; }
+        const known = await Momento.signedIn(btn);
+        if (known === null || !sheet.open || !btn.isConnected) return;   // (pressed again while waiting, or the event was closed meanwhile)
+        if (!known) { Momento.needLogin({ action: 'join', from: btn, next: 'events#events', album: { name: e.name, hostName: e.hostName, photos: e.photos, guests: e.guests, live: e.live, cover: e.cover } }); return; }
         const noteEl = card.querySelector('.ev-acts-note');
         const tell = (t, bad) => { noteEl.textContent = t; noteEl.classList.toggle('is-error', !!bad); };
         btn.disabled = true;
@@ -1678,7 +1680,11 @@ export default function start() {
         } catch (err) { btn.disabled = false; Momento.toast('Couldn’t allow them back', err.message); }
       }
 
-      $('grNew')?.addEventListener('click', (e) => (Momento.account?.get?.() ? newGroup(e.currentTarget) : Momento.needLogin({ action: 'groups', from: e.currentTarget, next: 'events#groups' })));
+      $('grNew')?.addEventListener('click', async (e) => {
+        const from = e.currentTarget, known = await Momento.signedIn(from);
+        if (known === null) return;
+        if (known) newGroup(from); else Momento.needLogin({ action: 'groups', from, next: 'events#groups' });
+      });
       // An album made from here (Share another album) shows up in its group straight away
       document.addEventListener('momento:albums', () => load(true));
 

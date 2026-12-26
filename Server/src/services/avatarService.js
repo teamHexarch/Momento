@@ -42,7 +42,8 @@ export async function adoptGoogleAvatar(user) {
     const res = await fetch(user.avatarUrl.replace(/=s\d+(-c)?$/, '=s256-c'), { signal: AbortSignal.timeout(8000), redirect: 'error' });
     const bytes = res.ok ? Buffer.from(await res.arrayBuffer()) : null;
     if (!bytes || bytes.length > 2 * 1024 * 1024) return;   // tried again at the next visit
-    await saveAvatar(user, bytes);
+    // (a picture that isn't allowed is given up on, rather than checked again at every visit)
+    await saveAvatar(user, bytes).catch((err) => { if (err.status !== 422) throw err; });
     await User.updateOne({ _id: user._id }, { $set: { avatarUrl: '' } });
   } finally { adopting.delete(id); }
 }

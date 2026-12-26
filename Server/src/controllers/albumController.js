@@ -1,7 +1,6 @@
 import { admit, removedFrom, asksNewcomers } from '../services/eventAdmission.js';
 import { audit } from '../services/auditService.js';
 import { tidy, lengthOf, LIMITS } from '../utils/text.js';
-import { once } from 'node:events';
 import mongoose from 'mongoose';
 import { ZipArchive } from 'archiver';
 import { config } from '../config/env.js';
@@ -17,11 +16,11 @@ import { sendEmail } from '../services/emailService.js';
 import { reminderHtml } from '../services/emailTemplates.js';
 import { HttpError } from '../utils/httpError.js';
 import { newAlbumCode, normaliseCode } from '../utils/albumCodes.js';
-import { deletePhotosLater, openPhoto } from '../services/storageService.js';
+import { deletePhotosLater } from '../services/storageService.js';
 import { isRawName } from '../services/imageService.js';
 import { reactionCounts, myReaction } from './photoController.js';
 import { saveCover, removeCover, removeCoverFiles, hostCover } from '../services/coverService.js';
-import { isBig, requestZip, ZipFile } from '../services/zipService.js';
+import { isBig, requestZip, fillZip, ZipFile } from '../services/zipService.js';
 import { discardChecks, discardAllBut, queueUpload, checkNow } from '../services/uploadChecks.js';
 import { UploadCheck } from '../models/UploadCheck.js';
 import { UploadConsent } from '../models/UploadConsent.js';
@@ -913,11 +912,14 @@ export async function checkMember(req, res, next) {
     if (status === 'upcoming' && opensAt) throw new HttpError(403, `Photos can be added from ${new Date(opensAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })} UTC.`, 'not-open-yet');
     throw new HttpError(403, `This album closed to new photos on ${closesLabel(closes)}. You can still look at it and download everything.`, 'closed');
   }
-  // The upload agreement (UPLOAD_CONSENT=on), checked before any file is received
-  if (config.policies.uploadConsent && !await uploadConsentOf(album._id, req.user._id)) {
+  await assertUploadConsent(album._id, req.user._id);
+  next();
+}
+// The upload agreement (UPLOAD_CONSENT=on), checked before any file is received (competition entries too: gameRoutes.js)
+export async function assertUploadConsent(albumId, userId) {
+  if (config.policies.uploadConsent && !await uploadConsentOf(albumId, userId)) {
     throw new HttpError(409, 'Tick the box to agree, then upload again.', 'consent-required', { termsVersion: config.policies.tos });
   }
-  next();
 }
 
 // ---- The upload agreement (per person, per album, per Terms version) ----
@@ -1124,15 +1126,13 @@ export async function download(req, res) {
   const zip = new ZipArchive({ store: true });   // photos are already compressed
   zip.on('error', (err) => res.destroy(err));
   zip.pipe(res);
+  // The person left before the end
+  let left = false;
+  const cancelled = new Promise((_, stop) => res.once('close', () => { if (!res.writableFinished) { left = true; stop(new Error('cancelled')); } }));
   try {
-    // One photo at a time: each is fetched (from disk or S3) only when the zip is ready for it
-    for (const [i, p] of photos.entries()) {
-      const ext = p.storageKey.slice(p.storageKey.lastIndexOf('.'));
-      zip.append(await openPhoto(p.storageKey), { name: `${String(i + 1).padStart(4, '0')}${ext}` });
-      await once(zip, 'entry');
-    }
-    await zip.finalize();
+    await fillZip(zip, photos, cancelled);
   } catch (err) {
+    if (left) return;
     // The download has already started, so the only way to report a failure is to cut it off
     console.error(`Zip of album ${m.album.id} failed: ${err.message}`);
     res.destroy(err);

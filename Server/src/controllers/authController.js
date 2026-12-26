@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { verifySignupCaptcha } from '../services/captchaService.js';
+import { checkNewPassword } from '../utils/passwords.js';
 import bcrypt from 'bcryptjs';
 import { OAuth2Client } from 'google-auth-library';
 import { config } from '../config/env.js';
@@ -58,6 +59,7 @@ function readCredentials(body, { needName }) {
   if (!EMAIL_RE.test(email) || email.length > 254) throw new HttpError(400, 'Enter an email address like name@example.com.');
   if (password.length < 8) throw new HttpError(400, 'Use at least 8 characters for your password.');
   if (password.length > 128) throw new HttpError(400, 'Keep your password under 128 characters.');
+  if (needName) checkNewPassword(password);   // (signing up)
   return { name, email, password };
 }
 
@@ -262,7 +264,7 @@ export async function changePassword(req, res) {
   const next = String(req.body?.newPassword ?? '');
   if (next !== String(req.body?.newPasswordAgain ?? '')) throw new HttpError(400, 'The two new passwords don’t match.', 'mismatch');
   if (next.length < 8) throw new HttpError(400, 'Use at least 8 characters for your new password.');
-  if (next.length > 128) throw new HttpError(400, 'Keep your password under 128 characters.');
+  checkNewPassword(next);
   if (await bcrypt.compare(next, user.passwordHash)) throw new HttpError(400, 'Your new password must be different from your current one.', 'same-password');
   user.passwordHash = await bcrypt.hash(next, 12);
   user.passwordChangedAt = new Date();
@@ -443,7 +445,7 @@ export async function forgotPassword(req, res) {
 export async function resetPassword(req, res) {
   const password = String(req.body?.password ?? '');
   if (password.length < 8) throw new HttpError(400, 'Use at least 8 characters for your password.');
-  if (password.length > 128) throw new HttpError(400, 'Keep your password under 128 characters.');
+  checkNewPassword(password);
   const user = await applyNewPassword(req.body?.token, password);
   if (!user) throw new HttpError(400, 'This reset link has expired or was already used. Ask for a new one.');
   // Taking the account back with a reset also stops any email change someone else started

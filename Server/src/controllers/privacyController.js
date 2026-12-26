@@ -154,10 +154,12 @@ export async function unsubscribe(req, res) {
 // Only now does a declined picture go to staff (review.html): they're emailed the first time it's asked
 export async function requestReview(req, res) {
   if (!mongoose.isValidObjectId(req.params.id)) throw new HttpError(404, 'Not found.');
-  if (await UploadCheck.exists({ _id: req.params.id, user: req.user._id, explicit: true })) {
+  const stopIfExplicit = async () => {
+    if (!await UploadCheck.exists({ _id: req.params.id, user: req.user._id, explicit: true })) return;
     throw new HttpError(400, 'Momento’s check is very sure this photo shows nudity, so it can’t be sent for review.', 'explicit');
-  }
-  // A second, closer look first: if it now comes out at level 75 or below, the photo is published and no person
+  };
+  await stopIfExplicit();
+  // A second, closer look first: if it now comes out at level 50 or below, the photo is published and no person
   // needs to look (uploadChecks.secondLook). Otherwise (or if the look fails) it goes to staff as before.
   // (usually already done when the photo was declined; done again here in case it couldn’t run then)
   if (await UploadCheck.exists({ _id: req.params.id, user: req.user._id, state: 'rejected' })) {
@@ -168,8 +170,11 @@ export async function requestReview(req, res) {
       return res.json({ id: req.params.id, status: 'allowed', published: true,
         message: 'A second, closer check found this photo is fine, so it’s now in the album.' });
     }
+    await stopIfExplicit();   // (the closer look found level 100)
   }
-  const before = await ModerationDecision.findOneAndUpdate(
+  // (only a picture that was kept: nobody can look at a refused cover, profile photo or competition entry)
+  const kept = await UploadCheck.exists({ _id: req.params.id, user: req.user._id, files: { $exists: true } });
+  const before = kept && await ModerationDecision.findOneAndUpdate(
     { _id: req.params.id, user: req.user._id, status: { $in: ['final', 'review-requested'] } },
     { $set: { status: 'review-requested' } }, { returnDocument: 'before' },
   );

@@ -9,7 +9,7 @@ export default function PrivacyBody() {
 
       <main id="main-content">
         <h1>Privacy policy</h1>
-        <p className="updated">Last updated 24 December 2026</p>
+        <p className="updated">Last updated 26 December 2026</p>
         {/* LEGAL REVIEW: this policy was rewritten for Australian law on 26 November 2026 (age check, photo details,
             evidence kept for the police and breach handling updated 28 November) and has not yet been checked by a
             lawyer. Remove the draft note below once it has been reviewed and approved. */}
@@ -42,7 +42,7 @@ export default function PrivacyBody() {
         <p>Only people who have joined the album (with its code, link or QR code), or the friend group it&apos;s shared with, can see and download its photos and comments. A public event can also be found on the Events map by people near the venue. Anyone you give an album code to can join, so share it with care. The host can remove any photo or comment in their album, and you can remove your own.</p>
 
         <h2>Automatic photo checks and staff review</h2>
-        <p>To keep nudity and illegal content off Momento, every uploaded photo is checked automatically by Amazon Rekognition, a service of Amazon Web Services. It gives the photo a content level; photos at the higher levels are kept private and are never shown to the album, and you can ask a person to review the decision. A small Momento staff team (at most six people, each with their own access) can see photos that are waiting for review or have been reported. Their decisions are recorded so we can check how the automatic check is working, and they help it improve. If a photo shows a lot of skin, Rekognition also estimates an age range for the faces in it; if anyone may be under 18, the photo goes to staff review instead of being published. We don&apos;t store a face template or identify anyone. For photo competitions, Rekognition also describes entries (for example the objects and smiling faces in them) to suggest a shortlist to the host.</p>
+        <p>To keep nudity and illegal content off Momento, every uploaded photo is checked automatically by Amazon Rekognition, a service of Amazon Web Services. It gives the photo a content level; photos that look nude or nearly nude are kept private, and for most of them you can ask a person to review the decision. An album photo that looks clearly suggestive (level 75) is kept private and goes to our staff, who decide whether it can be shown. An album cover, profile photo or competition entry at level 75 or higher isn&apos;t accepted, and we don&apos;t keep the picture. A small Momento staff team (at most six people, each with their own access) can see photos that are waiting for review or have been reported. Their decisions are recorded so we can check how the automatic check is working, and they help it improve. If a photo shows a lot of skin, Rekognition also estimates an age range for the faces in it; if anyone may be under 18, an album photo goes to staff review instead of being published (a clearly suggestive one is never shown), and a cover, profile photo or competition entry isn&apos;t accepted. We don&apos;t store a face template or identify anyone. For photo competitions, Rekognition also describes entries (for example the objects and smiling faces in them) to suggest a shortlist to the host.</p>
 
         <h2>Cookies and storage in your browser</h2>
         <ul>
@@ -74,7 +74,7 @@ export default function PrivacyBody() {
         <ul>
           <li>Your account stays until you delete it. Sign-ups never confirmed are deleted after 7 days.</li>
           <li>Albums and their photos stay until the host deletes the album or their account. After an event, albums stop taking new photos but stay available to view and download.</li>
-          <li>Photos you delete stay in the host&apos;s “Recently deleted” bin for 30 days, then are removed. Photos kept private by the automatic check are deleted after 30 days unless you ask for a review.</li>
+          <li>Photos you delete stay in the host&apos;s “Recently deleted” bin for 30 days, then are removed. Photos kept private by the automatic check are deleted after 30 days unless you ask for a review or they&apos;re waiting for our staff.</li>
           <li>Photo competition entries: when a competition ends only the top 10 are kept with the event; every other entry is deleted straight away.</li>
           <li>Reported photos: if a photo that was reported or flagged to our staff team is deleted before they decide on it, we keep a copy that only they can see, with the album&apos;s name and the uploader&apos;s name and email. This applies even if the album or account is deleted. The copy is deleted once they decide, unless it has to be kept as evidence.</li>
           <li>Records of automatic photo decisions are kept for a year; security and staff action logs for two years.</li>

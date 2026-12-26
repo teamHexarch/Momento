@@ -1,6 +1,6 @@
 // Host-judged photo competitions ("Best dance move"): a game type ("contest") in services/gameService.js.
 //  1. While it's open, guests upload photos for it (1-3 each; the host's choice). Each is checked like any upload
-//     (no GPS; the nudity check refuses level 85+) and stored under temp-minigames/<event>/<round>/.
+//     (no GPS; no banned files; the check refuses level 75+, and a lot of skin on someone who may be under 18) and stored under temp-minigames/<event>/<round>/.
 //  2. The host closes entries and asks for a shortlist: Rekognition (labels and faces) scores each entry against the
 //     competition's name, and the best 5-7 become finalists, each with a one-line reason. Entries at level 75+ are
 //     never shortlisted. Without Rekognition (no permission, an error) the sharpest photos are shortlisted instead.
@@ -18,8 +18,10 @@ import { HttpError } from '../utils/httpError.js';
 import { config } from '../config/env.js';
 import { sanitizePhoto } from './imageService.js';
 import { saveFile, removeFile, openPhoto } from './storageService.js';
+import { assertAllowed } from './nsfwService.js';
+import { assertNotBanned, sha256 } from './contentSafety.js';
 
-export const KEEP_TOP = 10, MIN_FINALISTS = 5, MAX_FINALISTS = 7, CONTEST_HOURS = 24, BLOCK_LEVEL = 85, SHORTLIST_MAX_LEVEL = 75;
+export const KEEP_TOP = 10, MIN_FINALISTS = 5, MAX_FINALISTS = 7, CONTEST_HOURS = 24, SHORTLIST_MAX_LEVEL = 75;
 
 export function readContest(b) {
   const maxEntries = b.maxEntries === undefined ? 1 : Number(b.maxEntries);
@@ -39,28 +41,34 @@ export async function submit(album, user, roundId, file) {
   const round = await liveRound(album, roundId, 'contest');
   if (round.settings.phase !== 'entries') throw new HttpError(409, 'Entries for this competition have closed.', 'GAME_ENTRIES_CLOSED');
   if (!file?.buffer?.length) throw new HttpError(400, 'Choose a photo to enter.', 'GAME_INVALID');
-  if (await ContestEntry.countDocuments({ round: round._id, user: user._id }) >= round.settings.maxEntries) {
-    throw new HttpError(409, `You can enter up to ${round.settings.maxEntries} photo${round.settings.maxEntries === 1 ? '' : 's'}.`, 'GAME_ENTRY_LIMIT');
-  }
-  // Checked like any upload: a real picture, no GPS, upright; the nudity check on the result
+  const max = round.settings.maxEntries, mine = { round: round._id, user: user._id };
+  const full = () => new HttpError(409, `You can enter up to ${max} photo${max === 1 ? '' : 's'}.`, 'GAME_ENTRY_LIMIT');
+  if (await ContestEntry.countDocuments(mine) >= max) throw full();
+  // Checked like any upload: not a file staff banned, a real picture, no GPS, upright; the photo check on the result
+  await assertNotBanned(file.buffer);
   const clean = await sanitizePhoto(file.buffer, { name: file.originalname || '' });
-  const nsfw = await import('./nsfwService.js');
-  const scores = nsfw.checkIsOff() ? null : await nsfw.scan(clean.preview);
-  const level = scores?.level ?? 0;
-  if (level >= BLOCK_LEVEL) {
-    throw new HttpError(422, 'This photo can’t be entered: it looks like it contains nudity, which isn’t allowed on Momento.', 'nsfw');
-  }
+  const level = await assertAllowed(clean.preview, 'This photo', { user: user._id, album: album._id, kind: 'contest', hash: sha256(file.buffer) });
   const id = crypto.randomUUID();
   const key = `temp-minigames/${album._id}/${round._id}/${id}.jpg`, thumbKey = `${key}.thumb.webp`;
   await Promise.all([saveFile(key, clean.preview, clean.previewMimeType), saveFile(thumbKey, clean.thumbnail, 'image/webp')]);
   try {
-    const e = await ContestEntry.create({ round: round._id, album: album._id, user: user._id, key, thumbKey, mime: clean.previewMimeType, cleaned: 1, level });
+    const e = await takePlace({ ...mine, album: album._id, key, thumbKey, mime: clean.previewMimeType, cleaned: 1, level }, max);
+    if (!e) throw full();
     forgetGames(album._id);
     return { id: String(e._id), ...links(round, e) };
   } catch (error) {
     await Promise.allSettled([removeFile(key), removeFile(thumbKey)]);
     throw error;
   }
+}
+// Saves an entry in the person's first free place, or returns null when they're all taken (models/Game.js: slot).
+// Entries from before places were numbered count as the first ones
+async function takePlace(entry, max) {
+  for (let slot = await ContestEntry.countDocuments({ round: entry.round, user: entry.user, slot: { $exists: false } }); slot < max; slot++) {
+    try { return await ContestEntry.create({ ...entry, slot }); }
+    catch (error) { if (error.code !== 11000) throw error; }
+  }
+  return null;
 }
 export async function withdraw(album, user, roundId, entryId) {
   const { liveRound, forgetGames } = await games();

@@ -1095,6 +1095,10 @@ dialog .m-toast { background: var(--g-menu) padding-box, var(--g-rim-menu) borde
 .btn { transition: transform .5s var(--out); }
 .btn:is(:disabled, [aria-disabled="true"]) { cursor: not-allowed; --press: 1; }
 .btn:is(:disabled, [aria-disabled="true"]) .btn-fill { display: none; }
+/* Pressed before the server has said who is signed in (M.signedIn, AccountProvider.tsx): it breathes until the answer comes
+   (!important: the mouse is still over it, and the hover wobble in design.css would hide this) */
+:root [data-waiting] { cursor: progress; animation: live-lav 1.4s ease-in-out infinite !important; }
+@media (prefers-reduced-motion: reduce) { :root [data-waiting] { animation: none !important; opacity: .6; } }
 .btn:is(:disabled, [aria-disabled="true"]):hover .roll { transform: none; }
 /* The colour that floods in on hover is glass too */
 .btn-dark { --fill: color-mix(in srgb, var(--copper) 70%, transparent); }

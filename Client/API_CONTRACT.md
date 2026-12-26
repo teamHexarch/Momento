@@ -109,11 +109,24 @@ questions and prompts 160. (Server/src/utils/text.js `LIMITS`.)
 
 ## Asking for a review of a declined photo
 
+- **Level 75** (suggestive, covered): an album photo stays private and goes straight to staff (its check says `review`,
+  nothing to ask for). A cover, profile photo or competition entry is refused: `422 too-suggestive`.
+
 - `POST /api/auth/moderation/:id/review` first takes an automatic second, closer look (the photo up to 4096 px, against
-  the thresholds learned from staff). If it now comes out at level 75 or below the photo is published at once:
+  the thresholds learned from staff). If it now comes out at level 50 or below the photo is published at once:
   `{ id, status: "allowed", published: true, message }`. Otherwise it goes to staff as before: `{ id, status: "review-requested", message }`.
 - At level 85 or 95 with Rekognition at least 85% sure (`REVIEW_SURE_AT`), the upload is `explicit` like level 100:
   no review possible (`400 explicit`).
+
+- Only album photos can be reviewed: covers, profile photos and competition entries aren't kept when they're refused, so
+  their `422` has no `review` address and asking gives a 404.
+- Staff, `POST /api/admin/moderation/:id { allow: true }`: `409 no-picture` when nobody can see the photo,
+  `403 may-be-minor` when someone may be under 18, or a refused photo's ages were never read (`…/preview` answers the
+  same; an album photo held at level 25 or 50 can still be seen and approved),
+  `400 level-100-locked` when either look found level 100, and `409 view-first` for a refused photo until that person has
+  loaded `…/preview`. `GET /api/admin/moderation` says so beforehand (`cannotApprove`, `viewFirst`). `allow: false`
+  works until the photo is approved (then `409`). Refusing with `possible-minor` is for good: every later `allow: true` for
+  that file, in any album, gets `403 may-be-minor`, and `reasons` keeps it after another refusal.
 
 ## Recently deleted (the bin)
 
@@ -191,8 +204,9 @@ only (404 otherwise); creating and running games is for the host (`403 GAME_HOST
   photo. Refresh the picture when `question.stage` changes (or at `question.nextStageAt`).
 - **Photo competition** (host: `{ type: "contest", title: e.g. "Best dance move", maxEntries?: 1-3 (1), start?: true }`):
   while entries are open, players upload a photo **for the competition** (not an album photo):
-  `POST …/:round/submissions` (multipart, one file named `photo`; checked like any upload, `422 nsfw` at level 85+,
-  `409 GAME_ENTRY_LIMIT`), take it back with `DELETE …/:round/submissions/:entry`. Entry pictures:
+  `POST …/:round/submissions` (multipart, one file named `photo`; checked like any upload: `422 too-suggestive` at level 75, `422 nsfw` at level 85+,
+  `422 may-be-minor` for a lot of skin on someone who may be under 18, `422 removed-content` for a file staff banned,
+  `409 consent-required` before the upload agreement, `503 paused`; `409 GAME_ENTRY_LIMIT`), take it back with `DELETE …/:round/submissions/:entry`. Entry pictures:
   `GET …/:round/submissions/:entry/image[?size=thumb]` (while open: only your own and the host's; finalists, the podium
   and, once ended, the kept top 10 for everyone in the event). **Host:** `POST …/:round/shortlist` closes entries and
   picks 5-7 finalists with a one-line reason each (Rekognition; level 75+ never; without AI: the sharpest, and
