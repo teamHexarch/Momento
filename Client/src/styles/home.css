@@ -95,7 +95,7 @@
     .brand svg.glyph { width: 1.9rem; height: 1.9rem; transition: transform .35s var(--spring); }
     @media (hover: hover) { .brand:hover svg.glyph { transform: scale(1.08) rotate(-4deg); } }
     .brand:active svg.glyph { transform: scale(.94); }
-    .brand-word { display: block; height: 1.3rem; aspect-ratio: 9217 / 1726; color: var(--dusk); }
+    .brand-word { display: block; height: 1.75rem; aspect-ratio: 3806.5 / 740; color: var(--dusk); }
     .brand:focus-visible { outline: 2px solid var(--dusk); outline-offset: 3px; }
     /* Past the hero, a soft glow behind the logo keeps it legible over the panels */
     .brand::before {
@@ -474,7 +474,7 @@
       color: var(--dusk);
     }
     .cover-plate svg { width: 64%; height: auto; aspect-ratio: 1; }
-    .cover-wordmark { display: block; width: 62cqw; aspect-ratio: 9217 / 1726; margin: 0 auto; color: var(--dusk); }
+    .cover-wordmark { display: block; width: 62cqw; aspect-ratio: 3806.5 / 740; margin: 0 auto; color: var(--dusk); }
     .cover-back { border-radius: 16px 4px 4px 16px; }
     .cover-back .paper {
       position: absolute; inset: 10px 0 10px 12px; border-radius: 10px 2px 2px 10px;

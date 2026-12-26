@@ -405,12 +405,27 @@ html.perf-lite .tp.is-on { animation: none; }
 html.intro-on #intro { display: block; }
 .intro-bg { position: absolute; inset: 0; background: var(--fog); }
 
-/* Home: the logo writes itself. The glyph, then the sunset "o" rises and slides along, and the
-   letters of the name appear behind it */
+/* Home: the opening from the Momento film. On the water's colours a drop falls and comes up as a teal glass bubble, an
+   orange one rolls out of it, and the two move apart to be the o's of "momento" (home.js) */
+:root[data-page="home"] .intro-bg {
+  background:
+    radial-gradient(60% 55% at 88% 6%, rgba(246, 178, 107, .55), transparent 70%),
+    radial-gradient(80% 70% at 30% 105%, rgba(110, 196, 186, .55), transparent 72%),
+    radial-gradient(55% 45% at 22% 20%, rgba(255, 255, 255, .8), transparent 70%),
+    #E4F1EC;
+}
+:root[data-page="home"][data-theme="dark"] .intro-bg {
+  background:
+    radial-gradient(60% 55% at 88% 6%, rgba(246, 160, 90, .22), transparent 70%),
+    radial-gradient(80% 70% at 30% 105%, rgba(60, 150, 145, .4), transparent 72%),
+    #0E2628;
+}
 #introLock { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: flex; align-items: center; gap: .6em; font-size: min(3.6rem, 9.4vw); color: var(--dusk); opacity: 0; }
-.il-glyph { width: 1.9em; height: 1.9em; flex: none; transform-origin: 0 0; }
-.il-word { height: 1.3em; aspect-ratio: 9217 / 1726; overflow: visible; transform-origin: 0 0; }
+.il-word { height: 1.75em; aspect-ratio: 3806.5 / 740; overflow: visible; transform-origin: 0 0; }
 .il-word .ltr { opacity: 0; }
+#ilDrop { fill: currentColor; opacity: 0; }
+.il-ring { fill: none; stroke: #fff; stroke-width: 9; opacity: 0; }
+:root[data-theme="dark"] .il-ring { stroke: rgba(160, 225, 218, .7); }
 
 /* My albums: the photo book. The same pearl cover, linen boards, heavy cards and spiral as the home
    page's book, built by the page's intro script. It is an object, so it keeps its daylight colours. */
@@ -468,7 +483,7 @@ html.intro-on #intro { display: block; }
   box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(255,255,255,.6), 0 12px 30px rgba(20, 51, 46,.2);
 }
 .ib-cover-plate svg { width: 64%; height: auto; aspect-ratio: 1; }
-.ib-cover-word { display: block; width: 62cqw; aspect-ratio: 9217 / 1726; margin: 0 auto; color: var(--dusk); }
+.ib-cover-word { display: block; width: 62cqw; aspect-ratio: 3806.5 / 740; margin: 0 auto; color: var(--dusk); }
 .ib-cover-back { border-radius: 16px 4px 4px 16px; }
 .ib-cover-back .ib-paper {
   position: absolute; inset: 10px 0 10px 12px; border-radius: 10px 2px 2px 10px; container-type: size;
@@ -548,7 +563,7 @@ html.intro-on #intro { display: block; }
 .sf-logo svg.glyph { width: 1.8rem; height: 1.8rem; transition: transform .35s var(--spring); }
 .sf-logo:hover svg.glyph { transform: scale(1.08) rotate(-4deg); }
 .sf-logo:active svg.glyph { transform: scale(.94); }
-.sf-logo .brand-word { display: block; height: 1.25rem; }   /* the pages hide the wordmark in the header at phone width; the footer keeps it */
+.sf-logo .brand-word { display: block; height: 1.7rem; aspect-ratio: 3806.5 / 740; }   /* the pages hide the wordmark in the header at phone width; the footer keeps it */
 .sf-logo:focus-visible { outline: 2px solid var(--dusk); outline-offset: 4px; }
 .sf-brand p { max-width: 15.5rem; margin: 1rem 0 0; line-height: 1.6; text-wrap: balance; }
 .sf-col h2 { margin: .5rem 0 1.05rem; color: var(--dusk); font-size: .74rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
