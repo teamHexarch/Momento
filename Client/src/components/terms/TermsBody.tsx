@@ -9,7 +9,7 @@ export default function TermsBody() {
 
       <main id="main-content">
         <h1>Terms of Service</h1>
-        <p className="updated">Last updated 24 December 2026</p>
+        <p className="updated">Last updated 26 December 2026</p>
         {/* LEGAL REVIEW: these terms were rewritten for Australian law on 26 November 2026 (child safety, age check
             and photo details updated 28 November) and have not yet been checked by a lawyer (in particular the
             consumer-law wording, liability, governing law, the takedown process, the age rules and whether the
@@ -57,10 +57,12 @@ export default function TermsBody() {
         <h2>How we check content</h2>
         <p>These rules are how Momento meets its duties under Australia&apos;s <em>Online Safety Act 2021</em> (Cth). Every uploaded photo is checked automatically (by Amazon Rekognition) and given a content level from 0 to 100:</p>
         <ul>
-          <li><strong>0 to 75</strong> (everyday photos to clearly suggestive, still covered): shown in the album.</li>
+          <li><strong>0 to 50</strong> (everyday photos to mildly sexy, no clear sexual intent): shown in the album, unless someone in the photo may be under 18: then our staff look at it first.</li>
+          <li><strong>75</strong> (clearly suggestive, still covered): kept private until our staff decide whether it can be shown in the album. If someone in it may be under 18, or we can&apos;t check that, it isn&apos;t shown.</li>
           <li><strong>85 and 95</strong> (near-nude, or nude with key areas hidden): kept private; you can ask a person to review it.</li>
           <li><strong>100</strong> (nudity or sexual activity): kept private and never published.</li>
         </ul>
+        <p>Album covers, profile photos and photo competition entries are different: at level 75 or higher they aren&apos;t accepted, and neither is one that shows a lot of skin if someone in it may be under 18. We don&apos;t keep the picture, so there is nothing to review.</p>
         <p>Automatic checks can get it wrong in both directions, which is why a person can review a decision and why you can report a photo.</p>
 
         <h2>Reporting a photo, and takedowns</h2>
