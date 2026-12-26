@@ -71,11 +71,18 @@ export default function start() {
       const arch = list, counts = { all: arch.length, host: arch.filter((a) => a.role === 'host').length };
       counts.guest = counts.all - counts.host;
       counts.group = arch.filter((a) => a.group).length;
-      document.querySelectorAll('.tab').forEach((t) => { const s = t.querySelector('small'); if (s) s.textContent = num(counts[t.dataset.filter]); });
+      // Short counts keep the bar tidy: 99+ past ninety-nine (the exact number in the tooltip and for screen readers), nothing for none (MOM-095)
+      document.querySelectorAll('.tab').forEach((t) => {
+        const s = t.querySelector('small'), n = counts[t.dataset.filter];
+        if (!s) return;
+        s.textContent = n ? (n > 99 ? '99+' : num(n)) : '';
+        const word = t.firstChild.textContent.trim();
+        if (n > 99) { t.title = num(n); t.setAttribute('aria-label', `${word} ${num(n)}`); } else { t.removeAttribute('title'); t.removeAttribute('aria-label'); }
+      });
       fitTabs();
     }
-    // The whole number always shows. When the five filters and their counts don't fit the bar, only the chosen filter keeps its
-    // count (the others show their names), and past that the row scrolls sideways: nothing is ever cut to "99+"
+    // When the five filters and their counts don't fit the bar, only the chosen filter keeps its count (the others show their
+    // names), and past that the row scrolls sideways
     let fitRaf = 0;
     function fitTabs() {
       cancelAnimationFrame(fitRaf);
@@ -137,7 +144,7 @@ export default function start() {
       liveEl.innerHTML = `
         <div class="live-media" role="button" tabindex="0" aria-label="Open ${esc(album.name)}">
           ${coverPic(album) ? `<img class="live-img${shownSrc === coverPic(album) ? ' is-on' : ''}" src="${esc(coverPic(album))}" alt="" decoding="async">` : '<div class="cover-new"><small>No photos yet</small></div>'}
-          <span class="live-pill">${live ? '<i></i>' : ''}${esc(label)}</span>
+          <span class="live-pill${live ? ' is-live' : ''}">${live ? '<i></i>' : ''}${esc(label)}</span>
           <div class="live-over"><h2 id="liveTitle">${esc(album.name)}</h2><p>${esc([album.place, `${num(album.photos)} photos`].filter(Boolean).join(' · '))}</p></div>
         </div>
         <div class="live-actions"><button class="btn btn-dark" type="button">Open album</button>${canAddHere ? '<button class="btn btn-light" type="button">Add your photos</button>' : ''}</div>`;
@@ -157,7 +164,8 @@ export default function start() {
 
     // ---- The archive: albums built once, then regrouped by year as filters change ----
     const yearsEl = document.getElementById('years');
-    setTimeout(() => yearsEl.classList.remove('is-loading'), 6000);   // never holds room for long if the albums can't load
+    const yearsIn = () => { yearsEl.classList.remove('is-loading'); document.documentElement.classList.add('years-in'); };
+    setTimeout(yearsIn, 6000);   // never holds room for long if the albums can't load
     const cards = new Map(), years = new Map();
 
     const reveal = new IntersectionObserver((entries) => entries.forEach((e) => {
@@ -192,6 +200,14 @@ export default function start() {
 
     // A bookmark on the cover saves the album (it's a span, since a button can't sit inside the card's button)
     const bookmarkHtml = (a) => `<button class="bookmark" type="button" aria-pressed="${!!a.saved}" aria-label="${a.saved ? 'Remove' : 'Save'} ${esc(a.name)}" title="${a.saved ? 'Saved. Click to remove' : 'Save album'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1Z"/></svg></button>`;
+    // The small round picture beside the host's name: their photo, or their first letter
+    function hostPic(a) {
+      const mine = a.role === 'host', src = mine ? window.Momento?.account?.get?.()?.avatarUrl : a.hostAvatar;
+      const letter = ((mine ? window.Momento?.account?.get?.()?.name : a.hostName) || '·').trim()[0] || '·';
+      return `<i class="host-pic" aria-hidden="true">${esc(letter.toUpperCase())}${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : ''}</i>`;
+    }
+    // Under the picture every card has the same five one-line rows (name; date and place; photos and guests; host; group, left empty when
+    // there is none), so neighbours line up whatever they hold (MOM-094)
     // A card is an <article>: one full-card button opens the album (it sits over the picture and text), and
     // the bookmark is its own button above that. Never a button inside a button, for screen readers and keyboards
     function makeCard(a, n) {
@@ -206,12 +222,16 @@ export default function start() {
           </span>
           <span class="info">
             <span class="name">${esc(a.name)}</span>
-            <span class="when">${esc([fmtDate(a.date), a.place].filter(Boolean).join(', '))}</span>
-            <span class="foot-row">${a.guests > 1 ? `<span>${num(a.photos)} ${a.photos === 1 ? 'photo' : 'photos'} from ${a.guests - 1} ${a.guests - 1 === 1 ? 'guest' : 'guests'}</span>` : `<span>${a.photos ? `${num(a.photos)} photos so far` : 'Waiting for the first photos'}${a.code ? `, code ${a.code}` : ''}</span>`}<span class="chips">${a.group ? `<span class="grp" title="Shared with ${esc(a.group.name)}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.8" cy="9.5" r="2.5"/><path d="M15.6 14.6c2.4-.2 4.3 1.3 4.9 4.4"/></svg>${esc(a.group.name)}</span>` : ''}<span class="role${a.role === 'host' ? ' host' : ''}"${a.role !== 'host' && a.hostName ? ` title="Host: ${esc(a.hostName)}"` : ''}>${a.role === 'host' ? 'You’re hosting' : a.hostName ? 'Host: ' + esc(a.hostName) : 'Joined'}${pipHtml(a)}</span></span></span>
+            <span class="when">${esc([fmtDate(a.date), a.place].filter(Boolean).join(' · '))}</span>
+            <span class="count">${a.photos ? `<span>${num(a.photos)} ${a.photos === 1 ? 'photo' : 'photos'}</span>` : '<span>No photos yet</span>'}${a.guests > 1 ? `<span>${num(a.guests - 1)} ${a.guests - 1 === 1 ? 'guest' : 'guests'}</span>` : ''}</span>
+            <span class="host-line">${hostPic(a)}<span class="host-name">${a.role === 'host' ? 'You’re hosting' : a.hostName ? 'Hosted by ' + esc(a.hostName) : 'Joined'}</span>${pipHtml(a)}</span>
+            <span class="grp-line">${a.group ? `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.8" cy="9.5" r="2.5"/><path d="M15.6 14.6c2.4-.2 4.3 1.3 4.9 4.4"/></svg><span title="Shared with ${esc(a.group.name)}">${esc(a.group.name)}</span>` : ''}</span>
           </span>
         </span>`;
       el.cover = el.querySelector('.cover');
       el.img = el.cover.querySelector('img');
+      // (a host's picture that can't load leaves their letter; the page's security policy allows no handlers written in the markup)
+      el.querySelector('.host-pic img')?.addEventListener('error', (e) => e.currentTarget.remove(), { once: true });
       // The cover fades in once it has loaded and decoded, rather than painting in strips over the grey (albums.css);
       // one already in the cache (a redrawn card) shows at once
       if (el.img) {
@@ -247,6 +267,11 @@ export default function start() {
     }
 
     let filter = 'all', query = '';
+    // Runs once the browser has drawn what was just changed; only the newest call counts
+    const afterPaint = () => { let n = 0; return (fn) => { const at = ++n; requestAnimationFrame(() => setTimeout(() => { if (at === n) fn(); })); }; };
+    const listSoon = afterPaint();
+    // Puts these nodes in a box in this order, and leaves the page alone when they are there already
+    const keepIn = (box, nodes) => { if (box.children.length !== nodes.length || nodes.some((n, i) => box.children[i] !== n)) box.replaceChildren(...nodes); };
     function render(animate = true) {
       // Bookmarked (filter 'liked') is a page of its own: albums you saved, then photos you bookmarked
       const onLiked = filter === 'liked';
@@ -257,28 +282,31 @@ export default function start() {
       const shown = ARCHIVE.filter((a) => !a.gone && (filter === 'all' || (filter === 'group' ? !!a.group : a.role === filter)) && (!q || `${a.name} ${a.place} ${a.group?.name || ''}`.toLowerCase().includes(q)));
       // FLIP: note where every album is, regroup, then glide each from its old spot to its new one
       const first = new Map();
-      if (animate) for (const [id, el] of cards) if (el.isConnected) first.set(id, el.getBoundingClientRect());
+      if (animate) for (const [id, el] of cards) if (el.isConnected && el.offsetParent) first.set(id, el.getBoundingClientRect());
       // Albums about to close come first, soonest at the top; everything else is kept by year
-      const closing = shown.filter((a) => a.status === 'wrapping').sort((a, b) => closesIn(a) - closesIn(b));
+      // Every card keeps its place in the page and is shown or hidden: taking them out and putting them back froze the tab bar's pill (MOM-088)
+      const on = new Set(shown), all = ARCHIVE.filter((a) => !a.gone), blocks = [];
+      const closing = all.filter((a) => a.status === 'wrapping').sort((a, b) => closesIn(a) - closesIn(b));
       const byYear = {};
-      for (const a of shown) if (a.status !== 'wrapping') (byYear[a.date.slice(0, 4)] ||= []).push(a);
-      yearsEl.replaceChildren();
+      for (const a of all) if (a.status !== 'wrapping') (byYear[a.date.slice(0, 4)] ||= []).push(a);
       const fill = (b, list, meta) => {
-        b.meta.textContent = meta;
-        b.grid.replaceChildren(...list.map((a) => cards.get(a.id)));
-        yearsEl.append(b.el);
+        const seen = list.filter((a) => on.has(a));
+        b.el.hidden = !seen.length;
+        if (seen.length) b.meta.textContent = meta(seen);
+        for (const a of list) cards.get(a.id).hidden = !on.has(a);
+        keepIn(b.grid, list.map((a) => cards.get(a.id)));
+        blocks.push(b.el);
       };
       if (closing.length) {
-        const n = closing.length;
-        fill(yearBlock('Wrapping up', true), closing, `${n} album${n > 1 ? 's' : ''} closing soon. Add or download photos while you can.`);
+        fill(yearBlock('Wrapping up', true), closing, ({ length: n }) => `${n} album${n > 1 ? 's' : ''} closing soon. Add or download photos while you can.`);
       }
       for (const y of Object.keys(byYear).sort().reverse()) {
-        const list = byYear[y], n = list.length;
-        fill(yearBlock(y), list, `${n} album${n > 1 ? 's' : ''}, ${num(list.reduce((s, a) => s + a.photos, 0))} photos`);
+        fill(yearBlock(y), byYear[y], (list) => `${list.length} album${list.length > 1 ? 's' : ''}, ${num(list.reduce((s, a) => s + a.photos, 0))} photos`);
       }
+      keepIn(yearsEl, blocks);
       let k = 0;
       for (const [id, el] of cards) {
-        if (!el.isConnected) continue;
+        if (!el.isConnected || el.hidden) continue;
         if (!el.classList.contains('is-in')) { reveal.observe(el); continue; }
         if (!animate || still) continue;
         const f = first.get(id), l = el.getBoundingClientRect();
@@ -315,8 +343,8 @@ export default function start() {
     };
     tabs.forEach((t) => t.addEventListener('click', () => {
       tabs.forEach((x) => x.setAttribute('aria-selected', x === t));
-      filter = t.dataset.filter; placePill(true); render(); toArchive();
-      if (filter === 'liked') loadLiked();
+      filter = t.dataset.filter; placePill(true);
+      listSoon(() => { render(); toArchive(); if (filter === 'liked') loadLiked(); });
     }));
     addEventListener('resize', () => placePill());
     // The tabs share the row's width, so a count changing size moves its neighbours: keep the pill on its tab
@@ -352,6 +380,7 @@ export default function start() {
       const saved = kept().filter((a) => a.saved && matchesQuery(`${a.name} ${a.place || ''} ${a.group?.name || ''}`)).sort((x, y) => y.date.localeCompare(x.date));
       lkAlbums.replaceChildren(...saved.map((a) => {
         const el = cards.get(a.id);
+        el.hidden = false;
         el.classList.remove('wide');
         if (!el.classList.contains('is-in')) reveal.observe(el);
         return el;
@@ -531,9 +560,14 @@ export default function start() {
     async function openAlbum(id, i = 0, fromImg = null, upload = false) {
       const request = ++opening;
       const a = byId(id);
-      if (!a) return;
+      // A press that can't open the album always says so, with a way to try again, and leaves the album and status for us in the log (MOM-086)
+      const failed = (err) => {
+        console.error('[albums] could not open', id, err?.status ?? '', err?.code ?? '');
+        Momento.toast('Couldn’t open this album', err?.status && err.status !== 404 ? err.message : err?.code === 'offline' ? err.message : 'It may have been deleted, or you’re no longer in it.', { action: { label: 'Try again', run: () => openAlbum(id, i, fromImg, upload) } });
+      };
+      if (!a) { failed(null); return; }
       try { await fetchAlbum(a); }
-      catch (err) { Momento.toast('Could not open album', err.message); return; }
+      catch (err) { if (request === opening) failed(err); return; }
       if (request !== opening) return;
       // A photo can be named by its address (from the "Just added" list, or Bookmarked) instead of its position:
       // the album opens and that photo is shown full size
@@ -930,12 +964,12 @@ export default function start() {
       // A notification's "just these photos" view takes precedence until its Show all photos
       if (M.focus && M.focus.album === a.id && M.only && !filtering()) { shownEl.hidden = true; return; }
       if (!filtering()) {
-        if (!(M.focus && M.focus.album === a.id)) { tiles.forEach((t) => { t.hidden = false; }); M.only = null; }
+        if (!(M.focus && M.focus.album === a.id)) { tiles.forEach((t) => { if (t.hidden) t.hidden = false; }); M.only = null; }
         shownEl.hidden = true;
         return;
       }
       const keep = [];
-      (a.photoItems || []).forEach((p, n) => { const on = matches(p); if (tiles[n]) tiles[n].hidden = !on; if (on) keep.push(n); });
+      (a.photoItems || []).forEach((p, n) => { const on = matches(p); if (tiles[n] && tiles[n].hidden === on) tiles[n].hidden = !on; if (on) keep.push(n); });
       M.only = keep;
       shownEl.hidden = false;
       shownEl.querySelector('span').textContent = keep.length
@@ -943,6 +977,7 @@ export default function start() {
         : 'No photos match these choices.';
     }
     function resetPhotoFilter() { photoFilter = 'all'; photoWho = ''; if (M.a) paintPhotoTools(M.a); }
+    const gridSoon = afterPaint();
     function setFilter(next) {
       if (M.focus) { M.focus = null; document.getElementById('abFocus')?.remove(); }
       if ('filter' in next) photoFilter = next.filter;
@@ -950,7 +985,7 @@ export default function start() {
       // Only the filter changed: the chips stay as they are (their pressed state moves) rather than being rebuilt, and the grid follows
       if ('filter' in next && !('who' in next) && filtersEl.querySelector('[data-filter]')) {
         filtersEl.querySelectorAll('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === photoFilter)));
-        applyPhotoFilter();
+        gridSoon(applyPhotoFilter);   // (the pill first, the photos a frame later: MOM-088)
         return;
       }
       paintPhotoTools(M.a);
@@ -2081,6 +2116,7 @@ export default function start() {
     }
     // Slide to the next (1) or previous (-1) photo, carrying on from dx pixels into a swipe. False at either end.
     // `quick`: more slides are waiting (fast swipes, a held arrow key), so this one goes faster
+    const besideSoon = afterPaint();
     function slideTo(d, fromDx = 0, speed = 0, quick = false) {
       const t = stepTarget(d);
       if (t == null || sliding) return false;
@@ -2094,13 +2130,13 @@ export default function start() {
       // The buttons, reactions and count change with the photo as it starts to move, not once it has landed (and a tap on
       // them mid-slide is for the photo coming in)
       M.i = t;
-      renderSocial();
       const off = sideOff(), side = d > 0 ? vwNextImg : vwPrevImg, left = Math.abs(-d * off - fromDx);
       // Quicker when the finger was moving fast, never slower than a calm 340ms
       const duration = quick ? 190 : clamp(speed ? left / Math.max(Math.abs(speed) * 1.6, .9) : 340, 160, 340);
       const go = (el, a) => el.animate([{ transform: `translate3d(${a}px, 0, 0)` }, { transform: `translate3d(${a - d * off - fromDx}px, 0, 0)` }], { duration, easing: quick ? 'cubic-bezier(.3, .7, .4, 1)' : 'cubic-bezier(.2, .9, .3, 1)', fill: 'forwards' });
       const runs = [go(vwImg, fromDx), go(vwPrevImg, fromDx - off), go(vwNextImg, fromDx + off)];
-      paintFilm(t);   // the strip moves with the photo, not after it
+      // The buttons, reactions and strip follow one drawn frame later, so the photo's first step is never held up by them (MOM-089)
+      besideSoon(() => { if (M.i !== t) return; renderSocial(); paintFilm(t); });
       hideSwipeHint(true);
       runs[0].finished.then(() => {
         // The main photo takes over exactly what slid in (the same picture, at the same size), then everything
@@ -3690,7 +3726,7 @@ export default function start() {
       albumsLoaded = true;
       ALBUMS.forEach((a, i) => cards.set(a.id, makeCard(a, i)));
       render(false); sumUp(false); renderLive();
-      yearsEl.classList.remove('is-loading');
+      yearsIn();
       document.querySelector('#empty > span').textContent = ALBUMS.length ? 'Try another name or place.' : 'Your event and group albums will appear here.';
       renderFeed(result);
       renderTodo(result);
@@ -3856,7 +3892,7 @@ export default function start() {
       return n ? `<span class="new-pip" title="${n} new in activity"><i aria-hidden="true"></i><span class="sr">, ${n} new</span></span>` : '';
     }
     function paintCardPip(a) {
-      const role = cards.get(a.id)?.querySelector('.role');
+      const role = cards.get(a.id)?.querySelector('.host-line');
       if (!role) return;
       role.querySelector('.new-pip')?.remove();
       role.insertAdjacentHTML('beforeend', pipHtml(a));

@@ -45,7 +45,8 @@
         const v = e.data || box.value; box.value = '';
         fillFrom(i, v);
       });
-      box.addEventListener('paste', (e) => { e.preventDefault(); fillFrom(i, e.clipboardData?.getData('text') || ''); });
+      // (only a paste with something in it is taken over: one that is always cancelled counts as "paste is blocked", MOM-100)
+      box.addEventListener('paste', (e) => { const text = e.clipboardData?.getData('text'); if (text) { e.preventDefault(); fillFrom(i, text); } });
       box.addEventListener('keydown', (e) => {
         if (e.key === 'Backspace' && !box.value && i > 0) { e.preventDefault(); otpBoxes[i - 1].value = ''; otpBoxes[i - 1].focus(); syncOtp(); }
         else if (e.key === 'ArrowLeft' && i > 0) { e.preventDefault(); otpBoxes[i - 1].focus(); }

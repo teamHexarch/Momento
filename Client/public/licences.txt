@@ -9,6 +9,14 @@ Fonts (served from this site, in assets/fonts)
 - Switzer, by Indian Type Foundry (Fontshare): Fontshare Free Font End User License.
 - Twemoji Country Flags: Twemoji artwork (c) Twitter, Inc. and other contributors, CC BY 4.0; font tooling by Mozilla (Apache License 2.0).
 
+Photos (the sample photos on this site)
+- From Unsplash, under the Unsplash License (https://unsplash.com/license: free to use, also commercially). The photo in
+  "Full resolution, no chat-app compression" is Preikestolen, Norway, by Oleksii Topolianskyi
+  (https://unsplash.com/photos/-oWyJoSqBRM). The others are by Alejandro Escamilla, Alexander Shustov, Jennifer Trovato,
+  Danka & Peter, Matthew Wiebe, Roberto Nickson, Scott Webb, Roksolana Zasiadko, Jared Erondu, Rachel Davis,
+  Christian Joudrey, sergee bee, Joseph Barrientos, Sérgio Rola, Liane Metzler, Karl Fredrickson, Padurariu Alexandru
+  and Samuel Scrimshaw.
+
 Code in the website
 - jsQR (QR scanning), by Cosmo Wolfe and contributors: Apache License 2.0.
 - QR Code Generator for JavaScript, (c) 2009 Kazuhiko Arase: MIT License.

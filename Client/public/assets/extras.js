@@ -442,6 +442,9 @@
 // font with just the flags is added in front of the page's fonts. Flags from Twemoji (CC BY 4.0, by Twitter),
 // font from country-flag-emoji-polyfill (MIT, TalkJS): assets/fonts/TwemojiCountryFlags.woff2
 (() => {
+  // (Windows is known before the page is painted, src/legacy/headScripts.ts, and Apple and Android always have flags: only the rest
+  // is tested, since drawing one and reading it back held a slow phone up)
+  if (document.documentElement.classList.contains('flag-font') || /Android|iPhone|iPad|Macintosh/.test(navigator.userAgent)) return;
   let drawsFlags = true;
   try {
     const c = document.createElement('canvas');

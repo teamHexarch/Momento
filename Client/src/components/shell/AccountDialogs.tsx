@@ -128,8 +128,8 @@ export const SettingsDialog = forwardRef<OpenHandle, { onSettingsPage: boolean }
     <ShellDialog id="acctSettings" ref={dlg}>
       <form className="acct-card acct-split" noValidate ref={form} onSubmit={submit}>
         <button className="acct-x" type="button" aria-label="Close" data-close="">{ICON.close()}</button>
+        <div className="win-head"><h2 id="acctSettingsTitle">Account settings</h2></div>
         <div className="acct-scroll">
-        <h2 id="acctSettingsTitle">Account settings</h2>
         <p className="acct-sub">Update your photo, name and email notification preferences.</p>
         <div className="acct-photo">
           <span className={avatarBusy ? 'acct-photo-av is-busy' : 'acct-photo-av'} aria-hidden="true"><Avatar account={account} /></span>

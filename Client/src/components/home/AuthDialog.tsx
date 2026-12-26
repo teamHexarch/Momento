@@ -31,9 +31,9 @@ export default function AuthDialog() {
             <div className="auth-or">or use your email</div>
             <label className="auth-field" data-only="signup"><span>Your name</span><input name="name" maxLength={40} autoComplete="name" /></label>
             {/* The age check (also asked before Continue with Google on Sign up): under 16s can't join; 16 and 17 need a
-                parent or guardian's OK. Only the result is kept, never the date. data-mp: the phone's own date
-                picker, not Momento's (assets/pickers.js steps month by month, too slow for a birth year) */}
-            <label className="auth-field" data-only="signup"><span>Date of birth</span><input name="birthDate" type="date" autoComplete="bday" data-mp="native" aria-describedby="ageNote" /></label>
+                parent or guardian's OK. Only the result is kept, never the date. data-mp-birth: Momento's calendar
+                (assets/pickers.js) starts from the year, and nothing after today can be chosen */}
+            <label className="auth-field" data-only="signup"><span>Date of birth</span><input name="birthDate" type="date" placeholder="Enter a date" min="1900-01-01" data-mp-birth="" aria-describedby="ageNote" /></label>
             <p className="auth-error auth-age" id="ageNote" data-only="signup" role="status" hidden></p>
             <label className="auth-guardian" data-only="signup" id="guardianRow" hidden><input type="checkbox" name="guardianOk" /><span>I’m under 18, and a parent or guardian knows I’m using Momento and agrees to the Terms.</span></label>
             <label className="auth-field"><span>Email</span><input name="email" type="email" autoComplete="email" inputMode="email" /></label>

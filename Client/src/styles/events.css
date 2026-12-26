@@ -365,7 +365,7 @@
     .ev-pin.is-blank { background: radial-gradient(120% 100% at 28% 18%, #F3EEE9 0%, #CBE1D7 38%, #BBD3C9 100%); }
     .ev-pin svg { width: 24px; height: 24px; }
     .ev-pin::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(170deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 45%); box-shadow: inset 0 -6px 10px -6px rgba(20, 51, 46, .35); pointer-events: none; }
-    .ev-pin.is-live::after { content: ""; position: absolute; right: -2px; top: -2px; width: 13px; height: 13px; box-sizing: border-box; border-radius: 50%; background: #D9442F; border: 2.5px solid #fff; }
+    .ev-pin.is-live::after { content: ""; position: absolute; right: -2px; top: -2px; width: 13px; height: 13px; box-sizing: border-box; border-radius: 50%; background: #2BB673; border: 2.5px solid #fff; }
     .ev-pin:hover { transform: scale(1.08); }
     .ev-pin:active { transform: scale(.95); }
     .ev-pin:focus-visible { outline: 2.5px solid #fff; outline-offset: 4px; }
@@ -451,7 +451,7 @@
       .ev-where .btn { width: 100%; }
       .ev-search { width: 100%; }
       .ev-notify { width: 100%; box-sizing: border-box; justify-content: space-between; padding: .3rem .2rem .3rem .3rem; font-size: .86rem; line-height: 1.35; }
-      .evc { grid-template-columns: 5.6rem minmax(0, 1fr); gap: .8rem; }
+      .evc { grid-template-columns: 7rem minmax(0, 1fr); gap: .8rem; }   /* (the picture is wide enough for the whole Live now label) */
       .ev-grid { grid-template-columns: repeat(3, 1fr); }
     }
     @media (prefers-reduced-motion: reduce) { .evc, .ev-pin { transition: none; } .evc-tag.is-live i { animation: none; } }

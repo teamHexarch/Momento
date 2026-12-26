@@ -14,8 +14,12 @@ const CreateMarkup = memo(function CreateMarkup() {
     <form className="acct-card" noValidate>
       <button className="acct-x" type="button" aria-label="Close" data-close="">{ICON.close()}</button>
       <div className="m-view" data-view="form">
-        <h2 id="mCreateTitle" tabIndex={-1}>Create an album</h2>
-        <p className="m-progress" data-create-progress="">Step 1 of 2</p>
+        {/* The title and Close hold still; only .m-body scrolls, so no field passes behind the X (MOM-090) */}
+        <div className="win-head">
+          <h2 id="mCreateTitle" tabIndex={-1}>Create an album</h2>
+          <p className="m-progress" data-create-progress="">Step 1 of 2</p>
+        </div>
+        <div className="m-body">
         <div data-create-step="details">
           <label className="acct-field m-first"><span data-name-label="">Album name</span><input name="name" maxLength={60} placeholder="Enter album name" autoComplete="off" /></label>
           <label className="acct-field m-date"><span>Date</span><input name="date" type="date" placeholder="Enter a date" /></label>
@@ -36,6 +40,7 @@ const CreateMarkup = memo(function CreateMarkup() {
         <div data-create-step="event" hidden></div>
         <p className="acct-status" role="status"></p>
         <div className="acct-actions"><button className="acct-ghost" type="button" data-create-back="">Cancel</button><button className="acct-primary" type="submit">Next</button></div>
+        </div>
       </div>
       <div className="m-view m-done" data-view="done" hidden>
         <i className="m-done-ic" aria-hidden="true">{ICON.bigCheck()}</i>

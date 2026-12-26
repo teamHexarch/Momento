@@ -4,6 +4,7 @@
    listeners still run in their original order. Converting it into React components is the next step for this page. */
 /* eslint-disable */
 import { createPageEffects } from '@/components/effects/pageEffects.js';
+import { flashLabel, labelOf, setLabel } from '@/lib/label.js';
 
 export default function start() {
   // ======== from events-1.js ========
@@ -926,18 +927,18 @@ export default function start() {
         const noteEl = card.querySelector('.ev-acts-note');
         const tell = (t, bad) => { noteEl.textContent = t; noteEl.classList.toggle('is-error', !!bad); };
         btn.disabled = true;
-        const label = btn.textContent;
-        btn.textContent = e.approval ? 'Asking…' : 'Checking where you are…';
+        const label = labelOf(btn);
+        setLabel(btn, e.approval ? 'Asking…' : 'Checking where you are…');
         try {
           const r = await Momento.eventAdmission('/api/events/' + encodeURIComponent(e.id) + '/join', {});
-          if (r.pending) { tell('Waiting for host approval.'); btn.textContent = 'Requested'; document.dispatchEvent(new CustomEvent('momento:albums')); return; }
+          if (r.pending) { tell('Waiting for host approval.'); setLabel(btn, 'Requested'); document.dispatchEvent(new CustomEvent('momento:albums')); return; }
           e.joined = true;
           tell(r.already ? 'You were already in. Opening the album…' : 'You’re in! Opening the album…');
-          btn.textContent = 'Opening…';
+          setLabel(btn, 'Opening…');
           Momento.flash?.(`You joined ${e.name}`, 'Add your photos while it’s on.');
           setTimeout(() => { if (Momento.openAlbumHere) Momento.openAlbumHere(e.id); else location.href = 'albums#album=' + encodeURIComponent(e.id); }, 700);
         } catch (err) {
-          btn.disabled = false; btn.textContent = label;
+          btn.disabled = false; setLabel(btn, label);
           tell(err.message, true);
         }
       }
@@ -1305,8 +1306,9 @@ export default function start() {
           empty.innerHTML = `
             <h3>Start a group for the people you share with most</h3>
             <p>Make a group, share its link or QR code, then share albums with it. Everyone who joins sees every album the group shares, including ones added later.</p>
-            <button class="btn btn-dark" type="button" data-new>Make a group</button>`;
+            <div class="gr-empty-acts"><button class="btn btn-dark" type="button" data-new>Make a group</button><button class="btn btn-light" type="button" data-join>Join a group</button></div>`;
           empty.querySelector('[data-new]').addEventListener('click', (e) => newGroup(e.currentTarget));
+          empty.querySelector('[data-join]').addEventListener('click', (e) => askJoinGroup(e.currentTarget));
           body.append(empty);
         } else {
           const grid = document.createElement('div');
@@ -1386,7 +1388,7 @@ export default function start() {
         const more = g.members.length - shown.length;
         const albums = g.albums.map((a) => `
           <a class="gra" href="albums#album=${encodeURIComponent(a.id)}" aria-label="${esc(a.name)}, ${esc(dateOf(a))}, ${plural(a.photos, 'photo', 'photos')}">
-            <span class="gra-pic">${evCover(a) ? `<img src="${esc(evCover(a))}" alt="" loading="lazy">` : '<span class="gra-none">No photos yet</span>'}${a.live ? '<span class="gra-live"><i></i>Live</span>' : ''}</span>
+            <span class="gra-pic">${evCover(a) ? `<img src="${esc(evCover(a))}" alt="" loading="lazy">` : '<span class="gra-none">No photos yet</span>'}${a.live ? '<span class="gra-live"><i></i>Live now</span>' : ''}</span>
             <b>${esc(a.name)}</b>
             <small>${esc(dateOf(a))}, ${plural(a.photos, 'photo', 'photos')}</small>
             <small>${a.hostIsYou ? 'You’re hosting' : `Host: ${esc(a.hostName)}`}</small>
@@ -1501,8 +1503,8 @@ export default function start() {
       // ---- Actions ----
       async function newGroup(from) {
         const name = await Momento.ask({
-          from, title: 'New group', body: 'Name it after the people in it. You’ll get a link and QR code to share next.',
-          label: 'Group name', placeholder: 'For example Uni friends', ok: 'Create group', maxLength: 60,
+          from, title: 'New group', body: 'Name it after the people in it, like “Uni friends”. Next, you’ll get a link and QR code to share.',
+          label: 'Group name', placeholder: 'Enter group name', ok: 'Create group', maxLength: 60,
           check: (v) => (v.length > 60 ? 'Keep the name under 60 characters.' : momentoGroupNameProblem(v)),
         });
         if (!name) return;
@@ -1520,10 +1522,8 @@ export default function start() {
       const showQr = (g, from) => Momento.qr.show({ name: g.name, url: qrLinkOf(g), shareUrl: linkOf(g), kicker: 'Scan to join the group', hideCode: true }, from);
 
       async function copyLink(g, btn) {
-        const label = btn.textContent;
-        try { await navigator.clipboard.writeText(linkOf(g)); btn.textContent = 'Link copied'; }
-        catch (err) { btn.textContent = 'Copy failed'; Momento.toast('Copy this link', linkOf(g)); }
-        setTimeout(() => { if (btn.isConnected) btn.textContent = label; }, 1800);
+        try { await navigator.clipboard.writeText(linkOf(g)); flashLabel(btn, 'Link copied'); }
+        catch (err) { flashLabel(btn, 'Copy failed'); Momento.toast('Copy this link', linkOf(g)); }
       }
 
       async function shareLink(g, btn) {
@@ -1545,12 +1545,45 @@ export default function start() {
         } catch (err) { Momento.toast('Couldn’t reset the link', err.message); }
       }
 
+      // ---- Joining by hand (Audit 3, MOM-104): "Join a group" takes the whole link, or the 10-character code at the end of it ----
+      const GROUP_CODE = 10, ALBUM_CODE = 7;
+      // What was typed or pasted: a group's code, or which other thing it is
+      function readGroupCode(raw) {
+        const text = String(raw || '').trim();
+        let url = null;
+        try { url = new URL(/^[a-z]+:\/\//i.test(text) ? text : /^[\w.-]+\.[a-z]{2,}\//i.test(text) ? 'https://' + text : ''); } catch (e) {}
+        if (url) {
+          const group = cleanCode(url.searchParams.get('group') || (url.pathname.match(/\/g\/([^/]+)/) || [])[1]);
+          return { code: group, album: !group && (url.searchParams.has('join') || /\/s\//.test(url.pathname)) };
+        }
+        const code = cleanCode(text);
+        return code.length === GROUP_CODE ? { code } : { code: '', album: code.length === ALBUM_CODE };
+      }
+      async function askJoinGroup(from) {
+        let preview = null;
+        const raw = await Momento.ask({
+          from, title: 'Join a group', body: 'Paste the link someone sent you, or type the 10-character code at the end of it.',
+          label: 'Group link or code', placeholder: 'Enter link or code', ok: 'Join group', maxLength: 300,
+          alt: { label: 'Scan a QR code', run: () => Momento.qr?.scan(from) },
+          // The code is looked up before the window closes, so a wrong one is said right under the box
+          check: async (v) => {
+            const { code, album } = readGroupCode(v);
+            if (album) return 'That’s for an album. Use Join an album, under Events near you.';
+            if (!code) return v ? 'Check the link or code. A group code has 10 letters and numbers.' : 'Enter the group’s link or code.';
+            try { preview = await momentoApi('/api/groups/preview/' + encodeURIComponent(code)); return ''; }
+            catch (err) { return err.status === 404 ? 'No group has this code. It may have been reset: ask for a new link.' : err.message; }
+          },
+        });
+        if (raw && preview) joinFromLink(readGroupCode(raw).code, preview);
+      }
+      document.getElementById('groupJoin')?.addEventListener('click', (e) => askJoinGroup(e.currentTarget));
+
       // ---- Joining from a link or a scanned QR code (events.html?group=CODE) ----
-      async function joinFromLink(raw) {
+      async function joinFromLink(raw, known) {
         const code = cleanCode(raw);
         if (!code) return;
-        let preview;
-        try { preview = await momentoApi('/api/groups/preview/' + encodeURIComponent(code)); }
+        let preview = known;
+        try { preview ||= await momentoApi('/api/groups/preview/' + encodeURIComponent(code)); }
         catch (err) { Momento.toast(err.code === 'GROUP_REMOVED' ? 'Couldn’t join the group' : 'This group link doesn’t work', err.message || 'Ask for a new one.'); return; }
         const g = preview.group;
         let user = null;

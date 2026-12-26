@@ -3,7 +3,7 @@
    <HomeScripts> (through LegacyScripts) at the point the first old script used to run, so its DOMContentLoaded and load
    listeners still run in their original order. Converting it into React components is the next step for this page. */
 /* eslint-disable */
-import { WATER_FRAG, makeProgram, WATER_T0, waterUniforms, setWater } from '@/components/effects/water.js';
+import { WATER_FRAG, makeProgramSoon, WATER_T0, waterUniforms, setWater } from '@/components/effects/water.js';
 import { createGlass, glassSupported } from '@/components/effects/glassPass.js';
 import { startLens } from '@/components/effects/lens.js';
 import { isReduced, isStill, onMotion } from '@/components/effects/motion.js';
@@ -75,8 +75,8 @@ export default function start() {
     let renderFluid = () => {};
     if (gl) {
       const vert = 'attribute vec2 a; void main() { gl_Position = vec4(a, 0.0, 1.0); }';
-      const prog = makeProgram(gl, WATER_FRAG);
-      if (prog) {
+      makeProgramSoon(gl, WATER_FRAG, (prog) => {
+        if (!prog) return;
         gl.useProgram(prog);
         gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -135,7 +135,8 @@ export default function start() {
           // Shown once there is something drawn: before that an opaque canvas is blank (glass.css, canvas.bg)
           if (!drawn) { drawn = true; canvas.classList.add('is-drawn'); }
         };
-      }
+        wakeLoop();   // (the loop may be asleep by now, when nothing moves)
+      });
     }
 
     // ---- Cursor ----
@@ -156,6 +157,10 @@ export default function start() {
     });
     let rx = pointer.x, ry = pointer.y;
     if (useCursor) document.documentElement.classList.add('has-cursor');
+    // A window is open: the ordinary mouse shows (liquid.css); the other pages do the same in pageEffects.js
+    const markDialogs = () => document.documentElement.classList.toggle('has-dialog', !!document.querySelector('dialog[open]'));
+    new MutationObserver(markDialogs).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+    markDialogs();
     // Touch, a pen, or Chrome's mobile preview (switched on without a reload) send no mouse moves
     // between taps, so the bead would sit stuck beside the real touch point. Hide it and give the
     // normal pointer back until a mouse moves again.
@@ -629,8 +634,8 @@ export default function start() {
     // it. On phones the headline and the card are also centred together in the space under the header.
     // (Also run before the first paint by FIT_HERO in src/components/home/Hero.tsx: keep the two in step)
     function fitHero() {
-      if (innerWidth > 900) { ['--hero-top', '--qr-top', '--qr-ty', '--qr-fit'].forEach((p) => stage.style.removeProperty(p)); return; }
       const card = document.getElementById('qrCard');
+      if (innerWidth > 900) { ['--hero-top', '--qr-top', '--qr-ty', '--qr-fit'].forEach((p) => { heroLeft.style.removeProperty(p); card.style.removeProperty(p); }); return; }
       const live = card.querySelector('.qr-live'), lip = live ? live.offsetHeight / 2 + 6 : 0;   // the "Live" tag stands half above the card
       const h1 = heroLeft.offsetHeight, h2 = card.offsetHeight, gap = 24 + lip, tall = stage.clientHeight - (innerWidth <= 640 ? 76 : 0);   // (phones: the navigation bar along the foot)
       let start = heroLeft.offsetTop;
@@ -639,14 +644,14 @@ export default function start() {
         // hero was placed by wherever the header happened to be at that moment (up to ~20px lower, then never put back)
         const header = document.getElementById('header'), head = header.offsetTop + header.offsetHeight + 8;
         start = head + Math.max(0, (tall - head - 16 - (h1 + gap + h2)) / 2);
-        stage.style.setProperty('--hero-top', `${start}px`);
-      } else stage.style.removeProperty('--hero-top');
+        heroLeft.style.setProperty('--hero-top', `${start}px`);
+      } else heroLeft.style.removeProperty('--hero-top');
       const under = start + h1 + gap;
       // Tablets keep the card's lower resting place when there is room for it
       const top = innerWidth <= 600 ? under : Math.max(under, Math.min(tall * .62 + 35 - h2 / 2, tall - 12 - h2));
-      stage.style.setProperty('--qr-top', `${top}px`);
-      stage.style.setProperty('--qr-ty', '0%');
-      stage.style.setProperty('--qr-fit', String(Math.min(1, (tall - 12 - top) / h2)));
+      card.style.setProperty('--qr-top', `${top}px`);
+      card.style.setProperty('--qr-ty', '0%');
+      card.style.setProperty('--qr-fit', String(Math.min(1, (tall - 12 - top) / h2)));
     }
     const relayout = () => { fitHero(); measure(); };
     relayout();

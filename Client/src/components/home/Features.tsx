@@ -51,8 +51,8 @@ export default function Features() {
           <div className="qc" id="qc">
             <img className="qc-orig" data-p="8" data-w="900" alt="A photo at full resolution" />
             <img className="qc-chat" data-p="8" data-w="200" alt="" aria-hidden="true" />
-            <span className="qc-tag is-left">Chat app</span>
-            <span className="qc-tag is-right">Momento</span>
+            <span className="qc-side is-chat"><span className="qc-tag is-left">Chat app</span></span>
+            <span className="qc-side is-orig"><span className="qc-tag is-right">Momento</span></span>
             <span className="qc-line" aria-hidden="true"><span className="qc-knob"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M8.5 7 4 12l4.5 5M15.5 7 20 12l-4.5 5" /></svg></span></span>
             <input className="qc-range" id="qcRange" type="range" min="0" max="100" defaultValue="50" aria-label="Compare the chat-app copy with the original" />
           </div>

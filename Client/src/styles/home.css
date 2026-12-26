@@ -383,8 +383,8 @@
       translate: -50% -50%; border-radius: 100px; background: #fff; color: #14332E; font-size: .78rem; font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums;
       box-shadow: 0 0 0 1px rgba(20, 51, 46, .06), 0 8px 20px -8px rgba(20, 51, 46, .35);
     }
-    .qr-live i { position: relative; width: .5rem; height: .5rem; border-radius: 50%; background: #E0476B; }
-    .qr-live i::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: #E0476B; animation: qr-live-ping 1.8s ease-out infinite; }
+    .qr-live i { position: relative; width: .5rem; height: .5rem; border-radius: 50%; background: #2BB673; }
+    .qr-live i::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: #2BB673; animation: qr-live-ping 1.8s ease-out infinite; }
     @keyframes qr-live-ping { from { transform: scale(1); opacity: .6; } to { transform: scale(2.8); opacity: 0; } }
     .qr-live b { font-weight: 750; }
     @media (prefers-reduced-motion: reduce) { .qr-live i::after { animation: none; } }
@@ -933,6 +933,10 @@
     .qc:active .qc-knob { scale: .94; }
     .qc-range { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
     .qc:has(.qc-range:focus-visible) .qc-knob { outline: 2px solid var(--dusk); outline-offset: 3px; }
+    /* Each name belongs to its half: the divider wipes it away along with the photo */
+    .qc-side { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+    .qc-side.is-chat { clip-path: inset(0 calc(100% - var(--x)) 0 0); }
+    .qc-side.is-orig { clip-path: inset(0 0 0 var(--x)); }
     .qc-tag { position: absolute; top: .9rem; z-index: 1; padding: .3rem .7rem; border-radius: 100px; background: rgba(255,255,255,.92); color: var(--dusk); font-size: .78rem; font-weight: 700; white-space: nowrap; pointer-events: none; }
     .qc-tag.is-left { left: .9rem; }
     .qc-tag.is-right { right: .9rem; }
@@ -1184,6 +1188,9 @@
          left under the buttons */
       /* fitHero() centres the headline and the QR card together in the space under the header */
       .hero-left { left: 20px; right: 20px; max-width: none; top: var(--hero-top, 5.5rem); }
+      /* The page can be painted while it is still arriving: until FIT_HERO (Hero.tsx) has placed them, the headline and the card are not
+         shown at the resting place they would jump from (html[data-theme] is set by script, so without scripts they simply show) */
+      :root[data-theme] :is(.hero-left:not([style*="--hero-top"]), .qr-card:not([style*="--qr-top"])) { visibility: hidden; }
       .hero-copy { margin-top: 1rem; font-size: 1.1rem; }
       .hero-cta { flex-wrap: nowrap; gap: .6rem; margin-top: 1.5rem; }
       .hero-cta .btn { flex: 1 1 0; min-width: 0; padding-left: .8rem; padding-right: .8rem; font-size: .9rem; }

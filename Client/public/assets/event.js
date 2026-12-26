@@ -187,7 +187,7 @@
     #mCreate .ev-when { grid-template-columns: minmax(0, 1fr); gap: .85rem; }
     #mCreate .ev-when .acct-field { margin-bottom: 0; }
     #mCreate .ev-lead select { width: 100%; min-width: 0; font-size: 1rem; }
-    #mCreate [data-view="form"] > .acct-actions { margin-top: 1.25rem; }
+    #mCreate [data-view="form"] .acct-actions { margin-top: 1.25rem; }
     #mCreate .m-field-error { display: block; margin: .35rem 0 0; color: #B3261E; font-size: .8rem; line-height: 1.4; }
     #mCreate [aria-invalid="true"] { outline: 2px solid #B3261E; outline-offset: 2px; }
     #mCreateTitle:focus { outline: none; }
@@ -195,9 +195,9 @@
     :root[data-theme="dark"] #mCreate [aria-invalid="true"] { outline-color: #FF8A80; }
     @media (max-width: 360px) {
       #mCreate .ev-when input.mp-on { padding-inline: .6rem !important; background-image: none !important; }
-      #mCreate [data-view="form"] > .acct-actions button { padding-inline: .65rem; white-space: nowrap; }
-      #mCreate [data-view="form"] > .acct-actions .acct-primary { flex: 1.25; }
-      #mCreate [data-view="form"] > .acct-actions [data-create-back] { flex: .75; }
+      #mCreate [data-view="form"] .acct-actions button { padding-inline: .65rem; white-space: nowrap; }
+      #mCreate [data-view="form"] .acct-actions .acct-primary { flex: 1.25; }
+      #mCreate [data-view="form"] .acct-actions [data-create-back] { flex: .75; }
     }
 
     /* Create album: the optional cover photo (shown while the event is upcoming) */
