@@ -144,7 +144,7 @@ export default function start() {
       liveEl.innerHTML = `
         <div class="live-media" role="button" tabindex="0" aria-label="Open ${esc(album.name)}">
           ${coverPic(album) ? `<img class="live-img${shownSrc === coverPic(album) ? ' is-on' : ''}" src="${esc(coverPic(album))}" alt="" decoding="async">` : '<div class="cover-new"><small>No photos yet</small></div>'}
-          <span class="live-pill">${live ? '<i></i>' : ''}${esc(label)}</span>
+          <span class="live-pill${live ? ' is-live' : ''}">${live ? '<i></i>' : ''}${esc(label)}</span>
           <div class="live-over"><h2 id="liveTitle">${esc(album.name)}</h2><p>${esc([album.place, `${num(album.photos)} photos`].filter(Boolean).join(' · '))}</p></div>
         </div>
         <div class="live-actions"><button class="btn btn-dark" type="button">Open album</button>${canAddHere ? '<button class="btn btn-light" type="button">Add your photos</button>' : ''}</div>`;
