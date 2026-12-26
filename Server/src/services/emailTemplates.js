@@ -160,6 +160,17 @@ export function zipReadyHtml(user, albumName, count, link) {
   });
 }
 
+// Making the zip failed every time (services/zipService.js)
+export function zipFailedHtml(user, albumName, link) {
+  const first = firstName(user);
+  return layout({
+    heading: `We couldn’t prepare your download of ${albumName}`,
+    paragraphs: [`${first ? `Hi ${first}, ` : ''}we tried a few times, but the zip file couldn’t be made. Your photos are safe in the album. Open it to ask for the download again.`, 'If it keeps happening, reply to this email and we’ll help.'],
+    button: { href: link, label: 'Open the album' },
+    footer: 'You asked to download this album from Momento.',
+  });
+}
+
 // The day after an event: two questions to its host; a reply goes straight to the team inbox
 export function hostFeedbackHtml(user, album, { guests, uploaders }, unsubscribe) {
   const first = firstName(user);
