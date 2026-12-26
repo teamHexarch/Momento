@@ -573,6 +573,8 @@ html:root:root:root:root:root:root:root:root[data-glass]:not([data-theme="dark"]
 /* photo buttons (the save bookmark, the viewer's controls): white icons on dark frosted glass, so they show on any picture */
 html:root:root:root:root:root:root:root:root:root:root:root:root[data-glass] :is(.bookmark, .rx-undo, .ab-more)[data-kit="clear"]:not([data-glass-ready]) { color: #fff !important; }
 html:root:root:root:root:root:root:root:root:root:root:root:root[data-glass] :is(.bookmark, .rx-undo, .ab-more)[data-kit="clear"]:not([data-glass-ready]) svg { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6)); }
+/* once its glass is drawn, a saved bookmark fell back to the dark ink of the old bright buttons: dark on dark at night */
+html:root:root:root:root:root:root:root:root:root:root:root:root[data-glass][data-theme="dark"] .bookmark[data-kit="clear"][data-glass-ready] { color: #fff !important; }
 
 /* ---------- No coloured borders: every rim is plain white glass (the page's pink, yellow and blue rainbow edge is gone) ---------- */
 html:root:root:root { --iris: linear-gradient(140deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .4) 38%, rgba(255, 255, 255, .78)); --g-rim: var(--iris); --g-rim-menu: var(--iris); }
@@ -1056,6 +1058,12 @@ html:root:root:root:root:root:root:root:root:root:root:root:root :is(.gm-gtext, 
 @media (prefers-reduced-motion: reduce) { html:root:root:root:root:root:root:root:root:root:root:root:root :is(.tag.status.live, .live-pill.is-live, .evc-tag.is-live, .gt-live, .gra-live, .eh-state.is-live, .live-tag) > i::after { animation: none; } }
 @media (max-width: 600px) { html:root:root:root:root:root:root:root:root:root:root:root:root :is(.tag.status.live, .live-pill.is-live, .evc-tag, .gt-live, .gra-live, .eh-state.is-live, .live-tag) { font-size: 13px; } }
 html:root:root:root:root:root:root:root:root:root:root:root:root :is(.cover, .live-media) .tag.status:is(.soon, .kept) i { background: #C3D3CF; }
+/* Light mode: Live now (and the labels that share its place and shape, such as Upcoming) is a cream label with dark green words */
+html:root:root:root:root:root:root:root:root:root:root:root:root:not([data-theme="dark"]) :is(.cover .tag, .live-media .tag, .live-media .live-pill, .tag.status.live, .live-pill.is-live, .evc-tag, .gt-live, .gra-live, .eh-state.is-live, .live-tag) { gap: 8px; min-height: 31px; padding-block: 0; border: 1px solid rgba(255, 255, 255, .47) !important; border-radius: 100px; background: #FAF8EF !important; box-shadow: 0 2px 6px rgba(0, 0, 0, .2) !important; color: #25463B !important; font-size: 14px; }
+html:root:root:root:root:root:root:root:root:root:root:root:root:not([data-theme="dark"]) :is(.tag.status.live, .live-pill.is-live, .evc-tag.is-live.is-live, .gt-live, .gra-live, .eh-state.is-live, .live-tag) { padding-inline: 10px; }
+html:root:root:root:root:root:root:root:root:root:root:root:root:not([data-theme="dark"]) :is(.tag.status.live, .live-pill.is-live, .evc-tag.is-live, .gt-live, .gra-live, .eh-state.is-live, .live-tag) > i, html:root:root:root:root:root:root:root:root:root:root:root:root:not([data-theme="dark"]) :is(.tag.status.live, .live-pill.is-live, .evc-tag.is-live, .gt-live, .gra-live, .eh-state.is-live, .live-tag) > i::after { background: #29976D; }
+html:root:root:root:root:root:root:root:root:root:root:root:root:not([data-theme="dark"]) :is(.cover .tag, .live-media .tag, .live-media .live-pill) * { color: inherit !important; }
+html:root:root:root:root:root:root:root:root:root:root:root:root:not([data-theme="dark"]) :is(.cover, .live-media) .tag.status:is(.soon, .kept) i { background: #6F8A82; }
 @media (max-width: 600px) { html:root:root:root:root:root:root:root:root:root:root:root:root .cover .tag { font-size: 13px; } }
 
 /* Your groups: Make a group and Join a group side by side; the scan button inside the join window */
