@@ -41,14 +41,14 @@ async function mayBeMinor(buffer, level) {
 export const isExplicit = (scores) => scores?.engine === 'rekognition' && scores.level >= REFUSE_LEVEL;
 
 // ---- Automatic decisions are recorded (models/ModerationDecision.js) ----
-// Which model and level refused what, with its scores; the person can ask a human to review it,
-// and a file staff allowed passes next time.
+// Which model and level refused what, with its scores. An album photo staff looked at and allowed passes next time
+// (only album photos: nobody could see the others, W-26).
 export async function isAllowedFile(hash) {
   const { ModerationDecision } = await import('../models/ModerationDecision.js');
-  return Boolean(await ModerationDecision.exists({ hash, status: 'allowed' }));
+  return Boolean(await ModerationDecision.exists({ hash, kind: 'photo', status: 'allowed' }));
 }
 /**
- * Checks one upload: { blocked: false, level } or { blocked: true, minor, decisionId } (the refusal is recorded).
+ * Checks one upload: { blocked: false, level } or { blocked: true, minor } (the refusal is recorded).
  * ctx: { user, album?, kind: 'photo' | 'cover' | 'avatar' | 'contest', hash? }
  * ctx.hash: the uploaded file's fingerprint, when `buffer` is a smaller copy of it
  */
@@ -60,18 +60,18 @@ export async function judge(buffer, ctx) {
   const hash = ctx.hash || sha256(buffer);
   if (await isAllowedFile(hash)) return { blocked: false, level };
   const { ModerationDecision } = await import('../models/ModerationDecision.js');
-  const d = await ModerationDecision.create({ user: ctx.user, album: ctx.album, kind: ctx.kind, hash, model: MODEL_NAME, threshold: threshold(), scores,
+  await ModerationDecision.create({ user: ctx.user, album: ctx.album, kind: ctx.kind, hash, model: MODEL_NAME, threshold: threshold(), scores,
     autoLevel: level, ...(minor && { minor, reason: `Level ${level}: someone in it may be under 18` }) });
-  return { blocked: true, minor, decisionId: d.id };
+  return { blocked: true, minor };
 }
 
-// The photo's level. Throws a friendly 422 when it's explicit (with the decision's id, to ask for a review), or shows a
-// lot of skin and someone in it may be under 18 (no review: the picture isn't kept, so staff would have nothing to look at)
+// The photo's level. Throws a friendly 422 when it's explicit, or shows a lot of skin and someone in it may be under 18.
+// No review of either: the picture isn't kept, so staff would have nothing to look at
 export async function assertAllowed(buffer, what, ctx) {
   const r = await judge(buffer, ctx);
   if (r.minor) throw new HttpError(422, `${what} can’t be added: it shows a lot of skin, and someone in it may be under 18.`, 'may-be-minor');
   if (r.blocked) {
-    throw new HttpError(422, `${what} can’t be added: it looks like it contains nudity, which isn’t allowed on Momento.`, 'nsfw', { decisionId: r.decisionId, review: `/api/auth/moderation/${r.decisionId}/review` });
+    throw new HttpError(422, `${what} can’t be added: it looks like it contains nudity, which isn’t allowed on Momento.`, 'nsfw');
   }
   return r.level;
 }

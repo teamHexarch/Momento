@@ -169,8 +169,10 @@ export async function requestReview(req, res) {
         message: 'A second, closer check found this photo is fine, so it’s now in the album.' });
     }
   }
-  const before = await ModerationDecision.findOneAndUpdate(
-    { _id: req.params.id, user: req.user._id, minor: { $ne: true }, status: { $in: ['final', 'review-requested'] } },
+  // (only a picture that was kept: nobody can look at a refused cover, profile photo or competition entry)
+  const kept = await UploadCheck.exists({ _id: req.params.id, user: req.user._id, files: { $exists: true } });
+  const before = kept && await ModerationDecision.findOneAndUpdate(
+    { _id: req.params.id, user: req.user._id, status: { $in: ['final', 'review-requested'] } },
     { $set: { status: 'review-requested' } }, { returnDocument: 'before' },
   );
   if (!before) throw new HttpError(404, 'That decision can’t be reviewed (it may have been reviewed already).');

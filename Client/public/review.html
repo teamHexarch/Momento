@@ -736,6 +736,11 @@
     let items = [], index = 0, busy = false, pending = null, failing = false, statusTimer = 0, revealed = false;
     const previews = new Map();
     const TZ = 'Australia/Sydney';
+    // Why this photo can't be approved, or '' when it can. The server refuses it too (adminController.decide)
+    const NEVER = { 'no-picture': 'This kind of photo isn’t kept once it’s refused, so nobody can see it and it can’t be approved. Keep it private.',
+      'may-be-minor': 'Someone in this photo may be under 18, so it can’t be approved. Keep it private.' };
+    const loaded = (it) => $('photo').dataset.id === it.id && !$('photo').classList.contains('is-loading');
+    const whyNot = (it) => NEVER[it.cannotApprove] || (it.viewFirst && !loaded(it) ? 'The photo has to finish loading before you can approve it.' : '');
 
     for (const [value, word, meaning, group] of LEVELS) {
       const b = document.createElement('button');
@@ -776,6 +781,7 @@
       photo.classList.add('is-loading'); empty.hidden = true;
       try {
         let url = previews.get(it.id);
+        if (it.cannotApprove === 'no-picture') throw new Error('No picture was kept.');
         if (!url) {
           const r = await fetch(window.MOMENTO_API + '/api/admin/moderation/' + encodeURIComponent(it.id) + '/preview', { credentials: 'include', cache: 'no-store' });
           if (r.status === 401) { const data = await r.json().catch(() => ({})); return lockOut(data.error); }
@@ -784,7 +790,7 @@
           previews.set(it.id, url);
         }
         if (photo.dataset.id !== it.id) return;
-        photo.onload = () => { photo.classList.remove('is-loading'); showReveal(); };
+        photo.onload = () => { photo.classList.remove('is-loading'); showReveal(); render(); };
         photo.src = url;
         photo.alt = it.fileName || 'Photo waiting for review';
       } catch (err) {
@@ -836,12 +842,14 @@
       for (const b of $('levels').children) { b.disabled = busy; b.classList.toggle('is-on', Number(b.dataset.value) === pending); }
       // Keep private / Publish for 50, 75, 85 and 95 (the levels that need a judgement); never publish what the check found at 100
       const locked = (it.autoLevel ?? it.scores?.level) === 100 && it.scores?.engine === 'rekognition';
-      $('ask').hidden = !(pending >= 50 && pending <= 95);
-      $('publish').disabled = busy || pending == null || pending === 100 || locked;
+      // (0 and 25 publish at once, so they only wait here when the photo can't be approved)
+      const stop = whyNot(it);
+      $('ask').hidden = pending == null || pending > 95 || (pending <= 25 && busy);
+      $('publish').disabled = busy || pending == null || pending === 100 || locked || !!stop;
       $('keep').disabled = busy || pending == null;
-      $('hint').className = 'hint' + (pending === 100 ? ' is-warn' : '');
+      $('hint').className = 'hint' + (pending === 100 || NEVER[it.cannotApprove] ? ' is-warn' : '');
       $('hint').innerHTML = '';
-      $('hint').append(...(pending == null ? ['Choose a level for this photo', matchMedia('(hover: hover)').matches ? ' (keys 1–7).' : '.']
+      $('hint').append(...(NEVER[it.cannotApprove] || (stop && pending != null && pending !== 100) ? [stop] : pending == null ? ['Choose a level for this photo', matchMedia('(hover: hover)').matches ? ' (keys 1–7).' : '.']
         : pending === 100 ? ['Level 100 is always kept private.']
         : locked ? ['The automatic check found level 100 here, so it can only be kept private.']
         : [Object.assign(document.createElement('b'), { textContent: `Level ${pending}` }),
@@ -874,7 +882,7 @@
       if (!items[index] || busy) return;
       if (pending === level) { reset(); render(); return; }
       pending = level;
-      if (level <= 25) return decide(true, level);   // clearly fine (0 and 25): published at once
+      if (level <= 25 && !whyNot(items[index])) return decide(true, level);   // clearly fine (0 and 25): published at once
       render();
       if (level === 100) startKeep();                 // never published: straight to the reasons
     }
@@ -1084,7 +1092,7 @@
       const it = items[index];
       const reasons = allow ? [] : ticked();
       if (!it || busy || severity == null) return;
-      if (allow ? (failing || severity === 100) : !reasons.length) return;
+      if (allow ? (failing || severity === 100 || whyNot(it)) : !reasons.length) return;
       busy = true; render();
       try {
         await momentoApi('/api/admin/moderation/' + it.id, momentoJson('POST', { allow, severity, reasons }));
@@ -1096,7 +1104,8 @@
         busy = false;
         if (isDevEnd(err)) { if ($('whyPop').open) back(); return lockOut(err.message); }
         if ([404, 409].includes(err.status) && $('whyPop').open) back();
-        if (err.status === 409) { await alreadyReviewed(it.id, true); return; }
+        if (err.status === 409 && await alreadyReviewed(it.id, true)) return;
+        if (err.code === 'view-first') { previews.delete(it.id); $('photo').dataset.id = ''; }   // (a new pass: loaded again)
         if (err.status === 404) { notStaff(); return; }
         render();
         // In the pop-up the error shows there (the page's own status line sits behind it)

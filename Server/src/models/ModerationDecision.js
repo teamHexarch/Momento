@@ -2,8 +2,9 @@ import mongoose from 'mongoose';
 
 // Every upload the automatic nudity check refused: which model and threshold decided, its scores,
 // and when. The photo itself is never kept (only its SHA-256), so a refused picture isn't stored.
-// The person can ask for a human to look again ("review requested"); if staff allow it, that same
-// file is let through next time it's uploaded.
+// For an album photo (kept privately in UploadCheck meanwhile) the person can ask for a human to look again ("review
+// requested"); if staff allow it, that same file is let through next time it's uploaded. Nobody can look at the others
+// (covers, profile photos, competition entries), so those refusals are final (W-26).
 const decisionSchema = new mongoose.Schema({
   user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   album: mongoose.Schema.Types.ObjectId,
@@ -14,9 +15,10 @@ const decisionSchema = new mongoose.Schema({
   scores: { type: mongoose.Schema.Types.Mixed },
   // AWS Rekognition's level for it (0/25/50/75/85/95/100, services/rekognitionService.js). Level 100 is never published.
   autoLevel: Number,
-  // Refused because someone in it may be under 18, with no picture kept (covers, profile photos, competition entries):
-  // it can't be sent for review, and staff can't approve what they can't see
+  // Refused because someone in it may be under 18 (covers, profile photos, competition entries): never approved
   minor: Boolean,
+  // Which staff passes loaded which file of it (adminController.moderationPreview): approving a refused photo needs yours
+  seen: { type: [String], default: undefined, select: false },
   decision: { type: String, enum: ['blocked'], default: 'blocked' },
   reason: { type: String, default: 'Looks like it contains nudity' },
   status: { type: String, enum: ['final', 'review-requested', 'allowed', 'upheld'], default: 'final' },

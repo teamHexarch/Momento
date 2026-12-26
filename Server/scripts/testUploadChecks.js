@@ -211,6 +211,9 @@ try {
   const sameForm = () => { const f = new FormData(); f.append('photos', new Blob([same]), 'approved.jpg'); return f; };
   const first = (await (await request(url + '/photos', 201, cookie, 'POST', sameForm())).json()).checks[0];
   await request('/api/auth/moderation/' + first.id + '/review', 200, cookie, 'POST', {});
+  await request('/api/admin/moderation/' + first.id, 409, staff, 'POST', { allow: true, severity: 15 });   // not looked at yet
+  await (await request('/api/admin/moderation/' + first.id + '/preview', 200, staff)).arrayBuffer();
+  await new Promise(r => setTimeout(r, 50));
   await request('/api/admin/moderation/' + first.id, 200, staff, 'POST', { allow: true, severity: 15 });
   const { album: other } = await (await request('/api/albums', 201, cookie, 'POST', { kind: 'album', name: 'Second album', date: today })).json();
   const again = await (await request('/api/albums/' + other.id + '/photos', 201, cookie, 'POST', sameForm())).json();

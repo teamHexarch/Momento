@@ -115,6 +115,12 @@ questions and prompts 160. (Server/src/utils/text.js `LIMITS`.)
 - At level 85 or 95 with Rekognition at least 85% sure (`REVIEW_SURE_AT`), the upload is `explicit` like level 100:
   no review possible (`400 explicit`).
 
+- Only album photos can be reviewed: covers, profile photos and competition entries aren't kept when they're refused, so
+  their `422` has no `review` address and asking gives a 404.
+- Staff, `POST /api/admin/moderation/:id { allow: true }`: `409 no-picture` when nobody can see the photo, `403 may-be-minor`,
+  and `409 view-first` for a refused photo until that person has loaded `…/preview`. `GET /api/admin/moderation` says so
+  beforehand (`cannotApprove`, `viewFirst`). `allow: false` always works.
+
 ## Recently deleted (the bin)
 
 - Photo viewer picture: each photo in `GET /api/albums/:id` also has `viewUrl` (`/api/photos/:id?size=view`), a 1600px WebP, about a
