@@ -16,13 +16,13 @@ const FIT_HERO = `
   if (innerWidth <= 600) {
     const head = header.offsetTop + header.offsetHeight + 8;   // (its layout box: not moved by its entrance animation)
     start = head + Math.max(0, (tall - head - 16 - (h1 + gap + h2)) / 2);
-    stage.style.setProperty('--hero-top', start + 'px');
+    left.style.setProperty('--hero-top', start + 'px');
   }
   const under = start + h1 + gap;
   const top = innerWidth <= 600 ? under : Math.max(under, Math.min(tall * .62 + 35 - h2 / 2, tall - 12 - h2));
-  stage.style.setProperty('--qr-top', top + 'px');
-  stage.style.setProperty('--qr-ty', '0%');
-  stage.style.setProperty('--qr-fit', String(Math.min(1, (tall - 12 - top) / h2)));
+  card.style.setProperty('--qr-top', top + 'px');
+  card.style.setProperty('--qr-ty', '0%');
+  card.style.setProperty('--qr-fit', String(Math.min(1, (tall - 12 - top) / h2)));
 })();
 `;
 
@@ -30,11 +30,12 @@ export default function Hero() {
   return (
     <>
       <div className="story" id="home">
-        {/* (its --hero-top / --qr-top / --qr-fit are set by FIT_HERO below before React hydrates) */}
-        <div className="stage" id="stage" suppressHydrationWarning>
+        {/* (--hero-top on #heroLeft and --qr-top / --qr-ty / --qr-fit on #qrCard are set by FIT_HERO below before React hydrates: on the pieces
+            that use them, since on the stage they made everything in it restyle) */}
+        <div className="stage" id="stage">
           <div className="floaters floaters-back" aria-hidden="true"></div>
 
-          <section className="hero-left" id="heroLeft">
+          <section className="hero-left" id="heroLeft" suppressHydrationWarning>
             <h1 className="hero-title ink" data-text="Moments,&#10;kept.">Moments,<br />kept.</h1>
             <p className="hero-copy">Every photo from your event,<br />in one shared album.</p>
 
@@ -45,7 +46,7 @@ export default function Hero() {
           </section>
 
           {/* The QR code a guest would scan at the event; scanning brings out the album */}
-          <div className="qr-card" id="qrCard" data-nosnippet="">
+          <div className="qr-card" id="qrCard" data-nosnippet="" suppressHydrationWarning>
             <span className="qr-live" aria-hidden="true"><i></i>Live · <b id="qrLiveN">248</b> photos</span>
             {/* The QR is the print's photo; the white strip under it carries the caption and the button */}
             <div className="qr-photo">

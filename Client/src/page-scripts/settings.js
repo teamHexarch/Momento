@@ -4,6 +4,7 @@
    listeners still run in their original order. Converting it into React components is the next step for this page. */
 /* eslint-disable */
 import { createPageEffects } from '@/components/effects/pageEffects.js';
+import { labelOf, setLabel } from '@/lib/label.js';
 
 export default function start() {
   // ======== from settings-1.js ========
@@ -590,8 +591,8 @@ export default function start() {
         if (!M.account.get()) { location.href = '/?login=1'; return; }
         if (exportBtn.disabled) return;
         exportBtn.disabled = true;
-        const idle = exportBtn.textContent;
-        exportBtn.textContent = 'Preparing…';
+        const idle = labelOf(exportBtn);
+        setLabel(exportBtn, 'Preparing…');
         try {
           const data = await momentoApi('/api/auth/me/export');
           const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -605,7 +606,7 @@ export default function start() {
           toast('Couldn’t download your data', err.message);
         } finally {
           exportBtn.disabled = false;
-          exportBtn.textContent = idle;
+          setLabel(exportBtn, idle);
         }
       });
 

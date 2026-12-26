@@ -9,7 +9,7 @@ import { ICON, shell } from './core';
    Each resolves once: the answer, or false / null when closed (Cancel, the X, Escape, a press outside). */
 
 export type ConfirmOpts = { title: string; body?: string; ok?: string; danger?: boolean; from?: HTMLElement | null };
-export type AskOpts = { title: string; body?: string; label: string; type?: string; value?: string; placeholder?: string; ok?: string; check?: (v: string) => string; maxLength?: number; from?: HTMLElement | null };
+export type AskOpts = { title: string; body?: string; label: string; type?: string; value?: string; placeholder?: string; ok?: string; check?: (v: string) => string | Promise<string>; maxLength?: number; alt?: { label: string; run: () => void }; from?: HTMLElement | null };
 export type Choice = { label: string; value: unknown; primary?: boolean; danger?: boolean };
 export type ChooseOpts = { title: string; body?: string; choices: Choice[]; from?: HTMLElement | null };
 export type QuestionHandle<O, R> = { ask(o: O): Promise<R> };
@@ -47,13 +47,16 @@ export const AskDialog = forwardRef<QuestionHandle<AskOpts, string | null>>(func
   const input = useRef<HTMLInputElement>(null);
   const done = useRef<((v: string | null) => void) | null>(null);
   const check = useRef<AskOpts['check']>(undefined);
-  const [q, setQ] = useState({ title: '', body: '', label: '', type: 'text', placeholder: '', ok: 'Continue' });
+  const [q, setQ] = useState<{ title: string; body: string; label: string; type: string; placeholder: string; ok: string; alt?: AskOpts['alt'] }>({ title: '', body: '', label: '', type: 'text', placeholder: '', ok: 'Continue' });
   const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
+  const asked = useRef(0);   // (an answer still being checked when the window is closed, or opened again, counts for nothing)
   useImperativeHandle(ref, () => ({
-    ask: ({ title, body = '', label, type = 'text', value = '', placeholder = '', ok = 'Continue', check: c, from = null, maxLength }) => new Promise((resolve) => {
+    ask: ({ title, body = '', label, type = 'text', value = '', placeholder = '', ok = 'Continue', check: c, from = null, maxLength, alt }) => new Promise((resolve) => {
       shell.returnTo = from;
       check.current = c;
-      flushSync(() => { setQ({ title, body, label, type, placeholder, ok }); setStatus(''); });
+      asked.current++;
+      flushSync(() => { setQ({ title, body, label, type, placeholder, ok, alt }); setStatus(''); setBusy(false); });
       if (maxLength) input.current!.maxLength = maxLength; else input.current!.removeAttribute('maxlength');
       input.current!.value = value;
       done.current = resolve;
@@ -61,9 +64,17 @@ export const AskDialog = forwardRef<QuestionHandle<AskOpts, string | null>>(func
       input.current!.focus();
     }),
   }));
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const v = input.current!.value.trim(), problem = check.current ? check.current(v) : (v ? '' : `Enter ${q.label.toLowerCase()}.`);
+    if (busy) return;
+    const v = input.current!.value.trim(), turn = asked.current;
+    let problem = check.current ? check.current(v) : (v ? '' : `Enter ${q.label.toLowerCase()}.`);
+    if (typeof problem !== 'string') {
+      setStatus(''); setBusy(true);
+      problem = await problem;
+      if (turn !== asked.current || !done.current) return;
+      setBusy(false);
+    }
     if (problem) { setStatus(problem); input.current!.focus(); return; }
     const r = done.current; done.current = null; dlg.current!.dismiss(); r?.(v);
   };
@@ -75,7 +86,9 @@ export const AskDialog = forwardRef<QuestionHandle<AskOpts, string | null>>(func
         <p className="acct-sub">{q.body}</p>
         <label className="acct-field"><span>{q.label}</span><input name="v" autoComplete="email" type={q.type} placeholder={q.placeholder} ref={input} /></label>
         <p className={status ? 'acct-status is-error' : 'acct-status'} role="status">{status}</p>
-        <div className="acct-actions"><button className="acct-ghost" type="button" data-close="">Cancel</button><button className="acct-primary" type="submit">{q.ok}</button></div>
+        <div className="acct-actions"><button className="acct-ghost" type="button" data-close="">Cancel</button><button className="acct-primary" type="submit" aria-busy={busy || undefined}>{q.ok}</button></div>
+        {/* another way to answer the same question (Join a group: Scan a QR code) */}
+        {q.alt && <button className="acct-ghost join-scan" type="button" onClick={() => { const { run } = q.alt!; const r = done.current; done.current = null; dlg.current!.dismiss(); r?.(null); run(); }}>{q.alt.label}</button>}
       </form>
     </ShellDialog>
   );

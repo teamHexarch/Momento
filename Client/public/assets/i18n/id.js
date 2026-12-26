@@ -1169,4 +1169,5 @@ Momento.i18n.add({"More options":"Opsi lain",
 "No places match “$1”":"Tidak ada tempat yang cocok dengan “$1”",
 "Couldn’t search places right now.":"Tidak bisa mencari tempat saat ini.",
 "1 place found":"1 tempat ditemukan",
-"%1 places found":"%1 tempat ditemukan"});
+"%1 places found":"%1 tempat ditemukan",
+"Join a group":"Gabung ke grup"});

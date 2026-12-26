@@ -657,7 +657,7 @@
   const vv = window.visualViewport;
   if (!vv) return;
   const root = document.documentElement;
-  let last = '';
+  let last = '0/0';   // what the stylesheet assumes: writing it at the start made the whole page lay itself out again (MOM-085)
   const sync = () => {
     const top = Math.max(0, vv.offsetTop), bottom = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
     const key = top + '/' + bottom;

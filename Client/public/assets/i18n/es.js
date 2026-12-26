@@ -1169,4 +1169,5 @@ Momento.i18n.add({"More options":"Más opciones",
 "No places match “$1”":"Ningún lugar coincide con «$1»",
 "Couldn’t search places right now.":"No se pudo buscar lugares ahora mismo.",
 "1 place found":"1 lugar encontrado",
-"%1 places found":"%1 lugares encontrados"});
+"%1 places found":"%1 lugares encontrados",
+"Join a group":"Unirse a un grupo"});

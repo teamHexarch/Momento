@@ -1169,4 +1169,5 @@ Momento.i18n.add({"More options":"Ещё",
 "No places match “$1”":"Нет мест по запросу «$1»",
 "Couldn’t search places right now.":"Сейчас не удаётся найти места.",
 "1 place found":"Найдено 1 место",
-"%1 places found":"Найдено мест: %1"});
+"%1 places found":"Найдено мест: %1",
+"Join a group":"Вступить в группу"});

@@ -285,7 +285,7 @@ export function setUpAuth(): () => void {
   tiles.forEach((tile, i) => {
     on(tile, 'input', () => fillFrom(i, tile.value));
     on(tile, 'focus', () => tile.select());
-    on(tile, 'paste', (e: ClipboardEvent) => { e.preventDefault(); const text = e.clipboardData?.getData('text') || ''; fillFrom(text.replace(/\D/g, '').length >= tiles.length ? 0 : i, text); });   // (a whole code replaces what is there, wherever it is pasted)
+    on(tile, 'paste', (e: ClipboardEvent) => { const text = e.clipboardData?.getData('text'); if (!text) return; e.preventDefault(); fillFrom(text.replace(/\D/g, '').length >= tiles.length ? 0 : i, text); });   // (a whole code replaces what is there, wherever it is pasted)
     on(tile, 'keydown', (e: KeyboardEvent) => {
       if (e.key === 'Backspace' && !tile.value && i > 0) { e.preventDefault(); tiles[i - 1].value = ''; tiles[i - 1].focus(); syncTiles(); }
       else if (e.key === 'ArrowLeft' && i > 0) { e.preventDefault(); tiles[i - 1].focus(); }

@@ -54,14 +54,22 @@ const bootTemplate = `
   if (reduced) root.classList.add('motion-still');
   if (reduced || paused) root.classList.add('water-still');
 
-  // A very wide WINDOW (1700px and up) gets bigger type and a wider column (html.is-xl, styles/glass.css). It goes by the window's width, not the page's:
+  // Two things about the device that restyle every element, so they are said before the first paint: added later, each made a phone lay the
+  // whole page out again while it was starting (MOM-085). Low power (touch, 4 cores or fewer, data saver) gets no blur: the same test as
+  // effects/lens.js. Windows has no flag emoji (Firefox brings its own), so flags come from a small font (public/assets/extras.js looks
+  // for other systems without them)
+  try {
+    if (matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.connection && navigator.connection.saveData)) root.classList.add('glass-lite');
+    if (/^Win/.test(navigator.platform) && !/Firefox/.test(navigator.userAgent)) root.classList.add('flag-font');
+  } catch (e) {}
+
+  // A very wide WINDOW (1700px and up) is marked (html.is-xl, styles/glass.css). The type keeps its size: it used to grow with the window, so
+  // zooming out moved words onto other lines (MOM-096). It goes by the window's width, not the page's:
   // zooming out makes the page wider in CSS pixels, which used to switch this on and re-set the whole page (bigger text, a different column)
   // when everything should simply have shrunk
   try {
     const wide = () => {
-      const w = window.outerWidth || innerWidth, xl = w >= 1700;
-      root.classList.toggle('is-xl', xl);
-      root.style.fontSize = xl ? (12.05 + w * 0.002326).toFixed(2) + 'px' : '';
+      root.classList.toggle('is-xl', (window.outerWidth || innerWidth) >= 1700);
     };
     wide(); addEventListener('resize', wide);
   } catch (e) {}

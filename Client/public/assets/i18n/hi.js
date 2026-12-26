@@ -1169,4 +1169,5 @@ Momento.i18n.add({"More options":"और विकल्प",
 "No places match “$1”":"“$1” से मेल खाती कोई जगह नहीं",
 "Couldn’t search places right now.":"अभी जगहें नहीं खोजी जा सकीं।",
 "1 place found":"1 जगह मिली",
-"%1 places found":"%1 जगहें मिलीं"});
+"%1 places found":"%1 जगहें मिलीं",
+"Join a group":"समूह से जुड़ें"});

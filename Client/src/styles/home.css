@@ -1184,6 +1184,9 @@
          left under the buttons */
       /* fitHero() centres the headline and the QR card together in the space under the header */
       .hero-left { left: 20px; right: 20px; max-width: none; top: var(--hero-top, 5.5rem); }
+      /* The page can be painted while it is still arriving: until FIT_HERO (Hero.tsx) has placed them, the headline and the card are not
+         shown at the resting place they would jump from (html[data-theme] is set by script, so without scripts they simply show) */
+      :root[data-theme] :is(.hero-left:not([style*="--hero-top"]), .qr-card:not([style*="--qr-top"])) { visibility: hidden; }
       .hero-copy { margin-top: 1rem; font-size: 1.1rem; }
       .hero-cta { flex-wrap: nowrap; gap: .6rem; margin-top: 1.5rem; }
       .hero-cta .btn { flex: 1 1 0; min-width: 0; padding-left: .8rem; padding-right: .8rem; font-size: .9rem; }
