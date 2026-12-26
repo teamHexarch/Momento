@@ -19,6 +19,7 @@ import { Photo } from '../models/Photo.js';
 import { config } from '../config/env.js';
 import * as contest from './contestService.js';
 import { HttpError } from '../utils/httpError.js';
+import { createInSlot } from '../utils/slots.js';
 import { cleanText, LIMITS } from '../utils/text.js';
 
 export const STATE_MS = 2000;
@@ -389,11 +390,10 @@ export async function enterPhoto(album, user, roundId, body = {}) {
   if (!photo) throw new HttpError(404, 'That photo isn’t in this event.', 'GAME_PHOTO_NOT_FOUND');
   if (!photo.uploader?.equals(user._id)) throw new HttpError(403, 'You can enter the photos you added.', 'GAME_PHOTO_NOT_YOURS');
   const max = round.settings.maxEntries;
-  if (await GameEntry.countDocuments({ round: round._id, user: user._id }) >= max) {
-    throw new HttpError(409, `You can enter up to ${max} photo${max === 1 ? '' : 's'} in this battle.`, 'GAME_ENTRY_LIMIT');
-  }
-  try { await GameEntry.create({ round: round._id, album: album._id, user: user._id, photo: photo._id }); }
-  catch (error) { if (error.code !== 11000) throw error; }
+  let entry;
+  try { entry = await createInSlot(GameEntry, { round: round._id, album: album._id, user: user._id, photo: photo._id }, max); }
+  catch (error) { if (error.code !== 11000) throw error; entry = true; }   // (this photo is in already)
+  if (!entry) throw new HttpError(409, `You can enter up to ${max} photo${max === 1 ? '' : 's'} in this battle.`, 'GAME_ENTRY_LIMIT');
   forget(album._id);
   return { entered: String(photo._id) };
 }

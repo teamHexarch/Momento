@@ -31,6 +31,9 @@ try {
   assert.equal(totp.verifyCode(rfc, '287082', 1, 59000), null, 'a used code can’t be used again');
   assert.equal(totp.openSecret(totp.sealSecret(rfc)), rfc);
   assert.equal(totp.openSecret('gcm$AAAA$AAAA$AAAA'), null);
+  // A shortened check value is easier to forge, so only a full 16 bytes is accepted (audit BE-18)
+  const [kind, iv, tag, data] = totp.sealSecret(rfc).split('$');
+  for (const bytes of [4, 8, 12, 15]) assert.equal(totp.openSecret([kind, iv, Buffer.from(tag, 'base64').subarray(0, bytes).toString('base64'), data].join('$')), null);
 
   const password = 'test-owner-password-123';
   const owner = await User.create({ name: 'Owner', email: 'owner@example.invalid', passwordHash: await bcrypt.hash(password, 4), emailVerified: true });

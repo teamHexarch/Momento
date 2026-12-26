@@ -4,6 +4,7 @@ import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { requireVerified } from '../middleware/authMiddleware.js';
 import * as events from '../controllers/eventController.js';
 import { whenOpen } from '../services/switches.js';
+import { dbStore } from '../utils/dbLimit.js';
 
 // Looking around is cheap but not free: 120 searches per 10 minutes (per account, or per IP address
 // for visitors who haven't logged in) and 30 join attempts per account
@@ -13,6 +14,7 @@ const lookLimit = rateLimit({
   message: { error: 'That’s a lot of searching. Wait a few minutes, then look again.' },
 });
 const joinLimit = rateLimit({
+  store: dbStore('event-join'),   // (in the database, so a restart doesn't forget it: audit BE-14)
   windowMs: 10 * 60000, limit: 30, keyGenerator: (req) => `user:${req.user.id}`,
   standardHeaders: 'draft-8', legacyHeaders: false,
   message: { error: 'Too many tries. Wait a few minutes, then try again.' },

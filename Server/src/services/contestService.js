@@ -16,10 +16,11 @@ import { GameRound, GameAward, ContestEntry } from '../models/Game.js';
 import { Album } from '../models/Album.js';
 import { HttpError } from '../utils/httpError.js';
 import { config } from '../config/env.js';
+import { sha256, assertNotBanned } from './contentSafety.js';
+import { createInSlot } from '../utils/slots.js';
 import { sanitizePhoto } from './imageService.js';
 import { saveFile, removeFile, openPhoto } from './storageService.js';
 import { assertAllowed } from './nsfwService.js';
-import { assertNotBanned, sha256 } from './contentSafety.js';
 
 export const KEEP_TOP = 10, MIN_FINALISTS = 5, MAX_FINALISTS = 7, CONTEST_HOURS = 24, SHORTLIST_MAX_LEVEL = 75;
 
@@ -52,23 +53,16 @@ export async function submit(album, user, roundId, file) {
   const key = `temp-minigames/${album._id}/${round._id}/${id}.jpg`, thumbKey = `${key}.thumb.webp`;
   await Promise.all([saveFile(key, clean.preview, clean.previewMimeType), saveFile(thumbKey, clean.thumbnail, 'image/webp')]);
   try {
-    const e = await takePlace({ ...mine, album: album._id, key, thumbKey, mime: clean.previewMimeType, cleaned: 1, level }, max);
+    const e = await createInSlot(ContestEntry, { round: round._id, album: album._id, user: user._id, key, thumbKey, mime: clean.previewMimeType, hash: sha256(file.buffer), cleaned: 1, level }, max);
     if (!e) throw full();
+    // Looked up again now it's in: staff may have taken this file down while it was being checked
+    await assertNotBanned(file.buffer).catch(async (error) => { await ContestEntry.deleteOne({ _id: e._id }); throw error; });
     forgetGames(album._id);
     return { id: String(e._id), ...links(round, e) };
   } catch (error) {
     await Promise.allSettled([removeFile(key), removeFile(thumbKey)]);
     throw error;
   }
-}
-// Saves an entry in the person's first free place, or returns null when they're all taken (models/Game.js: slot).
-// Entries from before places were numbered count as the first ones
-async function takePlace(entry, max) {
-  for (let slot = await ContestEntry.countDocuments({ round: entry.round, user: entry.user, slot: { $exists: false } }); slot < max; slot++) {
-    try { return await ContestEntry.create({ ...entry, slot }); }
-    catch (error) { if (error.code !== 11000) throw error; }
-  }
-  return null;
 }
 export async function withdraw(album, user, roundId, entryId) {
   const { liveRound, forgetGames } = await games();
@@ -244,7 +238,9 @@ export async function entryImage(album, roundId, entryId, userId, host, size) {
 
 // ---- Clean-up ----
 export async function removeContestEntries(filter) {
-  const entries = await ContestEntry.find(filter, 'key thumbKey').lean();
+  const entries = await ContestEntry.find(filter, 'key thumbKey album').lean();
   await dropFiles(entries);
-  await ContestEntry.deleteMany(filter);
+  const { deletedCount } = await ContestEntry.deleteMany(filter);
+  if (entries.length) { const { forgetGames } = await games(); for (const e of entries) forgetGames(e.album); }
+  return deletedCount;
 }

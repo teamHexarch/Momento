@@ -1,6 +1,5 @@
 import crypto from 'node:crypto';
 import { verifySignupCaptcha } from '../services/captchaService.js';
-import { checkNewPassword } from '../utils/passwords.js';
 import bcrypt from 'bcryptjs';
 import { OAuth2Client } from 'google-auth-library';
 import { config } from '../config/env.js';
@@ -17,7 +16,8 @@ import { sendResetEmail, resetPassword as applyNewPassword } from '../services/p
 import { startEmailChange, peekEmailApproval, approveEmailChange, cancelEmailChange, finishEmailChange, dropEmailChange, deleteAccount } from '../services/accountService.js';
 import { normaliseCode } from '../utils/albumCodes.js';
 import { audit } from '../services/auditService.js';
-import { countTry } from '../services/loginGuard.js';
+import { countTry, signedInKey } from '../services/loginGuard.js';
+import { readNewPassword } from '../utils/password.js';
 import { switches } from '../services/switches.js';
 import { recordConsent } from './privacyController.js';
 import { currentPolicies, hasAccepted } from '../middleware/authMiddleware.js';
@@ -57,9 +57,10 @@ function readCredentials(body, { needName }) {
   const email = String(body?.email ?? '').trim().toLowerCase();
   const password = String(body?.password ?? '');
   if (!EMAIL_RE.test(email) || email.length > 254) throw new HttpError(400, 'Enter an email address like name@example.com.');
+  if (needName) return { name, email, password: readNewPassword(body?.password) };
+  // (logging in: passwords from before today's rules still work)
   if (password.length < 8) throw new HttpError(400, 'Use at least 8 characters for your password.');
   if (password.length > 128) throw new HttpError(400, 'Keep your password under 128 characters.');
-  if (needName) checkNewPassword(password);   // (signing up)
   return { name, email, password };
 }
 
@@ -95,7 +96,7 @@ export async function signup(req, res) {
   // Signed up through an invite link: the answer to the code says which album to open
   const joinCode = normaliseCode(req.body?.joinCode);
   // The same answer whether or not this address has an account (audit L2): services/signupService.js
-  res.status(202).json(await startSignup({ email, name, password, age, joinCode: joinCode.length === 7 ? joinCode : undefined, accepted: currentPolicies() }));
+  res.status(202).json(await startSignup({ email, name, password, age, joinCode: joinCode.length === 7 ? joinCode : undefined, accepted: currentPolicies(), ip: req.ip }));
 }
 
 // The 6-digit code from the email: only now is there an account, with its email confirmed
@@ -108,7 +109,7 @@ export async function confirmSignupCode(req, res) {
 }
 
 export async function resendSignupCode(req, res) {
-  res.json(await resendSignup(req.body?.signupToken));
+  res.json(await resendSignup(req.body?.signupToken, req.ip));
 }
 
 // Too many wrong passwords: services/loginGuard.js. The answer is the same whether the email has no account, has one, or
@@ -169,11 +170,15 @@ export async function updateMe(req, res) {
 
 // Accounts with a password confirm it before big changes, so a borrowed, logged-in browser
 // can't take the account away. Google-only accounts have no password to give.
-async function checkPassword(user, password) {
+// Wrong ones are counted for the account like at the log in window, but apart from it (audit BE-08): five from one
+// address and that's it for 15 minutes.
+async function checkPassword(req, password) {
+  const user = req.user;
   if (!user.passwordHash) return;
-  if (!password || !(await bcrypt.compare(String(password), user.passwordHash))) {
-    throw new HttpError(401, 'That password isn’t right.');
-  }
+  if (!password) throw new HttpError(401, 'That password isn’t right.');
+  const tries = await countTry(signedInKey(user), req.ip);
+  if (!(await bcrypt.compare(String(password), user.passwordHash))) throw new HttpError(401, 'That password isn’t right.');
+  await tries.right();
 }
 
 // ---- Changing the password from Settings, in three steps ----
@@ -203,7 +208,7 @@ function canChangePassword(user) {
 export async function startPasswordChange(req, res) {
   const user = req.user;
   canChangePassword(user);
-  await checkPassword(user, req.body?.currentPassword);
+  await checkPassword(req, req.body?.currentPassword);
   const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
   await User.updateOne({ _id: user._id }, { $set: { passwordChange: {
     codeHash: sha256(`${user.id}:${code}`), codeExpiresAt: new Date(Date.now() + CODE_MINUTES * 60000), tries: 0,
@@ -263,15 +268,17 @@ export async function changePassword(req, res) {
   }
   const next = String(req.body?.newPassword ?? '');
   if (next !== String(req.body?.newPasswordAgain ?? '')) throw new HttpError(400, 'The two new passwords don’t match.', 'mismatch');
-  if (next.length < 8) throw new HttpError(400, 'Use at least 8 characters for your new password.');
-  checkNewPassword(next);
+  readNewPassword(next, 'your new password');
   if (await bcrypt.compare(next, user.passwordHash)) throw new HttpError(400, 'Your new password must be different from your current one.', 'same-password');
-  user.passwordHash = await bcrypt.hash(next, 12);
+  const passwordHash = await bcrypt.hash(next, 12);
+  // The ticket is used up first, in one step, so two requests at the same moment can't both change it (audit BE-11)
+  const used = await User.updateOne({ _id: user._id, 'passwordChange.ticketHash': pc.ticketHash }, { $unset: { passwordChange: 1 } });
+  if (!used.modifiedCount) throw new HttpError(403, 'This code has already been used. Start again.', 'code-needed');
+  user.passwordHash = passwordHash;
   user.passwordChangedAt = new Date();
   user.sessions = [];
   await user.save();
   await audit('password.changed', { req });
-  await User.updateOne({ _id: user._id }, { $unset: { passwordChange: 1 } });
   // A pending email change can't outlive a password change
   await dropEmailChange(user);
   await startSession(res, user);
@@ -290,7 +297,7 @@ export async function requestEmailChange(req, res) {
   if (email === req.user.email) throw new HttpError(400, 'That’s already your email.');
   // The current address has to approve the move, so it must be one the person really receives
   if (!req.user.emailVerified) throw new HttpError(403, 'Confirm your current email first.', 'unverified');
-  await checkPassword(req.user, req.body?.password);
+  await checkPassword(req, req.body?.password);
   // (an address that has an account gets the same answer, and hears about it once this is approved: audit L2)
   await startEmailChange(req.user, email);
   await audit('email.change-requested', { req });
@@ -317,10 +324,18 @@ export async function cancelEmail(req, res) {
   res.json({ result: await cancelEmailChange(req.body?.token) });
 }
 
-// The link in the new address's email lands here. The move logs every device out, so it goes on to
-// the home page's log in window, which says how it went.
+// The link in the new address's email lands here. Like verifyEmail below, it only works from a browser signed in to the
+// account that asked: otherwise a stranger could move their own account onto this address by having its owner, or a mail
+// scanner, open the link (audit BE-01). The move logs every device out, so it goes on to the home page's log in window,
+// which says how it went.
 export async function confirmEmailChange(req, res) {
-  const result = await finishEmailChange(req.query.token);
+  const token = String(req.query.token || '');
+  const found = await peekTokenRow(token, 'email');
+  // Nothing is changed and the link isn't used up in either of these two cases. (After logging in, the website follows
+  // the link again through /verify-email, which hands it back here)
+  if (found && !req.user) return res.redirect(303, `${config.frontendUrl}/?login=1&verify=${encodeURIComponent(token)}`);
+  if (found && String(req.user._id) !== String(found.user._id)) return res.redirect(303, `${config.frontendUrl}/?verified=other`);
+  const result = await finishEmailChange(token);
   res.redirect(303, `${config.frontendUrl}/?login=1&email=${result}`);
 }
 
@@ -368,7 +383,7 @@ async function checkDeleteCode(user, given) {
 
 export async function deleteMe(req, res) {
   // With a password: that. Without one (signed up with Google): the code emailed by startAccountDelete
-  if (req.user.passwordHash) await checkPassword(req.user, req.body?.password);
+  if (req.user.passwordHash) await checkPassword(req, req.body?.password);
   else await checkDeleteCode(req.user, req.body?.code);
   await audit('account.deleted', { req, target: req.user._id });
   await deleteAccount(req.user);
@@ -385,6 +400,7 @@ export async function deleteMe(req, res) {
 export async function verifyEmail(req, res) {
   const token = String(req.query.token || '');
   const found = await peekTokenRow(token, 'verify');
+  if (!found && await peekTokenRow(token, 'email')) return confirmEmailChange(req, res);
   if (!found) return res.redirect(303, `${config.frontendUrl}/?verified=invalid`);
   // Nothing is confirmed and the link isn't used up in either of these two cases
   if (!req.user) return res.redirect(303, `${config.frontendUrl}/?login=1&verify=${encodeURIComponent(token)}`);
@@ -443,9 +459,7 @@ export async function forgotPassword(req, res) {
 }
 
 export async function resetPassword(req, res) {
-  const password = String(req.body?.password ?? '');
-  if (password.length < 8) throw new HttpError(400, 'Use at least 8 characters for your password.');
-  checkNewPassword(password);
+  const password = readNewPassword(req.body?.password);
   const user = await applyNewPassword(req.body?.token, password);
   if (!user) throw new HttpError(400, 'This reset link has expired or was already used. Ask for a new one.');
   // Taking the account back with a reset also stops any email change someone else started

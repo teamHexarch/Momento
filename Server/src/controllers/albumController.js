@@ -26,6 +26,7 @@ import { UploadCheck } from '../models/UploadCheck.js';
 import { UploadConsent } from '../models/UploadConsent.js';
 import { ModerationDecision } from '../models/ModerationDecision.js';
 import { isBanned, BANNED_MESSAGE } from '../services/contentSafety.js';
+import { publicPlace } from '../utils/publicPlace.js';
 import { sendPhoto, removeFile, presignUpload, headFile } from '../services/storageService.js';
 import { directUploadsOn, issueTicket, readTicket, newKey, hexToBase64, LINK_SECONDS } from '../services/directUploads.js';
 import { chargeDirect, claimDirect } from '../middleware/uploadBudget.js';
@@ -402,8 +403,6 @@ async function groupFor(userId, groupId) {
 // What someone sees after scanning a QR code or typing a code, before they log in: enough to want
 // to join (the event, who hosts it, how many photos and guests), never the photos themselves, the
 // venue's address or exact position, or anyone's name but the host's first name.
-// (When the venue has no name, the event form puts the address, cut to 60 letters, as the place)
-const placeIsAddress = ({ place, venue }) => !!place && !!venue?.address && [venue.address, venue.address.slice(0, 60).trim()].includes(place);
 export async function preview(req, res) {
   const code = normaliseCode(req.params.code);
   if (code.length !== 7) throw new HttpError(400, 'Codes are 7 letters and numbers, like K7Q-48DM.');
@@ -423,7 +422,7 @@ export async function preview(req, res) {
       code: album.displayCode,
       name: album.name, date: album.date,
       // The street address only once they've joined (audit L5), also when the host gave no other name for the place
-      place: member || !placeIsAddress(album) ? album.place : '',
+      place: member ? album.place : publicPlace(album),
       venue: member && album.venue?.address ? { address: album.venue.address } : undefined,
       startsAt: album.startsAt || undefined, endsAt: album.endsAt || undefined,
       status: life.status, live: life.status === 'live', opensAt: life.opensAt,
@@ -631,7 +630,7 @@ export async function show(req, res) {
   const hidden = m.hidden || [];
   const hiddenSet = new Set(hidden.map(String));
   const withHidden = req.query.hidden === '1';
-  const limit = pageLimit(req.query.limit);
+  const limit = pageLimit(req.query.limit) ?? PAGE_MAX;
   const since = req.query.since !== undefined ? sinceTime(req.query.since) : null;
   const shown = { album: m.album._id, deletedAt: null, ...(!withHidden && { _id: { $nin: hidden } }) };
   const s = sortOrder(req, ['name', 'uploader', 'taken', 'uploaded'], 'uploaded');
@@ -641,7 +640,7 @@ export async function show(req, res) {
 
   // Live updates: only what changed. Uses the { album, updatedAt } index
   if (since) {
-    const cap = limit || PAGE_MAX;
+    const cap = limit;
     const [changed, total] = await Promise.all([
       Photo.find({ album: m.album._id, updatedAt: { $gte: since } }).sort({ updatedAt: 1 }).limit(cap + 1).populate('uploader', 'name'),
       Photo.countDocuments(shown),
@@ -670,11 +669,7 @@ export async function show(req, res) {
     uploadConsent: consent, termsVersion: config.policies.tos };
 
   let photos, page = {};
-  if (!limit) {
-    // Everything at once (today's page, until it pages through albums)
-    photos = await Photo.find(shown).sort({ createdAt: -1 }).populate('uploader', 'name');
-    photos.sort(photoOrder(s));
-  } else if (s.by === 'uploaded') {
+  if (s.by === 'uploaded') {
     // Straight from the { album, createdAt } index, one page at a time
     const op = s.dir === 1 ? '$gt' : '$lt';
     let after = {};
@@ -707,7 +702,7 @@ export async function show(req, res) {
     photos: photos.map(toJson),
     ...page,
     // Where live updates (?since=) start from for this answer
-    ...(limit && { nextSince: startedAt }),
+    nextSince: startedAt,
   });
 }
 

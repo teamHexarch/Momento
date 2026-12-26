@@ -8,7 +8,8 @@
 set -uo pipefail
 [ -f package.json ] && [ -d src ] || { echo "Run this from Momento/Server"; exit 2; }
 
-TESTS=(testUploadChecks testViewPicture testPaging testUploadConsent testAdminTotp testDirectUploads testStaffCodes testRestoreBackup testGoogleApp testNearbyZone testPlaces)
+TESTS=(testUploadChecks testViewPicture testPaging testUploadConsent testAdminTotp testDirectUploads testStaffCodes testRestoreBackup testGoogleApp testNearbyZone testPlaces testEmailChange testPublicPlace testContestSafety
+  testPasswordRules testAtOnce testServerLimits)
 failed=()
 for t in "${TESTS[@]}"; do
   echo "::group::$t"

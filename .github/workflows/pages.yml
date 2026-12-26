@@ -39,11 +39,11 @@ jobs:
       run:
         working-directory: Client
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 24
           cache: npm
@@ -56,16 +56,16 @@ jobs:
           rm -f out/assets/devpreview.js
           ls out
 
-      - uses: actions/configure-pages@v6
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: Client/out
 
       # Publishing sometimes fails with "No artifacts named github-pages were found" although the upload above
       # worked (GitHub hasn't registered it yet). So it waits and tries again, twice, before giving up.
       - id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         continue-on-error: true
 
       - name: Wait before trying again
@@ -74,7 +74,7 @@ jobs:
 
       - id: deployment2
         if: steps.deployment.outcome == 'failure'
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         continue-on-error: true
 
       - name: Wait before the last try
@@ -83,7 +83,7 @@ jobs:
 
       - id: deployment3
         if: steps.deployment.outcome == 'failure' && steps.deployment2.outcome == 'failure'
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   # A copy of the built site on the "site" branch, for the server that can serve it instead of GitHub Pages
   # (Server/deploy/site-update.sh). Its own job: the only one that may write to the repository, and it installs and runs

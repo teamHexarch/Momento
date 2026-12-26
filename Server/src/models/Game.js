@@ -67,9 +67,11 @@ const entrySchema = new mongoose.Schema({
   album: { type: mongoose.Schema.Types.ObjectId, ref: 'Album', required: true },
   user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   photo: { type: mongoose.Schema.Types.ObjectId, ref: 'Photo', required: true },
+  slot: Number,   // which of this person's places it takes (utils/slots.js)
 }, { collection: 'game_entries', timestamps: { createdAt: 'at', updatedAt: false }, versionKey: false });
 entrySchema.index({ round: 1, photo: 1 }, { unique: true });
 entrySchema.index({ round: 1, user: 1 });
+entrySchema.index({ round: 1, user: 1, slot: 1 }, { unique: true, partialFilterExpression: { slot: { $type: 'number' } } });
 entrySchema.index({ photo: 1 });
 entrySchema.index({ album: 1 });
 const voteSchema = new mongoose.Schema({
@@ -91,10 +93,11 @@ const contestEntrySchema = new mongoose.Schema({
   round: { type: mongoose.Schema.Types.ObjectId, ref: 'GameRound', required: true },
   album: { type: mongoose.Schema.Types.ObjectId, ref: 'Album', required: true },
   user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  slot: Number,   // which of the person's places this entry takes (0 up to the competition's maxEntries - 1)
+  slot: Number,   // which of this person's places it takes (utils/slots.js)
   key: { type: String, required: true },
   thumbKey: String,
   mime: String,
+  hash: String,   // the uploaded file's fingerprint, so a file staff take down can be found and refused (none on older entries)
   cleaned: Number,   // checked for a moving picture (services/oldPhotos.js)
   level: { type: Number, default: 0 },   // the nudity check's level (75+ is never shortlisted; 85+ refused)
   score: Number,
@@ -103,10 +106,10 @@ const contestEntrySchema = new mongoose.Schema({
   rank: Number,
 }, { collection: 'game_contest_entries', timestamps: true, versionKey: false });
 contestEntrySchema.index({ round: 1, user: 1 });
-// Each place is given out once (enforced by the database, even for entries sent at the same moment)
-contestEntrySchema.index({ round: 1, user: 1, slot: 1 }, { unique: true, partialFilterExpression: { slot: { $exists: true } } });
+contestEntrySchema.index({ round: 1, user: 1, slot: 1 }, { unique: true, partialFilterExpression: { slot: { $type: 'number' } } });
 contestEntrySchema.index({ album: 1 });
 contestEntrySchema.index({ user: 1 });
+contestEntrySchema.index({ hash: 1 }, { partialFilterExpression: { hash: { $type: 'string' } } });
 
 export const GameRound = mongoose.model('GameRound', roundSchema);
 export const ContestEntry = mongoose.model('ContestEntry', contestEntrySchema);

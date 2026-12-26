@@ -28,6 +28,7 @@ const zipSchema = new mongoose.Schema({
   photos: Number,
   // What the person had hidden from their own view when they asked (left out of the zip), and how many times it was started
   hidden: { type: [mongoose.Schema.Types.ObjectId], default: undefined },
+  resumed: Number, // restart count on older records
   tries: { type: Number, default: 0 },
   expiresAt: { type: Date, required: true },
 }, { timestamps: true });
@@ -58,9 +59,9 @@ export async function requestZip(album, user, hidden = []) {
 }
 
 // At start-up: zips a restart or update cut off are made again, so nobody waits for an email that never comes (W-04).
-// (Ones from before "hidden" was kept wait until they're asked for again: requestZip.)
+// Older jobs without a snapshot use the current membership exclusions.
 export async function resumeZips() {
-  const cut = await ZipFile.find({ status: { $in: ['queued', 'building'] }, hidden: { $exists: true }, expiresAt: { $gt: new Date() } }, '_id').sort({ createdAt: 1 });
+  const cut = await ZipFile.find({ status: { $in: ['queued', 'building'] }, expiresAt: { $gt: new Date() } }, '_id').sort({ createdAt: 1 });
   for (const z of cut) enqueue(z.id);
   return cut.length;
 }
@@ -136,10 +137,19 @@ async function giveUp(id) {
 }
 
 async function build(id) {
-  const z = await ZipFile.findByIdAndUpdate(id, { status: 'building', $inc: { tries: 1 } }, { returnDocument: 'after' }).populate('album', 'name');
+  const z = await ZipFile.findByIdAndUpdate(id, { status: 'building', $inc: { tries: 1 } }, { returnDocument: 'after' }).populate('album', 'name host group removed');
   if (!z) return;   // (tidied away meanwhile)
-  if (!z.album || z.tries > MAX_TRIES) { await giveUp(id); return; }
-  const photos = await Photo.find({ album: z.album._id, _id: { $nin: z.hidden || [] }, deletedAt: null }, 'storageKey').sort({ createdAt: 1 });
+  const { Membership } = await import('../models/Membership.js');
+  const { hasGroupAccess, wasRemoved } = await import('./groupAccess.js');
+  const m = z.album && await Membership.findOne({ album: z.album._id, user: z.user });
+  if (!z.album || wasRemoved(z.user, z.album) || z.expiresAt <= new Date() || !(z.album.host.equals(z.user) ||
+      (m && m.via !== 'group') || await hasGroupAccess(z.user, z.album))) {
+    await ZipFile.updateOne({ _id: id }, { status: 'failed' });
+    return;
+  }
+  if (z.tries > MAX_TRIES || (z.resumed || 0) >= 2) { await giveUp(id); return; }
+  const excluded = [...(z.hidden || []), ...(m?.hidden || [])];
+  const photos = await Photo.find({ album: z.album._id, _id: { $nin: excluded }, deletedAt: null }, 'storageKey').sort({ createdAt: 1 });
   const key = `zips/${z.album._id}/${z.token}.zip`;
   const body = new PassThrough();
   const saving = saveStream(key, body, 'application/zip');

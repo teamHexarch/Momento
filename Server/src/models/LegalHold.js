@@ -6,7 +6,7 @@ import mongoose from 'mongoose';
 // uploader. This record keeps a snapshot of who uploaded it, where and when, so the evidence survives even if the
 // account or album is deleted later. It has no expiry: only the owner can release it, after the police say so.
 const legalHoldSchema = new mongoose.Schema({
-  kind: { type: String, enum: ['upload', 'photo'], required: true },
+  kind: { type: String, enum: ['upload', 'photo', 'contest-entry'], required: true },
   reason: { type: String, enum: ['csam', 'police-request', 'other'], required: true },
   note: { type: String, maxlength: 2000, default: '' },
   // The preserved file and its fingerprint
