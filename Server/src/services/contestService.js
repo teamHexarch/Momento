@@ -1,6 +1,7 @@
 // Host-judged photo competitions ("Best dance move"): a game type ("contest") in services/gameService.js.
 //  1. While it's open, guests upload photos for it (1-3 each; the host's choice). Each is checked like any upload
-//     (no GPS; the nudity check refuses level 85+) and stored under temp-minigames/<event>/<round>/.
+//     (no GPS; files staff took down are refused, and so are level 85+ and, from level 25, anyone who may be under 18)
+//     and stored under temp-minigames/<event>/<round>/.
 //  2. The host closes entries and asks for a shortlist: Rekognition (labels and faces) scores each entry against the
 //     competition's name, and the best 5-7 become finalists, each with a one-line reason. Entries at level 75+ are
 //     never shortlisted. Without Rekognition (no permission, an error) the sharpest photos are shortlisted instead.
@@ -16,6 +17,7 @@ import { GameRound, GameAward, ContestEntry } from '../models/Game.js';
 import { Album } from '../models/Album.js';
 import { HttpError } from '../utils/httpError.js';
 import { config } from '../config/env.js';
+import { sha256, assertNotBanned } from './contentSafety.js';
 import { sanitizePhoto } from './imageService.js';
 import { saveFile, removeFile, openPhoto } from './storageService.js';
 
@@ -42,6 +44,7 @@ export async function submit(album, user, roundId, file) {
   if (await ContestEntry.countDocuments({ round: round._id, user: user._id }) >= round.settings.maxEntries) {
     throw new HttpError(409, `You can enter up to ${round.settings.maxEntries} photo${round.settings.maxEntries === 1 ? '' : 's'}.`, 'GAME_ENTRY_LIMIT');
   }
+  await assertNotBanned(file.buffer);
   // Checked like any upload: a real picture, no GPS, upright; the nudity check on the result
   const clean = await sanitizePhoto(file.buffer, { name: file.originalname || '' });
   const nsfw = await import('./nsfwService.js');
@@ -50,11 +53,18 @@ export async function submit(album, user, roundId, file) {
   if (level >= BLOCK_LEVEL) {
     throw new HttpError(422, 'This photo can’t be entered: it looks like it contains nudity, which isn’t allowed on Momento.', 'nsfw');
   }
+  // The under-18 check album photos get. There, staff review the photo; a competition has no review, so it's refused
+  const { minorsCheck } = await import('./uploadChecks.js');
+  const minors = await minorsCheck(clean.preview, level).catch((error) => {
+    console.error(`Age check unavailable: ${error.message}`);
+    throw new HttpError(503, 'We couldn’t check this photo just now. Try again in a few minutes.', 'check-unavailable');
+  });
+  if (minors?.minor) throw new HttpError(422, 'This photo can’t be entered in a competition. Try a different one.', 'nsfw');
   const id = crypto.randomUUID();
   const key = `temp-minigames/${album._id}/${round._id}/${id}.jpg`, thumbKey = `${key}.thumb.webp`;
   await Promise.all([saveFile(key, clean.preview, clean.previewMimeType), saveFile(thumbKey, clean.thumbnail, 'image/webp')]);
   try {
-    const e = await ContestEntry.create({ round: round._id, album: album._id, user: user._id, key, thumbKey, mime: clean.previewMimeType, cleaned: 1, level });
+    const e = await ContestEntry.create({ round: round._id, album: album._id, user: user._id, key, thumbKey, mime: clean.previewMimeType, hash: sha256(file.buffer), cleaned: 1, level });
     forgetGames(album._id);
     return { id: String(e._id), ...links(round, e) };
   } catch (error) {
@@ -236,7 +246,9 @@ export async function entryImage(album, roundId, entryId, userId, host, size) {
 
 // ---- Clean-up ----
 export async function removeContestEntries(filter) {
-  const entries = await ContestEntry.find(filter, 'key thumbKey').lean();
+  const entries = await ContestEntry.find(filter, 'key thumbKey album').lean();
   await dropFiles(entries);
-  await ContestEntry.deleteMany(filter);
+  const { deletedCount } = await ContestEntry.deleteMany(filter);
+  if (entries.length) { const { forgetGames } = await games(); for (const e of entries) forgetGames(e.album); }
+  return deletedCount;
 }

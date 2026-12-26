@@ -94,6 +94,7 @@ const contestEntrySchema = new mongoose.Schema({
   key: { type: String, required: true },
   thumbKey: String,
   mime: String,
+  hash: String,   // the uploaded file's fingerprint, so a file staff take down can be found and refused (none on older entries)
   cleaned: Number,   // checked for a moving picture (services/oldPhotos.js)
   level: { type: Number, default: 0 },   // the nudity check's level (75+ is never shortlisted; 85+ refused)
   score: Number,
@@ -104,6 +105,7 @@ const contestEntrySchema = new mongoose.Schema({
 contestEntrySchema.index({ round: 1, user: 1 });
 contestEntrySchema.index({ album: 1 });
 contestEntrySchema.index({ user: 1 });
+contestEntrySchema.index({ hash: 1 }, { partialFilterExpression: { hash: { $type: 'string' } } });
 
 export const GameRound = mongoose.model('GameRound', roundSchema);
 export const ContestEntry = mongoose.model('ContestEntry', contestEntrySchema);

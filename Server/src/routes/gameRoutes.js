@@ -3,6 +3,7 @@ import rateLimit from 'express-rate-limit';
 import multer from 'multer';
 import { config } from '../config/env.js';
 import { uploadBudget, dailyQuota } from '../middleware/uploadBudget.js';
+import { whenOpen } from '../services/switches.js';
 import * as contest from '../services/contestService.js';
 import { sendPhoto } from '../services/storageService.js';
 import { HttpError } from '../utils/httpError.js';
@@ -75,7 +76,7 @@ gameRoutes.post('/:round/answer', playLimit, async (req, res) => {
 // Photo competitions: enter a photo (one file, "photo"), take it back, see an entry; the host shortlists and picks
 // the podium
 const entryUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: config.maxUploadBytes, files: 1 } });
-gameRoutes.post('/:round/submissions', playLimit, uploadBudget, dailyQuota, entryUpload.single('photo'), async (req, res) => {
+gameRoutes.post('/:round/submissions', playLimit, whenOpen('uploads'), uploadBudget, dailyQuota, entryUpload.single('photo'), async (req, res) => {
   const { album } = await member(req);
   const entry = await contest.submit(album, req.user, req.params.round, req.file);
   await req.settleQuota?.(req.file.size);

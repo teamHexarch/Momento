@@ -63,9 +63,7 @@ export async function dismissReport(req, res) {
 // Removes the photo for good (files too), records the notice, bans the file's fingerprint, closes its
 // reports, and gives the uploader a strike for copyright (3 strikes suspend the account).
 export async function takedown(req, res) {
-  const reason = ['copyright', 'abuse', 'nudity', 'privacy', 'other'].includes(req.body?.reason) ? req.body.reason : null;
-  if (!reason) throw new HttpError(400, 'Say why: copyright, abuse, nudity, privacy or other.');
-  const notice = String(req.body?.notice ?? '').slice(0, 5000);
+  const { reason, notice } = readTakedown(req);
   const photo = await photoForStaff(id(req.params.id));
   if (!photo) throw new HttpError(404, 'Photo not found.');
   let hash = photo.hash;
@@ -82,10 +80,43 @@ export async function takedown(req, res) {
   const copies = await Photo.find({ hash, _id: { $ne: photo._id } }, 'storageKey');
   if (copies.length) { await deletePhotos(copies.map((p) => p.storageKey)); await Photo.deleteMany({ _id: { $in: copies.map((p) => p._id) } }); }
   await dropHeld({ _id: photo._id });
-  const alsoRemoved = copies.length + await dropHeld({ hash });
+  const { removeContestEntries } = await import('../services/contestService.js');
+  const alsoRemoved = copies.length + await dropHeld({ hash }) + await removeContestEntries({ hash });
+  const { strikes, suspended } = await strike(req, reason, photo.uploader);
+  await audit('takedown', { req, target: photo._id, meta: { reason, uploader: String(photo.uploader), strikes, copies: alsoRemoved } });
+  res.json({ removed: 1 + alsoRemoved, strikes, suspended });
+}
+// POST /api/admin/contest-entries/:id/takedown  { reason, notice }: the same for a photo entered in a competition (its id
+// is in the picture's address, .../submissions/<id>/image). Entries from before 2026-12-26 have no fingerprint to ban.
+export async function takedownEntry(req, res) {
+  const { reason, notice } = readTakedown(req);
+  const { ContestEntry } = await import('../models/Game.js');
+  const { removeContestEntries } = await import('../services/contestService.js');
+  const entry = await ContestEntry.findById(id(req.params.id)).lean();
+  if (!entry) throw new HttpError(404, 'Photo not found.');
+  const { hash } = entry;
+  if (hash) await Takedown.create({ hash, photo: entry._id, album: entry.album, uploader: entry.user, reason, notice, by: req.user._id });
+  let removed = await removeContestEntries({ _id: entry._id });
+  // Any other copy of the same file goes too
+  if (hash) {
+    const copies = await Photo.find({ hash }, 'storageKey');
+    if (copies.length) { await deletePhotos(copies.map((p) => p.storageKey)); await Photo.deleteMany({ _id: { $in: copies.map((p) => p._id) } }); }
+    removed += copies.length + await removeContestEntries({ hash }) + await dropHeld({ hash });
+  }
+  const { strikes, suspended } = await strike(req, reason, entry.user);
+  await audit('takedown', { req, target: entry._id, meta: { kind: 'contest-entry', reason, uploader: String(entry.user), strikes, removed } });
+  res.json({ removed, strikes, suspended });
+}
+function readTakedown(req) {
+  const reason = ['copyright', 'abuse', 'nudity', 'privacy', 'other'].includes(req.body?.reason) ? req.body.reason : null;
+  if (!reason) throw new HttpError(400, 'Say why: copyright, abuse, nudity, privacy or other.');
+  return { reason, notice: String(req.body?.notice ?? '').slice(0, 5000) };
+}
+// A copyright takedown counts against the uploader; STRIKES_TO_SUSPEND of them suspend the account
+async function strike(req, reason, uploader) {
   let strikes = null, suspended = false;
-  if (reason === 'copyright' && photo.uploader) {
-    const u = await User.findOneAndUpdate({ _id: photo.uploader }, { $inc: { strikes: 1 } }, { returnDocument: 'after' });
+  if (reason === 'copyright' && uploader) {
+    const u = await User.findOneAndUpdate({ _id: uploader }, { $inc: { strikes: 1 } }, { returnDocument: 'after' });
     strikes = u?.strikes ?? null;
     if (u && u.strikes >= STRIKES_TO_SUSPEND && !u.suspendedAt) {
       await User.updateOne({ _id: u._id }, { $set: { suspendedAt: new Date(), suspendedReason: `${u.strikes} copyright strikes` } });
@@ -93,8 +124,7 @@ export async function takedown(req, res) {
       await audit('account.suspended', { req, target: u._id, meta: { strikes: u.strikes } });
     }
   }
-  await audit('takedown', { req, target: photo._id, meta: { reason, uploader: String(photo.uploader), strikes, copies: alsoRemoved } });
-  res.json({ removed: 1 + alsoRemoved, strikes, suspended });
+  return { strikes, suspended };
 }
 
 // POST /api/admin/users/:id/unsuspend  (also clears strikes when { clearStrikes: true })

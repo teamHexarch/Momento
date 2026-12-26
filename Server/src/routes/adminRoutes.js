@@ -36,6 +36,7 @@ adminRoutes.get('/reports', admin.reports);
 adminRoutes.get('/reports/:id/preview', admin.reportPreview);
 adminRoutes.post('/reports/:id/dismiss', admin.dismissReport);
 adminRoutes.post('/photos/:id/takedown', admin.takedown);
+adminRoutes.post('/contest-entries/:id/takedown', admin.takedownEntry);
 // Legal hold (suspected CSAM or a police request): docs/legal/csam-procedure.md
 adminRoutes.post('/photos/:id/legal-hold', admin.legalHoldPhoto);
 adminRoutes.post('/moderation/:id/legal-hold', admin.legalHoldUpload);
