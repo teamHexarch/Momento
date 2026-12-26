@@ -913,11 +913,14 @@ export async function checkMember(req, res, next) {
     if (status === 'upcoming' && opensAt) throw new HttpError(403, `Photos can be added from ${new Date(opensAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })} UTC.`, 'not-open-yet');
     throw new HttpError(403, `This album closed to new photos on ${closesLabel(closes)}. You can still look at it and download everything.`, 'closed');
   }
-  // The upload agreement (UPLOAD_CONSENT=on), checked before any file is received
-  if (config.policies.uploadConsent && !await uploadConsentOf(album._id, req.user._id)) {
+  await assertUploadConsent(album._id, req.user._id);
+  next();
+}
+// The upload agreement (UPLOAD_CONSENT=on), checked before any file is received (competition entries too: gameRoutes.js)
+export async function assertUploadConsent(albumId, userId) {
+  if (config.policies.uploadConsent && !await uploadConsentOf(albumId, userId)) {
     throw new HttpError(409, 'Tick the box to agree, then upload again.', 'consent-required', { termsVersion: config.policies.tos });
   }
-  next();
 }
 
 // ---- The upload agreement (per person, per album, per Terms version) ----

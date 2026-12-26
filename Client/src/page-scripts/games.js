@@ -629,10 +629,21 @@ export default function installGames() {
     const input = e.target.closest('[data-submit]');
     const r = roundOf(G.round);
     if (!input || !r || !input.files[0]) return;
-    const fd = new FormData();
-    fd.append('photo', input.files[0]);
-    act(() => api(`/${r.id}/submissions`, { method: 'POST', body: fd }), () => toast('Entry uploaded', 'Good luck!'));
+    submitEntry(r.id, input.files[0]);
   });
+  // Entering a photo needs the same agreement as adding one to the album, asked once per album (Momento.event)
+  async function submitEntry(roundId, file, asked = false) {
+    const album = window.momentoAlbum?.() || G.album, ev = window.Momento?.event;
+    if (ev && !await ev.confirmUpload(album, [file])) { G.html = ''; paint(); return; }
+    const fd = new FormData();
+    fd.append('photo', file);
+    let again = false;
+    await act(() => api(`/${roundId}/submissions`, { method: 'POST', body: fd }).catch((err) => {
+      if (err.code !== 'consent-required' || asked || !ev) throw err;
+      again = true;   // this device remembered an agreement the server has no record of: ask again
+    }), () => { if (!again) toast('Entry uploaded', 'Good luck!'); });
+    if (again) { ev.forgetConsent(album); await submitEntry(roundId, file, true); }
+  }
   body.addEventListener('submit', (e) => {
     e.preventDefault();
     const form = e.target;

@@ -191,8 +191,9 @@ only (404 otherwise); creating and running games is for the host (`403 GAME_HOST
   photo. Refresh the picture when `question.stage` changes (or at `question.nextStageAt`).
 - **Photo competition** (host: `{ type: "contest", title: e.g. "Best dance move", maxEntries?: 1-3 (1), start?: true }`):
   while entries are open, players upload a photo **for the competition** (not an album photo):
-  `POST …/:round/submissions` (multipart, one file named `photo`; checked like any upload, `422 nsfw` at level 85+,
-  `409 GAME_ENTRY_LIMIT`), take it back with `DELETE …/:round/submissions/:entry`. Entry pictures:
+  `POST …/:round/submissions` (multipart, one file named `photo`; checked like any upload: `422 nsfw` at level 85+,
+  `422 may-be-minor` for a lot of skin on someone who may be under 18, `422 removed-content` for a file staff banned,
+  `409 consent-required` before the upload agreement, `503 paused`; `409 GAME_ENTRY_LIMIT`), take it back with `DELETE …/:round/submissions/:entry`. Entry pictures:
   `GET …/:round/submissions/:entry/image[?size=thumb]` (while open: only your own and the host's; finalists, the podium
   and, once ended, the kept top 10 for everyone in the event). **Host:** `POST …/:round/shortlist` closes entries and
   picks 5-7 finalists with a one-line reason each (Rekognition; level 75+ never; without AI: the sharpest, and
