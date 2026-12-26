@@ -101,7 +101,7 @@ const bootTemplate = `
   try {
     if (sessionStorage.getItem('momento-pt') === '1') {
       sessionStorage.removeItem('momento-pt');
-      if (!still) {
+      if (!reduced) {
         root.classList.add('is-arriving');
         setTimeout(() => root.classList.remove('is-arriving'), 900);
       }
@@ -113,7 +113,7 @@ const bootTemplate = `
   // veil (#intro) covers the page; if the script that runs it never loads, the veil is lifted anyway
   try {
     const page = root.dataset.page, seen = sessionStorage.getItem('momento-intro-' + page);
-    if (__INTRO_PAGE__ && !still && (/[?&]intro\\b/.test(location.search) || (!seen && !location.hash))) {
+    if (__INTRO_PAGE__ && !reduced && (/[?&]intro\\b/.test(location.search) || (!seen && !location.hash))) {
       root.classList.add('intro-on');
       const lift = () => {
         if (!root.classList.contains('intro-on')) return;

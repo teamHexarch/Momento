@@ -1643,62 +1643,84 @@ export default function start() {
     })();
 
   // ======== from home-4.js ========
-    // ---- Intro (once per tab): the glyph appears, the sunset "o" rises and slides along, and the letters
-    // of the name appear behind it. The logo then lands in the header, the QR code settles in on its own
-    // (its code blooming out from the middle), and the headline rises ----
+    // ---- Intro (once per tab), as in the Momento film: a drop falls into the water and comes up as a teal glass bubble,
+    // with rings spreading from it; an orange bubble rolls out of it, and the two move apart to their places as the o's
+    // of "momento", each letter showing as a bubble passes it. The name then lands in the header, the QR code settles in
+    // on its own (its code blooming out from the middle), and the headline rises ----
     // It starts as soon as this code runs (right after hydration), not on the replayed DOMContentLoaded, which only
     // comes once every shared script has downloaded: on a slow connection the veil sat there, blank, until then.
     // It only drives its own elements, so it needs nothing from those scripts.
     const runIntro = () => window.Momento.intro(async (I) => {
       const $ = (s, r = document) => r.querySelector(s);
-      const lock = $('#introLock'), glyph = $('#ilGlyph'), word = $('#ilWord'), sun = $('#ilSun');
+      const lock = $('#introLock'), word = $('#ilWord'), drop = $('#ilDrop');
+      const rings = [...word.querySelectorAll('.il-ring')], bubs = [$('#ilBub0'), $('#ilBub1')];
       const letters = [...word.querySelectorAll('.ltr')];
       const brand = $('.header .brand'), bGlyph = $('.glyph', brand), bWord = $('.brand-word', brand);
       const bg = $('#intro .intro-bg'), qr = $('#qrCard'), frame = $('.qr-frame', qr);
       const hero = [...$('#heroLeft').children];
       const ease = (p) => (p < .5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2);
+      const back = (p) => 1 + 2.4 * (p - 1) ** 3 + 1.4 * (p - 1) ** 2;   // overshoots a little, then settles
       const OUT = 'cubic-bezier(.2, .8, .2, 1)', GLIDE = 'cubic-bezier(.65, 0, .25, 1)';
-      // Letter centres along the word and the sun's start, in the wordmark's own units (the sun ends at x 8424.7)
-      const CX = [950, 2400, 3850, 5300, 6450, 7400], SUN_X = 8424.7, START = 7900;
+      // Where the bubbles end (the o's of the wordmark), in the wordmark's own units, and the point between them
+      const [X0, X1] = bubs.map((b) => +b.dataset.cx), CY = +bubs[0].dataset.cy, R = 305, MID = (X0 + X1) / 2;
+      const vb = word.viewBox.baseVal, unit = word.getBoundingClientRect().width / vb.width;
+      const place = (b, x, s) => b.setAttribute('transform', `translate(${x.toFixed(1)} ${CY}) scale(${s.toFixed(3)})`);
 
       [brand, qr, ...hero].forEach(I.hold);
-      // The sun starts beside the glyph; the row is shifted so what is showing sits in the middle
-      const wordW = word.getBoundingClientRect().width;
-      const shift = (wordW - 1164 * wordW / 9217) / 2;
-      sun.setAttribute('transform', `translate(${-START} 0)`);
-      lock.style.transform = `translateX(${shift}px)`;
+      // What happens first happens in the middle of the screen: the row is shifted so the point between the o's is there
+      const shift = (vb.x + vb.width / 2 - MID) * unit;
+      lock.style.transform = `translateX(${shift.toFixed(1)}px)`;
       lock.style.opacity = 1;
-      I.play(glyph, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: OUT });
-      // Sky above the horizon rises, water below it drops in, each inside its own clip
-      I.play($('#ilSky'), [{ transform: 'translate(0, -640px)' }, { transform: 'none' }], { duration: 680, delay: 120, easing: 'cubic-bezier(.2, .9, .3, 1)' });
-      I.play($('#ilWater'), [{ transform: 'translate(0, 640px)' }, { transform: 'none' }], { duration: 680, delay: 120, easing: 'cubic-bezier(.2, .9, .3, 1)' });
-      await I.wait(520);
+      bubs.forEach((b) => place(b, MID, 0));
+      rings.forEach((r) => { r.setAttribute('transform', `translate(${MID} 0) scale(0)`); });
 
-      // The "o" slides to the end of the word; each letter appears as it passes
+      // The drop falls, quicker as it goes, stretching a little
+      await I.tween(760, (p) => {
+        const e = p * p;
+        drop.setAttribute('transform', `translate(${MID} ${(CY - 1500 * (1 - e)).toFixed(1)}) scale(${(1 - .25 * e).toFixed(3)} ${(1 + .35 * e).toFixed(3)})`);
+        drop.style.opacity = p < .1 ? p * 10 : 1;
+      });
+      drop.style.opacity = 0;
+
+      // It comes up as the teal bubble; rings spread out over the water from where it fell
+      rings.forEach((r, i) => I.wait(i * 170).then(() => I.tween(1500, (p) => {
+        r.setAttribute('transform', `translate(${MID} 0) scale(${(.3 + 2.6 * (1 - (1 - p) ** 2)).toFixed(3)})`);
+        r.style.opacity = (.7 * (1 - p)).toFixed(3);
+      })));
+      await I.tween(720, (p) => place(bubs[0], MID, back(p)));
+
+      // The orange one rolls out of it; they sit side by side
+      await I.tween(640, (p) => {
+        const e = ease(p);
+        place(bubs[0], MID - R * e, 1);
+        place(bubs[1], MID + R * e, .35 + .65 * e);
+      });
+      await I.wait(120);
+
+      // They move apart to their places; each letter shows as a bubble passes it, and the row comes back to the middle
       const shown = new Set();
-      await I.tween(920, (p) => {
-        const e = ease(p), x = SUN_X - START * (1 - e);
-        sun.setAttribute('transform', `translate(${(-START * (1 - e)).toFixed(1)} 0)`);
+      const show = (i, l) => { shown.add(i); I.play(l, [{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: OUT }); };
+      await I.tween(1250, (p) => {
+        const e = ease(p), a = MID - R + (X0 - (MID - R)) * e, b = MID + R + (X1 - (MID + R)) * e;
+        place(bubs[0], a, 1); place(bubs[1], b, 1);
         lock.style.transform = `translateX(${(shift * (1 - e)).toFixed(1)}px)`;
         letters.forEach((l, i) => {
-          if (shown.has(i) || x < CX[i]) return;
-          shown.add(i);
-          I.play(l, [{ opacity: 0, transform: 'translate(0, -260px)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: OUT });
+          if (shown.has(i)) return;
+          const cx = +l.dataset.cx, o = l.dataset.o;
+          if (o !== undefined ? e > .92 : (cx < MID ? a <= cx + 80 : b >= cx - 80) || e > .97) show(i, l);
         });
       });
-      letters.forEach((l, i) => { if (!shown.has(i)) I.play(l, [{ opacity: 1 }, { opacity: 1 }], { duration: 1 }); });
-      sun.setAttribute('transform', 'translate(0 0)');
+      letters.forEach((l, i) => { if (!shown.has(i)) show(i, l); });
       lock.style.transform = 'none';
-      await I.wait(160);
+      await I.wait(380);
 
-      // The logo lands on the header's
-      const gFrom = glyph.getBoundingClientRect(), gTo = bGlyph.getBoundingClientRect(), wTo = bWord.getBoundingClientRect();
+      // The name lands on the header's (at phone width the header shows the mark alone: the name fades there)
+      const wTo = bWord.getBoundingClientRect();
       const flights = [
         I.play(bg, [{ opacity: 1 }, { opacity: 0 }], { duration: 700, delay: 160, easing: 'ease' }),
-        I.play(glyph, [{ transform: 'none' }, { transform: I.flip(glyph, gTo) }], { duration: 780, easing: GLIDE }),
         wTo.width
           ? I.play(word, [{ transform: 'none' }, { transform: I.flip(word, wTo) }], { duration: 780, easing: GLIDE })
-          : I.play(word, [{ opacity: 1 }, { opacity: 0 }], { duration: 300 }),   // phone width: the header shows the glyph alone
+          : I.play(word, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.92)' }], { duration: 420, easing: 'ease' }),
       ];
       // The QR card comes in on its own: it settles onto the page like a print being set down, the headline's soft spring
       // (transform keeps the card's tilt vars so it lands exactly where the live tilt expects it)
@@ -1716,6 +1738,7 @@ export default function start() {
 
       await I.wait(780);
       I.play(brand, [{ opacity: 0 }, { opacity: 1 }], { duration: 1 });   // the real logo takes over where the copy landed
+      I.play(bGlyph, [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.34, 1.56, .64, 1)' });   // ...and the mark comes up beside it
       lock.style.visibility = 'hidden';
       await I.wait(1000); qr.classList.add('is-scanning');   // once the code has drawn in, the viewfinder closes in, like a lock
       await I.wait(420); qr.classList.remove('is-scanning');
