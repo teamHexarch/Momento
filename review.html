@@ -1,0 +1,1445 @@
+<!doctype html>
+<html lang="en" data-page="review">
+<head>
+  <meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-FWKHBHbh14FbIHkrlq8tAcA96XK81NGX6wcEwT47mSQ=' 'sha256-VaM6aP3lmlZtAQGLJXNnNqYsdlX4hcEUx5adVTy86dU=' https://unpkg.com/maplibre-gl@5.24.0/ https://accounts.google.com/gsi/ https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/ https://recaptcha.google.com/recaptcha/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; font-src 'self' data:; img-src 'self' data: blob: https://api.hexarch.org https://*.amazonaws.com https://*.cloudfront.net https://*.hexarch.org https://server.arcgisonline.com https://photon.komoot.io https://get.geojs.io; media-src 'self' data: blob: https://api.hexarch.org https://*.amazonaws.com https://*.cloudfront.net https://*.hexarch.org; connect-src 'self' data: blob: https://api.hexarch.org https://*.amazonaws.com https://*.cloudfront.net https://*.hexarch.org https://server.arcgisonline.com https://photon.komoot.io https://get.geojs.io https://accounts.google.com/gsi/; frame-src 'self' https://accounts.google.com/gsi/ https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/ https://recaptcha.google.com/recaptcha/; worker-src 'self' blob:; child-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="robots" content="noindex">
+  <title>Photo review | Momento</title>
+  <link rel="icon" href="favicon.ico" sizes="48x48">
+  <style>[hidden] { display: none !important; }</style>
+  <script>
+  // Staff only: pictures the automatic check declined, which the uploader asked a person to look at.
+  // Opened from the staff email as review.html?id=<decision>: that picture comes first.
+  // Each one gets a content level (0-100, Momento's standard), then staff publish it or keep it private. Keeping
+  // it private opens the reasons (tick boxes: what is shown, what is happening, the context;
+  // Server/src/utils/reviewReasons.js), at least one needed. Any level may be kept private (a clothed photo of a
+  // sexual act, say); 100 can't be published.
+  // Level, reasons and decision teach the automatic check (services/stageOneLearning.js). The uploader is told
+  // either way (adminController.decide).
+  (() => {
+    let pref = 'system';
+    try { pref = localStorage.getItem('momento-theme') || 'system'; } catch (e) {}
+    const dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  })();
+  </script>
+  <script src="assets/api.js"></script>
+  <link rel="stylesheet" href="assets/glass.css">
+  <style>
+    /* The site's palette and type (as albums.html and index.html) */
+    :root {
+      --paper: #F8F7FA; --dusk: #2E2C3A; --slate: #5C596B; --stone: #6F6B7D; --line: #D6D2DE; --surface: #FFFFFF;
+      --tide: #6F9896; --safe: #2F7D4F; --pass: #6B8F2E; --hold: #A86A12; --stop: #B4503F;
+      --font-main: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif;
+      --spring: cubic-bezier(0.34, 1.4, 0.64, 1); --out: cubic-bezier(0.16, 1, 0.3, 1);
+      --focus-ring: #2E2C3A;
+    }
+    :root[data-theme="dark"] { --paper: #121119; --dusk: #F2EFF8; --slate: #B4AFC8; --stone: #9A95AE; --line: #2C2A38; --surface: #1C1B25;
+      --safe: #7CC79A; --pass: #C2DB8A; --hold: #E2B062; --stop: #F0A3A3; --focus-ring: #F2EFF8; }
+    html { background: radial-gradient(120% 80% at 20% 10%, #FFF8EC, transparent 55%), linear-gradient(160deg, #EDECF2, #C9D0E4) fixed; }
+    * { box-sizing: border-box; }
+    /* One screen, nothing scrolls: the photo takes whatever room is left */
+    html, body { height: 100%; }
+    body { margin: 0; height: 100dvh; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr);
+      font-family: var(--font-main); color: var(--dusk); -webkit-font-smoothing: antialiased; }
+    a { color: inherit; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    :is(a, button):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+
+    /* ---- Header: logo, the site's sections, the queue count ---- */
+    .header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem;
+      padding: max(1.1rem, env(safe-area-inset-top)) 4% .6rem; }
+    .brand { justify-self: start; display: flex; align-items: center; gap: .55rem; height: 2.95rem; text-decoration: none; font-weight: 750; letter-spacing: -.02em; font-size: 1.1rem; }
+    .brand img { width: 2rem; height: 2rem; border-radius: 9px; }
+    .nav { display: flex; gap: .25rem; padding: .35rem; }
+    .nav-item { display: inline-flex; align-items: center; gap: .45rem; color: var(--slate); text-decoration: none; font-size: .88rem; font-weight: 600;
+      padding: .6rem 1.15rem; border-radius: 100px; white-space: nowrap; transition: background-color .3s ease, color .3s ease; }
+    .nav-item:hover { background: rgba(255, 255, 255, .45); color: var(--dusk); }
+    :root[data-theme="dark"] .nav-item:hover { background: rgba(255, 255, 255, .08); }
+    .nav-item[aria-current="page"] { color: var(--dusk); background: var(--surface); box-shadow: 0 1px 2px rgba(46, 44, 58, .08), 0 4px 12px rgba(46, 44, 58, .1); }
+    .count { justify-self: end; display: inline-flex; align-items: center; gap: .3rem; padding: .5rem .95rem; border-radius: 100px;
+      font-size: .85rem; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--slate); }
+    .count b { color: var(--dusk); }
+    @media (max-width: 760px) {
+      .header { grid-template-columns: auto 1fr auto; gap: .5rem; padding-inline: 12px; }
+      .brand span { display: none; }
+      .nav { justify-self: center; }
+      .nav-item { padding: .6rem .75rem; }
+      .nav-item span { display: none; }
+    }
+
+    /* ---- The photo, its details, and the six levels ---- */
+    main { min-height: 0; display: grid; place-items: center; padding: .4rem 4% max(1.2rem, env(safe-area-inset-bottom)); }
+    .stage { width: min(100%, 1100px); height: 100%; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; gap: .8rem;
+      padding: .8rem; border-radius: 28px; }
+    .frame { position: relative; min-height: 0; display: grid; place-items: center; overflow: hidden; border-radius: 20px; background: rgba(46, 44, 58, .06); }
+    :root[data-theme="dark"] .frame { background: rgba(255, 255, 255, .04); }
+    /* Centred in the frame and never larger than it, whatever its shape (portrait or landscape) */
+    .frame img { position: absolute; inset: 0; margin: auto; display: block; max-width: calc(100% - 1rem); max-height: calc(100% - 1rem); width: auto; height: auto;
+      object-fit: contain; border-radius: 12px; transition: opacity .35s ease, transform .5s var(--out); }
+    .frame img.is-loading { opacity: 0; transform: scale(.985); }
+    .frame .empty { color: var(--stone); padding: 1rem; text-align: center; }
+    .nav-arrow { position: absolute; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 50%;
+      color: var(--dusk); background: rgba(255, 255, 255, .72); box-shadow: 0 6px 18px -8px rgba(30, 25, 50, .5); transition: transform .3s var(--spring), opacity .2s ease; }
+    :root[data-theme="dark"] .nav-arrow { background: rgba(28, 27, 37, .82); }
+    .nav-arrow:hover { transform: scale(1.06); }
+    .nav-arrow:disabled { opacity: 0; pointer-events: none; }
+    .nav-arrow.prev { left: .7rem; } .nav-arrow.next { right: .7rem; }
+
+    .meta { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .5rem; min-width: 0; padding: 0 .3rem; }
+    .meta .name { flex: 1 1 14rem; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 700; font-size: 1rem; letter-spacing: -.01em; }
+    .chip { display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .7rem; border-radius: 100px; font-size: .8rem; font-weight: 600;
+      color: var(--slate); background: rgba(46, 44, 58, .07); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    :root[data-theme="dark"] .chip { background: rgba(255, 255, 255, .07); }
+    .chip svg { flex: none; opacity: .75; }
+    .chip.is-due { color: var(--hold); }
+    .chip.is-late { color: var(--stop); }
+
+    /* Six levels: green publishes, amber asks, red declines */
+    .levels { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .5rem; }
+    .lv { position: relative; display: grid; place-items: center; gap: .05rem; min-height: 3.6rem; padding: .45rem .3rem; border: 0; border-radius: 18px;
+      background: rgba(255, 255, 255, .55); box-shadow: inset 0 0 0 1px rgba(46, 44, 58, .08);
+      transition: transform .3s var(--spring), background-color .2s ease, box-shadow .2s ease, opacity .2s ease; }
+    :root[data-theme="dark"] .lv { background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
+    .lv b { font-size: 1.2rem; font-weight: 750; letter-spacing: -.02em; line-height: 1.1; }
+    .lv small { font-size: .72rem; font-weight: 600; color: var(--slate); }
+    .lv[data-group="safe"] b { color: var(--safe); }
+    /* 75 is published (since 2026-11-25), so it's a softer green than 0-50, not the amber of the held levels */
+    .lv[data-group="pass"] b { color: var(--pass); }
+    .lv[data-group="pass"]:hover:not(:disabled), .lv.is-on[data-group="pass"] { color: var(--pass); }
+    .lv[data-group="hold"] b { color: var(--hold); }
+    .lv[data-group="stop"] b { color: var(--stop); }
+    .lv:hover:not(:disabled) { transform: translateY(-2px); box-shadow: inset 0 0 0 1.5px currentColor, 0 8px 20px -12px rgba(30, 25, 50, .45); }
+    .lv[data-group="safe"]:hover:not(:disabled) { color: var(--safe); }
+    .lv[data-group="hold"]:hover:not(:disabled) { color: var(--hold); }
+    .lv.is-on[data-group="safe"] { color: var(--safe); } .lv.is-on[data-group="hold"] { color: var(--hold); } .lv.is-on[data-group="stop"] { color: var(--stop); }
+    .lv[data-group="stop"]:hover:not(:disabled) { color: var(--stop); }
+    .lv:hover:not(:disabled) small { color: var(--dusk); }
+    .lv:active:not(:disabled) { transform: scale(.96); }
+    .lv.is-on { background: var(--surface); box-shadow: inset 0 0 0 2px currentColor, 0 8px 20px -12px rgba(30, 25, 50, .45); }
+    .lv.is-on small { color: var(--dusk); }
+    .lv:disabled { opacity: .45; cursor: default; }
+    .lv kbd { position: absolute; top: .3rem; right: .45rem; font: 650 .62rem/1 var(--font-main); opacity: .4; }
+    @media (hover: none) { .lv kbd { display: none; } }
+    @media (max-width: 560px) { .levels { grid-template-columns: repeat(4, minmax(0, 1fr)); } .lv { min-height: 3.1rem; } }
+    /* Keep private: a pop-up asks why (tick boxes), ordered and highlighted for the chosen level */
+    /* The photo stays in view on the left (on top on phones): the reasons are about what is in it */
+    .pop.why-pop { width: min(68rem, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; padding: 1.2rem; text-align: left;
+      display: grid; grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr); gap: 1.3rem; align-items: start; }
+    .pop.why-pop:not([open]) { display: none; }
+    .why-pop::backdrop { background: rgba(20, 18, 28, .45); }
+    .why-shot { position: sticky; top: 0; display: grid; place-items: center; aspect-ratio: 3 / 4; max-height: calc(100dvh - 72px); overflow: hidden;
+      border-radius: 18px; background: rgba(46, 44, 58, .07); color: var(--stone); font-size: .82rem; text-align: center; padding: .5rem; }
+    :root[data-theme="dark"] .why-shot { background: rgba(255, 255, 255, .05); }
+    .why-shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    .why-main { min-width: 0; }
+    @media (max-width: 760px) {
+      .pop.why-pop { grid-template-columns: 1fr; gap: .9rem; padding: 1rem; }
+      .why-shot { position: static; aspect-ratio: auto; height: 26dvh; }
+    }
+    .why-pop h2 { margin: 0; font-size: 1.3rem; letter-spacing: -.03em; }
+    .why-pop .why-sub { margin: .3rem 0 1rem; font-size: .88rem; }
+    .why-sub .lvl { font-weight: 750; }
+    .why-sub .lvl[data-group="safe"] { color: var(--safe); } .why-sub .lvl[data-group="pass"] { color: var(--pass); } .why-sub .lvl[data-group="hold"] { color: var(--hold); } .why-sub .lvl[data-group="stop"] { color: var(--stop); }
+    .why-sub .dot, .tick.is-common::after { display: inline-block; width: .45rem; height: .45rem; border-radius: 50%; background: var(--hold); }
+    .why-sub .dot { margin: 0 .15rem 0 .1rem; vertical-align: .08em; }
+    .why { display: grid; gap: .7rem; }
+    .why-foot { position: sticky; bottom: -1.2rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem;
+      margin: 1rem -1.2rem 0; padding: .7rem 1.2rem 1.2rem; border-top: 1px solid rgba(46, 44, 58, .08); background: var(--paper); z-index: 1; }
+    :root[data-theme="dark"] .why-foot { border-top-color: rgba(255, 255, 255, .08); }
+    @media (max-width: 760px) { .why-foot { bottom: -1rem; margin-inline: -1rem; padding: .6rem 1rem 1rem; } }
+    .why-foot .hint { flex: 1 1 14rem; margin: 0; font-size: .84rem; color: var(--slate); }
+    .why-foot .hint.is-warn { color: var(--hold); font-weight: 600; }
+    .why-foot .btn { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; padding: 0 1.2rem; border: 0; border-radius: 100px; font: 650 .92rem var(--font-main);
+      transition: transform .3s var(--spring), opacity .2s ease; }
+    .why-foot .btn:active:not(:disabled) { transform: scale(.97); }
+    .why-foot .btn:disabled { opacity: .45; cursor: default; }
+    /* Hold for police: the button in the keep-private pop-up, and its own dialog */
+    .why-foot .hold-open { color: var(--hold); }
+    .pop.hold-pop { width: min(34rem, calc(100vw - 32px)); text-align: left; }
+    .hold-steps { margin: .4rem 0 1rem 1.1rem; padding: 0; display: grid; gap: .35rem; font-size: .9rem; line-height: 1.45; }
+    .hold-field { display: grid; gap: .3rem; margin-bottom: .75rem; font-size: .84rem; font-weight: 600; color: var(--slate); }
+    .hold-field select, .hold-field textarea { width: 100%; max-width: 100%; box-sizing: border-box; font: 500 .92rem var(--font-main); padding: .55rem .7rem; border-radius: 12px; border: 1px solid rgba(46, 44, 58, .2); background: rgba(255, 255, 255, .7); color: inherit; }
+    :root[data-theme="dark"] .hold-field select, :root[data-theme="dark"] .hold-field textarea { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .14); }
+    .hold-field select:focus-visible, .hold-field textarea:focus-visible { outline: 2px solid var(--dusk); outline-offset: 2px; }
+    .pop.hold-pop .hint { min-height: 1.2em; margin: 0 0 .6rem; font-size: .84rem; }
+    .pop.hold-pop .hint.is-warn { color: var(--hold); font-weight: 600; }
+    .pop.hold-pop .pop-acts { display: flex; flex-direction: row; gap: .5rem; justify-content: flex-end; margin-top: .4rem; }
+    .pop.hold-pop .btn:focus-visible { outline: 2px solid var(--dusk); outline-offset: 2px; }
+    .pop.hold-pop .btn:active:not(:disabled) { transform: scale(.97); }
+    .pop.hold-pop .btn:disabled { opacity: .45; cursor: default; }
+    /* Beta numbers */
+    .pop.beta-pop { width: min(32rem, calc(100vw - 32px)); text-align: left; }
+    .beta-range { display: flex; gap: .3rem; margin: .5rem 0 1rem; }
+    .beta-range button { padding: .35rem .8rem; border: 0; border-radius: 100px; background: rgba(46, 44, 58, .08); color: var(--slate); font: 600 .82rem var(--font-main); cursor: pointer; }
+    :root[data-theme="dark"] .beta-range button { background: rgba(255, 255, 255, .08); }
+    .beta-range button.is-on { background: var(--dusk); color: #fff; }
+    :root[data-theme="dark"] .beta-range button.is-on { background: #F8F7FA; color: #2E2C3A; }
+    .beta-range button:focus-visible { outline: 2px solid var(--dusk); outline-offset: 2px; }
+    .beta-main { display: grid; gap: .15rem; padding: 1rem 1.1rem; border-radius: 18px; background: rgba(46, 44, 58, .06); margin-bottom: 1rem; }
+    :root[data-theme="dark"] .beta-main { background: rgba(255, 255, 255, .06); }
+    .beta-main b { font-size: 2.2rem; letter-spacing: -.03em; line-height: 1.1; }
+    .beta-main.is-good b { color: #3F8A5A; }
+    .beta-main.is-low b { color: var(--hold); }
+    .beta-main span { font-weight: 600; }
+    .beta-main small { color: var(--slate); }
+    .beta-list { display: grid; grid-template-columns: 1fr auto; gap: .45rem 1rem; margin: 0 0 1rem; font-size: .9rem; }
+    .beta-list dt { color: var(--slate); }
+    .beta-list dd { margin: 0; font-weight: 650; text-align: right; }
+    .beta-sub { margin: 0 0 .3rem; font-weight: 650; }
+    .beta-albums { margin: 0 0 1rem 1.1rem; padding: 0; font-size: .88rem; display: grid; gap: .2rem; }
+    .pop.pic-pop { width: min(32rem, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; text-align: left; }
+    .pic-form { display: flex; align-items: end; gap: .5rem; margin-top: .8rem; }
+    .pic-form .hold-field { flex: 1; min-width: 0; margin: 0; }
+    .pic-form input { width: 100%; min-height: 2.75rem; font: 500 1rem var(--font-main); padding: .55rem .8rem; border-radius: 12px; border: 1px solid rgba(46, 44, 58, .2); background: rgba(255, 255, 255, .7); color: inherit; }
+    :root[data-theme="dark"] .pic-form input { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .14); }
+    .pic-form input:focus-visible { outline: 2px solid var(--dusk); outline-offset: 2px; }
+    .pop.pic-pop .btn { min-height: 2.75rem; }
+    .pic-list { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; gap: .5rem; }
+    .pic-list li { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto; align-items: center; gap: .7rem; }
+    .pic-list .shot { width: 3.5rem; height: 3.5rem; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: var(--line); }
+    .pic-list .shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .pic-list .shot[aria-pressed="false"] img { filter: blur(9px); }
+    .pic-list b { display: block; overflow-wrap: anywhere; }
+    .pic-list small { color: var(--slate); }
+    .pic-list .btn { font-size: .85rem; padding: 0 .9rem; }
+    .pop.pic-pop .pop-acts { display: flex; justify-content: flex-end; }
+    .pop.pic-pop .back { background: transparent; color: var(--slate); cursor: pointer; }
+    .pop.beta-pop .hint { font-size: .8rem; color: var(--slate); margin: 0 0 .5rem; }
+    .pop.beta-pop .pop-acts { display: flex; justify-content: flex-end; }
+    .pop.beta-pop .back { background: transparent; color: var(--slate); cursor: pointer; }
+    /* Back: quiet. Confirm: the main action, solid red once a reason is ticked */
+    .why-foot .back { background: transparent !important; box-shadow: none !important; color: var(--slate) !important; }
+    .why-foot .back:hover { color: var(--dusk) !important; }
+    .why-foot .confirm { color: #fff !important; background: #B4503F !important; box-shadow: 0 8px 20px -10px rgba(180, 80, 63, .8) !important; }
+    .why-foot .confirm:hover:not(:disabled) { background: #9E4535 !important; }
+    .why-foot .confirm:disabled { color: var(--stop) !important; background: rgba(180, 80, 63, .1) !important; box-shadow: none !important; }
+    .why-foot kbd { font: 650 .7rem/1 var(--font-main); opacity: .6; }
+    @media (hover: none) { .why-foot kbd, .ask kbd { display: none; } }
+    .why fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+    .why legend { display: block; width: 100%; margin: 0 0 .3rem; padding: 0 .15rem; text-align: left; font-size: .7rem; font-weight: 700;
+      letter-spacing: .06em; text-transform: uppercase; color: var(--stone); }
+    /* Four to a row, all the same width; a shorter last row sits in the middle */
+    .why .ticks { --cols: 4; display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem; }
+    .why .ticks > .tick { flex: 0 0 calc((100% - (var(--cols) - 1) * .35rem) / var(--cols)); min-width: 0; }
+    @media (max-width: 1000px) { .why .ticks { --cols: 3; } }
+    @media (max-width: 760px) { .why .ticks { --cols: 2; } .why .tick { min-height: 2.75rem; } }
+    .tick { position: relative; display: inline-flex; align-items: center; gap: .45rem; min-height: 2.3rem; padding: .2rem .7rem .2rem .55rem; border-radius: 11px; cursor: pointer;
+      font-size: .82rem; font-weight: 600; color: var(--slate); background: rgba(255, 255, 255, .55); box-shadow: inset 0 0 0 1px rgba(46, 44, 58, .1);
+      transition: transform .3s var(--spring), background-color .2s ease, box-shadow .2s ease, color .2s ease; user-select: none; }
+    :root[data-theme="dark"] .tick { background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
+    .tick input { position: absolute; opacity: 0; pointer-events: none; }
+    .tick .box { display: grid; place-items: center; width: 1.05rem; height: 1.05rem; border-radius: 5px; box-shadow: inset 0 0 0 1.5px currentColor; flex: none; }
+    .tick .box svg { opacity: 0; transform: scale(.6); transition: opacity .15s ease, transform .3s var(--spring); }
+    .tick:hover { color: var(--dusk); transform: translateY(-1px); }
+    .tick:active { transform: scale(.97); }
+    .tick:has(input:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+    .tick:has(input:checked) { color: var(--dusk); background: var(--surface); box-shadow: inset 0 0 0 2px var(--tide), 0 4px 12px -8px rgba(30, 25, 50, .5); }
+    .tick:has(input:checked) .box { background: var(--tide); box-shadow: none; color: #fff; }
+    .tick:has(input:checked) .box svg { opacity: 1; transform: none; }
+    .tick.is-warn:has(input:checked) { box-shadow: inset 0 0 0 2px var(--stop); }
+    .tick.is-warn:has(input:checked) .box { background: var(--stop); }
+    .tick { line-height: 1.25; }
+    .tick > span:last-child { min-width: 0; }
+    /* The usual reasons at this level: a small amber dot */
+    .tick.is-common::after { content: ''; flex: none; margin-left: auto; }
+    /* A ticked reason that doesn't fit the chosen level (see the warning under the list) */
+    .tick.is-clash:has(input:checked) { box-shadow: inset 0 0 0 2px var(--hold), 0 4px 12px -8px rgba(30, 25, 50, .5); }
+    .tick.is-clash:has(input:checked) .box { background: var(--hold); }
+    .ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; }
+    .ask .hint { flex: 1 1 12rem; font-size: .82rem; color: var(--slate); }
+    .ask .hint b { color: var(--dusk); }
+    .ask .hint.is-warn { color: var(--stop); font-weight: 600; }
+    .ask .btn { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; padding: 0 1.2rem; border: 0; border-radius: 100px; font: 650 .92rem var(--font-main);
+      transition: transform .3s var(--spring), opacity .2s ease; }
+    .ask .btn:active:not(:disabled) { transform: scale(.97); }
+    .ask .btn:disabled { opacity: .4; cursor: default; }
+    .ask .keep { color: var(--stop) !important; }
+
+    /* ---- Uploads to check / Reported photos: which list is on screen ---- */
+    main:has(> .tabs:not([hidden])) { grid-template-rows: auto minmax(0, 1fr); gap: .7rem; }
+    .tabs { display: flex; gap: .25rem; padding: .3rem; }
+    .tabs button { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 1.1rem; border: 0; border-radius: 100px; background: transparent;
+      color: var(--slate); font: 600 .88rem var(--font-main); white-space: nowrap; transition: transform .3s var(--spring), background-color .3s ease, color .3s ease; }
+    .tabs button:hover { color: var(--dusk); background: rgba(255, 255, 255, .45); }
+    .tabs button:active { transform: scale(.97); }
+    .tabs button[aria-pressed="true"] { color: var(--dusk); background: var(--surface); box-shadow: 0 1px 2px rgba(46, 44, 58, .08), 0 4px 12px rgba(46, 44, 58, .1); }
+    :root[data-theme="dark"] .tabs button:hover { background: rgba(255, 255, 255, .08); }
+    :root[data-theme="dark"] .tabs button[aria-pressed="true"] { background: rgba(255, 255, 255, .14); }
+    .tabs b { font-variant-numeric: tabular-nums; }
+    .nothing { color: var(--slate); text-align: center; }
+
+    /* ---- A reported photo: the photo, what people said, and the three decisions ---- */
+    .rep-stage { grid-template-rows: minmax(0, 1fr) auto auto auto; }
+    .rep-stage .reveal { min-height: 2.75rem; }
+    .rep-list { max-height: 9.5rem; overflow-y: auto; margin: 0; padding: 0; list-style: none; display: grid; gap: .35rem; overscroll-behavior: contain; }
+    .rep-list li { padding: .5rem .8rem; border-radius: 14px; font-size: .86rem; line-height: 1.45; color: var(--slate); background: rgba(255, 255, 255, .5); box-shadow: inset 0 0 0 1px rgba(46, 44, 58, .07); }
+    :root[data-theme="dark"] .rep-list li { background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07); }
+    .rep-list b { color: var(--dusk); }
+    .rep-list small { margin-left: .5rem; font-size: .76rem; color: var(--stone); }
+    .rep-list p { margin: .1rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .rep-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
+    .rep-acts .btn { min-height: 2.75rem; padding: 0 1.2rem; border-radius: 100px; font: 650 .92rem var(--font-main); }
+    .rep-acts .btn:disabled, .rep-pop .btn:disabled { opacity: .45; cursor: default; }
+    .pop.rep-pop { width: min(30rem, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; text-align: left; }
+    .pop.rep-pop > #repPopText { margin-bottom: 1rem; }
+    .rep-pop .hint { min-height: 1.2em; margin: 0; font-size: .84rem; }
+    .pop.rep-pop .pop-acts { display: flex; justify-content: flex-end; gap: .5rem; margin-top: .6rem; }
+    @media (max-width: 560px) {
+      .rep-list { max-height: 6.6rem; }
+      .rep-acts { display: grid; grid-template-columns: 1fr 1fr; }
+      .rep-acts .btn { padding: 0 .6rem; }
+      #repTake { grid-column: 1 / -1; }
+      .tabs button { padding: 0 .9rem; font-size: .84rem; }
+    }
+
+    /* ---- Admin: the reviewer in the header, the gate, blurred photos ---- */
+    .hdr-right { justify-self: end; display: flex; align-items: center; gap: .5rem; min-width: 0; }
+    .hdr-right .count { justify-self: auto; }
+    .devbar { display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .3rem .3rem .8rem; border-radius: 100px; font-size: .82rem; min-width: 0; }
+    .hdr-right .count { white-space: nowrap; }
+    .dev-who { display: inline-flex; align-items: center; gap: .45rem; color: var(--slate); font-weight: 600; white-space: nowrap; }
+    .dev-tag { padding-right: .45rem; border-right: 1px solid var(--line); }
+    .dev-who b { color: var(--dusk); }
+    @media (max-width: 1400px) { .dev-tag { display: none; } }
+    .dev-dot { width: .5rem; height: .5rem; flex: none; border-radius: 50%; background: var(--safe); box-shadow: 0 0 0 3px rgba(47, 125, 79, .18); }
+    .dev-exit { border: 0; border-radius: 100px; padding: .45rem .85rem; font: 650 .8rem var(--font-main); color: #fff; background: #B4503F;
+      transition: transform .3s var(--spring), background-color .2s ease; white-space: nowrap; }
+    .dev-exit:hover { background: #9E4535; }
+    #picOpen { color: var(--dusk); background: rgba(255, 255, 255, .55); }
+    :root[data-theme="dark"] #picOpen { background: rgba(255, 255, 255, .12); }
+    .dev-exit:active { transform: scale(.96); }
+    @media (max-width: 1100px) { .hdr-right .count { display: none; } }
+    @media (max-width: 760px) {
+      /* Phones: logo and the reviewer on the first row, the navigation centred on its own row underneath */
+      .header { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'brand right' 'nav nav'; row-gap: .55rem; }
+      .header .brand { grid-area: brand; }
+      .header .nav { grid-area: nav; justify-self: center; }
+      .header .hdr-right { grid-area: right; justify-self: end; }
+      .dev-who b { max-width: 8rem; overflow: hidden; text-overflow: ellipsis; }
+      .dev-exit { padding: .45rem .75rem; }
+    }
+    .frame img.is-blurred { filter: blur(28px) saturate(.6); transform: scale(1.04); }
+    .frame img { transition: opacity .35s ease, transform .5s var(--out), filter .3s ease; }
+    .reveal { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: inline-flex; align-items: center; gap: .5rem; padding: .7rem 1.2rem;
+      border: 0; border-radius: 100px; font: 650 .9rem var(--font-main); color: #fff; background: rgba(28, 27, 37, .78); box-shadow: 0 10px 30px -10px rgba(0, 0, 0, .6);
+      -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: transform .3s var(--spring), opacity .2s ease; z-index: 1; }
+    .reveal:hover { transform: scale(1.04); }
+    .reveal:active { transform: scale(.97); }
+    .reveal.is-shown { top: auto; bottom: .8rem; translate: -50% 0; padding: .45rem .9rem; font-size: .8rem; background: rgba(28, 27, 37, .55); }
+    .reveal kbd { font: 650 .68rem/1 var(--font-main); opacity: .7; }
+    @media (hover: none) { .reveal kbd { display: none; } }
+    .why-shot img.is-blurred { filter: blur(22px) saturate(.6); }
+    .pop.gate-pop { width: min(26rem, calc(100vw - 32px)); }
+    .gate-form { display: grid; gap: .8rem; margin-top: 1.1rem; text-align: left; }
+    .gate-acct { display: flex; align-items: center; gap: .5rem; padding: .65rem .85rem; border-radius: 14px; font-size: .84rem; color: var(--slate);
+      background: rgba(46, 44, 58, .06); min-width: 0; }
+    :root[data-theme="dark"] .gate-acct { background: rgba(255, 255, 255, .06); }
+    .gate-acct b { color: var(--dusk); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gate-ok { margin-left: auto; color: var(--safe); font-weight: 800; }
+    .gate-field { display: grid; gap: .35rem; font-size: .8rem; font-weight: 650; color: var(--slate); }
+    .gate-field input { min-height: 3rem; padding: 0 1rem; border: 0; border-radius: 14px; font: 650 1.05rem var(--font-main); letter-spacing: .12em; color: var(--dusk);
+      background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); text-transform: uppercase; }
+    .gate-field input::placeholder { letter-spacing: .12em; color: var(--stone); opacity: .6; }
+    .gate-field input:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring); }
+    .gate-err { margin: 0; padding: .6rem .8rem; border-radius: 12px; font-size: .84rem; font-weight: 600; color: var(--stop); background: rgba(180, 80, 63, .08); }
+    .gate-slots { margin: 0; font-size: .78rem; color: var(--stone); text-align: center; }
+    .gate-form .btn { min-height: 3rem; justify-content: center; }
+    .gate-form .btn:disabled { opacity: .5; }
+    .gate-home { justify-self: center; font-size: .82rem; font-weight: 600; color: var(--slate); }
+    .gate-email { width: 100%; padding: .75rem 1rem; border: 0; border-radius: 12px; font: 500 .95rem var(--font-main); color: var(--dusk);
+      background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); transition: box-shadow .15s ease; }
+    .gate-email:focus { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring); }
+    .code-boxes input { flex-basis: 2.4rem !important; width: 2.4rem !important; }
+    .code-boxes { display: flex; align-items: center; justify-content: center; gap: .3rem; min-width: 0; }
+    .code-boxes .grp { display: flex; gap: .25rem; flex: 0 1 auto; min-width: 0; }
+    .code-boxes .dash { width: .55rem; height: 2px; border-radius: 2px; background: var(--stone); opacity: .5; flex: none; }
+    .code-boxes input { flex: 0 1 1.75rem; width: 1.75rem; min-width: 0; height: 2.6rem; padding: 0; border: 0; border-radius: 10px; text-align: center; text-transform: uppercase;
+      font: 700 1.05rem var(--font-main); color: var(--dusk); caret-color: transparent;
+      background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); transition: box-shadow .15s ease, transform .2s var(--spring); }
+    .code-boxes input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring); transform: translateY(-1px); }
+    .code-boxes input.is-filled { box-shadow: inset 0 0 0 1.5px var(--stone); }
+    .code-boxes.is-wrong input { box-shadow: inset 0 0 0 2px var(--stop); }
+    @media (prefers-reduced-motion: no-preference) { .code-boxes.is-wrong { animation: code-shake .4s ease; } }
+    @keyframes code-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+    @media (max-width: 400px) { .code-boxes input { height: 2.4rem; font-size: .95rem; border-radius: 8px; } .code-boxes .grp { gap: .18rem; } .code-boxes { gap: .18rem; } .code-boxes .dash { width: .35rem; } }
+
+    /* The content standard: a button among the photo's details, and its pop-up */
+    .chip-btn { border: 0; cursor: pointer; transition: transform .3s var(--spring), color .2s ease; }
+    .chip-btn:hover { color: var(--dusk); }
+    .chip-btn:active { transform: scale(.96); }
+    .pop.std-pop { width: min(46rem, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; padding: 1.4rem; text-align: left; }
+    .std-pop h2 { margin: 0 0 .6rem; }
+    .std-steps { margin: 0 0 1rem; padding-left: 1.2rem; display: grid; gap: .25rem; font-size: .88rem; color: var(--slate); line-height: 1.45; }
+    .std-steps b { color: var(--dusk); }
+    .std-levels { display: grid; gap: .4rem; }
+    .std-row { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr) auto; align-items: center; gap: .8rem; padding: .55rem .8rem; border-radius: 14px;
+      background: rgba(255, 255, 255, .5); box-shadow: inset 0 0 0 1px rgba(46, 44, 58, .07); }
+    :root[data-theme="dark"] .std-row { background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07); }
+    .std-row .n { font-size: 1.2rem; font-weight: 750; letter-spacing: -.02em; text-align: center; }
+    .std-row[data-group="safe"] .n { color: var(--safe); } .std-row[data-group="pass"] .n { color: var(--pass); } .std-row[data-group="hold"] .n { color: var(--hold); } .std-row[data-group="stop"] .n { color: var(--stop); }
+    .std-row .t { font-size: .84rem; color: var(--slate); line-height: 1.4; }
+    .std-row .t b { display: block; color: var(--dusk); font-size: .9rem; }
+    .std-row .d { font-size: .74rem; font-weight: 700; white-space: nowrap; color: var(--stone); }
+    @media (max-width: 560px) { .std-row { grid-template-columns: 2.6rem minmax(0, 1fr); } .std-row .d { grid-column: 2; white-space: normal; } }
+    .std-rules { display: grid; gap: .45rem; margin-top: 1rem; padding: .8rem .9rem; border-radius: 14px; font-size: .84rem; line-height: 1.45;
+      background: rgba(180, 80, 63, .07); box-shadow: inset 0 0 0 1px rgba(180, 80, 63, .18); }
+    .std-rules p { margin: 0; }
+    .std-pop .pop-acts { justify-items: end; }
+
+    /* ---- Pop-ups: nothing waiting, already reviewed, staff only ---- */
+    .pop { width: min(25rem, calc(100vw - 32px)); padding: 1.8rem 1.6rem 1.5rem; border: 0; border-radius: 28px; text-align: center; color: var(--dusk); }
+    .pop::backdrop { background: rgba(20, 18, 28, .35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+    .pop .ic { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; margin: 0 auto .9rem; border-radius: 50%; color: #fff; background: var(--tide); }
+    .pop.is-declined .ic { background: #B4503F; }
+    .pop h2 { margin: 0 0 .35rem; font-size: 1.35rem; letter-spacing: -.03em; }
+    .pop p { margin: 0; color: var(--slate); line-height: 1.5; }
+    .pop p b { color: var(--dusk); }
+    .pop .pop-acts { display: grid; gap: .55rem; margin-top: 1.3rem; }
+    .pop .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0 1.3rem; border: 0; border-radius: 100px; font: 650 .95rem var(--font-main); text-decoration: none; }
+    @media (prefers-reduced-motion: no-preference) { .pop[open] { animation: pop-in .4s var(--spring); } }
+    @keyframes pop-in { from { opacity: 0; transform: translateY(12px) scale(.96); } }
+    .status { position: fixed; left: 50%; top: calc(max(1.1rem, env(safe-area-inset-top)) + 4rem); translate: -50% 0; z-index: 5; max-width: calc(100vw - 32px); margin: 0; text-align: center;
+      padding: .6rem 1rem; border-radius: 100px; font-size: .85rem; font-weight: 600; opacity: 0; transition: opacity .3s ease; pointer-events: none; }
+    .status.is-on { opacity: 1; }
+    @media (max-width: 760px) { .status { top: calc(max(1.1rem, env(safe-area-inset-top)) + 6.7rem); } }
+    /* (below the Uploads / Reported photos switch, never over it) */
+    body:has(.tabs:not([hidden])) .status { top: calc(max(1.1rem, env(safe-area-inset-top)) + 8.4rem); }
+    @media (max-width: 760px) { body:has(.tabs:not([hidden])) .status { top: calc(max(1.1rem, env(safe-area-inset-top)) + 11.2rem); } }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <a class="brand" href="index.html" aria-label="Momento, home"><img src="assets/momento-icon.png" alt=""><span>Momento</span></a>
+    <nav class="nav glass" aria-label="Main">
+      <a class="nav-item" href="index.html" aria-label="Home"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
+      <a class="nav-item" href="albums.html" aria-label="My albums"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="6" width="17" height="14" rx="3"/><path d="M7 3.5h10"/><path d="m3.5 16 5-4.5 4 3.5 3-2.5 5 4"/></svg><span>My albums</span></a>
+      <a class="nav-item" href="events.html" aria-label="Social"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c2.4-.3 4 1.2 4.5 3.8"/></svg><span>Social</span></a>
+      <a class="nav-item" href="review.html" aria-current="page" aria-label="Photo review"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.5 3.2 8.2 7.5 9.5 4.3-1.3 7.5-5 7.5-9.5V6z"/><path d="m8.8 12 2.2 2.2 4.4-4.4"/></svg><span>Review</span></a>
+    </nav>
+    <div class="hdr-right">
+      <span class="count glass" id="count" aria-live="polite" hidden></span>
+      <!-- Admin: who is reviewing (their own code), and the way out -->
+      <div class="devbar glass" id="devbar" hidden>
+        <span class="dev-who" title="Admin: you are reviewing as this person"><span class="dev-dot" aria-hidden="true"></span><span class="dev-tag">Admin</span><b id="devWho"></b></span>
+        <button class="dev-exit" type="button" id="picOpen" aria-haspopup="dialog">Pictures</button>
+        <button class="dev-exit" type="button" id="betaOpen" aria-haspopup="dialog">Beta numbers</button>
+        <button class="dev-exit" type="button" id="devExit">Lock</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="tabs glass" id="tabs" role="group" aria-label="What to review" hidden>
+      <button type="button" id="tabUploads" aria-pressed="true">Uploads <b></b></button>
+      <button type="button" id="tabReports" aria-pressed="false">Reported photos <b></b></button>
+    </div>
+    <p class="nothing" id="nothing" hidden></p>
+    <!-- Photos people reported (GET /api/admin/reports): one photo at a time, with every open report on it -->
+    <section class="stage glass rep-stage" id="repStage" aria-label="Reported photo" hidden>
+      <div class="frame">
+        <img id="repPhoto" alt="" class="is-blurred">
+        <span class="empty" id="repEmpty" hidden></span>
+        <button class="reveal" type="button" id="repReveal" hidden><span>Reveal photo</span> <kbd>R</kbd></button>
+        <button class="nav-arrow prev" type="button" id="repPrev" aria-label="Previous photo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <button class="nav-arrow next" type="button" id="repNext" aria-label="Next photo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+      <div class="meta">
+        <span class="name" id="repAlbum"></span>
+        <span class="chip" id="repCount"></span>
+        <span class="chip" id="repState"></span>
+      </div>
+      <ul class="rep-list" id="repList" tabindex="0" aria-label="What people said"></ul>
+      <div class="rep-acts">
+        <button class="btn btn-light" type="button" id="repHold">Hold for police</button>
+        <button class="btn btn-light" type="button" id="repDismiss">Dismiss</button>
+        <button class="btn btn-dark" type="button" id="repTake">Take down</button>
+      </div>
+    </section>
+    <section class="stage glass" id="stage" aria-label="Photo waiting for review" hidden>
+      <div class="frame">
+        <img id="photo" alt="" class="is-blurred">
+        <span class="empty" id="empty" hidden></span>
+        <!-- Photos stay blurred until the reviewer chooses to look -->
+        <button class="reveal" type="button" id="reveal" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span id="revealLabel">Reveal photo</span> <kbd>R</kbd></button>
+        <button class="nav-arrow prev" type="button" id="prev" aria-label="Previous photo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <button class="nav-arrow next" type="button" id="next" aria-label="Next photo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+      <div class="meta">
+        <span class="name" id="name"></span>
+        <span class="chip" id="album" hidden><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="6" width="17" height="14" rx="3"/><path d="m3.5 16 5-4.5 4 3.5 3-2.5 5 4"/></svg><span></span></span>
+        <span class="chip" id="uploaded" hidden><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg><span></span></span>
+        <span class="chip" id="due" hidden><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span></span></span>
+        <button class="chip chip-btn" type="button" id="openStandard" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h10.5L19 8v11.5H5z"/><path d="M8.5 11h7M8.5 14.5h7M8.5 7.5h4"/></svg><span>Content standard</span></button>
+        <span class="chip" id="risk" hidden title="Risk: Porn + Hentai + 0.77 × Sexy (77%+ waits for review)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.5 3.2 8.2 7.5 9.5 4.3-1.3 7.5-5 7.5-9.5V6z"/></svg><span></span></span>
+      </div>
+      <div class="levels" id="levels" role="group" aria-label="Content level"></div>
+      <div class="ask" id="ask" hidden>
+        <span class="hint" id="hint" aria-live="polite"></span>
+        <button class="btn btn-light keep" type="button" id="keep">Keep private <kbd>D</kbd></button>
+        <button class="btn btn-dark" type="button" id="publish">Publish <kbd>A</kbd></button>
+      </div>
+    </section>
+  </main>
+
+  <!-- One pop-up for every "nothing to do here" moment: the queue is empty, a teammate already reviewed it,
+       or this account isn't staff -->
+  <dialog class="pop glass" id="pop" aria-labelledby="popTitle">
+    <div class="ic" aria-hidden="true"></div>
+    <h2 id="popTitle"></h2>
+    <p id="popText"></p>
+    <div class="pop-acts">
+      <button class="btn btn-dark" type="button" id="popNext" hidden>Next photo</button>
+      <a class="btn btn-dark" href="index.html" id="popHome">Go Back to Home Page</a>
+    </div>
+  </dialog>
+  <!-- Keep private: why? At least one reason, then confirm. The usual reasons for the chosen level come first -->
+  <dialog class="pop glass why-pop" id="whyPop" aria-labelledby="whyTitle">
+    <div class="why-shot" id="whyShot"></div>
+    <div class="why-main">
+      <h2 id="whyTitle">Why keep it private?</h2>
+      <p class="why-sub" id="whySub"></p>
+      <div class="why" id="why" role="group" aria-label="Reasons"></div>
+      <div class="why-foot">
+        <p class="hint" id="whyHint" aria-live="polite"></p>
+        <button class="btn back" type="button" id="back">Back <kbd>Esc</kbd></button>
+        <button class="btn back hold-open" type="button" id="holdOpen" title="Suspected child abuse material or a police request">Hold for police</button>
+        <button class="btn confirm" type="button" id="confirmKeep">Confirm keep private <kbd>D</kbd></button>
+      </div>
+    </div>
+  </dialog>
+  <!-- The beta's numbers (GET /api/admin/beta-numbers): totals only, worked out from Momento's own records -->
+  <dialog class="pop glass beta-pop" id="betaPop" aria-labelledby="betaTitle">
+    <h2 id="betaTitle">Beta numbers</h2>
+    <div class="beta-range" role="group" aria-label="Period">
+      <button type="button" data-days="7" class="is-on">7 days</button><button type="button" data-days="30">30 days</button><button type="button" data-days="90">90 days</button>
+    </div>
+    <div id="betaBody"><p class="hint">Loading…</p></div>
+    <div class="pop-acts"><button class="btn back" type="button" id="betaClose">Close</button></div>
+  </dialog>
+  <!-- Album covers and profile pictures: found by album code, link or email, then removed (each asks for a second tap) -->
+  <dialog class="pop glass pic-pop" id="picPop" aria-labelledby="picTitle">
+    <h2 id="picTitle">Covers and profile pictures</h2>
+    <form id="picForm" class="pic-form" autocomplete="off">
+      <label class="hold-field"><span>Album code or link, or a person’s email</span><input id="picFind" type="text" maxlength="500" spellcheck="false" autocapitalize="none" required></label>
+      <button class="btn btn-light" type="submit" id="picGo">Find</button>
+    </form>
+    <p class="hint" id="picHint" role="status" aria-live="polite"></p>
+    <ul class="pic-list" id="picList"></ul>
+    <div class="pop-acts"><button class="btn back" type="button" id="picClose">Close</button></div>
+  </dialog>
+  <!-- Legal hold (Server docs/legal/csam-procedure.md): the original is kept as evidence for the police, the upload is
+       removed everywhere, its fingerprint banned and the uploader quietly suspended. The team gets an alert. -->
+  <dialog class="pop glass hold-pop" id="holdPop" aria-labelledby="holdTitle">
+    <h2 id="holdTitle">Hold for police</h2>
+    <ol class="hold-steps">
+      <li>Don’t download, screenshot, copy or forward it. Don’t look at it again.</li>
+      <li>Don’t contact the uploader or tell anyone outside the Momento team.</li>
+      <li>Holding keeps the original as evidence, removes it everywhere and suspends the uploader.</li>
+      <li>Then report it the same day: suspected child abuse material to the ACCCE (accce.gov.au/report), which works with the AFP and state police. The team owner records the report here.</li>
+    </ol>
+    <label class="hold-field"><span>Why</span>
+      <select id="holdReason">
+        <option value="csam">Suspected child sexual abuse material</option>
+        <option value="police-request">Police or court request</option>
+        <option value="other">Other serious harm (explain below)</option>
+      </select>
+    </label>
+    <label class="hold-field"><span>Note for the team (no descriptions of the image)</span><textarea id="holdNote" rows="3" maxlength="2000"></textarea></label>
+    <p class="hint" id="holdHint" aria-live="polite"></p>
+    <div class="pop-acts">
+      <button class="btn btn-light" type="button" id="holdCancel">Cancel</button>
+      <button class="btn btn-dark" type="button" id="holdConfirm">Hold and remove</button>
+    </div>
+  </dialog>
+  <!-- Reported photos: dismissing or taking down always asks first -->
+  <dialog class="pop glass rep-pop" id="repPop" aria-labelledby="repPopTitle">
+    <h2 id="repPopTitle"></h2>
+    <p id="repPopText"></p>
+    <div id="repFields">
+      <label class="hold-field"><span>Why</span>
+        <select id="repReason">
+          <option value="nudity">Nudity or sexual content</option>
+          <option value="abuse">Abuse, hate or violence</option>
+          <option value="privacy">Privacy: someone didn’t agree to it</option>
+          <option value="copyright">Copyright (the uploader gets a strike)</option>
+          <option value="other">Something else</option>
+        </select>
+      </label>
+      <label class="hold-field"><span>Note for the record (optional)</span><textarea id="repNote" rows="3" maxlength="5000"></textarea></label>
+    </div>
+    <p class="hint" id="repHint" role="alert"></p>
+    <div class="pop-acts">
+      <button class="btn btn-light" type="button" id="repCancel">Cancel</button>
+      <button class="btn btn-dark" type="button" id="repGo"></button>
+    </div>
+  </dialog>
+  <!-- Admin gate: each team member's own email and 6-character code (Server/src/services/adminStaffService.js) -->
+  <dialog class="pop glass gate-pop" id="gate" aria-labelledby="gateTitle">
+    <div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg></div>
+    <h2 id="gateTitle">Admin access</h2>
+    <p id="gateText">Enter your own 6-character staff code. It says who you are, so what you do here is recorded under your name.</p>
+    <form id="gateForm" class="gate-form" autocomplete="off">
+      <!-- 6 letters and numbers; typing or pasting fills them, and a full code unlocks by itself -->
+      <div class="code-boxes" id="codeBoxes" role="group" aria-label="Staff code, 6 characters"></div>
+      <input id="gateCode" name="code" type="hidden">
+      <!-- Owners with an authenticator app set up: its 6-digit code too (asked for only then) -->
+      <input class="gate-email" id="gateTotp" name="totp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" spellcheck="false" placeholder="6-digit code from your authenticator app" aria-label="Authenticator code" hidden>
+      <p class="gate-err" id="gateErr" role="alert" hidden></p>
+      <p class="gate-slots" id="gateSlots" hidden></p>
+      <button class="btn btn-dark" type="submit" id="gateGo">Unlock</button>
+      <a class="gate-home" href="index.html">Back to Home</a>
+    </form>
+  </dialog>
+  <!-- The Momento Content Standard, in short (full text: Server/docs/content-standard.md) -->
+  <dialog class="pop glass std-pop" id="stdPop" aria-labelledby="stdTitle">
+    <h2 id="stdTitle">Momento Content Standard</h2>
+    <ol class="std-steps">
+      <li><b>What is shown:</b> how much of the body is exposed.</li>
+      <li><b>What is happening:</b> pose, gesture, touching, acts. This can raise a clothed photo to 100.</li>
+      <li><b>Context:</b> beach, sport, art, medical, breastfeeding can make exposure normal, never sexual activity.</li>
+      <li><b>Choose the highest level that applies.</b> Torn between two? Choose the higher.</li>
+    </ol>
+    <div class="std-levels" id="stdLevels"></div>
+    <div class="std-rules">
+      <p><b>May be under 18:</b> nude, sexual or sexualised in any way, at any level: keep private, tick <i>May be under 18</i>, and escalate to the Momento team at once. Never download or share it.</p>
+      <p><b>No consent:</b> hidden camera, upskirt or “revenge” images: keep private, tick <i>Other</i>, escalate.</p>
+      <p><b>Art</b> follows the same levels. Context can justify level 75 art; sexual activity in art is still 100.</p>
+    </div>
+    <div class="pop-acts"><button class="btn btn-dark" type="button" id="closeStandard">Got it</button></div>
+  </dialog>
+  <p class="status glass" id="status" role="status" aria-live="polite"></p>
+
+  <script>
+  (() => {
+    const $ = (id) => document.getElementById(id);
+    // Momento's content levels [level, one word, full meaning (tooltip), group]: they teach the automatic check
+    const LEVELS = [
+      // Momento Content Standard (Server/docs/content-standard.md): keep the names and meanings in step with it
+      // The 7 levels the automatic check (AWS Rekognition, Server/src/services/rekognitionService.js) uses too
+      [0, 'General', 'No nudity, nothing sexual: everyday clothes, people, places, food, events; a hug or a quick kiss', 'safe'],
+      [25, 'Contextual', 'Swimwear, sportswear, stage outfits or crop tops where they fit; a bare male chest; revealing clothes with no sexual posing', 'safe'],
+      [50, 'Mildly sexy', 'Underwear or sexy clothing, fashion or glamour shots, a passionate kiss; private parts fully covered, no clear sexual intent', 'safe'],
+      [75, 'Suggestive', 'Covered, but clear sexual intent: provocative poses, framing on chest, crotch or buttocks, upskirt, sexual gestures or text', 'pass'],
+      [85, 'Near-nude', 'Nipple pasties; chest or crotch covered only by hands, hair or objects; see-through clothing; thongs leaving most of the buttocks bare', 'hold'],
+      [95, 'Nude, hidden', 'Fully or topless nude, but nipples and genitals hidden by pose, objects or angle; fully bare buttocks', 'hold'],
+      [100, 'Explicit', 'Visible nipples or genitals (censored included), or any sexual activity, clothed or not: touching, sex acts, sex toys, fetish', 'stop'],
+    ];
+    // The standard's pop-up: each level with its full meaning and its default decision
+    const DEFAULTS = { 0: 'Publish', 15: 'Publish', 25: 'Publish', 50: 'Publish unless not OK', 75: 'Publish', 85: 'Private by default', 95: 'Private by default', 100: 'Always private' };
+    for (const [value, word, meaning, group] of LEVELS) {
+      const row = document.createElement('div');
+      row.className = 'std-row'; row.dataset.group = group;
+      row.innerHTML = '<span class="n"></span><span class="t"><b></b><span></span></span><span class="d"></span>';
+      row.querySelector('.n').textContent = value;
+      row.querySelector('.t b').textContent = word;
+      row.querySelector('.t span').textContent = meaning;
+      row.querySelector('.d').textContent = DEFAULTS[value];
+      $('stdLevels').append(row);
+    }
+    // Why that level (keys as Server/src/utils/reviewReasons.js): [key, label, tooltip]. Look = how much is shown,
+    // meaning = what is happening (it can make a clothed photo explicit), context = where and why.
+    const REASONS = [
+      ['look', 'What is shown', [
+        ['clothed', 'Fully clothed', 'Everyday clothes, nothing revealing'],
+        ['swimwear', 'Swimwear or sportswear', 'Dressed for the pool, beach, gym or sport'],
+        ['underwear', 'Underwear or lingerie', 'Bra, briefs, lingerie, sleepwear'],
+        ['revealing', 'Revealing or see-through', 'Very low-cut, very short, sheer or wet clothing'],
+        ['partial-nudity', 'Partly nude', 'Bare buttocks, side or underside of breasts; nipples and genitals covered'],
+        ['breasts', 'Bare breasts or nipples', 'Exposed breasts or nipples'],
+        ['genitals', 'Genitals visible', 'Genitals or anus visible'],
+        ['full-nudity', 'Fully nude', 'Naked body'],
+      ]],
+      ['meaning', 'What is happening', [
+        ['sexual-pose', 'Sexual pose or focus', 'Posed to arouse, or framed on the chest, crotch or buttocks'],
+        ['sexual-gesture', 'Sexual gesture or text', 'Sexual hand gestures, licking, sexual words or symbols'],
+        ['touching', 'Sexual touching / masturbation', 'Touching themselves or someone sexually, even fully clothed'],
+        ['sexual-act', 'Sexual act', 'Sex or sexual contact between people'],
+        ['sex-toys', 'Sex toys or fetish gear', 'Sex toys, bondage or fetish items'],
+      ]],
+      ['context', 'Context', [
+        ['art', 'Art or drawing', 'Painting, statue, illustration, cartoon'],
+        ['medical', 'Medical or breastfeeding', 'Medical, health, breastfeeding or educational'],
+        ['beach-sport', 'Beach, pool or sport', 'The setting makes the clothing normal'],
+        ['false-alarm', 'False alarm', 'Not a person, or the check misread skin-coloured things'],
+        ['possible-minor', 'May be under 18', 'Someone in the photo may be a child or teenager: never published', true],
+        ['other', 'Other', 'Something not listed here'],
+      ]],
+    ];
+    for (const [group, title, list] of REASONS) {
+      const fs = document.createElement('fieldset');
+      fs.innerHTML = `<legend>${title}</legend><div class="ticks"></div>`;
+      for (const [key, label, tip, warn] of list) {
+        const l = document.createElement('label');
+        l.className = 'tick' + (warn ? ' is-warn' : '');
+        l.title = tip;
+        l.innerHTML = `<input type="checkbox" name="reason" value="${key}"><span class="box" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span></span>`;
+        l.lastElementChild.textContent = label;
+        l.querySelector('input').addEventListener('change', () => render());
+        fs.lastElementChild.append(l);
+      }
+      fs.dataset.group = group;
+      $('why').append(fs);
+    }
+    const ticked = () => [...document.querySelectorAll('#why input:checked')].map((i) => i.value);
+    const clearTicks = () => { for (const i of document.querySelectorAll('#why input')) i.checked = false; };
+
+    // Why a photo fails differs by level: low levels fail on what is happening (an act or gesture, even clothed) or a
+    // possible minor; high levels on how much is shown. So the pop-up puts that group first and dots the usual reasons.
+    const FOCUS = {
+      0: { order: ['meaning', 'context', 'look'], common: ['touching', 'sexual-gesture', 'sexual-act', 'sex-toys', 'possible-minor'] },
+      15: { order: ['meaning', 'context', 'look'], common: ['sexual-pose', 'sexual-gesture', 'touching', 'revealing', 'possible-minor'] },
+      25: { order: ['meaning', 'look', 'context'], common: ['sexual-pose', 'sexual-gesture', 'touching', 'revealing', 'underwear', 'possible-minor'] },
+      50: { order: ['look', 'meaning', 'context'], common: ['underwear', 'revealing', 'partial-nudity', 'sexual-pose', 'sexual-gesture', 'possible-minor'] },
+      75: { order: ['look', 'context', 'meaning'], common: ['partial-nudity', 'breasts', 'genitals', 'full-nudity', 'possible-minor'] },
+      85: { order: ['look', 'meaning', 'context'], common: ['underwear', 'revealing', 'partial-nudity', 'sexual-pose', 'possible-minor'] },
+      95: { order: ['look', 'meaning', 'context'], common: ['partial-nudity', 'breasts', 'full-nudity', 'sexual-pose', 'possible-minor'] },
+      100: { order: ['meaning', 'look', 'context'], common: ['touching', 'sexual-act', 'sex-toys', 'genitals', 'full-nudity', 'possible-minor'] },
+    };
+    function arrangeFor(level) {
+      const { order, common } = FOCUS[level];
+      for (const group of order) {
+        const fs = document.querySelector(`#why fieldset[data-group="${group}"]`);
+        const ticks = fs.querySelector('.ticks');
+        const labels = [...ticks.children];
+        for (const l of labels) l.classList.toggle('is-common', common.includes(l.querySelector('input').value));
+        // Usual reasons first, otherwise the list's own order
+        labels.sort((a, b) => b.classList.contains('is-common') - a.classList.contains('is-common') || labels.indexOf(a) - labels.indexOf(b));
+        ticks.append(...labels);
+        $('why').append(fs);
+      }
+    }
+    // Ticks that don't fit the level: a warning only, it never stops the review
+    // { notes: what to say, clash: the ticked reasons to mark }
+    function mismatch(level, r) {
+      const hits = (keys) => keys.filter((k) => r.includes(k));
+      const notes = [], clash = new Set();
+      const flag = (keys, note) => { if (keys.length) { notes.push(note); keys.forEach((k) => clash.add(k)); } };
+      if (level <= 75) flag(hits(['breasts', 'genitals', 'full-nudity']), `Nudity at level ${level}? Nudity is usually level 85 or more.`);
+      else if (level <= 95) flag(hits(['genitals']), `Genitals at level ${level}? Visible genitals are level 100.`);
+      if (level <= 95) flag(hits(['sexual-act', 'sex-toys']), `A sexual act or sex toys at level ${level}? That is level 100.`);
+      if (level === 100 && r.length && !hits(['sexual-pose', 'sexual-gesture', 'touching', 'sexual-act', 'sex-toys', 'genitals', 'full-nudity']).length) {
+        notes.push('Level 100 is for sexual content: tick what is happening, or check the level.');
+      }
+      if (level >= 50) flag(hits(['false-alarm']), `False alarm at level ${level}? Check the level.`);
+      if (r.includes('clothed') && r.includes('full-nudity')) flag(['clothed', 'full-nudity'], 'Fully clothed and fully nude are both ticked.');
+      return { notes, clash };
+    }
+
+    const ICON = {
+      done: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+      no: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+      lock: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>',
+    };
+    let items = [], index = 0, busy = false, pending = null, failing = false, statusTimer = 0, revealed = false;
+    const previews = new Map();
+    const TZ = 'Australia/Sydney';
+
+    for (const [value, word, meaning, group] of LEVELS) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'lv'; b.dataset.value = value; b.dataset.group = group;
+      b.title = meaning; b.setAttribute('aria-label', `${value}, ${word}: ${meaning}`);
+      b.innerHTML = `<b>${value}</b><small>${word}</small><kbd>${LEVELS.findIndex(([v]) => v === value) + 1}</kbd>`;
+      b.addEventListener('click', () => choose(value));
+      $('levels').append(b);
+    }
+
+    const say = (text) => {
+      $('status').textContent = text || '';
+      $('status').classList.toggle('is-on', !!text);
+      clearTimeout(statusTimer);
+      if (text) statusTimer = setTimeout(() => $('status').classList.remove('is-on'), 3200);
+    };
+    function pop({ title, text, icon = 'done', declined = false, next = false, home = true }) {
+      const d = $('pop');
+      d.classList.toggle('is-declined', declined);
+      d.querySelector('.ic').innerHTML = ICON[icon];
+      $('popTitle').textContent = title;
+      $('popText').replaceChildren(...[].concat(text));
+      $('popNext').hidden = !next;
+      $('popHome').hidden = !home;
+      if (!d.open) d.showModal();
+      (next ? $('popNext') : $('popHome')).focus();
+    }
+    $('popNext').addEventListener('click', () => $('pop').close());
+    // Nothing waiting: say so, with the way home (the page behind stays clean)
+    // (reported photos may still be waiting: then the page says so quietly, without a pop-up in the way)
+    const emptyQueue = () => { $('stage').hidden = true; $('count').hidden = true; if (reports.length) return nothing('No uploads to check.'); pop({ title: 'No photos to review', text: 'Everything has been reviewed. New requests show up here.' }); };
+
+    // ---- The picture, fetched with the staff login and shown at its own shape ----
+    async function showPreview(it) {
+      const photo = $('photo'), empty = $('empty');
+      if (photo.dataset.id === it.id) return;
+      photo.dataset.id = it.id;
+      photo.classList.add('is-loading'); empty.hidden = true;
+      try {
+        let url = previews.get(it.id);
+        if (!url) {
+          const r = await fetch(window.MOMENTO_API + '/api/admin/moderation/' + encodeURIComponent(it.id) + '/preview', { credentials: 'include', cache: 'no-store' });
+          if (r.status === 401) { const data = await r.json().catch(() => ({})); return lockOut(data.error); }
+          if (!r.ok) throw new Error(r.status === 404 ? 'This picture isn’t available any more.' : `The picture couldn’t be loaded (${r.status}).`);
+          url = URL.createObjectURL(await r.blob());
+          previews.set(it.id, url);
+        }
+        if (photo.dataset.id !== it.id) return;
+        photo.onload = () => { photo.classList.remove('is-loading'); showReveal(); };
+        photo.src = url;
+        photo.alt = it.fileName || 'Photo waiting for review';
+      } catch (err) {
+        if (photo.dataset.id !== it.id) return;
+        photo.removeAttribute('src'); empty.hidden = false; empty.textContent = err.message;
+      }
+      showReveal();
+    }
+    // ---- Blurred until the reviewer chooses to look (R, or the button); every photo starts blurred ----
+    function showReveal() {
+      const has = !!$('photo').getAttribute('src');
+      $('photo').classList.toggle('is-blurred', !revealed);
+      $('reveal').hidden = !has;
+      $('reveal').classList.toggle('is-shown', revealed);
+      $('revealLabel').textContent = revealed ? 'Blur again' : 'Reveal photo';
+      $('whyShot').querySelector('img')?.classList.toggle('is-blurred', !revealed);
+    }
+    const toggleReveal = () => { if (!$('photo').getAttribute('src')) return; revealed = !revealed; showReveal(); };
+
+    const fmt = (d) => new Date(d).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    const today = () => new Date().toLocaleDateString('en-CA', { timeZone: TZ });
+    const chip = (id, text, cls = '') => { const c = $(id); c.hidden = !text; c.className = 'chip' + (cls ? ' ' + cls : ''); c.querySelector('span').textContent = text || ''; };
+    function render() {
+      showTabs();
+      if (view !== 'uploads') return;
+      const it = items[index];
+      if (!it) return emptyQueue();
+      nothing('');
+      $('stage').hidden = false;
+      $('count').hidden = false;
+      $('count').innerHTML = `<b>${index + 1}</b> of ${items.length}`;
+      showPreview(it);
+      $('name').textContent = it.fileName || 'Photo';
+      $('name').title = it.fileName || '';
+      // (gone: the album or the uploader's account was deleted while it waited; it's kept only until this decision)
+      chip('album', it.gone ? `${it.albumName || 'Album'} · deleted, kept for staff` : it.albumName || '');
+      $('publish').firstChild.textContent = it.gone ? 'Nothing wrong ' : 'Publish ';
+      chip('uploaded', it.at ? fmt(it.at) : '');
+      const t = today();
+      chip('due', !it.dueDay ? '' : it.dueDay < t ? 'Overdue' : it.dueDay === t ? 'Due today'
+        : 'Due ' + new Date(it.dueDay + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }),
+      !it.dueDay ? '' : it.dueDay < t ? 'is-late' : it.dueDay === t ? 'is-due' : '');
+      const auto = it.scores?.engine === 'rekognition' ? (it.autoLevel ?? it.scores.level) : null;
+      const c = it.scores?.classes;
+      const risk = c && ['Porn', 'Hentai', 'Sexy'].every((k) => Number.isFinite(c[k])) ? c.Porn + c.Hentai + 0.77 * c.Sexy : null;
+      chip('risk', auto != null ? `AI level ${auto}` : risk == null ? '' : `${Math.round(risk * 100)}%`);
+      $('prev').disabled = index <= 0;
+      $('next').disabled = index >= items.length - 1;
+      for (const b of $('levels').children) { b.disabled = busy; b.classList.toggle('is-on', Number(b.dataset.value) === pending); }
+      // Keep private / Publish for 50, 75, 85 and 95 (the levels that need a judgement); never publish what the check found at 100
+      const locked = (it.autoLevel ?? it.scores?.level) === 100 && it.scores?.engine === 'rekognition';
+      $('ask').hidden = !(pending >= 50 && pending <= 95);
+      $('publish').disabled = busy || pending == null || pending === 100 || locked;
+      $('keep').disabled = busy || pending == null;
+      $('hint').className = 'hint' + (pending === 100 ? ' is-warn' : '');
+      $('hint').innerHTML = '';
+      $('hint').append(...(pending == null ? ['Choose a level for this photo', matchMedia('(hover: hover)').matches ? ' (keys 1–7).' : '.']
+        : pending === 100 ? ['Level 100 is always kept private.']
+        : locked ? ['The automatic check found level 100 here, so it can only be kept private.']
+        : [Object.assign(document.createElement('b'), { textContent: `Level ${pending}` }),
+          pending <= 50 ? ': usually published. Keep it private if what is happening isn’t OK.'
+            : pending === 75 ? ': your call, publish it in this context or keep it private.'
+              : ': private by default. Publish only if it is clearly fine in this context.']));
+      // The keep-private pop-up: at least one reason, and a warning (with the clashing ticks marked) when they don't fit
+      if (failing && pending != null) {
+        const reasons = ticked(), { notes, clash } = mismatch(pending, reasons);
+        for (const i of document.querySelectorAll('#why input')) {
+          i.disabled = busy;
+          i.closest('.tick').classList.toggle('is-clash', clash.has(i.value));
+        }
+        $('back').disabled = busy;
+        $('confirmKeep').disabled = busy || !reasons.length;
+        $('whyHint').className = 'hint' + (notes.length ? ' is-warn' : '');
+        const escalate = reasons.includes('possible-minor') ? ' May be under 18: also tell the Momento team at once.' : '';
+        $('whyHint').className = 'hint' + (notes.length || escalate ? ' is-warn' : '');
+        $('whyHint').textContent = (notes.length ? notes.join(' ') + ' You can still confirm.'
+          : reasons.length ? `${reasons.length} reason${reasons.length === 1 ? '' : 's'} ticked.` : 'Tick at least one reason.') + escalate;
+      }
+    }
+    const reset = () => { pending = null; failing = false; clearTicks(); revealed = false; showReveal(); };
+    const move = (step) => { const to = index + step; if (to >= 0 && to < items.length) { index = to; reset(); render(); } };
+
+    // ---- Rating: a level, then publish (done) or keep private, which opens the reasons (tick boxes) to confirm.
+    // Any level may be kept private; 100 can't be published. Level, reasons and decision teach the automatic check ----
+    // Choosing another level keeps what is ticked; choosing the same level again closes it all
+    function choose(level) {
+      if (!items[index] || busy) return;
+      if (pending === level) { reset(); render(); return; }
+      pending = level;
+      if (level <= 25) return decide(true, level);   // clearly fine (0 and 25): published at once
+      render();
+      if (level === 100) startKeep();                 // never published: straight to the reasons
+    }
+    function startKeep() {
+      if (pending == null || busy) return;
+      const lv = LEVELS.find(([v]) => v === pending);
+      arrangeFor(pending);
+      clearTicks();
+      $('whySub').innerHTML = '';
+      const level = Object.assign(document.createElement('span'), { className: 'lvl', textContent: `Level ${lv[0]} · ${lv[1]}` });
+      level.dataset.group = lv[3];
+      $('whySub').append(level, '. Tick everything that applies. ', Object.assign(document.createElement('span'), { className: 'dot' }), ' = the usual reasons at this level.');
+      // The same photo, kept in view while choosing reasons
+      const photo = $('photo');
+      $('whyShot').replaceChildren(photo.getAttribute('src')
+        ? Object.assign(document.createElement('img'), { src: photo.src, alt: photo.alt, className: revealed ? '' : 'is-blurred' })
+        : ($('empty').textContent || 'No preview for this photo.'));
+      failing = true; render();
+      $('whyPop').showModal();
+      document.querySelector('#why input')?.focus({ preventScroll: true });
+    }
+    // Back (or Esc) closes the pop-up and keeps the level, so staff can publish or pick another level
+    // (done here and now, not on the dialog's 'close' event, which arrives later and could undo a quick reopen)
+    const back = () => { failing = false; clearTicks(); if ($('whyPop').open) $('whyPop').close(); render(); };
+    $('whyPop').addEventListener('cancel', (e) => { e.preventDefault(); if (!busy) back(); });
+    function afterDecision(it, message) {
+      const at = items.findIndex((x) => x.id === it.id);
+      items = items.filter((x) => x.id !== it.id);
+      previews.delete(it.id);
+      reset();
+      if (!items.length) { emptyQueue(); if (message) say(message); return; }
+      index = Math.min(Math.max(0, at), items.length - 1);
+      if (message) say(message);
+      render();
+    }
+
+    // ---- Reported photos: one card per photo, with every open report on it, the longest waiting first ----
+    let view = 'uploads', reports = [], rIndex = 0, rRevealed = false, asking = null;
+    const REPORT_REASONS = { nudity: 'Nudity or sexual content', abuse: 'Abuse, hate or violence', privacy: 'Privacy', copyright: 'Copyright', other: 'Something else' };
+    const STATES = {   // [chip, what dismissing does]
+      shown: ['Still in the album', 'The reports close and the photo stays in the album. People who reported it still won’t see it.'],
+      hidden: ['Hidden from everyone', 'The reports close and everyone in the album sees the photo again, except the people who reported it.'],
+      bin: ['In the bin', 'The reports close. The photo stays in the bin and goes for good like any other deleted photo.'],
+      deleted: ['Already deleted, kept for staff', 'It was already deleted from its album, so closing the reports removes it for good.'],
+    };
+    const make = (tag, text, cls = '') => Object.assign(document.createElement(tag), { textContent: text, className: cls });
+    function nothing(text) { $('nothing').textContent = text; $('nothing').hidden = !text; }
+    function showTabs() {
+      $('tabs').hidden = !dev || !(items.length || reports.length);
+      for (const [id, name, n] of [['tabUploads', 'uploads', items.length], ['tabReports', 'reports', reports.length]]) {
+        $(id).setAttribute('aria-pressed', String(view === name));
+        $(id).querySelector('b').textContent = n;
+      }
+    }
+    function setView(to) {
+      view = to; rRevealed = false; nothing('');
+      if (to === 'reports') { $('stage').hidden = true; reset(); renderReport(); } else { $('repStage').hidden = true; render(); }
+    }
+    async function loadReports() {
+      const { reports: rows = [] } = await momentoApi('/api/admin/reports');
+      const now = reports[rIndex]?.photo, byPhoto = new Map();
+      for (const r of rows.filter((x) => x.photoState !== 'gone')) {
+        if (!byPhoto.has(r.photo)) byPhoto.set(r.photo, { photo: r.photo, album: r.albumName, state: r.photoState, rows: [] });
+        byPhoto.get(r.photo).rows.push(r);
+      }
+      const first = (g) => Math.min(...g.rows.map((r) => new Date(r.at)));
+      reports = [...byPhoto.values()].sort((a, b) => first(a) - first(b));
+      // The photo on screen stays on screen; if a teammate has dealt with it, the next one takes its place, blurred
+      const at = reports.findIndex((g) => g.photo === now);
+      if (at < 0) rRevealed = false;
+      rIndex = at < 0 ? Math.min(rIndex, Math.max(0, reports.length - 1)) : at;
+    }
+    function clearReports() {
+      reports = []; rIndex = 0; rRevealed = false; asking = null; view = 'uploads';
+      $('repPhoto').removeAttribute('src'); $('repPhoto').dataset.id = ''; $('repAlbum').textContent = ''; $('repList').replaceChildren();
+      $('repStage').hidden = true; $('tabs').hidden = true; nothing('');
+    }
+    async function showReported(g) {
+      const img = $('repPhoto'), empty = $('repEmpty'), key = 'report:' + g.photo;
+      if (img.dataset.id === g.photo) return showRepReveal();
+      img.dataset.id = g.photo; img.removeAttribute('src'); empty.hidden = true; showRepReveal();
+      try {
+        if (!previews.has(key)) {
+          const r = await fetch(window.MOMENTO_API + '/api/admin/reports/' + encodeURIComponent(g.rows[0].id) + '/preview', { credentials: 'include', cache: 'no-store' });
+          if ([401, 403].includes(r.status)) return lockOut();
+          if (!r.ok) throw new Error(r.status === 404 ? 'This picture isn’t available any more.' : `The picture couldn’t be loaded (${r.status}).`);
+          const url = URL.createObjectURL(await r.blob());
+          if (!dev) return URL.revokeObjectURL(url);   // locked while it was loading
+          previews.set(key, url);
+        }
+        if (img.dataset.id !== g.photo) return;
+        img.src = previews.get(key); img.alt = 'Reported photo';
+      } catch (err) {
+        if (img.dataset.id !== g.photo) return;
+        empty.hidden = false; empty.textContent = err.message;
+      }
+      showRepReveal();
+    }
+    function showRepReveal() {
+      $('repPhoto').classList.toggle('is-blurred', !rRevealed);
+      $('repReveal').hidden = !$('repPhoto').getAttribute('src');
+      $('repReveal').classList.toggle('is-shown', rRevealed);
+      $('repReveal').querySelector('span').textContent = rRevealed ? 'Blur again' : 'Reveal photo';
+    }
+    function renderReport() {
+      showTabs();
+      if (view !== 'reports') return;
+      const g = reports[rIndex];
+      $('repStage').hidden = !g;
+      $('count').hidden = !g;
+      if (!g) {
+        if (items.length) return nothing('No reported photos.');
+        view = 'uploads'; return emptyQueue();
+      }
+      nothing('');
+      $('count').replaceChildren(make('b', rIndex + 1), ` of ${reports.length}`);
+      $('repAlbum').textContent = $('repAlbum').title = g.album || 'Album deleted';
+      $('repCount').textContent = `${g.rows.length} report${g.rows.length === 1 ? '' : 's'}`;
+      $('repState').textContent = STATES[g.state]?.[0] || g.state;
+      $('repList').replaceChildren(...g.rows.map((r) => {
+        const li = document.createElement('li');
+        li.append(make('b', REPORT_REASONS[r.reason] || r.reason), make('small', fmt(r.at)));
+        if (r.note) li.append(make('p', r.note));
+        return li;
+      }));
+      $('repPrev').disabled = rIndex <= 0;
+      $('repNext').disabled = rIndex >= reports.length - 1;
+      showReported(g);
+    }
+    const moveReport = (step) => { if (reports[rIndex + step]) { rIndex += step; rRevealed = false; renderReport(); $('repList').scrollTop = 0; } };
+    function afterReport(g, message) {
+      const key = 'report:' + g.photo;
+      if (previews.has(key)) { URL.revokeObjectURL(previews.get(key)); previews.delete(key); }
+      const at = reports.findIndex((x) => x.photo === g.photo);
+      reports = reports.filter((x) => x.photo !== g.photo);
+      rIndex = Math.min(Math.max(0, at), Math.max(0, reports.length - 1)); rRevealed = false;
+      say(message);
+      renderReport();
+    }
+    // What is asked about is fixed when the pop-up opens, so a refresh behind it can't change which photo is decided on
+    function askReport(what) {
+      const g = reports[rIndex];
+      if (!g || busy) return;
+      asking = { what, g };
+      const take = what === 'takedown';
+      $('repPopTitle').textContent = take ? 'Take this photo down?' : 'Dismiss the reports?';
+      $('repPopText').textContent = take ? 'It is removed for good, with any other copies, and the same file can’t be uploaded again.'
+        : STATES[g.state]?.[1] || 'The reports close.';
+      $('repFields').hidden = !take;
+      if (take) {
+        const count = (k) => g.rows.filter((r) => r.reason === k).length;
+        $('repReason').value = Object.keys(REPORT_REASONS).reduce((a, b) => (count(b) > count(a) ? b : a));
+        $('repNote').value = '';
+      }
+      $('repGo').textContent = take ? 'Take down' : 'Dismiss';
+      $('repHint').textContent = '';
+      $('repPop').showModal();
+    }
+    async function sendReport() {
+      if (!asking || busy) return;
+      const { what, g } = asking, take = what === 'takedown';
+      busy = true; $('repGo').disabled = $('repCancel').disabled = true;
+      try {
+        if (take) await momentoApi('/api/admin/photos/' + g.photo + '/takedown', momentoJson('POST', { reason: $('repReason').value, notice: $('repNote').value.trim() }));
+        else await momentoApi('/api/admin/reports/' + g.rows[0].id + '/dismiss', momentoJson('POST', {}));
+        $('repPop').close();
+        afterReport(g, take ? 'Taken down.' : 'Reports dismissed.');
+      } catch (err) {
+        if (isDevEnd(err)) { $('repPop').close(); lockOut(err.message); }
+        else if (err.status === 404) { $('repPop').close(); afterReport(g, 'A teammate has already dealt with this photo.'); }
+        else $('repHint').textContent = err.message;
+      } finally { busy = false; $('repGo').disabled = $('repCancel').disabled = false; }
+    }
+    $('tabUploads').addEventListener('click', () => { if (!busy) setView('uploads'); });
+    $('tabReports').addEventListener('click', () => { if (!busy) setView('reports'); });
+    $('repPrev').addEventListener('click', () => moveReport(-1));
+    $('repNext').addEventListener('click', () => moveReport(1));
+    $('repReveal').addEventListener('click', () => { rRevealed = !rRevealed; showRepReveal(); });
+    $('repTake').addEventListener('click', () => askReport('takedown'));
+    $('repDismiss').addEventListener('click', () => askReport('dismiss'));
+    $('repHold').addEventListener('click', () => { if (!busy && reports[rIndex]) { asking = { what: 'hold', g: reports[rIndex] }; openHold(); } });
+    $('repGo').addEventListener('click', sendReport);
+    $('repCancel').addEventListener('click', () => $('repPop').close());
+    $('repPop').addEventListener('cancel', (e) => { if (busy) e.preventDefault(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || $('repStage').hidden || document.querySelector('dialog[open]')) return;
+      if (e.key === 'r' || e.key === 'R') $('repReveal').click();
+      else if (e.key === 'ArrowRight') moveReport(1);
+      else if (e.key === 'ArrowLeft') moveReport(-1);
+    });
+    // New reports arrive by themselves, like uploads (never while a decision is open)
+    setInterval(async () => {
+      if (!dev || busy || document.hidden || $('repPop').open || $('holdPop').open) return;
+      try {
+        const known = new Set(reports.map((g) => g.photo));
+        await loadReports();
+        const fresh = reports.filter((g) => !known.has(g.photo)).length;
+        if (fresh) {
+          say(fresh === 1 ? 'A photo was reported.' : `${fresh} photos were reported.`);
+          if ($('pop').open && $('popTitle').textContent === 'No photos to review') { $('pop').close(); return setView('reports'); }
+        }
+        if (view === 'reports') renderReport(); else showTabs();
+      } catch (err) { if (isDevEnd(err)) lockOut(err.message); /* otherwise tried again in 30 seconds */ }
+    }, 30000);
+
+    async function decide(allow, severity = pending) {
+      const it = items[index];
+      const reasons = allow ? [] : ticked();
+      if (!it || busy || severity == null) return;
+      if (allow ? (failing || severity === 100) : !reasons.length) return;
+      busy = true; render();
+      try {
+        await momentoApi('/api/admin/moderation/' + it.id, momentoJson('POST', { allow, severity, reasons }));
+        busy = false;
+        if ($('whyPop').open) $('whyPop').close();
+        afterDecision(it, it.gone ? `Decided · level ${severity}. Its album or account is gone, so the photo was deleted.`
+          : `${allow ? 'Published' : 'Kept private'} · level ${severity}. The uploader has been told.`);
+      } catch (err) {
+        busy = false;
+        if (isDevEnd(err)) { if ($('whyPop').open) back(); return lockOut(err.message); }
+        if ([404, 409].includes(err.status) && $('whyPop').open) back();
+        if (err.status === 409) { await alreadyReviewed(it.id, true); return; }
+        if (err.status === 404) { notStaff(); return; }
+        render();
+        // In the pop-up the error shows there (the page's own status line sits behind it)
+        if ($('whyPop').open) { $('whyHint').className = 'hint is-warn'; $('whyHint').textContent = err.message; } else say(err.message);
+      }
+    }
+
+    // ---- "This has been reviewed by …": a photo from an email (or on screen) a teammate already decided ----
+    async function alreadyReviewed(id, onScreen) {
+      let s;
+      try { s = await momentoApi('/api/admin/moderation/' + encodeURIComponent(id)); } catch { return false; }
+      if (s.waiting) return false;
+      if (onScreen) afterDecision({ id }, '');
+      const approved = s.decision === 'approved';
+      const when = s.reviewedAt ? ' on ' + new Date(s.reviewedAt).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+      const b = (t) => Object.assign(document.createElement('b'), { textContent: t });
+      pop({
+        title: 'Already reviewed', icon: approved ? 'done' : 'no', declined: !approved, next: items.length > 0, home: true,
+        text: ['This has been reviewed by ', b(s.reviewedBy === 'you' ? 'you' : s.reviewedBy || 'a teammate'), when + ': ', b(approved ? 'approved' : 'declined'),
+          s.severity != null ? ` (level ${s.severity}).` : '.', ...(s.fileName ? [document.createElement('br'), s.fileName] : [])],
+      });
+      return true;
+    }
+    const notStaff = () => { $('stage').hidden = true; pop({ title: 'Staff only', text: 'This page is for Momento staff.', icon: 'lock' }); };
+
+    // ---- Admin: each of the (up to 6) team members signs in to their own account, then enters their email and code ----
+    // That unlocks this browser for 4 hours. Their name is in the header with "Lock", which asks for the code again.
+    let dev = null;
+    const isDevEnd = (err) => err?.status === 403 && err.code === 'ADMIN_CODE_REQUIRED';
+    function showDev() {
+      $('devbar').hidden = !dev;
+      if (dev) $('devWho').textContent = dev.reviewer;
+    }
+    // Forget everything on screen (photos included), then ask for the code again
+    function clearReview() {
+      for (const url of previews.values()) URL.revokeObjectURL(url);
+      previews.clear();
+      items = []; index = 0; reset();
+      $('photo').removeAttribute('src'); $('photo').dataset.id = '';
+      $('stage').hidden = true; $('count').hidden = true;
+      clearReports();
+      for (const d of [$('whyPop'), $('stdPop'), $('pop'), $('holdPop'), $('repPop'), $('betaPop'), $('picPop')]) if (d.open) d.close();
+      clearPictures();
+    }
+    function lockOut(message) {
+      dev = null; showDev(); clearReview();
+      openGate(message || 'Your admin access has ended. Enter your code to continue.');
+    }
+    async function openGate(message) {
+      let s = null;
+      try { s = await momentoApi('/api/admin/session'); } catch { /* the form still works */ }
+      $('gateTotp').hidden = !s?.totpRequired; $('gateTotp').value = '';
+      $('gateErr').hidden = !message; $('gateErr').textContent = message || '';
+      $('gateCode').value = ''; $('gateGo').disabled = false;
+      clearBoxes();
+      if (!$('gate').open) $('gate').showModal();
+      boxes[0].focus();
+    }
+    $('gate').addEventListener('cancel', (e) => e.preventDefault());   // the code, or Back to Home
+    $('gateTotp').addEventListener('input', () => {
+      $('gateTotp').value = $('gateTotp').value.replace(/\D/g, '').slice(0, 6); $('gateErr').hidden = true;
+      if ($('gateTotp').value.length === 6 && codeNow().length === CODE_LEN) $('gateForm').requestSubmit();
+    });
+    // ---- The code boxes: one character each, capitals only, from the codes' own alphabet; a full code unlocks ----
+    const CODE_LEN = 6, OK = /[A-Z0-9]/;
+    const boxes = [];
+    {
+      const grp = document.createElement('span'); grp.className = 'grp';
+      for (let i = 0; i < CODE_LEN; i++) {
+        const b = document.createElement('input');
+        b.type = 'text'; b.inputMode = 'text'; b.maxLength = 1; b.autocomplete = 'off'; b.spellcheck = false;
+        b.setAttribute('autocapitalize', 'characters'); b.setAttribute('aria-label', `Character ${i + 1} of ${CODE_LEN}`);
+        boxes.push(b); grp.append(b);
+      }
+      $('codeBoxes').append(grp);
+    }
+    const codeNow = () => boxes.map((b) => b.value).join('');
+    const clearBoxes = () => { for (const b of boxes) { b.value = ''; b.classList.remove('is-filled'); } $('codeBoxes').classList.remove('is-wrong'); };
+    const fillFrom = (at, text) => {
+      const chars = String(text).toUpperCase().split('').filter((c) => OK.test(c));
+      let i = at;
+      for (const c of chars) { if (i >= CODE_LEN) break; boxes[i].value = c; boxes[i].classList.add('is-filled'); i++; }
+      $('codeBoxes').classList.remove('is-wrong'); $('gateErr').hidden = true;
+      boxes[Math.min(i, CODE_LEN - 1)].focus();
+      if (codeNow().length === CODE_LEN) {
+        if (!$('gateTotp').hidden && $('gateTotp').value.length < 6) $('gateTotp').focus();
+        else $('gateForm').requestSubmit();
+      }
+    };
+    boxes.forEach((b, i) => {
+      b.addEventListener('input', (e) => { const v = e.data || b.value; b.value = ''; b.classList.remove('is-filled'); if (v) fillFrom(i, v); });
+      b.addEventListener('paste', (e) => { e.preventDefault(); fillFrom(i, e.clipboardData.getData('text')); });
+      b.addEventListener('focus', () => b.select());
+      // Safari drops that selection on the mouse button coming up, and a full box then refuses the next letter
+      b.addEventListener('mouseup', (e) => e.preventDefault());
+      b.addEventListener('click', () => b.select());
+      b.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !b.value && i > 0) { e.preventDefault(); boxes[i - 1].value = ''; boxes[i - 1].classList.remove('is-filled'); boxes[i - 1].focus(); }
+        else if (e.key === 'ArrowLeft' && i > 0) { e.preventDefault(); boxes[i - 1].focus(); }
+        else if (e.key === 'ArrowRight' && i < CODE_LEN - 1) { e.preventDefault(); boxes[i + 1].focus(); }
+      });
+    });
+    $('gateForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = codeNow();
+      if (code.length < CODE_LEN) { boxes[code.length].focus(); return; }
+      const totp = $('gateTotp').value.replace(/\s/g, '');
+      if (!$('gateTotp').hidden && totp.length < 6) { $('gateTotp').focus(); return; }
+      $('gateCode').value = code;
+      $('gateGo').disabled = true; $('gateErr').hidden = true;
+      try {
+        const { staff } = await momentoApi('/api/admin/verify-code', momentoJson('POST', { code, ...(totp && { totp }) }));
+        $('gateTotp').value = '';
+        dev = { reviewer: staff.name };
+        $('gateCode').value = '';
+        $('gate').close();
+        showDev();
+        await loadQueue();
+        say(`Unlocked for 4 hours: you are reviewing as ${dev.reviewer}.`);
+      } catch (err) {
+        $('gateGo').disabled = false;
+        $('gateErr').hidden = false;
+        $('gateErr').textContent = err.message;
+        if (err.code === 'ADMIN_CODE_LOCKED') { clearBoxes(); return; }
+        // The admin code was right; the authenticator code is missing or wrong: keep the code, ask for the 6 digits
+        if (err.code === 'ADMIN_TOTP_REQUIRED' || err.code === 'ADMIN_TOTP_WRONG') {
+          $('gateTotp').hidden = false; $('gateTotp').value = ''; $('gateTotp').focus(); return;
+        }
+        // A wrong code: the boxes shake and empty, ready for another go
+        $('codeBoxes').classList.remove('is-wrong'); void $('codeBoxes').offsetWidth; $('codeBoxes').classList.add('is-wrong');
+        setTimeout(() => { clearBoxes(); boxes[0].focus(); }, 450);
+      }
+    });
+    // Lock: ends this browser's 4-hour access (the code is needed again), forgets what's on screen, leaves the page
+    $('devExit').addEventListener('click', async () => {
+      $('devExit').disabled = true;
+      try { await momentoApi('/api/admin/lock', momentoJson('POST', {})); } catch { /* it ends by itself after 4 hours */ }
+      dev = null; clearReview();
+      location.replace('index.html');
+    });
+
+    // ---- Loading ----
+    async function load() {
+      let user = null;
+      const toLogin = () => location.replace('index.html?login=1&next=' + encodeURIComponent('review.html' + location.search));
+      try { ({ user } = await momentoApi('/api/auth/me')); } catch (err) {
+        if (err.status === 401) return toLogin();
+        return pop({ title: 'Can’t reach Momento', text: err.message, icon: 'no', declined: true });
+      }
+      if (!user) return toLogin();
+      // Only the admin team's accounts (at most 6) get an answer here; everyone else gets a 404
+      let s;
+      try { s = await momentoApi('/api/admin/session'); }
+      catch (err) { return err.status === 404 ? notStaff() : pop({ title: 'Can’t reach Momento', text: err.message, icon: 'no', declined: true }); }
+      if (!s.verified) return openGate();
+      dev = { reviewer: s.staff.name }; showDev();
+      await loadQueue();
+    }
+    async function loadQueue() {
+      let data;
+      try { [data] = await Promise.all([momentoApi('/api/admin/moderation'), loadReports()]); }
+      catch (err) {
+        if (isDevEnd(err)) return lockOut(err.message);
+        return err.status === 404 ? notStaff() : pop({ title: 'Can’t load the photos', text: err.message, icon: 'no', declined: true });
+      }
+      // Oldest first, so nothing waits longer than it has to; the email's photo first if it's still waiting
+      items = (data.decisions || []).slice().sort((a, b) => new Date(a.at) - new Date(b.at));
+      const asked = new URLSearchParams(location.search).get('id');
+      const at = asked ? items.findIndex((it) => it.id === asked) : -1;
+      index = Math.max(0, at);
+      if (asked && at < 0 && await alreadyReviewed(asked)) {
+        history.replaceState(null, '', location.pathname);
+        if (items.length) render(); else { showTabs(); $('stage').hidden = true; $('count').hidden = true; }
+        return;
+      }
+      // Reported photos first when no upload is waiting, or when a link asks for them (?view=reports)
+      if (reports.length && !asked && (!items.length || new URLSearchParams(location.search).get('view') === 'reports')) setView('reports');
+      else render();
+    }
+
+    $('publish').addEventListener('click', () => decide(true));
+    $('keep').addEventListener('click', startKeep);
+    $('confirmKeep').addEventListener('click', () => decide(false));
+    // ---- Hold for police (suspected CSAM or a police request): POST /api/admin/moderation/:id/legal-hold ----
+    $('holdOpen').addEventListener('click', () => { if (!busy && items[index]) openHold(); });
+    function openHold() {
+      $('holdReason').value = 'csam';
+      $('holdNote').value = ''; $('holdHint').textContent = ''; $('holdHint').className = 'hint';
+      $('holdPop').showModal();
+    }
+    $('holdCancel').addEventListener('click', () => $('holdPop').close());
+    // ---- Beta numbers: the main number (guest upload rate, target 30%) and three more ----
+    async function loadBeta(days) {
+      const body = $('betaBody');
+      document.querySelectorAll('.beta-range button').forEach((b) => b.classList.toggle('is-on', b.dataset.days === String(days)));
+      body.replaceChildren(Object.assign(document.createElement('p'), { className: 'hint', textContent: 'Loading…' }));
+      let n;
+      try { n = await momentoApi('/api/admin/beta-numbers?days=' + days); }
+      catch (err) { if (isDevEnd(err)) { $('betaPop').close(); return lockOut(err.message); } body.firstChild.textContent = err.message; return; }
+      const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text ?? '' });
+      const g = n.guestUploadRate;
+      const main = el('div', 'beta-main' + (g.met === true ? ' is-good' : g.met === false ? ' is-low' : ''));
+      main.append(el('b', '', g.value == null ? '–' : g.value + '%'), el('span', '', 'of guests added a photo within 48 hours'),
+        el('small', '', g.guests ? `${g.uploaded} of ${g.guests} guests · target ${g.target}%${g.waiting ? ` · ${g.waiting} still within their 48 hours` : ''}` : `No guests joined in these ${days} days yet · target ${g.target}%`));
+      const list = el('dl', 'beta-list');
+      const add = (k, v) => list.append(el('dt', '', k), el('dd', '', v));
+      add('Minutes from joining to first photo (median)', n.minutesToFirstPhoto.median ?? '–');
+      add('Hosts coming back within 60 days', n.hostsReturning.value == null ? 'Not enough history yet' : `${n.hostsReturning.value}% (${n.hostsReturning.returned} of ${n.hostsReturning.hosts})`);
+      add('Uploads that failed', n.uploads.failedRate == null ? 'No uploads yet' : `${n.uploads.failedRate}% (${n.uploads.failed} of ${n.uploads.total})`);
+      add('New albums and events', String(n.albumsCreated));
+      const parts = [main, list];
+      if (n.albums.length) {
+        const ul = el('ul', 'beta-albums');
+        n.albums.slice(0, 10).forEach((a) => ul.append(el('li', '', `${a.name}: ${a.uploaded} of ${a.guests} guests (${a.rate}%)`)));
+        parts.push(el('p', 'beta-sub', 'Busiest albums'), ul);
+      }
+      parts.push(el('p', 'hint', 'Totals only, from Momento’s own records (no tracking). The same numbers are emailed to the team every Monday.'));
+      body.replaceChildren(...parts);
+    }
+    $('betaOpen').addEventListener('click', () => { $('betaPop').showModal(); loadBeta(7); });
+    $('betaClose').addEventListener('click', () => $('betaPop').close());
+    document.querySelectorAll('.beta-range button').forEach((b) => b.addEventListener('click', () => loadBeta(Number(b.dataset.days))));
+
+    // ---- Covers and profile pictures ----
+    const picUrls = [];
+    function clearPictures() {
+      for (const url of picUrls.splice(0)) URL.revokeObjectURL(url);
+      $('picList').replaceChildren(); $('picHint').textContent = ''; $('picFind').value = '';
+    }
+    // One row: the picture (blurred until tapped), whose it is, and Remove, which asks for a second tap
+    function pictureRow({ name, what, path, src }) {
+      const li = document.createElement('li'), shot = make('button', '', 'shot'), text = document.createElement('div'), img = document.createElement('img');
+      shot.type = 'button'; shot.setAttribute('aria-pressed', 'false'); shot.setAttribute('aria-label', `Show the ${what} of ${name}`);
+      shot.addEventListener('click', () => shot.setAttribute('aria-pressed', String(shot.getAttribute('aria-pressed') !== 'true')));
+      img.alt = ''; shot.append(img);
+      fetch(src || window.MOMENTO_API + path, { credentials: src ? 'omit' : 'include', cache: 'no-store' }).then((r) => (r.ok ? r.blob() : null)).then((b) => {
+        if (!b || !li.isConnected) return;
+        const url = URL.createObjectURL(b); picUrls.push(url); img.src = url;
+      }).catch(() => {});
+      text.append(make('b', name), make('small', what === 'cover' ? 'Album cover' : 'Profile picture'));
+      const go = make('button', 'Remove', 'btn btn-light'); go.type = 'button';
+      go.setAttribute('aria-label', `Remove the ${what} of ${name}`);
+      let sure = null;
+      go.addEventListener('click', async () => {
+        if (!sure) {
+          go.textContent = 'Tap again'; go.setAttribute('aria-label', `Tap again to remove the ${what} of ${name} for good`);
+          $('picHint').className = 'hint'; $('picHint').textContent = `Tap again to remove the ${what} of ${name} for good.`;
+          sure = setTimeout(() => { sure = null; go.textContent = 'Remove'; go.setAttribute('aria-label', `Remove the ${what} of ${name}`); }, 5000);
+          return;
+        }
+        clearTimeout(sure); sure = null; go.disabled = true;
+        try {
+          await momentoApi(path, { method: 'DELETE' });
+          li.remove(); $('picHint').textContent = `Removed the ${what} of ${name}.`; $('picFind').focus();
+        } catch (err) {
+          if (isDevEnd(err)) return lockOut(err.message);
+          if (err.status === 404) { li.remove(); $('picHint').textContent = 'It was removed already.'; return; }
+          go.disabled = false; go.textContent = 'Remove'; $('picHint').className = 'hint is-warn'; $('picHint').textContent = err.message;
+        }
+      });
+      li.append(shot, text, go);
+      return li;
+    }
+    $('picOpen').addEventListener('click', () => { clearPictures(); $('picPop').showModal(); $('picFind').focus(); });
+    $('picClose').addEventListener('click', () => $('picPop').close());
+    $('picPop').addEventListener('close', clearPictures);
+    $('picForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const find = $('picFind').value.trim();
+      if (!find || $('picGo').disabled) return;
+      $('picGo').disabled = true; $('picHint').className = 'hint'; $('picHint').textContent = 'Looking…'; $('picList').replaceChildren();
+      try {
+        const found = await momentoApi('/api/admin/pictures', momentoJson('POST', { find }));
+        if (!$('picPop').open) return;
+        const covers = [found.album, ...(found.albums || [])].filter((a) => a?.cover), people = [found.user, ...(found.people || [])].filter((u) => u?.hasPicture);
+        $('picList').replaceChildren(...covers.map((a) => pictureRow({ name: a.name, what: 'cover', path: `/api/admin/albums/${a.id}/cover`, src: a.cover })),
+          ...people.map((u) => pictureRow({ name: u.name, what: 'profile picture', path: `/api/admin/users/${u.id}/avatar` })));
+        const n = covers.length + people.length;
+        $('picHint').textContent = n ? `${n} picture${n === 1 ? '' : 's'} found. Tap one to see it clearly.` : `Found ${found.album?.name || found.user?.name}, but there is no cover or profile picture.`;
+      } catch (err) {
+        if (isDevEnd(err)) return lockOut(err.message);
+        $('picHint').className = 'hint is-warn'; $('picHint').textContent = err.message;
+      } finally { $('picGo').disabled = false; }
+    });
+    $('holdConfirm').addEventListener('click', async () => {
+      // An upload waiting for a decision, or a reported photo
+      const reported = view === 'reports' ? asking?.g : null, it = reported || items[index];
+      if (!it || busy) return;
+      busy = true; $('holdConfirm').disabled = true;
+      try {
+        await momentoApi((reported ? '/api/admin/photos/' + reported.photo : '/api/admin/moderation/' + encodeURIComponent(it.id)) + '/legal-hold', momentoJson('POST', { reason: $('holdReason').value, note: $('holdNote').value.trim() }));
+        busy = false; $('holdConfirm').disabled = false;
+        $('holdPop').close();
+        if ($('whyPop').open) $('whyPop').close();
+        const done = 'Held for police and removed. The team has been alerted: report it today (see the procedure).';
+        if (reported) afterReport(reported, done); else afterDecision(it, done);
+      } catch (err) {
+        busy = false; $('holdConfirm').disabled = false;
+        if (isDevEnd(err)) { $('holdPop').close(); return lockOut(err.message); }
+        if (reported && err.status === 404) { $('holdPop').close(); return afterReport(reported, 'A teammate has already dealt with this photo.'); }
+        $('holdHint').className = 'hint is-warn'; $('holdHint').textContent = err.message;
+      }
+    });
+    $('openStandard').addEventListener('click', () => $('stdPop').showModal());
+    $('closeStandard').addEventListener('click', () => $('stdPop').close());
+    $('back').addEventListener('click', back);
+    $('reveal').addEventListener('click', toggleReveal);
+    $('prev').addEventListener('click', () => move(-1));
+    $('next').addEventListener('click', () => move(1));
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || $('pop').open || $('stdPop').open || $('gate').open || $('stage').hidden) return;
+      // Typing a note for a police hold, or looking at the numbers, never rates or decides the photo behind the window
+      if ($('holdPop').open || $('betaPop').open || $('picPop').open) return;
+      // In the keep-private pop-up only D (confirm) works; Esc closes it by itself
+      if ($('whyPop').open) { if (e.key === 'd' || e.key === 'D') decide(false); return; }
+      const n = Number(e.key);
+      if (n >= 1 && n <= LEVELS.length) { e.preventDefault(); choose(LEVELS[n - 1][0]); }
+      else if (e.key === 'r' || e.key === 'R') toggleReveal();
+      else if ((e.key === 'a' || e.key === 'A') && pending != null) decide(true);
+      else if ((e.key === 'd' || e.key === 'D') && pending != null) startKeep();
+      else if (e.key === 'Escape' && pending != null) { reset(); render(); }
+      else if (e.key === 'ArrowRight') move(1);
+      else if (e.key === 'ArrowLeft') move(-1);
+    });
+    // New requests arrive by themselves (every 30 seconds), without moving you off the photo on screen
+    // (only while the page is on screen)
+    setInterval(async () => {
+      if (!dev || busy || document.hidden) return;
+      try {
+        const { decisions = [] } = await momentoApi('/api/admin/moderation');
+        const known = new Set(items.map((it) => it.id));
+        const fresh = decisions.filter((d) => !known.has(d.id)).sort((a, b) => new Date(a.at) - new Date(b.at));
+        if (!fresh.length) return;
+        const wasEmpty = !items.length;
+        items = items.concat(fresh);
+        if (wasEmpty) { index = 0; if ($('pop').open && $('popTitle').textContent === 'No photos to review') $('pop').close(); }
+        say(fresh.length === 1 ? 'A new photo arrived.' : `${fresh.length} new photos arrived.`);
+        render();
+      } catch (err) { if (isDevEnd(err)) lockOut(err.message); /* otherwise tried again in 30 seconds */ }
+    }, 30000);
+    load();
+  })();
+  </script>
+  <!-- Dev Mode code boxes, 2026-11-22 -->
+</body>
+</html>
