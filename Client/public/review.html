@@ -738,7 +738,7 @@
     const TZ = 'Australia/Sydney';
     // Why this photo can't be approved, or '' when it can. The server refuses it too (adminController.decide)
     const NEVER = { 'no-picture': 'This kind of photo isn’t kept once it’s refused, so nobody can see it and it can’t be approved. Keep it private.',
-      'may-be-minor': 'Someone in this photo may be under 18, so it can’t be approved. Keep it private.',
+      'may-be-minor': 'Someone in this photo may be under 18, or their age couldn’t be checked, so it can’t be seen or approved. Keep it private.',
       'level-100-locked': 'The automatic check found level 100 here, so it can only be kept private.' };
     const loaded = (it) => $('photo').dataset.id === it.id && !$('photo').classList.contains('is-loading');
     const whyNot = (it) => NEVER[it.cannotApprove] || (it.viewFirst && !loaded(it) ? 'The photo has to finish loading before you can approve it.' : '');
@@ -783,6 +783,7 @@
       try {
         let url = previews.get(it.id);
         if (it.cannotApprove === 'no-picture') throw new Error('No picture was kept.');
+        if (it.cannotApprove === 'may-be-minor') throw new Error('This photo isn’t shown, because someone in it may be under 18.');
         if (!url) {
           const r = await fetch(window.MOMENTO_API + '/api/admin/moderation/' + encodeURIComponent(it.id) + '/preview', { credentials: 'include', cache: 'no-store' });
           if (r.status === 401) { const data = await r.json().catch(() => ({})); return lockOut(data.error); }

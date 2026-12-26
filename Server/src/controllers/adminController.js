@@ -121,11 +121,13 @@ export async function unsuspend(req, res) {
 const refused = (d) => !(d.autoLevel <= PUBLISH_MAX);
 // Why this one can't be approved, whoever asks (null: it can). Only album photos are kept for staff to see.
 // Level 75 is only ever held because someone in it may be under 18, and it's too sexual to approve then (W-27); at 25 and
-// 50 (swimwear, bare skin) staff decide. Level 100 counts from either look.
+// 50 (swimwear, bare skin) staff decide. Level 100 counts from either look. A refused one needs an answer about ages on
+// record: if they were never read (the check failed, or it's from before they were asked), it may show a minor.
 const cannotApprove = (d, job) => {
   if (d.minor || d.autoLevel === PUBLISH_MAX || (refused(d) && d.secondLook?.minor)) return 'may-be-minor';
   if (!job?.files) return 'no-picture';
-  return [d.autoLevel, d.secondLook?.level].includes(100) ? 'level-100-locked' : null;
+  if ([d.autoLevel, d.secondLook?.level].includes(100)) return 'level-100-locked';
+  return refused(d) && d.minor !== false && d.secondLook?.minor !== false ? 'may-be-minor' : null;
 };
 const shownKey = (job) => job.files.previewKey || job.files.thumbnailKey;
 // This person (their own 4-hour pass) and this exact file: noted when it was sent to them, needed to approve a refused one
@@ -267,6 +269,8 @@ async function logPreview(req, kind, target, meta) {
 export async function moderationPreview(req, res) {
   const job = await UploadCheck.findOne({ _id: id(req.params.id), state: { $in: ['review', 'rejected'] } }).select('+files');
   if (!job?.files) throw new HttpError(404, 'Review image unavailable.');
+  // Near-nude and may be under 18: nobody needs to see it to keep it private, report it or delete it
+  if (cannotApprove(await ModerationDecision.findById(job._id).lean() || {}, job) === 'may-be-minor') throw new HttpError(403, 'This photo may show someone under 18, so it isn’t shown.', 'may-be-minor');
   await logPreview(req, 'upload-check', job._id, { album: String(job.album) });
   const big = !!job.files.previewKey;
   const stream = await openPhoto(shownKey(job));

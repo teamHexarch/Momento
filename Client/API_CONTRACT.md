@@ -118,7 +118,8 @@ questions and prompts 160. (Server/src/utils/text.js `LIMITS`.)
 - Only album photos can be reviewed: covers, profile photos and competition entries aren't kept when they're refused, so
   their `422` has no `review` address and asking gives a 404.
 - Staff, `POST /api/admin/moderation/:id { allow: true }`: `409 no-picture` when nobody can see the photo,
-  `403 may-be-minor` when someone may be under 18 (an album photo held at level 25 or 50 can still be approved),
+  `403 may-be-minor` when someone may be under 18, or a refused photo's ages were never read (`…/preview` answers the
+  same; an album photo held at level 25 or 50 can still be seen and approved),
   `400 level-100-locked` when either look found level 100, and `409 view-first` for a refused photo until that person has
   loaded `…/preview`. `GET /api/admin/moderation` says so beforehand (`cannotApprove`, `viewFirst`). `allow: false`
   always works.

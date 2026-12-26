@@ -211,15 +211,17 @@ async function askAges(buffer) {
   }
   const { DetectFacesCommand } = await import('@aws-sdk/client-rekognition');
   const out = await client.send(new DetectFacesCommand({ Image: { Bytes: await fit(buffer) }, Attributes: ['AGE_RANGE'] }));
-  return (out.FaceDetails || []).map((f) => ({ low: f.AgeRange?.Low ?? null, high: f.AgeRange?.High ?? null }));
+  return out.FaceDetails?.map((f) => ({ low: f.AgeRange?.Low ?? null, high: f.AgeRange?.High ?? null }));
 }
-// { ages: [{ low, high }], minor: boolean }. Retried like detect (throttling and AWS-side errors only).
+// { ages: [{ low, high }], minor: boolean }. Retried like detect (throttling and AWS-side errors only). An answer with no
+// list of faces, or a face with no age, is an error too: never taken as "nobody under 18" (W-27).
 export async function checkAges(buffer, tries = 6) {
   return limited(async () => {
     for (let i = 0; ; i++) {
       try {
         const ages = await askAges(buffer);
-        return { ages, minor: ages.some((a) => Number.isFinite(a.low) && a.low < MINOR_AGE_BELOW) };
+        if (!Array.isArray(ages) || !ages.every((a) => Number.isFinite(a?.low))) throw new Error('The age check gave an unexpected answer');
+        return { ages, minor: ages.some((a) => a.low < MINOR_AGE_BELOW) };
       } catch (error) {
         const retry = RETRYABLE.has(error.name) || error.$retryable || error.code === 'ECONNRESET';
         if (!retry || i >= tries - 1) throw error;

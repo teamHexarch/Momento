@@ -135,11 +135,11 @@ async function publish(job) {
 
 // Declined: private, and recorded. If the check was unsure, the uploader can ask a person to look (status 'final'
 // until they do); level 100, or a level the check is very sure of, has no review (explicit: true)
-async function decline(job, owns, { scores, reason, entry, explicit = false, staff = false, minor = false }) {
+async function decline(job, owns, { scores, reason, entry, explicit = false, staff = false, minor }) {
   const level = scores?.engine === 'rekognition' ? scores.level : undefined;
   await ModerationDecision.updateOne({ _id: job._id }, { $setOnInsert: {
     user: job.user, album: job.album, hash: job.hash, kind: 'photo', model: MODEL_NAME, threshold: rekognition.PUBLISH_MAX,
-    ...(scores && { scores }), ...(level !== undefined && { autoLevel: level }), ...(minor && { minor }), status: 'final', reason,
+    ...(scores && { scores }), ...(level !== undefined && { autoLevel: level }), ...(minor !== undefined && { minor }), status: 'final', reason,
   } }, { upsert: true });
   await UploadCheck.updateOne(owns, { $set: { state: staff ? 'review' : 'rejected', attempts: 0, explicit }, $unset: { claim: 1 },
     ...(entry && { $push: { history: entry } }) });
@@ -243,7 +243,7 @@ export async function processCheck(step, infer = classify, only, ages = minorsCh
         : explicit ? 'Level 100: nudity or explicit content'
         : staff ? `Level ${level}: waiting for staff`
         : level !== undefined ? `Level ${level}: near-nude or nude, kept private` : 'The automatic check couldn’t read this photo';
-      await decline(job, owns, { scores, entry, explicit, staff, reason, minor: refused && minors?.minor });
+      await decline(job, owns, { scores, entry, explicit, staff, reason, minor: refused ? minors?.minor : undefined });
       // Rekognition decides on its own: a level 85 or 95 it isn't very sure about gets the second, closer look at
       // once (no one has to ask), and is published if that comes out at 75 or below
       if (!explicit && refused) await secondLookDecides(job.id).catch((err) => console.error('Second look: %s', err.message));
@@ -325,12 +325,13 @@ export async function secondLook(checkId) {
 // look'), unless someone in it may be under 18 (either look); otherwise what it found is kept for staff. True when it
 // published.
 export async function secondLookDecides(checkId, { userId } = {}) {
+  if (await ModerationDecision.exists({ _id: checkId, $or: [{ minor: true }, { 'secondLook.minor': true }] })) return false;
   const look = await secondLook(checkId);
   if (!look) return false;
   const record = { level: look.level, labels: look.labels, ...(look.ages && { ages: look.ages, minor: look.minor }), at: new Date() };
   const mine = userId ? { user: userId } : {};
   if (rekognition.actionOf(look.level) === 'publish' && !look.minor) {
-    const allowed = await ModerationDecision.findOneAndUpdate({ _id: checkId, ...mine, minor: { $ne: true }, status: { $in: ['final', 'review-requested'] } },
+    const allowed = await ModerationDecision.findOneAndUpdate({ _id: checkId, ...mine, status: { $in: ['final', 'review-requested'] } },
       { $set: { status: 'allowed', reviewer: 'Automatic second look', reviewedAt: new Date(), secondLook: record } });
     if (allowed) {
       await UploadCheck.updateOne({ _id: checkId, state: { $in: ['rejected', 'review'] } }, { $set: { state: 'publish', attempts: 0, due: new Date() },
@@ -340,6 +341,8 @@ export async function secondLookDecides(checkId, { userId } = {}) {
     }
   }
   await ModerationDecision.updateOne({ _id: checkId, ...mine }, { $set: { secondLook: record } });
+  // Level 100 now: final, as when the first look finds it
+  if (look.level === 100) await UploadCheck.updateOne({ _id: checkId, ...mine }, { $set: { explicit: true } });
   return false;
 }
 
