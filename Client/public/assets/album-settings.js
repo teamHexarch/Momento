@@ -37,7 +37,10 @@
   // ---- Styles (scoped to .as-*) ----
   const css = document.createElement('style');
   css.textContent = `
-    .as-pop .as-card { width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); box-sizing: border-box; overflow: auto; overscroll-behavior: contain; position: relative; }
+    .as-pop .as-card { width: min(520px, calc(100vw - 32px)); }   /* its name and Close hold still, the rest scrolls inside (.acct-split, glass.css) */
+    .as-card > .win-head { padding-bottom: .1rem; }
+    .as-card > .win-head + .acct-scroll { position: relative; overflow-x: hidden; padding-top: .35rem; scroll-padding: 36px 0 28px; }
+    .as-card .as-sub { margin-top: 0; }
     .as-pop .acct-x { position: absolute; top: 1rem; right: 1rem; z-index: 3; }
     .as-kick { margin: 0; color: var(--copper, #94450A); font-size: .76rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
     .as-card h2 { margin: .3rem 2.6rem 0 0; }
@@ -102,7 +105,7 @@
     .as-status { min-height: 1.2rem; margin: .9rem 0 0; color: var(--slate, #2F4F48); font-size: .85rem; font-weight: 500; }
     .as-status.is-error { color: #B3261E; }
     :root[data-theme="dark"] .as-status.is-error { color: #FF8A80; }
-    @media (max-width: 460px) { .as-pair { grid-template-columns: 1fr; } .as-pop .as-card { padding: 1.3rem 1.2rem 1.1rem; } }
+    @media (max-width: 460px) { .as-pair { grid-template-columns: 1fr; } .as-card > .win-head { padding: 1.3rem 1.2rem .1rem; } .as-card > .win-head + .acct-scroll { padding: .35rem 1.2rem 1.5rem; } }
     /* Phones: a waiting guest's name gets the row, Approve and Decline share the line under it */
     @media (max-width: 460px) {
       .as-reqs li { flex-wrap: wrap; row-gap: .55rem; }
@@ -129,11 +132,12 @@
     const d = document.createElement('dialog');
     d.className = 'acct-dialog as-pop';
     d.setAttribute('aria-labelledby', 'asTitle');
-    d.innerHTML = '<div class="acct-card as-card"></div>';
+    d.innerHTML = '<div class="acct-card acct-split as-card"></div>';
     document.body.append(d);
     const card = d.querySelector('.as-card');
     current = { d, id, from };
     let a = album, closing = false;
+    const scroller = () => card.querySelector('.acct-scroll');
     let people = null, allGuests = false;   // the guest list ({ guests, total, removed }), fetched once the sheet is open
 
     const say = (text, bad) => { const s = card.querySelector('.as-status'); if (s) { s.textContent = text || ''; s.classList.toggle('is-error', !!bad); } };
@@ -144,7 +148,7 @@
     }
 
     function paint(keep) {
-      const scroll = card.scrollTop, note = keep ? [card.querySelector('.as-status')?.textContent, card.querySelector('.as-status')?.classList.contains('is-error')] : ['', false];
+      const scroll = scroller()?.scrollTop || 0, note = keep ? [card.querySelector('.as-status')?.textContent, card.querySelector('.as-status')?.classList.contains('is-error')] : ['', false];
       const waiting = waitingOf(a);
       const deadline = a.joinDeadline ? new Date(a.joinDeadline) : null;
       const local = deadline ? new Date(+deadline - deadline.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
@@ -152,8 +156,9 @@
       const sw = (key, on, title, text, disabled) => `<div class="as-row"><span><b id="asL-${key}">${title}</b><small>${text}</small></span><button class="acct-sw" type="button" role="switch" data-key="${key}" aria-labelledby="asL-${key}" aria-checked="${on}"${disabled ? ' disabled' : ''}></button></div>`;
       card.innerHTML = `
         <button class="acct-x" type="button" aria-label="Close" data-close>${ICON.close}</button>
-        <p class="as-kick">Album settings</p>
-        <h2 id="asTitle">${esc(a.name)}</h2>
+        <div class="win-head"><p class="as-kick">Album settings</p>
+        <h2 id="asTitle">${esc(a.name)}</h2></div>
+        <div class="acct-scroll">
         <p class="as-sub">${esc([day(a.date), a.venue?.address || (window.Momento?.event?.isPlaceholder?.(a.place) ? '' : a.place)].filter(Boolean).join(' · '))}</p>
 
         <form class="as-sec as-details" aria-labelledby="asDetails" novalidate>
@@ -214,8 +219,12 @@
             <button class="as-ghost" type="button" data-new-guest-code>New code</button>
           </div>
         </section>` : ''}
-        <p class="as-status" role="status"></p>`;
-      card.scrollTop = scroll;
+        <p class="as-status" role="status"></p>
+        </div>`;
+      // Its top fades by as much as has gone under the name, up to 36px
+      const box = scroller(), fade = () => box.style.setProperty('--fade', `${Math.min(36, Math.max(0, box.scrollTop))}px`);
+      box.addEventListener('scroll', fade, { passive: true });
+      box.scrollTop = scroll; fade();
       say(...note);
 
       card.querySelector('[data-close]').addEventListener('click', dismiss);
@@ -420,7 +429,7 @@
     if (opts.focus === 'requests') {
       const sec = card.querySelector('#asReqs')?.closest('.as-sec');
       // The card's own scroll, so the page behind stays put
-      if (sec) card.scrollTop = Math.max(0, sec.offsetTop - 16);
+      if (sec) { const box = scroller(); box.scrollTop += sec.getBoundingClientRect().top - box.getBoundingClientRect().top - 20; }
       // The person the notification was about, when they're still waiting; otherwise the first person waiting
       const row = opts.guest && [...card.querySelectorAll('.as-reqs li')].find((li) => li.dataset.guest === opts.guest);
       if (row && card.querySelectorAll('.as-reqs li').length > 1) { row.classList.add('is-asked'); row.scrollIntoView({ block: 'nearest' }); }

@@ -14,9 +14,14 @@ export default function AuthDialog() {
           <button className="auth-close" type="button" aria-label="Close" data-close="">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
-          <div className="auth-body">
+          {/* The heading and Close stay put; the form scrolls under them */}
+          <div className="win-head">
             <div className="auth-scan" id="authScan" hidden><i><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></i>You scanned Amira &amp; Joel’s wedding</div>
             <h2 id="authTitle">Create your account</h2>
+            <h2 id="deviceTitle" hidden>Three devices are logged in</h2>
+          </div>
+          <div className="auth-scroll">
+          <div className="auth-body">
             <p className="auth-sub" id="authSub">Keep every album you join, and add your photos in one tap.</p>
             <div className="auth-tabs" role="tablist" aria-label="Sign up or log in">
               <span className="auth-tab-pill" aria-hidden="true"></span>
@@ -47,7 +52,6 @@ export default function AuthDialog() {
             <p className="auth-note" data-only="signup">By creating an account, you confirm you’re 16 or older and agree to Momento’s <a href="terms" target="_blank" rel="noopener">Terms</a> and <a href="privacy" target="_blank" rel="noopener">Privacy Policy</a>. We’ll email you a code to finish.</p>
           </div>
           <section id="deviceStep" hidden>
-            <h2 id="deviceTitle">Three devices are logged in</h2>
             <p className="auth-sub" id="deviceHelp"></p>
             <div className="auth-field" id="deviceCodeField" hidden>
               <span id="deviceCodeLabel">Email verification code</span>
@@ -67,6 +71,7 @@ export default function AuthDialog() {
             <i><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></i>
             <b id="authDoneTitle">You’re in</b>
             <span id="authDoneSub"></span>
+          </div>
           </div>
         </form>
       </dialog>

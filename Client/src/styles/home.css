@@ -1144,7 +1144,18 @@
     .auth-guardian input:focus-visible { outline: 2px solid var(--dusk); outline-offset: 2px; }
     :root[data-theme="dark"] .auth-field input[type="date"] { color-scheme: dark; }
     .auth-body[hidden], .auth-done[hidden], .auth-scan[hidden], .auth-skip[hidden] { display: none; }
-    .auth-card { max-height: calc(100dvh - 32px); overflow-y: auto; }
+    /* On a short screen the card holds still, with its heading and Close: only the form scrolls, fading out under the heading and before
+       the rounded foot, rather than being sliced off at the border (as in Account settings, glass.css) */
+    .auth-card { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); padding: 0; overflow: hidden; }
+    .auth-card > .auth-close { z-index: 3; }
+    .auth-card > .win-head { flex: none; padding: 2rem 1.9rem .35rem; }
+    .auth-scroll {
+      flex: 1 1 auto; min-height: 0; box-sizing: border-box; overflow: hidden auto; overscroll-behavior: contain; padding: .8rem 1.9rem 1.5rem; scroll-padding: 36px 0 28px;
+      /* --fade: how far the top fades, growing from nothing as it scrolls (authLogic.ts) */
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0, rgba(0, 0, 0, .35) calc(var(--fade, 0px) * .5), #000 var(--fade, 0px), #000 calc(100% - 26px), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, rgba(0, 0, 0, .35) calc(var(--fade, 0px) * .5), #000 var(--fade, 0px), #000 calc(100% - 26px), transparent 100%);
+    }
+    .auth-scroll[data-fit="1"] { overflow-y: hidden; -webkit-mask-image: none; mask-image: none; }   /* all of it fits (GlassKit.tsx sets data-fit) */
+    .auth-scroll .auth-sub { margin-top: 0; }
     .auth-done { display: grid; justify-items: center; gap: .6rem; padding: 1.4rem 0 1rem; text-align: center; }
     .auth-done i { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 50%; background: var(--dusk); color: #fff; animation: auth-in .5s var(--spring); }
     .auth-done b { font-size: 1.4rem; letter-spacing: -.02em; }
