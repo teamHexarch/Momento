@@ -119,8 +119,14 @@ export async function unsuspend(req, res) {
 // ---- What staff may approve (W-26) ----
 // Refused by the check, or never checked; the rest are held only for a look at ages
 const refused = (d) => !(d.autoLevel <= PUBLISH_MAX);
-// Why this one can't be approved, whoever asks (null: it can). Only album photos are kept for staff to see
-const cannotApprove = (d, job) => (d.minor || (refused(d) && d.secondLook?.minor) ? 'may-be-minor' : job?.files ? null : 'no-picture');
+// Why this one can't be approved, whoever asks (null: it can). Only album photos are kept for staff to see.
+// Level 75 is only ever held because someone in it may be under 18, and it's too sexual to approve then (W-27); at 25 and
+// 50 (swimwear, bare skin) staff decide. Level 100 counts from either look.
+const cannotApprove = (d, job) => {
+  if (d.minor || d.autoLevel === PUBLISH_MAX || (refused(d) && d.secondLook?.minor)) return 'may-be-minor';
+  if (!job?.files) return 'no-picture';
+  return [d.autoLevel, d.secondLook?.level].includes(100) ? 'level-100-locked' : null;
+};
 const shownKey = (job) => job.files.previewKey || job.files.thumbnailKey;
 // This person (their own 4-hour pass) and this exact file: noted when it was sent to them, needed to approve a refused one
 const seenBy = (req, job) => `${req.admin.passId} ${job.hash} ${shownKey(job)}`;
@@ -175,9 +181,9 @@ export async function decide(req, res) {
     if (!asked) throw new HttpError(404, 'Not found.');
     const stop = cannotApprove(asked, job);
     if (stop === 'may-be-minor') throw new HttpError(403, 'A photo that may show someone under 18 can’t be published.', stop);
-    if (stop) throw new HttpError(409, 'This picture isn’t kept, so nobody can see it and it can’t be approved.', stop);
+    if (stop === 'no-picture') throw new HttpError(409, 'This picture isn’t kept, so nobody can see it and it can’t be approved.', stop);
     // Rekognition was sure it's level 100 (nudity or explicit): it can't be published, whatever the rating
-    if (asked.autoLevel === 100) throw new HttpError(400, 'The automatic check found level 100 content, so this photo can’t be published.', 'level-100-locked');
+    if (stop) throw new HttpError(400, 'The automatic check found level 100 content, so this photo can’t be published.', stop);
     if (refused(asked) && !asked.seen?.includes(seenBy(req, job))) throw new HttpError(409, 'Look at this photo before you approve it.', 'view-first');
   }
   if (job) {

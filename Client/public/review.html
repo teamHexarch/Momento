@@ -738,7 +738,8 @@
     const TZ = 'Australia/Sydney';
     // Why this photo can't be approved, or '' when it can. The server refuses it too (adminController.decide)
     const NEVER = { 'no-picture': 'This kind of photo isn’t kept once it’s refused, so nobody can see it and it can’t be approved. Keep it private.',
-      'may-be-minor': 'Someone in this photo may be under 18, so it can’t be approved. Keep it private.' };
+      'may-be-minor': 'Someone in this photo may be under 18, so it can’t be approved. Keep it private.',
+      'level-100-locked': 'The automatic check found level 100 here, so it can only be kept private.' };
     const loaded = (it) => $('photo').dataset.id === it.id && !$('photo').classList.contains('is-loading');
     const whyNot = (it) => NEVER[it.cannotApprove] || (it.viewFirst && !loaded(it) ? 'The photo has to finish loading before you can approve it.' : '');
 
@@ -840,18 +841,16 @@
       $('prev').disabled = index <= 0;
       $('next').disabled = index >= items.length - 1;
       for (const b of $('levels').children) { b.disabled = busy; b.classList.toggle('is-on', Number(b.dataset.value) === pending); }
-      // Keep private / Publish for 50, 75, 85 and 95 (the levels that need a judgement); never publish what the check found at 100
-      const locked = (it.autoLevel ?? it.scores?.level) === 100 && it.scores?.engine === 'rekognition';
+      // Keep private / Publish for 50, 75, 85 and 95 (the levels that need a judgement)
       // (0 and 25 publish at once, so they only wait here when the photo can't be approved)
       const stop = whyNot(it);
       $('ask').hidden = pending == null || pending > 95 || (pending <= 25 && busy);
-      $('publish').disabled = busy || pending == null || pending === 100 || locked || !!stop;
+      $('publish').disabled = busy || pending == null || pending === 100 || !!stop;
       $('keep').disabled = busy || pending == null;
       $('hint').className = 'hint' + (pending === 100 || NEVER[it.cannotApprove] ? ' is-warn' : '');
       $('hint').innerHTML = '';
       $('hint').append(...(NEVER[it.cannotApprove] || (stop && pending != null && pending !== 100) ? [stop] : pending == null ? ['Choose a level for this photo', matchMedia('(hover: hover)').matches ? ' (keys 1–7).' : '.']
         : pending === 100 ? ['Level 100 is always kept private.']
-        : locked ? ['The automatic check found level 100 here, so it can only be kept private.']
         : [Object.assign(document.createElement('b'), { textContent: `Level ${pending}` }),
           pending <= 50 ? ': usually published. Keep it private if what is happening isn’t OK.'
             : pending === 75 ? ': your call, publish it in this context or keep it private.'

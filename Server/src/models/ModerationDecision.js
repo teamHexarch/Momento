@@ -15,7 +15,7 @@ const decisionSchema = new mongoose.Schema({
   scores: { type: mongoose.Schema.Types.Mixed },
   // AWS Rekognition's level for it (0/25/50/75/85/95/100, services/rekognitionService.js). Level 100 is never published.
   autoLevel: Number,
-  // Refused because someone in it may be under 18 (covers, profile photos, competition entries): never approved
+  // Refused, and someone in it may be under 18: never approved (an album photo held at level 25 to 75 doesn't have this)
   minor: Boolean,
   // Which staff passes loaded which file of it (adminController.moderationPreview): approving a refused photo needs yours
   seen: { type: [String], default: undefined, select: false },

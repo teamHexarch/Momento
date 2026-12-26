@@ -194,6 +194,7 @@ export async function describe(buffer) {
 // A photo the level check would publish at level 25 or more (swimwear, bare skin, suggestive) is also asked about the
 // ages of the faces in it (DetectFaces with AGE_RANGE). If anyone in it may be under 18 (the low end of Rekognition's
 // age range for a face is under MINOR_AGE_BELOW, 18 by default), the photo goes to staff instead of being published.
+// Album photos refused at level 85 or 95 are asked too, so that staff can't approve a possible minor (W-27).
 // Level 0 photos (everyday) aren't asked. Needs rekognition:DetectFaces on the server's IAM user (contests use it too).
 // Tests pass a stand-in with useAgeDetector (buffer → [{ low, high }]).
 export const MINORS_CHECK_FROM = 25;
