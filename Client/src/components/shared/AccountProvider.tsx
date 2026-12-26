@@ -87,6 +87,21 @@ export default function AccountProvider({ activity = false, children }: { activi
       });
     }));
     (M.sessionReady as Promise<unknown>).catch(() => {});
+    // For a button that needs an account (create, join, new group): is someone signed in? On a slow connection the page is
+    // ready before the server has said, so the button waits for that answer, showing that it's working ([data-waiting] in
+    // glass.css), instead of asking a signed-in person to log in. null: an earlier press is still waiting, so ignore this one.
+    // (No answer at all, or none within 15 s: false, as when nobody is signed in)
+    let waiting = false;
+    M.signedIn = async (from?: Element | null): Promise<boolean | null> => {
+      if (waiting) return null;
+      if (current) return true;
+      waiting = true;
+      from?.setAttribute('aria-busy', 'true'); from?.setAttribute('data-waiting', '');
+      try { await Promise.race([M.sessionReady, new Promise((done) => setTimeout(done, 15000))]); }
+      catch {}
+      finally { waiting = false; from?.removeAttribute('aria-busy'); from?.removeAttribute('data-waiting'); }
+      return !!current;
+    };
     return () => { live = false; if (M.account === store) delete M.account; };
   }, [activity]);
 

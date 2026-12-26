@@ -274,12 +274,13 @@
     };
   }
   // "Create an album" when logged out: the prompt, then the form opens after logging in
-  const signedIn = () => !!M.account?.get?.();
   const wrapCreate = () => {
     const make = M.createAlbum;
     if (!make || make.guarded) return;
-    M.createAlbum = Object.assign((from, opts) => {
-      if (signedIn()) return make(from, opts);
+    M.createAlbum = Object.assign(async (from, opts) => {
+      const known = await M.signedIn(from);   // (waits for the server's answer on a slow connection)
+      if (known === null) return;
+      if (known) return make(from, opts);
       const page = here().split(/[?#]/)[0];
       return M.needLogin({ action: 'create', from, next: `${page}?create=${opts?.kind === 'event' ? 'event' : '1'}` });
     }, { guarded: true, original: make });
