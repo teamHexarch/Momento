@@ -16,6 +16,7 @@ import { forgetSwitches } from '../services/switches.js';
 import { audit } from '../services/auditService.js';
 import { notOwner } from '../middleware/adminAccess.js';
 import { HttpError } from '../utils/httpError.js';
+import { sendStream } from '../utils/sendStream.js';
 import { REASON_KEYS, MUST_STAY_PRIVATE } from '../utils/reviewReasons.js';
 
 // Staff tools (all under /api/admin, staff only: everyone else gets 404). Every action is in the audit log.
@@ -247,7 +248,7 @@ export async function moderationPreview(req, res) {
   const big = !!job.files.previewKey;
   const stream = await openPhoto(big ? job.files.previewKey : job.files.thumbnailKey);
   res.set('Cache-Control', 'private, no-store').type(big ? (job.files.previewMimeType || 'image/jpeg') : 'webp');
-  stream.on('error', () => res.destroy()).pipe(res);
+  await sendStream(stream, res);
 }
 
 export async function reportPreview(req, res) {
@@ -257,7 +258,7 @@ export async function reportPreview(req, res) {
   await logPreview(req, 'report', photo._id, { reportId: String(report._id) });
   const stream = await openPhoto(photo.thumbnailKey);
   res.set('Cache-Control', 'private, no-store').type('webp');
-  stream.on('error', () => res.destroy()).pipe(res);
+  await sendStream(stream, res);
 }
 
 // ---- Emergency switches ----
@@ -333,7 +334,7 @@ export async function userAvatar(req, res) {
   await logPreview(req, 'avatar', user._id);
   const stream = await openPhoto(user.avatarKey);
   res.set('Cache-Control', 'private, no-store').type('webp');
-  stream.on('error', () => res.destroy()).pipe(res);
+  await sendStream(stream, res);
 }
 
 // Covers and profile pictures: the admin team removes one for good (DELETE /api/admin/albums/:id/cover, /users/:id/avatar)

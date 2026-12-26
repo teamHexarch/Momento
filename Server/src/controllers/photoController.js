@@ -4,6 +4,7 @@ import { Photo } from '../models/Photo.js';
 import { Membership } from '../models/Membership.js';
 import { Album } from '../models/Album.js';
 import { HttpError } from '../utils/httpError.js';
+import { sendStream } from '../utils/sendStream.js';
 import { hasGroupAccess } from '../services/groupAccess.js';
 import { avatarOf, AVATAR_FIELDS } from '../services/avatarService.js';
 import { config } from '../config/env.js';
@@ -64,8 +65,7 @@ export async function download(req, res) {
   res.type(photo.mimeType);
   // a saved copy: not kept in any cache, never read as another type (QA MOM-057)
   res.set({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
-  stream.on('error', (err) => res.destroy(err));
-  stream.pipe(res);
+  await sendStream(stream, res);
 }
 
 // Deleting for good straight away: the album's host, or the person who added it (the pages use the bin, /api/trash)
