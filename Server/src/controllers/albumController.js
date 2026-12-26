@@ -27,6 +27,7 @@ import { UploadCheck } from '../models/UploadCheck.js';
 import { UploadConsent } from '../models/UploadConsent.js';
 import { ModerationDecision } from '../models/ModerationDecision.js';
 import { isBanned, BANNED_MESSAGE } from '../services/contentSafety.js';
+import { publicPlace } from '../utils/publicPlace.js';
 import { sendPhoto, removeFile, presignUpload, headFile } from '../services/storageService.js';
 import { directUploadsOn, issueTicket, readTicket, newKey, hexToBase64, LINK_SECONDS } from '../services/directUploads.js';
 import { chargeDirect, claimDirect } from '../middleware/uploadBudget.js';
@@ -403,8 +404,6 @@ async function groupFor(userId, groupId) {
 // What someone sees after scanning a QR code or typing a code, before they log in: enough to want
 // to join (the event, who hosts it, how many photos and guests), never the photos themselves, the
 // venue's address or exact position, or anyone's name but the host's first name.
-// (When the venue has no name, the event form puts the address, cut to 60 letters, as the place)
-const placeIsAddress = ({ place, venue }) => !!place && !!venue?.address && [venue.address, venue.address.slice(0, 60).trim()].includes(place);
 export async function preview(req, res) {
   const code = normaliseCode(req.params.code);
   if (code.length !== 7) throw new HttpError(400, 'Codes are 7 letters and numbers, like K7Q-48DM.');
@@ -424,7 +423,7 @@ export async function preview(req, res) {
       code: album.displayCode,
       name: album.name, date: album.date,
       // The street address only once they've joined (audit L5), also when the host gave no other name for the place
-      place: member || !placeIsAddress(album) ? album.place : '',
+      place: member ? album.place : publicPlace(album),
       venue: member && album.venue?.address ? { address: album.venue.address } : undefined,
       startsAt: album.startsAt || undefined, endsAt: album.endsAt || undefined,
       status: life.status, live: life.status === 'live', opensAt: life.opensAt,

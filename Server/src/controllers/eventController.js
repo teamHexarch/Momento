@@ -6,6 +6,7 @@ import { User } from '../models/User.js';
 import { Membership } from '../models/Membership.js';
 import { Photo } from '../models/Photo.js';
 import { HttpError } from '../utils/httpError.js';
+import { publicPlace } from '../utils/publicPlace.js';
 import { albumLifecycle, distanceM } from './albumController.js';
 import { hostCover } from '../services/coverService.js';
 import { wasRemoved } from '../services/groupAccess.js';
@@ -99,7 +100,7 @@ export async function nearby(req, res) {
   const events = found.map(({ a, exact, spot, reachM, distanceM: d }) => {
     const life = albumLifecycle(a), s = statOf.get(String(a.id));
     return {
-      id: a.id, name: a.name, date: a.date, place: a.place, venue: exact && a.venue?.address ? { address: a.venue.address } : undefined,
+      id: a.id, name: a.name, date: a.date, place: exact ? a.place : publicPlace(a), venue: exact && a.venue?.address ? { address: a.venue.address } : undefined,
       startsAt: a.startsAt, endsAt: a.endsAt, status: life.status, live: life.status === 'live', opensAt: life.opensAt,
       // approx: only roughly where it is. approval: the host lets each person in (always, for older pages that ask)
       zone: { ...spot, radiusM: a.zone.radiusM }, approx: exact ? undefined : true, approval: true,
