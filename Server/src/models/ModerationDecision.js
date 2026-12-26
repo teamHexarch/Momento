@@ -14,6 +14,9 @@ const decisionSchema = new mongoose.Schema({
   scores: { type: mongoose.Schema.Types.Mixed },
   // AWS Rekognition's level for it (0/25/50/75/85/95/100, services/rekognitionService.js). Level 100 is never published.
   autoLevel: Number,
+  // Refused because someone in it may be under 18, with no picture kept (covers, profile photos, competition entries):
+  // it can't be sent for review, and staff can't approve what they can't see
+  minor: Boolean,
   decision: { type: String, enum: ['blocked'], default: 'blocked' },
   reason: { type: String, default: 'Looks like it contains nudity' },
   status: { type: String, enum: ['final', 'review-requested', 'allowed', 'upheld'], default: 'final' },

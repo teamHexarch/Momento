@@ -61,7 +61,7 @@ export async function judge(buffer, ctx) {
   if (await isAllowedFile(hash)) return { blocked: false, level };
   const { ModerationDecision } = await import('../models/ModerationDecision.js');
   const d = await ModerationDecision.create({ user: ctx.user, album: ctx.album, kind: ctx.kind, hash, model: MODEL_NAME, threshold: threshold(), scores,
-    autoLevel: level, ...(minor && { reason: `Level ${level}: someone in it may be under 18` }) });
+    autoLevel: level, ...(minor && { minor, reason: `Level ${level}: someone in it may be under 18` }) });
   return { blocked: true, minor, decisionId: d.id };
 }
 

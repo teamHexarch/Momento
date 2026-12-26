@@ -157,6 +157,7 @@ export async function decide(req, res) {
   if (!allow && !reasons.length) throw new HttpError(400, 'Tick at least one reason for keeping it private.');
   if (allow && severity === 100) throw new HttpError(400, 'Level 100 can’t be published.');
   if (allow && reasons.some((r) => MUST_STAY_PRIVATE.includes(r))) throw new HttpError(400, 'A photo that may show someone under 18 can’t be published.');
+  if (allow && await ModerationDecision.exists({ _id: id(req.params.id), minor: true })) throw new HttpError(400, 'A photo that may show someone under 18 can’t be published.');
   const why = [...new Set(reasons)];
   // Rekognition was sure it's level 100 (nudity or explicit): it can't be published, whatever the rating
   if (allow && (await ModerationDecision.findById(id(req.params.id), 'autoLevel').lean())?.autoLevel === 100) {

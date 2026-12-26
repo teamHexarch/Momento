@@ -170,7 +170,7 @@ export async function requestReview(req, res) {
     }
   }
   const before = await ModerationDecision.findOneAndUpdate(
-    { _id: req.params.id, user: req.user._id, status: { $in: ['final', 'review-requested'] } },
+    { _id: req.params.id, user: req.user._id, minor: { $ne: true }, status: { $in: ['final', 'review-requested'] } },
     { $set: { status: 'review-requested' } }, { returnDocument: 'before' },
   );
   if (!before) throw new HttpError(404, 'That decision can’t be reviewed (it may have been reviewed already).');
