@@ -1,6 +1,7 @@
 import { HttpError } from '../utils/httpError.js';
 import { sha256 } from './contentSafety.js';
 import * as rekognition from './rekognitionService.js';
+import { MUST_STAY_PRIVATE } from '../utils/reviewReasons.js';
 
 // The nudity check, for everything people upload: AWS Rekognition on AWS's computers (services/rekognitionService.js,
 // the 7 levels). Nothing heavy runs on this server. Album photos go through the private check queue
@@ -46,6 +47,12 @@ const isRefused = (scores) => scores?.engine === 'rekognition' && scores.level >
 export async function isAllowedFile(hash) {
   const { ModerationDecision } = await import('../models/ModerationDecision.js');
   return Boolean(await ModerationDecision.exists({ hash, kind: 'photo', status: 'allowed' }));
+}
+// Which of these files staff refused because someone in it may be under 18. That holds for the file, whoever uploads it and
+// wherever: nobody can approve it any more, and it's never published
+export async function staffSawMinor(...hashes) {
+  const { ModerationDecision } = await import('../models/ModerationDecision.js');
+  return new Set(await ModerationDecision.distinct('hash', { hash: { $in: hashes }, reasons: { $in: MUST_STAY_PRIVATE } }));
 }
 /**
  * Checks one upload: { blocked: false, level } or { blocked: true, level, minor } (the refusal is recorded).

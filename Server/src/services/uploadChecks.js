@@ -8,7 +8,7 @@ import { User } from '../models/User.js';
 import { Membership } from '../models/Membership.js';
 import { groupPeopleOf, wasRemoved } from './groupAccess.js';
 import { notify, notifyPhotos } from './notifyService.js';
-import { scan, checkIsOff, isAllowedFile } from './nsfwService.js';
+import { scan, checkIsOff, isAllowedFile, staffSawMinor } from './nsfwService.js';
 import * as rekognition from './rekognitionService.js';
 import { isBanned } from './contentSafety.js';
 import { storePhoto, openPhoto, deletePhoto, removeFile } from './storageService.js';
@@ -181,7 +181,14 @@ export async function processCheck(step, infer = classify, only, ages = minorsCh
   const started = Date.now(), times = {};
   const lap = (name, since) => { times[name] = Date.now() - since; };
   try {
-    if (!step) { await publish(job); return true; }
+    if (!step) {
+      // The last stop, whoever or whatever approved it: staff refused this file because someone in it may be under 18
+      if ((await staffSawMinor(job.hash)).size) {
+        await decline(job, owns, { reason: 'Staff refused this file: someone in it may be under 18', minor: true });
+        await ModerationDecision.updateOne({ _id: job._id }, { $set: { status: 'upheld' } });
+      } else await publish(job);
+      return true;
+    }
     // The new preview, kept in memory, and its check started at once (in step with storing the files) rather than
     // after the files are stored and the preview read back from storage
     let preview = null, early = null;
@@ -326,7 +333,8 @@ export async function secondLook(checkId) {
 // look'), unless someone in it may be under 18 (either look); otherwise what it found is kept for staff. True when it
 // published.
 export async function secondLookDecides(checkId, { userId } = {}) {
-  if (await ModerationDecision.exists({ _id: checkId, $or: [{ minor: true }, { 'secondLook.minor': true }] })) return false;
+  const known = await ModerationDecision.findById(checkId, 'hash minor secondLook').lean();
+  if (known?.minor || known?.secondLook?.minor || (known && (await staffSawMinor(known.hash)).size)) return false;
   const look = await secondLook(checkId);
   if (!look) return false;
   const record = { level: look.level, labels: look.labels, ...(look.ages && { ages: look.ages, minor: look.minor }), at: new Date() };

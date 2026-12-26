@@ -125,7 +125,8 @@ questions and prompts 160. (Server/src/utils/text.js `LIMITS`.)
   same; an album photo held at level 25 or 50 can still be seen and approved),
   `400 level-100-locked` when either look found level 100, and `409 view-first` for a refused photo until that person has
   loaded `…/preview`. `GET /api/admin/moderation` says so beforehand (`cannotApprove`, `viewFirst`). `allow: false`
-  always works.
+  works until the photo is approved (then `409`). Refusing with `possible-minor` is for good: every later `allow: true` for
+  that file, in any album, gets `403 may-be-minor`, and `reasons` keeps it after another refusal.
 
 ## Recently deleted (the bin)
 
