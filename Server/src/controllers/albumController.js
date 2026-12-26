@@ -631,7 +631,7 @@ export async function show(req, res) {
   const hidden = m.hidden || [];
   const hiddenSet = new Set(hidden.map(String));
   const withHidden = req.query.hidden === '1';
-  const limit = pageLimit(req.query.limit);
+  const limit = pageLimit(req.query.limit) ?? PAGE_MAX;
   const since = req.query.since !== undefined ? sinceTime(req.query.since) : null;
   const shown = { album: m.album._id, deletedAt: null, ...(!withHidden && { _id: { $nin: hidden } }) };
   const s = sortOrder(req, ['name', 'uploader', 'taken', 'uploaded'], 'uploaded');
@@ -641,7 +641,7 @@ export async function show(req, res) {
 
   // Live updates: only what changed. Uses the { album, updatedAt } index
   if (since) {
-    const cap = limit || PAGE_MAX;
+    const cap = limit;
     const [changed, total] = await Promise.all([
       Photo.find({ album: m.album._id, updatedAt: { $gte: since } }).sort({ updatedAt: 1 }).limit(cap + 1).populate('uploader', 'name'),
       Photo.countDocuments(shown),
@@ -670,11 +670,7 @@ export async function show(req, res) {
     uploadConsent: consent, termsVersion: config.policies.tos };
 
   let photos, page = {};
-  if (!limit) {
-    // Everything at once (today's page, until it pages through albums)
-    photos = await Photo.find(shown).sort({ createdAt: -1 }).populate('uploader', 'name');
-    photos.sort(photoOrder(s));
-  } else if (s.by === 'uploaded') {
+  if (s.by === 'uploaded') {
     // Straight from the { album, createdAt } index, one page at a time
     const op = s.dir === 1 ? '$gt' : '$lt';
     let after = {};
@@ -707,7 +703,7 @@ export async function show(req, res) {
     photos: photos.map(toJson),
     ...page,
     // Where live updates (?since=) start from for this answer
-    ...(limit && { nextSince: startedAt }),
+    nextSince: startedAt,
   });
 }
 

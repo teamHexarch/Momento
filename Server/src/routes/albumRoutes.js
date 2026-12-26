@@ -9,26 +9,30 @@ import * as albums from '../controllers/albumController.js';
 import { gameRoutes } from './gameRoutes.js';
 import { whenOpen } from '../services/switches.js';
 import { uploadBudget, dailyQuota } from '../middleware/uploadBudget.js';
+import { dbStore } from '../utils/dbLimit.js';
 
 // Making albums: 30 an hour per account. Whole-album zips (heavy to build): 20 an hour per account
-const perAccount = (minutes, limit, error) => rateLimit({
+// name: keep the count in the database under this name, so a restart doesn't forget it (audit BE-14)
+const perAccount = (minutes, limit, error, name) => rateLimit({
+  ...(name && { store: dbStore(name) }),
   windowMs: minutes * 60000, limit, keyGenerator: (req) => `user:${req.user.id}`,
   standardHeaders: 'draft-8', legacyHeaders: false, message: { error },
 });
-const createLimit = perAccount(60, 30, 'That’s a lot of new albums. Wait a while, then make more.');
+const createLimit = perAccount(60, 30, 'That’s a lot of new albums. Wait a while, then make more.', 'album-create');
 // And at most ALBUMS_PER_DAY (10) a day, so one account can't spread a huge upload across hundreds of albums (audit M3)
-const createDayLimit = perAccount(24 * 60, Number(process.env.ALBUMS_PER_DAY) || 10, 'That’s a lot of new albums for one day. Try again tomorrow.');
-const downloadLimit = perAccount(60, 20, 'That’s a lot of downloads. Wait a while, then try again.');
+const createDayLimit = perAccount(24 * 60, Number(process.env.ALBUMS_PER_DAY) || 10, 'That’s a lot of new albums for one day. Try again tomorrow.', 'album-create-day');
+const downloadLimit = perAccount(60, 20, 'That’s a lot of downloads. Wait a while, then try again.', 'album-download');
 
 // Uploads: 600 an hour per account (the page sends big selections as several small uploads side by side)
-const uploadsAnHour = () => rateLimit({
+const uploadsAnHour = (name) => rateLimit({
+  store: dbStore(name),
   windowMs: 60 * 60000, limit: 600, keyGenerator: (req) => `user:${req.user.id}`,
   standardHeaders: 'draft-8', legacyHeaders: false,
   message: { error: 'That’s a lot of uploading. Wait a while, then add the rest.' },
 });
-const uploadLimit = uploadsAnHour();
+const uploadLimit = uploadsAnHour('album-upload');
 // The second step of direct uploads, counted apart so that one upload doesn't count twice (audit L10)
-const processLimit = uploadsAnHour();
+const processLimit = uploadsAnHour('album-process');
 
 const upload = multer({
   // File names are UTF-8 (螢幕擷取畫面.png, café.jpg), not Latin-1
@@ -44,6 +48,7 @@ const upload = multer({
 
 // Codes have ~17 billion combinations, but guessing is capped anyway: 30 tries an hour per account
 const joinLimit = rateLimit({
+  store: dbStore('album-join'),
   windowMs: 60 * 60000,
   limit: 30,
   keyGenerator: (req) => `user:${req.user.id}`,
@@ -57,6 +62,7 @@ export const albumRoutes = Router();
 // Before logging in: what an album is, from its code (the code is the secret, so this is capped
 // per visitor: 60 looks per 10 minutes, by account or by IP address)
 const previewLimit = rateLimit({
+  store: dbStore('album-preview'),
   windowMs: 10 * 60000,
   limit: 60,
   keyGenerator: (req) => (req.user ? `user:${req.user.id}` : `ip:${ipKeyGenerator(req.ip)}`),
@@ -67,6 +73,7 @@ const previewLimit = rateLimit({
 // Guessing codes (QA MOM-007): codes that don't exist are counted on their own and stop much sooner, and a burst of them
 // is reported (services/securityAlerts.js). A person mistyping a code a few times never gets near it
 const previewMisses = rateLimit({
+  store: dbStore('album-preview-miss'),
   windowMs: 10 * 60000,
   limit: 15,
   skipSuccessfulRequests: true,

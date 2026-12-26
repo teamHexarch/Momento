@@ -26,6 +26,7 @@ const zipSchema = new mongoose.Schema({
   name: String,
   status: { type: String, enum: ['queued', 'building', 'ready', 'failed'], default: 'queued' },
   photos: Number,
+  resumed: Number,   // how many times it was started again after the server stopped
   expiresAt: { type: Date, required: true },
 }, { timestamps: true });
 zipSchema.index({ album: 1, user: 1, status: 1 });
@@ -49,6 +50,24 @@ export async function requestZip(album, user, hidden = []) {
   queue.push({ id: z._id, hidden });
   pump();
   return z;
+}
+
+// At start-up: zips that were waiting or half made when the server stopped (audit BE-14). One that has been started again
+// twice already may be what stops the server, so it's given up.
+const MAX_RESUMES = 2;
+export async function resumeZips(now = new Date()) {
+  const { Membership } = await import('../models/Membership.js');
+  const { Album } = await import('../models/Album.js');
+  const { hasGroupAccess } = await import('./groupAccess.js');
+  for (const z of await ZipFile.find({ status: { $in: ['queued', 'building'] }, expiresAt: { $gt: now } }).sort({ createdAt: 1 })) {
+    const [album, m] = await Promise.all([Album.findById(z.album), Membership.findOne({ album: z.album, user: z.user })]);
+    // Only for someone who is still in the album
+    const inside = album && (album.host.equals(z.user) || (m && m.via !== 'group') || await hasGroupAccess(z.user, album));
+    if (!inside || (z.resumed || 0) >= MAX_RESUMES) { await ZipFile.updateOne({ _id: z._id }, { status: 'failed' }); continue; }
+    await ZipFile.updateOne({ _id: z._id }, { $set: { status: 'queued' }, $inc: { resumed: 1 } });
+    queue.push({ id: z._id, hidden: m?.hidden || [] });
+  }
+  pump();
 }
 
 const queue = [];

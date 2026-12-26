@@ -90,17 +90,28 @@ async function ownerOf(req) {
 }
 
 // A group as its members see it: people, invites still waiting, and the shared albums
-async function view(group, userId) {
-  const [members, invites, albums] = await Promise.all([
-    GroupMember.find({ group: group._id }).sort({ createdAt: 1 }).populate('user', AVATAR_FIELDS),
-    GroupInvite.find({ group: group._id, expiresAt: { $gt: new Date() } }).sort({ createdAt: 1 }).populate('invitedBy', 'name'),
+const view = async (group, userId) => (await views([group], userId))[0];
+// Several at once: the same few queries however many groups there are (audit BE-13)
+async function views(groups, userId) {
+  if (!groups.length) return [];
+  const ids = groups.map((g) => g._id);
+  const [members, invites, albums, owned] = await Promise.all([
+    GroupMember.find({ group: { $in: ids } }).sort({ createdAt: 1 }).populate('user', AVATAR_FIELDS),
+    GroupInvite.find({ group: { $in: ids }, expiresAt: { $gt: new Date() } }).sort({ createdAt: 1 }).populate('invitedBy', 'name'),
     // (an album whose host removed this person isn't shown to them)
-    Album.find({ group: group._id, removed: { $ne: userId } }).sort({ date: -1 }),
+    Album.find({ group: { $in: ids }, removed: { $ne: userId } }).sort({ date: -1 }),
+    // Who each group's owner removed, for the owner only: they can allow them back
+    User.find({ _id: { $in: groups.filter((g) => g.owner?.equals(userId)).flatMap((g) => g.removed || []) } }, AVATAR_FIELDS).sort({ name: 1 }),
   ]);
+  const summaries = new Map((await albumSummaries(albums, userId)).map((a) => [String(a.id), a]));
+  const of = (rows, group) => rows.filter((r) => r.group.equals(group._id));
+  return Promise.all(groups.map((g) => viewOf(g, userId, { members: of(members, g), invites: of(invites, g),
+    albums: of(albums, g).map((a) => summaries.get(a.id)), people: owned })));
+}
+async function viewOf(group, userId, { members, invites, albums, people }) {
   const me = members.find((m) => m.user?._id.equals(userId));
   const owner = me?.role === 'owner';
-  // Who the owner removed, for the owner only: they can allow them back
-  const removed = owner && group.removed?.length ? await User.find({ _id: { $in: group.removed } }, AVATAR_FIELDS).sort({ name: 1 }) : [];
+  const removed = owner ? people.filter((u) => wasRemoved(group, u._id)) : [];
   return {
     id: group.id,
     name: group.name,
@@ -123,7 +134,7 @@ async function view(group, userId) {
       at: i.createdAt,
     })),
     ...(owner && { removed: removed.map((u) => ({ id: u.id, name: (u.name || '').trim() || 'Someone', avatarUrl: avatarOf(u) })) }),
-    albums: await albumSummaries(albums, userId),
+    albums,
   };
 }
 
@@ -183,7 +194,7 @@ export async function list(req, res) {
   const count = (rows) => new Map(rows.map((r) => [String(r._id), r.n]));
   const people = count(memberCounts), albums = count(albumCounts);
   res.json({
-    groups: await Promise.all(groups.map((g) => view(g, req.user._id))),
+    groups: await views(groups, req.user._id),
     invites: live.map((i) => ({
       id: i.id,
       group: { id: i.group.id, name: i.group.name },

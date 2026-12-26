@@ -7,6 +7,8 @@ import { purgeExpired } from './controllers/trashController.js';
 import { runJobs } from './services/jobs.js';
 import { sweepTimedGames } from './services/gameService.js';
 import { startUploadChecks } from './services/uploadChecks.js';
+import { watchForCrashes } from './services/crashGuard.js';
+import { resumeZips } from './services/zipService.js';
 import { startRefusalCleanup } from './services/albumAudit.js';
 import { moveStaffRoleToPlan } from './services/planMigration.js';
 import { seedFromEnv, listTeam, MAX_ADMIN_STAFF } from './services/adminStaffService.js';
@@ -35,6 +37,8 @@ setInterval(sweepTimedGames, 15000).unref();
 // The nudity check for album photos runs its queue here (services/uploadChecks.js), with AWS Rekognition
 startUploadChecks();
 startRefusalCleanup();
+// Big-album zips that were waiting when the server last stopped
+resumeZips().catch((err) => console.error(`Resuming zips failed: ${err.message}`));
 console.log('Photo checks: AWS Rekognition (7 levels). 0-75 publish (from 25, staff look first if someone may be under 18), '
   + '85-95 stay private (the uploader may ask for a review), 100 is never published.');
 // The admin team (at most 6, each with their own code): empty slots filled from ADMIN_STAFF_JSON / ADMIN_OWNER_* at start-up
@@ -64,6 +68,7 @@ async function shutdown(signal) {
 }
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('SIGINT', () => shutdown('SIGINT'));
+watchForCrashes();
 // A promise nobody caught is logged (with the redaction in utils/logRedaction.js) instead of passing silently
 process.on('unhandledRejection', (err) => console.error(`Unhandled rejection: ${err?.stack || err}`));
 
