@@ -627,7 +627,8 @@ html:root:root:root:root:root:root:not([data-glass]):not([data-theme="dark"]) .h
 html:root:root:root:root:root:root:not([data-glass]):not([data-theme="dark"]) :is(.acct-field input, .acct-field textarea, .acct-field select, .auth-field input, dialog .m-kind label, .ev-who label, .device-choice) {
   background: var(--lg-sheen) !important; box-shadow: var(--lg-edge) !important; border: 1px solid rgba(40, 60, 70, .16) !important;
 }
-html:root:root:root:root:root:root:not([data-glass]):not([data-theme="dark"]) dialog .m-kind label:has(input:checked) { box-shadow: var(--lg-edge), inset 0 0 0 2px rgba(20, 40, 50, .55) !important; }
+/* the chosen card's ring (--lg-edge only exists where the liquid glass runs: naming it alone here dropped the ring) */
+html:root:root:root:root:root:root:not([data-glass]):not([data-theme="dark"]) :is(dialog .m-kind label, .ev-who label, .device-choice):has(input:checked) { box-shadow: var(--lg-edge, 0 0 #0000), inset 0 0 0 2px rgba(20, 40, 50, .55) !important; }
 /* phones, night: the lists that open over the page are nearly solid dark glass, so the page's words never show through them */
 html:root:root:root:root:root:root:not([data-glass])[data-theme="dark"] :is(.inbox-pop, .nav-menu, .acct-menu, .ab-menu, .ms-menu) {
   background: linear-gradient(180deg, rgba(24, 52, 60, .98), rgba(16, 38, 46, .97)) !important;

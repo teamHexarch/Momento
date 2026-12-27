@@ -691,10 +691,14 @@ export default function start() {
       const below = abScroll.scrollHeight - abScroll.clientHeight - abScroll.scrollTop;
       const room = abScroll.scrollHeight - abScroll.clientHeight > 160 && !albumCard.classList.contains('is-empty');
       abMore.hidden = !room;
-      abMore.classList.toggle('is-gone', !room || abScroll.scrollTop > 60 || below < 120 || albumSel.on);
+      // (on a small phone, or with an upload's results showing, it would sit on the sort and filter buttons, not on photos)
+      const onPhotos = abMore.offsetTop >= thumbsEl.offsetTop;
+      abMore.classList.toggle('is-gone', !room || !onPhotos || abScroll.scrollTop > 60 || below < 120 || albumSel.on);
     }
     abScroll.addEventListener('scroll', () => { if (!moreFrame) moreFrame = requestAnimationFrame(paintMore); }, { passive: true });
-    new ResizeObserver(() => { if (albumModal.open) paintMore(); }).observe(thumbsEl);
+    const moreSize = new ResizeObserver(() => { if (albumModal.open) paintMore(); });
+    // (everything in the panel: the games card and the filters arrive after the photos and push them down)
+    for (const el of [abScroll, ...abScroll.children]) moreSize.observe(el);
     albumModal.addEventListener('close', () => { abMore.hidden = true; });
     abMore.addEventListener('click', () => abScroll.scrollBy({ top: abScroll.clientHeight * .75, behavior: still ? 'auto' : 'smooth' }));
     pullToClose(albumCard, albumModal.querySelector('.album-scroll'), closeAlbum, () => albumSel.on || !menuEl.hidden || !pulseEl.hidden || M.closing);
@@ -1678,7 +1682,9 @@ export default function start() {
     document.getElementById('abBinHere').addEventListener('click', () => openBin({ album: M.a?.id, tab: 'deleted' }));
     document.getElementById('albumUnhide').addEventListener('click', () => openBin({ album: M.a?.id, tab: 'hidden' }));
     document.getElementById('albumDownload').addEventListener('click', () => {
-      if (M.a) saveFile(window.MOMENTO_API + '/api/albums/' + M.a.id + '/download');
+      if (!M.a) return;
+      saveFile(window.MOMENTO_API + '/api/albums/' + M.a.id + '/download');
+      Momento.toast('Preparing your download');
     });
     albumRemove.addEventListener('click', () => Momento.removeAlbum(M.a, albumRemove));
     // ---- Likes and emoji reactions ----
@@ -3550,7 +3556,7 @@ export default function start() {
       const box = checkList;
       // Each of your photos still on its way: "IMG_204.jpg · Declined" with Request review, and so on
       const labels = {
-        checking: 'Checking…', publish: 'Passed: adding it to the album…', review: 'Waiting for our team (within 1–2 working days)',
+        checking: 'Checking…', publish: 'Passed: adding it to the album…', review: 'Waiting for our team (within 1–2 working days). Nobody else in the album can see it yet.',
         rejected: 'Declined', failed: 'Couldn’t be read: try another copy of this photo',
       };
       // Photos simply still being processed aren't listed: they appear in the album when they're ready (an ordinary

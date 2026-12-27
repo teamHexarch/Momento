@@ -33,7 +33,7 @@
     html { background: radial-gradient(120% 80% at 20% 10%, #FFF8EC, transparent 55%), linear-gradient(160deg, #EDECF2, #C9D0E4) fixed; }
     :root[data-theme="dark"] { background: radial-gradient(120% 80% at 20% 10%, #241F33, transparent 55%), linear-gradient(160deg, #15141C, #0E0D14) fixed; }
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px;
+    html body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, env(safe-area-inset-left, 0px));
       font-family: var(--font-main); color: var(--dusk); -webkit-font-smoothing: antialiased; }
     .card { width: min(27rem, 100%); padding: 2rem 1.6rem 1.6rem; border-radius: 28px; text-align: center; }
     .brand { margin: 0 0 1.2rem; font-weight: 750; letter-spacing: -.02em; font-size: 1.05rem; }
@@ -48,6 +48,8 @@
     .boxes.is-wrong { animation: shake .4s ease; }
     @keyframes shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
     @media (prefers-reduced-motion: reduce) { .boxes.is-wrong { animation: none; } }
+    .home { display: inline-block; padding: .4rem .6rem; font-size: .86rem; font-weight: 600; color: var(--slate); }
+    .home:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: 8px; }
     .rules { margin: 0; font-size: .8rem; color: var(--stone); }
     .err { margin: 0; padding: .6rem .8rem; border-radius: 12px; font-size: .86rem; font-weight: 600; color: var(--stop); background: rgba(180, 80, 63, .08); }
     .ok { color: var(--safe); font-weight: 700; }
@@ -85,6 +87,7 @@
     <section id="gone" hidden>
       <h1>This link no longer works</h1>
       <p id="goneText">It has expired or was already used. Ask an owner to send you a new one.</p>
+      <a class="home" href="index.html">Back to Home</a>
     </section>
   </main>
   <script>
