@@ -58,6 +58,6 @@ let secured = 0;
 for (const name of fs.readdirSync(out)) {
   if (!name.endsWith('.html')) continue;
   const file = path.join(out, name);
-  try { fs.writeFileSync(file, withPolicy(fs.readFileSync(file, 'utf8'))); secured++; } catch (err) { fail(`${name}: ${err.message}`); }
+  try { fs.writeFileSync(file, withPolicy(fs.readFileSync(file, 'utf8'), name)); secured++; } catch (err) { fail(`${name}: ${err.message}`); }
 }
 console.log(`finish-export: ${pages} pages tidied, ${secured} with a Content-Security-Policy; out/ is ready for GitHub Pages`);

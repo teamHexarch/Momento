@@ -297,15 +297,9 @@
   /* Scripts that are taller than Latin text. The pages are tuned for Latin letters: button labels roll inside a
      1.3em window and big headings sit at a line-height near 1, so Arabic and Urdu dots, and Hindi and Bengali marks
      above the line, poke out of the window or collide with the next line. */
-  const TALL = { ar: 1.85, ur: 2, hi: 1.6, bn: 1.6 }[lang];
   const RTL = lang === 'ar' || lang === 'ur';
-  if (TALL) {
-    document.write(`<style id="i18n-script-fit">
-      .btn-label, .roll > span { height: ${TALL}em !important; }
-      h1, h2, h3, h4 { line-height: ${RTL ? 1.45 : 1.3} !important; padding-block: .06em; }
-      p, li, small, label, summary, dd, figcaption { line-height: ${RTL ? 1.9 : 1.75}; }
-    </style>`);
-  }
+  // (a style sheet, not a <style>: the legal pages' Content-Security-Policy allows only styles that come as files, scripts/csp.mjs)
+  if (['ar', 'ur', 'hi', 'bn'].includes(lang)) document.write(`<link rel="stylesheet" href="${base}i18n-fit.css">`);
   // Arabic and Urdu sentences read right to left. The layout stays as it is, so each translated sentence is wrapped
   // in a right-to-left embedding: names and numbers inside it land in the right place, its box doesn't move.
   const RLE = '‫', PDF = '‬';

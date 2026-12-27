@@ -4,7 +4,8 @@
 // Scripts: only from this site and the services listed below, plus the inline scripts each page actually has, by
 // their SHA-256 hash (worked out from the built files every time, so a script that isn't in the page can't run).
 // No 'unsafe-inline', 'unsafe-eval' or blob: for scripts (the globe's worker is a blob:, which worker-src allows).
-// Styles keep 'unsafe-inline' (the pages and their scripts set style attributes everywhere); styles can't run code.
+// Styles: the pages in PLAIN_STYLES may only use this site's style sheets and their own <style> tags, by hash. The others keep
+// 'unsafe-inline': their markup has style attributes, and the glass and the page scripts add <style> tags as they run.
 //
 // When the site starts using something new from another address (a script, an API, images, a frame), add it here,
 // or the browser will block it. To check: open the page with DevTools' Console showing; a block says
@@ -29,11 +30,16 @@ const RECAPTCHA = ['https://www.google.com/recaptcha/', 'https://www.gstatic.com
 const GLOBE_SCRIPT = ['https://unpkg.com/maplibre-gl@5.24.0/'];
 const GLOBE_DATA = ['https://server.arcgisonline.com', 'https://photon.komoot.io', 'https://get.geojs.io'];
 
-export function policy(inlineHashes = []) {
+// Pages with no style attributes and nothing that adds styles while they run (the staff pages, the legal pages, the not-found
+// pages and the old Groups address). A style attribute in one of them stops the build: use a class, or take the page off this list
+export const PLAIN_STYLES = new Set(['404.html', '_not-found.html', 'groups.html', 'privacy.html', 'review.html', 'set-code.html', 'terms.html']);
+
+// styleHashes: null keeps 'unsafe-inline' for styles; a list allows only this site's style sheets and those <style> tags
+export function policy(scriptHashes = [], styleHashes = null) {
   const d = {
     'default-src': ["'self'"],
-    'script-src': ["'self'", ...inlineHashes.map((h) => `'sha256-${h}'`), ...GLOBE_SCRIPT, ...GOOGLE_SIGN_IN, ...RECAPTCHA],
-    'style-src': ["'self'", "'unsafe-inline'", ...GOOGLE_SIGN_IN],
+    'script-src': ["'self'", ...scriptHashes.map((h) => `'sha256-${h}'`), ...GLOBE_SCRIPT, ...GOOGLE_SIGN_IN, ...RECAPTCHA],
+    'style-src': styleHashes ? ["'self'", ...styleHashes.map((h) => `'sha256-${h}'`)] : ["'self'", "'unsafe-inline'", ...GOOGLE_SIGN_IN],
     'font-src': ["'self'", 'data:'],
     'img-src': ["'self'", 'data:', 'blob:', ...API, ...PHOTO_STORAGE, ...GLOBE_DATA],
     'media-src': ["'self'", 'data:', 'blob:', ...API, ...PHOTO_STORAGE],
@@ -50,11 +56,11 @@ export function policy(inlineHashes = []) {
   return Object.entries(d).map(([k, v]) => `${k} ${[...new Set(v)].join(' ')}`).join('; ');
 }
 
-// The SHA-256 of every inline <script> in a page: the text between the tags, as the browser reads it (the HTML parser
+// The SHA-256 of every inline <script> (or, with 'style', every <style>) in a page: the text between the tags, as the browser reads it (the HTML parser
 // turns Windows line endings into plain ones first, so a file saved with CRLF must be hashed the same way)
-export function inlineScriptHashes(html) {
+export function inlineHashes(html, tag = 'script') {
   const hashes = [];
-  for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+  for (const m of html.matchAll(new RegExp(`<${tag}\\b([^>]*)>([\\s\\S]*?)</${tag}>`, 'gi'))) {
     if (/\bsrc\s*=/i.test(m[1]) || !m[2]) continue;
     const text = m[2].replace(/\r\n?/g, '\n');
     hashes.push(crypto.createHash('sha256').update(text, 'utf8').digest('base64'));
@@ -63,9 +69,11 @@ export function inlineScriptHashes(html) {
 }
 
 // The page with its policy: a <meta> right at the start of <head> (after the character set), before any script
-export function withPolicy(html) {
+export function withPolicy(html, name = '') {
   if (/http-equiv=["']Content-Security-Policy["']/i.test(html)) html = html.replace(/<meta\s+http-equiv=["']Content-Security-Policy["'][^>]*>/i, '');
-  const meta = `<meta http-equiv="Content-Security-Policy" content="${policy(inlineScriptHashes(html)).replace(/"/g, '&quot;')}">`;
+  const plain = PLAIN_STYLES.has(name);
+  if (plain && /<[a-z][^<>]*\sstyle\s*=/i.test(html)) throw new Error('has a style attribute, which its Content-Security-Policy would block (PLAIN_STYLES in scripts/csp.mjs)');
+  const meta = `<meta http-equiv="Content-Security-Policy" content="${policy(inlineHashes(html), plain ? inlineHashes(html, 'style') : null).replace(/"/g, '&quot;')}">`;
   const charset = html.match(/<meta\s+charset=["']?[\w-]+["']?\s*\/?>/i);
   if (charset) return html.replace(charset[0], charset[0] + meta);
   if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, (h) => h + meta);
