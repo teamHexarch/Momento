@@ -79,7 +79,12 @@ export default function AccountProvider({ activity = false, children }: { activi
     const M = (w.Momento ||= {});
     M.account = store;
     let live = true;
+    let said = false;   // the server's answer, before the page has been told (sessionReady waits for every old script)
     const asked = api.auth.me();
+    // No answer (offline, or none within 15 s): the header stops waiting and offers Log in after all (html.was-in, home.css)
+    const noAnswer = () => root.classList.add('no-answer');
+    const late = setTimeout(noAnswer, 15000);
+    asked.then(({ user }) => { said = !!user; clearTimeout(late); }, () => { clearTimeout(late); noAnswer(); });
     M.sessionReady = asked.then(({ user }) => new Promise((resolve) => {
       onLegacyReady(() => {
         if (live) { if (user) store.set(user as Partial<Account>); else store.clear(); }
@@ -87,7 +92,23 @@ export default function AccountProvider({ activity = false, children }: { activi
       });
     }));
     (M.sessionReady as Promise<unknown>).catch(() => {});
-    return () => { live = false; if (M.account === store) delete M.account; };
+    // For a button that needs an account (create, join, new group): is someone signed in? On a slow connection the page is
+    // ready before the server has said, so the button waits for that answer, showing that it's working ([data-waiting] in
+    // glass.css), instead of asking a signed-in person to log in. null: an earlier press is still waiting, so ignore this one.
+    // (No answer at all, or none within 15 s: false, as when nobody is signed in. Only the scripts still loading by then: the
+    // server's answer counts)
+    let waiting = false;
+    M.signedIn = async (from?: Element | null): Promise<boolean | null> => {
+      if (waiting) return null;
+      if (current) return true;
+      waiting = true;
+      from?.setAttribute('aria-busy', 'true'); from?.setAttribute('data-waiting', '');
+      try { await Promise.race([M.sessionReady, new Promise((done) => setTimeout(done, 15000))]); }
+      catch {}
+      finally { waiting = false; from?.removeAttribute('aria-busy'); from?.removeAttribute('data-waiting'); }
+      return !!current || said;
+    };
+    return () => { live = false; clearTimeout(late); if (M.account === store) delete M.account; };
   }, [activity]);
 
   return <AccountContext.Provider value={account}>{children}</AccountContext.Provider>;

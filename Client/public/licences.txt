@@ -1,7 +1,7 @@
 Momento: notices for other people's work
 =========================================
 
-Momento (c) 2026 HexArch Limited. The parts below were made by others and are used under their own licences.
+Momento (c) 2026 Studio Hexarch. The parts below were made by others and are used under their own licences.
 
 Fonts (served from this site, in assets/fonts)
 - Newsreader, by Production Type: SIL Open Font License 1.1.

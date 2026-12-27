@@ -20,7 +20,9 @@
       otp.classList.remove('is-error');
       return chars;
     }
+    let refused = false;   // the code in the boxes is one that was turned down
     function setOtp(code) {
+      refused = false;
       const chars = String(code || '').toUpperCase().replace(CODE_CHAR, '').slice(0, 7);
       otpBoxes.forEach((b, i) => { b.value = chars[i] || ''; });
       syncOtp();
@@ -28,10 +30,20 @@
     const focusOtp = () => (otpBoxes.find((b) => !b.value) || otpBoxes[otpBoxes.length - 1]).focus();
     // The seven boxes are one value. Typing or pasting into any box keeps what is before it, puts the new characters
     // after that (capitals, letters and digits only: K7Q-48DM, k7q 48dm and K7Q48DM are the same) and empties every box
-    // after them, so nothing is left over from an earlier try. The seventh character sends the form, once
+    // after them, so nothing is left over from an earlier try. The seventh character sends the form, once.
+    // After a code was turned down it stays in the boxes, and a letter typed then changes only its own box: one wrong letter
+    // can be put right. It is sent by Join, or by typing on to the last box. A whole code pasted into any box replaces it all
     function fillFrom(i, text) {
       const typed = text.toUpperCase().replace(CODE_CHAR, '');
       if (!typed) { syncOtp(); return; }
+      if (refused && typed.length === 1) {
+        otpBoxes[i].value = typed;
+        const whole = syncOtp().length === 7, last = otpBoxes.length - 1;
+        otpBoxes[Math.min(i + 1, last)].focus();
+        if (whole && i === last) joinForm.requestSubmit();
+        return;
+      }
+      if (typed.length >= 7) i = 0;
       const chars = (otpBoxes.slice(0, i).map((b) => b.value).join('') + typed).slice(0, 7);
       otpBoxes.forEach((b, k) => { b.value = chars[k] || ''; });
       const full = syncOtp().length === 7;
@@ -113,7 +125,7 @@
     joinForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const code = joinCode.value.trim().toUpperCase().replace(/\s/g, '');
-      // Enter pressed again after a code was turned down (the boxes were emptied): the message stays, nothing is sent
+      // Enter pressed after a code was turned down and its boxes emptied: the message stays, nothing is sent
       if (!code && joinNote.classList.contains('error')) { focusOtp(); return; }
       if (!/^[A-Z0-9]{3}-?[A-Z0-9]{4}$/.test(code)) {
         say('Codes are 7 letters and numbers, like K7Q-48DM.', 'error');
@@ -141,10 +153,10 @@
       } catch (err) { turnedDown(err); }
       finally { button.disabled = false; }
     });
-    // A code that was turned down: the message stays, the boxes are emptied for the next try
+    // A code that was turned down: the message and the code stay, so a wrong letter can be put right or a new code typed over it
     function turnedDown(err) {
-      setOtp('');
-      say(err.message, 'error'); otpError(); focusOtp();
+      refused = true;
+      say(err.message, 'error'); otpError(); otpBoxes[0].focus();
     }
 
 

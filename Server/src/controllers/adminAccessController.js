@@ -2,7 +2,7 @@ import { HttpError } from '../utils/httpError.js';
 import { audit } from '../services/auditService.js';
 import { AdminStaff } from '../models/AdminStaff.js';
 import {
-  ADMIN_COOKIE, PASS_HOURS, MAX_ADMIN_STAFF, cookieOptions, issuePass, readPass, staffByCode, normaliseEmail, normaliseCode,
+  ADMIN_COOKIE, PASS_HOURS, MAX_ADMIN_STAFF, cookieOptions, issuePass, staffPass, clearStaffPass, staffByCode, normaliseEmail, normaliseCode,
   listTeam, inviteSlot, reinviteSlot, revokeSlot, publicStaff, logAdmin, TeamError, needsTotp, totpMatches, isSharedAccount,
   peekSetup, chooseCode,
 } from '../services/adminStaffService.js';
@@ -12,7 +12,7 @@ const teamError = (error) => { throw error instanceof TeamError ? new HttpError(
 // GET /api/admin/session: whether a code has been entered on this browser, and whose (no code needed). On the shared
 // staff account nobody is known until a code is entered (staff: null, shared: true).
 export async function session(req, res) {
-  const pass = await readPass(req.cookies?.[ADMIN_COOKIE], req.user);
+  const pass = await staffPass(req, res);
   const s = pass?.staff || (req.teamMember.shared ? null : req.teamMember);
   res.json({ staff: s && { slot: s.slot, name: s.name, email: s.email, role: s.role }, shared: !!req.teamMember.shared, verified: !!pass,
     expiresAt: pass?.expiresAt || null, maxStaff: MAX_ADMIN_STAFF, codeLength: 6, totpRequired: needsTotp(s) });
@@ -52,9 +52,9 @@ export async function verifyCode(req, res) {
 
 // POST /api/admin/lock: ends this browser's pass (the code is needed again)
 export async function lock(req, res) {
-  const pass = await readPass(req.cookies?.[ADMIN_COOKIE], req.user);
+  const pass = await staffPass(req, res);
   if (pass) await logAdmin('code.locked', { req, staff: pass.staff, meta: { passId: pass.passId } });
-  res.clearCookie(ADMIN_COOKIE, { ...cookieOptions(), maxAge: undefined });
+  clearStaffPass(req, res);
   res.json({ ok: true });
 }
 
@@ -75,7 +75,7 @@ export async function rotate(req, res) {
   await logAdmin('team.code-rotated', { req, target: `slot:${staff.slot}`, meta: { name: staff.name } });
   await audit('admin.code-rotated', { req, target: `slot:${staff.slot}` });
   // A new link for your own slot ends your own pass too
-  if (staff.slot === req.admin.slot) res.clearCookie(ADMIN_COOKIE, { ...cookieOptions(), maxAge: undefined });
+  if (staff.slot === req.admin.slot) clearStaffPass(req, res);
   res.json({ staff: publicStaff(staff), emailed: true });
 }
 export async function revoke(req, res) {

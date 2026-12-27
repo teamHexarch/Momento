@@ -6,7 +6,8 @@ import { uploadBudget, dailyQuota } from '../middleware/uploadBudget.js';
 import * as contest from '../services/contestService.js';
 import { sendPhoto } from '../services/storageService.js';
 import { HttpError } from '../utils/httpError.js';
-import { membershipOf } from '../controllers/albumController.js';
+import { membershipOf, assertUploadConsent } from '../controllers/albumController.js';
+import { whenOpen } from '../services/switches.js';
 import * as games from '../services/gameService.js';
 
 // Event mini-games: /api/albums/:id/games (services/gameService.js). Only in events (albums with a time and place;
@@ -75,7 +76,13 @@ gameRoutes.post('/:round/answer', playLimit, async (req, res) => {
 // Photo competitions: enter a photo (one file, "photo"), take it back, see an entry; the host shortlists and picks
 // the podium
 const entryUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: config.maxUploadBytes, files: 1 } });
-gameRoutes.post('/:round/submissions', playLimit, uploadBudget, dailyQuota, entryUpload.single('photo'), async (req, res) => {
+// Before the photo is received: a member of the event, who has agreed to the upload terms
+const mayEnter = async (req, res, next) => {
+  const { album } = await member(req);
+  await assertUploadConsent(album._id, req.user._id);
+  next();
+};
+gameRoutes.post('/:round/submissions', playLimit, whenOpen('uploads'), uploadBudget, mayEnter, dailyQuota, entryUpload.single('photo'), async (req, res) => {
   const { album } = await member(req);
   const entry = await contest.submit(album, req.user, req.params.round, req.file);
   await req.settleQuota?.(req.file.size);

@@ -474,7 +474,6 @@
     (input.closest('dialog[open]') || document.body).append(el);
     if (el.showPopover) { el.setAttribute('popover', 'manual'); try { el.showPopover(); } catch (e) {} }
     cur = { input, el, kind, date, time, view: new Date(base.getFullYear(), base.getMonth(), 1), focusDay: date ? iso(date) : null, birth, pane: birth && !date ? 'years' : 'days', page: 1990, focusN: birth && !date ? 2000 : null };
-    input.setAttribute('aria-expanded', 'true');
     build();
     place();
     if (!still) el.animate([{ opacity: 0, transform: 'translateY(-6px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.22, 1, .36, 1)' });
@@ -502,7 +501,6 @@
     if (!cur) return;
     const { input, el } = cur;
     cur = null;
-    input.setAttribute('aria-expanded', 'false');
     try { el.hidePopover?.(); } catch (e) {}
     el.remove();
     if (focusInput) input.focus({ preventScroll: true });
@@ -542,8 +540,7 @@
     const unselect = () => { try { if (input.selectionStart !== input.selectionEnd) input.setSelectionRange(0, 0); } catch (e) {} };
     input.addEventListener('select', unselect);
     input.addEventListener('focus', () => requestAnimationFrame(unselect));
-    input.setAttribute('aria-haspopup', 'dialog');
-    input.setAttribute('aria-expanded', 'false');
+    input.setAttribute('aria-haspopup', 'dialog');   // (aria-expanded isn't allowed on a text field; the calendar takes the focus)
     input.addEventListener('click', (e) => { e.preventDefault(); cur?.input === input ? close(false) : open(input); });
     input.addEventListener('keydown', (e) => {
       if (e.key === ' ' || e.key === 'F4' || e.key === 'ArrowDown') { e.preventDefault(); open(input); }

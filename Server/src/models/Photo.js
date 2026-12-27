@@ -64,4 +64,17 @@ photoSchema.pre(['deleteOne', 'deleteMany'], { query: true, document: false }, a
 photoSchema.post(['deleteOne', 'deleteMany'], { query: true, document: false }, async function () { await dropComments(this._goneIds); });
 photoSchema.post('deleteOne', { document: true, query: false }, async function () { await dropComments([this._id]); });
 
+// Deleting a photo for good marks its album as changed. An open album compares a stamp (photo count and last change):
+// a photo added and deleted within seconds would put that stamp back to its old value, and a page that had already
+// shown the photo would keep showing it
+const albumsOf = new WeakMap();
+const touchAlbums = (ids) => ids.length && mongoose.model('Album').updateMany({ _id: { $in: ids } }, { $set: { updatedAt: new Date() } });
+photoSchema.pre(['deleteOne', 'deleteMany'], { document: false, query: true }, async function () {
+  albumsOf.set(this, await this.model.distinct('album', this.getFilter()));
+});
+photoSchema.post(['deleteOne', 'deleteMany'], { document: false, query: true }, async function () {
+  await touchAlbums(albumsOf.get(this) || []);
+});
+photoSchema.post('deleteOne', { document: true, query: false }, async function () { await touchAlbums([this.album]); });
+
 export const Photo = mongoose.model('Photo', photoSchema);

@@ -4,6 +4,7 @@ import { Photo } from '../models/Photo.js';
 import { Membership } from '../models/Membership.js';
 import { Album } from '../models/Album.js';
 import { HttpError } from '../utils/httpError.js';
+import { sendStream } from '../utils/sendStream.js';
 import { hasGroupAccess } from '../services/groupAccess.js';
 import { avatarOf, AVATAR_FIELDS } from '../services/avatarService.js';
 import { config } from '../config/env.js';
@@ -64,8 +65,7 @@ export async function download(req, res) {
   res.type(photo.mimeType);
   // a saved copy: not kept in any cache, never read as another type (QA MOM-057)
   res.set({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
-  stream.on('error', (err) => res.destroy(err));
-  stream.pipe(res);
+  await sendStream(stream, res);
 }
 
 // Deleting for good straight away: the album's host, or the person who added it (the pages use the bin, /api/trash)
@@ -177,7 +177,8 @@ export async function react(req, res) {
   if (want !== null && !isEmoji(want)) throw new HttpError(400, 'Pick one emoji to react with.');
   const uid = req.user._id;
   await Photo.updateOne({ _id: photo._id }, { $pull: { reactions: { user: uid } } });
-  if (want) await Photo.updateOne({ _id: photo._id }, { $push: { reactions: { user: uid, emoji: want, at: new Date() } } });
+  // (only if they have none: another request of theirs at the same moment may have added one, audit BE-07)
+  if (want) await Photo.updateOne({ _id: photo._id, 'reactions.user': { $ne: uid } }, { $push: { reactions: { user: uid, emoji: want, at: new Date() } } });
   const who = { user: photo.uploader, actor: uid, album: photo.album, photo: photo._id, type: 'reaction' };
   if (want) await notify({ ...who, emoji: want }); else await unnotify(who);
   const now = await Photo.findById(photo._id, 'reactions');

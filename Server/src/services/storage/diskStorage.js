@@ -28,7 +28,10 @@ export async function saveStream(key, stream) {
   const file = fullPath(key);
   await fsp.mkdir(path.dirname(file), { recursive: true });
   const { pipeline } = await import('node:stream/promises');
-  await pipeline(stream, fs.createWriteStream(file));
+  // (under another name until it's whole, so a write that stops halfway never looks like a finished file)
+  const part = `${file}.part`;
+  try { await pipeline(stream, fs.createWriteStream(part)); await fsp.rename(part, file); }
+  catch (err) { await fsp.rm(part, { force: true }).catch(() => {}); throw err; }
 }
 
 // Answers the browser's request for the photo with the file itself; false if it's missing
@@ -52,6 +55,13 @@ export async function folders(prefix) {
   const dir = fullPath(prefix.replace(/\/$/, '') + '/x').slice(0, -2);
   const names = await fsp.readdir(dir, { withFileTypes: true }).catch(() => []);
   return names.filter((d) => d.isDirectory()).map((d) => `${prefix}${d.name}/`);
+}
+
+export async function list({ after = '', most = 1000 }) {
+  const all = await fsp.readdir(config.uploadDir, { recursive: true, withFileTypes: true }).catch(() => []);
+  const keys = all.filter((d) => d.isFile()).map((d) => path.relative(config.uploadDir, path.join(d.parentPath, d.name)).split(path.sep).join('/'));
+  const next = keys.filter((k) => k > after).sort((a, b) => (a < b ? -1 : 1)).slice(0, most);
+  return Promise.all(next.map(async (key) => ({ key, at: (await fsp.stat(fullPath(key))).mtime })));
 }
 
 export async function removePrefix(prefix) {

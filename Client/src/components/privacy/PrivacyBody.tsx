@@ -8,108 +8,382 @@ export default function PrivacyBody() {
       </header>
 
       <main id="main-content">
-        <h1>Privacy policy</h1>
-        <p className="updated">Last updated 24 December 2026</p>
-        {/* LEGAL REVIEW: this policy was rewritten for Australian law on 26 November 2026 (age check, photo details,
-            evidence kept for the police and breach handling updated 28 November) and has not yet been checked by a
-            lawyer. Remove the draft note below once it has been reviewed and approved. */}
+        <h1>PRIVACY POLICY</h1>
+        <p className="updated">Last updated December 27, 2026</p>
+        {/* LEGAL REVIEW: text supplied on 27 December 2026, not yet checked by a lawyer. Remove this note only once it has been. */}
         <p className="draft-note" role="note"><strong>Draft:</strong> this updated policy is waiting for a legal review and may still change.</p>
 
-        <p className="lede">Momento (momento.hexarch.org) is a shared photo album for events, run by HexArch Limited in Victoria, Australia. This policy explains what personal information we collect, why, where it&apos;s kept, who we share it with and how to see, correct or delete it. It&apos;s written to meet the Australian Privacy Principles in the <em>Privacy Act 1988</em> (Cth), and the same rights apply wherever you live. We don&apos;t sell your information, we don&apos;t show ads, and we don&apos;t use your photos for anything except running Momento for the people in your album.</p>
+        {/* The words are in English only for now, so the site doesn’t translate odd pieces of them */}
+        <div className="policy" data-no-i18n="" lang="en" dir="ltr">
+        <p>
+          This Privacy Notice for <strong>Studio Hexarch</strong> (“<strong>we</strong>,” “<strong>us</strong>,” or “<strong>our</strong>”) describes how and why we might access, collect, store, use, and/or share (“<strong>process</strong>”) your personal information when you use our services (“<strong>Services</strong>”), including when you:
+        </p>
 
-        <h2>What we collect, and why</h2>
-        <p>We only collect what Momento needs to work, and we collect it from you (or from Google, if you sign in with Google).</p>
-        <table>
-          <thead><tr><th>What</th><th>Why</th></tr></thead>
+        <ul>
+          <li>
+            Visit our website at <a target="_blank" rel="noopener noreferrer" href="https://momento.hexarch.org">momento.hexarch.org</a> or any website of ours that links to this Privacy Notice.
+          </li>
+          <li>
+            Use <strong>Momento</strong>, a shared event photo-album platform where hosts and guests can create events, join albums via QR code or invite code, upload and download event photos (including as .zip files), explore events, and participate in interactive event games and photo competitions.
+          </li>
+          <li>
+            Engage with us in other related ways, including support inquiries, safety reviews, or events.
+          </li>
+        </ul>
+
+        <p>
+          <strong>Questions or concerns?</strong> Reading this Privacy Notice will help you understand your privacy rights and choices. We are responsible for making decisions about how your personal information is processed. If you do not agree with our policies and practices, please do not use our Services. If you still have any questions or concerns, please contact us at <a href="mailto:team@hexarch.org">team@hexarch.org</a>.
+        </p>
+
+        <h2>SUMMARY OF KEY POINTS</h2>
+        <p>
+          <strong><em>This summary provides key points from our Privacy Notice, but you can find out more details about any of these topics by clicking the link following each key point or by using our <a href="#toc">table of contents</a> below.</em></strong>
+        </p>
+        <p>
+          <strong>What personal information do we process?</strong> We process personal information depending on how you interact with us and the Services. Learn more about <a href="#personalinfo">personal information you disclose to us</a>.
+        </p>
+        <p>
+          <strong>Do we process any sensitive personal information?</strong> Where necessary with consent or as permitted by law, we may process limited sensitive/moderation-related data. Learn more about <a href="#sensitiveinfo">sensitive information we process</a>.
+        </p>
+        <p>
+          <strong>Do we collect any information from third parties?</strong> We do not collect unsolicited marketing profiles from third parties; authentication and moderation integrations only process data you provide or authorize.
+        </p>
+        <p>
+          <strong>How do we process your information?</strong> To provide, improve, and administer our Services, communicate with you, moderate uploads, protect safety, and comply with law. Learn more about <a href="#infouse">how we process your information</a>.
+        </p>
+        <p>
+          <strong>In what situations and with which parties do we share personal information?</strong> We disclose data to the service providers that run Momento, to the outside services that some features use (such as maps and place search), and in specific legal or safety situations. We do not sell personal information or share it for third-party behavioral advertising. Learn more about <a href="#whoshare">when and with whom we share your personal information</a>.
+        </p>
+        <p>
+          <strong>How do we keep your information safe?</strong> We use organizational and technical safeguards, though no transmission or storage method is 100% secure. Learn more about <a href="#infosafe">how we keep your information safe</a>.
+        </p>
+        <p>
+          <strong>What are your rights?</strong> Depending on your location, you may have rights under applicable privacy laws. Learn more about <a href="#privacyrights">your privacy rights</a>.
+        </p>
+        <p>
+          <strong>How do you exercise your rights?</strong> Visit <a target="_blank" rel="noopener noreferrer" href="https://momento.hexarch.org/support">https://momento.hexarch.org/support</a> or email <a href="mailto:team@hexarch.org">team@hexarch.org</a>.
+        </p>
+
+        <h2 id="toc">TABLE OF CONTENTS</h2>
+        <ul>
+          <li><a href="#infocollect">1. WHAT INFORMATION DO WE COLLECT?</a></li>
+          <li><a href="#infouse">2. HOW DO WE PROCESS YOUR INFORMATION?</a></li>
+          <li><a href="#legalbases">3. WHAT LEGAL BASES DO WE RELY ON TO PROCESS YOUR PERSONAL INFORMATION?</a></li>
+          <li><a href="#whoshare">4. WHEN AND WITH WHOM DO WE SHARE YOUR PERSONAL INFORMATION?</a></li>
+          <li><a href="#cookies">5. DO WE USE COOKIES AND OTHER TRACKING TECHNOLOGIES?</a></li>
+          <li><a href="#ai">6. DO WE OFFER ARTIFICIAL INTELLIGENCE-BASED PRODUCTS?</a></li>
+          <li><a href="#sociallogins">7. HOW DO WE HANDLE YOUR SOCIAL LOGINS?</a></li>
+          <li><a href="#intltransfers">8. IS YOUR INFORMATION TRANSFERRED INTERNATIONALLY?</a></li>
+          <li><a href="#inforetain">9. HOW LONG DO WE KEEP YOUR INFORMATION?</a></li>
+          <li><a href="#infosafe">10. HOW DO WE KEEP YOUR INFORMATION SAFE?</a></li>
+          <li><a href="#infominors">11. DO WE COLLECT INFORMATION FROM MINORS?</a></li>
+          <li><a href="#privacyrights">12. WHAT ARE YOUR PRIVACY RIGHTS?</a></li>
+          <li><a href="#DNT">13. CONTROLS FOR DO-NOT-TRACK FEATURES</a></li>
+          <li><a href="#uslaws">14. DO UNITED STATES RESIDENTS HAVE SPECIFIC PRIVACY RIGHTS?</a></li>
+          <li><a href="#otherlaws">15. DO OTHER REGIONS HAVE SPECIFIC PRIVACY RIGHTS?</a></li>
+          <li><a href="#clausea">16. PHOTO MODERATION, SAFETY EXCEPTIONS &amp; MEDIA SCOPE</a></li>
+          <li><a href="#policyupdates">17. DO WE MAKE UPDATES TO THIS NOTICE?</a></li>
+          <li><a href="#contact">18. HOW CAN YOU CONTACT US ABOUT THIS NOTICE?</a></li>
+          <li><a href="#request">19. HOW CAN YOU REVIEW, UPDATE, OR DELETE THE DATA WE COLLECT FROM YOU?</a></li>
+        </ul>
+
+        <h2 id="infocollect">1. WHAT INFORMATION DO WE COLLECT?</h2>
+        <h3 id="personalinfo">Personal information you disclose to us</h3>
+        <p><strong><em>In Short:</em></strong> <em>We collect personal information that you provide to us.</em></p>
+        <p>
+          We collect personal information that you voluntarily provide to us when you register on the Services, participate in events or competitions, or contact us. Personal information we may collect includes:
+        </p>
+        <ul>
+          <li>Email addresses</li>
+          <li>Passwords (stored using cryptographic hashing where applicable)</li>
+          <li>Contact preferences</li>
+          <li>The result of the age check at sign-up: whether you are under 18, when it was checked and, if you are 16 or 17, when you confirmed that a parent or guardian agrees (we ask for your date of birth but do not keep it)</li>
+          <li>Contact or authentication data</li>
+          <li>Names</li>
+          <li>Usernames</li>
+          <li>Photos and images (album, cover, profile, and competition photos)</li>
+          <li>Event details (such as event dates and venues)</li>
+          <li>Photo reports and moderation review requests</li>
+        </ul>
+
+        <h3 id="sensitiveinfo">Sensitive Information</h3>
+        <p>
+          When necessary, with your consent or as otherwise permitted by applicable law, we may process account authentication data and safety/moderation records (including file fingerprints of staff-refused under-18 uploads where applicable).
+        </p>
+
+        <p>
+          <strong>Social Media Login Data.</strong> If you choose to register or sign in with your Google account, we receive only the profile/authentication information you authorize through Google Sign-In, as described in <a href="#sociallogins">Section 7</a>.
+        </p>
+
+        <h3 id="infocollect-auto">Information automatically collected</h3>
+        <p><strong><em>In Short:</em></strong> <em>Technical log, device, and approximate location data are collected automatically to operate and secure the Services.</em></p>
+        <p>
+          We automatically collect certain technical information when you visit or use the Services, including:
+        </p>
+        <ul>
+          <li><em>Log and Usage Data:</em> IP address, timestamps, pages/files viewed, error reports, and feature interactions.</li>
+          <li><em>Device Data:</em> Browser type, operating system, device/app identifiers, and configuration settings.</li>
+          <li><em>Location Data:</em> Coarse/IP-based location, or device location if you explicitly grant permission.</li>
+        </ul>
+
+        <h3>Google API</h3>
+        <p>
+          Our use of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener noreferrer" target="_blank">Google API Services User Data Policy</a>, including the <a href="https://developers.google.com/terms/api-services-user-data-policy#limited-use" rel="noopener noreferrer" target="_blank">Limited Use requirements</a>.
+        </p>
+
+        <h2 id="infouse">2. HOW DO WE PROCESS YOUR INFORMATION?</h2>
+        <p><strong><em>In Short:</em></strong> <em>We process your information to deliver, secure, moderate, and administer the Services, and to comply with applicable law.</em></p>
+        <ul>
+          <li><strong>Account creation and authentication:</strong> Create, sign in to, and maintain user accounts.</li>
+          <li><strong>Service delivery:</strong> Host albums, enable QR/invite joins, serve photos and .zip downloads, and run event games/competitions.</li>
+          <li><strong>Support and inquiries:</strong> Respond to support requests, DSARs, and appeals.</li>
+          <li><strong>Administrative communications:</strong> Send essential policy, security, or account notices.</li>
+          <li><strong>User-to-user features:</strong> Support host/guest event sharing within albums.</li>
+          <li><strong>Security and fraud prevention:</strong> Protect infrastructure, prevent abuse, and detect unauthorized access.</li>
+          <li><strong>Vital interests:</strong> Protect individuals where necessary to prevent harm.</li>
+          <li>
+            <strong>Screen and moderate uploaded content:</strong> Process uploaded images (album, cover, profile, imported Google profile, and competition photos) using automated safety screening and age-range estimation on selected uploads to enforce safety rules and route flagged album photos for review. <em>Retention:</em> Refused covers, profile photos, and competition entries are not retained; unconfirmed album photos awaiting automated-check retries stay private for approximately 3 hours before refusal; approved images remain until deleted by the user or host (unless held as reported content or for legal preservation).
+          </li>
+          <li>
+            <strong>Retain moderation records, photo reports, and refused-file fingerprints:</strong> Process reports, moderation logs, and file fingerprints of staff-refused photos involving someone who may be under 18 to investigate abuse and prevent re-approval. <em>Retention:</em> Staff-refused under-18 records and fingerprints are kept for up to 1 year or until account deletion where applicable; reported photos and related reports may be retained as needed for safety, abuse prevention, or legal holds.
+          </li>
+        </ul>
+
+        <h2 id="legalbases">3. WHAT LEGAL BASES DO WE RELY ON TO PROCESS YOUR PERSONAL INFORMATION?</h2>
+        <p><em><strong>In Short:</strong> We process personal information only where we have a valid legal basis under applicable law.</em></p>
+        <p><strong><u>If you are located in the EU or UK:</u></strong></p>
+        <ul>
+          <li><strong>Consent:</strong> Where you give permission for a specific processing activity (which you may withdraw).</li>
+          <li><strong>Performance of a Contract:</strong> To provide the Momento Services you request.</li>
+          <li>
+            <strong>Legitimate Interests:</strong> To maintain service reliability, diagnose faults, prevent fraud, moderate uploaded content (including screening for prohibited imagery and age-range estimation on selected uploads), investigate reports, and prevent re-approval of previously refused files.
+          </li>
+          <li><strong>Legal Obligations:</strong> To comply with applicable laws, court orders, or lawful preservation requests.</li>
+          <li><strong>Vital Interests:</strong> To protect a person’s safety where needed.</li>
+        </ul>
+
+        <p><strong><u>If you are located in Canada:</u></strong></p>
+        <p>
+          We process personal information with express or implied consent where applicable, and under statutory exceptions permitted by PIPEDA or Quebec Law 25 (such as fraud/abuse investigations, legal compliance, or vital safety interests).
+        </p>
+
+        <h2 id="whoshare">4. WHEN AND WITH WHOM DO WE SHARE YOUR PERSONAL INFORMATION?</h2>
+        <p><strong><em>In Short:</em></strong> <em>We disclose personal information to the service providers that run Momento, to the outside services that some features use, and in limited legal or safety circumstances—never for third-party behavioral advertising or data sales.</em></p>
+        <ul>
+          <li><strong>AI Service Providers:</strong> Amazon Rekognition</li>
+          <li><strong>Third-Party Account Connection:</strong> Google account</li>
+          <li><strong>Cloud Computing Services:</strong> Amazon Web Services (AWS)</li>
+          <li><strong>Data Backup and Security:</strong> MongoDB Atlas, Google reCAPTCHA</li>
+          <li><strong>Functionality and Infrastructure Optimization:</strong> Amazon CloudFront</li>
+          <li><strong>User Account Registration and Authentication:</strong> Google Sign-In</li>
+          <li><strong>Website Hosting:</strong> Amazon Lightsail</li>
+          <li><strong>Transactional Email Delivery:</strong> Amazon Simple Email Service (SES)</li>
+          <li><strong>Email Support &amp; Privacy Inquiries:</strong> Microsoft 365</li>
+          <li><strong>Cloud Database Hosting:</strong> MongoDB Atlas</li>
+        </ul>
+        <p>
+          Some features also use these outside services, which receive only what is described here:
+        </p>
+        <ul>
+          <li><strong>Map Images (Social page):</strong> Esri, which receives your IP address and the part of the map you look at</li>
+          <li><strong>Map Software (Social page):</strong> unpkg, which receives your IP address</li>
+          <li><strong>Approximate Location:</strong> GeoJS, only if you tap “Use my approximate area”; it receives your IP address and returns a rough town</li>
+          <li><strong>Place Search:</strong> Photon (komoot), which receives the place name you type, your IP address when your browser contacts it directly and, only if you have already allowed location, your position rounded to about 10 km</li>
+          <li><strong>Notifications:</strong> your browser’s notification service (such as Google, Mozilla, or Apple), only if you turn on notifications</li>
+        </ul>
+        <p>
+          We may also disclose information in connection with a corporate reorganization/transfer (subject to confidentiality obligations), to other event participants within shared albums you choose to use, or to comply with valid legal/law-enforcement obligations.
+        </p>
+
+        <h2 id="cookies">5. DO WE USE COOKIES AND OTHER TRACKING TECHNOLOGIES?</h2>
+        <p><strong><em>In Short:</em></strong> <em>We use essential cookies and similar storage mechanisms for authentication, security, and core site operation.</em></p>
+        <p>
+          We do not use third-party advertising networks or cross-context behavioral advertising pixels. You can manage browser cookie settings in your browser, though disabling essential cookies may affect sign-in and album functionality.
+        </p>
+
+        <h2 id="ai">6. DO WE OFFER ARTIFICIAL INTELLIGENCE-BASED PRODUCTS?</h2>
+        <p><strong><em>In Short:</em></strong> <em>We use automated image analysis for trust, safety, and moderation, and to help hosts shortlist photo competitions.</em></p>
+        <p>
+          Every uploaded photo is processed through <strong>Amazon Web Services (AWS) AI</strong> (including Amazon Rekognition) for <strong>image analysis</strong> (safety screening on every photo, and an age-range estimation on photos that screening flags), not for consumer profiling or ad targeting. When a host asks for a shortlist in a photo competition, Rekognition also looks at the entries (what is in the picture, smiles, open eyes, and sharpness) to suggest finalists. The host chooses the winners, and we do not use image analysis to identify anyone.
+        </p>
+
+        <h2 id="sociallogins">7. HOW DO WE HANDLE YOUR SOCIAL LOGINS?</h2>
+        <p><strong><em>In Short:</em></strong> <em>Momento supports Google Sign-In; we do not request social-network friends lists.</em></p>
+        <p>
+          If you register or sign in using your Google account, we receive only the basic account details you authorize (such as your email address, name, and profile image if imported) solely to authenticate and manage your Momento account.
+        </p>
+
+        <h2 id="intltransfers">8. IS YOUR INFORMATION TRANSFERRED INTERNATIONALLY?</h2>
+        <p><strong><em>In Short:</em></strong> <em>Data may be processed in Australia, the United States, and other processor locations.</em></p>
+        <p>
+          Our primary infrastructure and processor footprint spans <strong>Australia</strong> and the <strong>United States</strong> (and other regions where our contracted sub-processors operate, see <a href="#whoshare">Section 4</a>). For EEA, UK, and Swiss transfers where applicable, we rely on appropriate safeguards including the European Commission’s Standard Contractual Clauses (and applicable UK/Swiss addenda or processor DPAs), details of which can be requested via <a href="mailto:team@hexarch.org">team@hexarch.org</a>.
+        </p>
+
+        <h2 id="inforetain">9. HOW LONG DO WE KEEP YOUR INFORMATION?</h2>
+        <p><strong><em>In Short:</em></strong> <em>Baseline retention matches account lifetime, subject to narrow cleanup, safety, and legal exceptions.</em></p>
+        <p>
+          We retain personal information only as long as necessary for the purposes described in this notice (generally for the lifetime of your account), subject to the carve-outs in <a href="#infominors">Section 11</a> and <a href="#clausea">Section 16</a>. Backup archives are isolated until rotation or deletion is possible.
+        </p>
+
+        <h2 id="infosafe">10. HOW DO WE KEEP YOUR INFORMATION SAFE?</h2>
+        <p><strong><em>In Short:</em></strong> <em>We maintain technical and organizational safeguards proportional to risk.</em></p>
+        <p>
+          We use TLS encryption in transit, access controls, and cloud security features across our infrastructure. However, no internet transmission or storage system can be guaranteed 100% secure.
+        </p>
+
+        <h2 id="infominors">11. DO WE COLLECT INFORMATION FROM MINORS?</h2>
+        <p><strong><em>In Short:</em></strong> <em>Momento is not directed at children under 16, and we use targeted moderation safeguards for shared event photos.</em></p>
+        <p>
+          Momento is not directed at children under the age of 16, and account eligibility is governed by our Terms of Service. You must be at least 16 years old to create an account: sign-up asks for your date of birth and refuses anyone under 16, and if you are 16 or 17 you must confirm that a parent or guardian agrees. Because guests upload shared event photos that may incidentally include people who appear to be under 18, we use automated content screening together with automated age estimation (powered by third-party cloud moderation services) on images that cross certain suggestive-content thresholds—not on every uploaded photo—to help prevent inappropriate imagery involving minors.
+        </p>
+        <p>
+          Specifically, for covers, profile photos (including photos imported from Google accounts), and competition entries, images are automatically refused if suggestive content is detected or if lower-threshold suggestive content involves someone who may be under 18; those refused files are not retained and cannot be appealed for staff review. For album photos, explicit content is locked automatically, and higher-threshold suggestive content where someone may be under 18 (or where an age check cannot be completed on a refused photo) cannot be approved or viewed by staff; however, staff may preserve and escalate a photo for law enforcement without viewing it where required. Lower-threshold suggestive album photos (such as swimwear, bare chests, kissing, or revealing clothing) that may depict someone under 18 are held for human staff review before being published.
+        </p>
+        <p>
+          If an automated age check errors, times out, or returns an incomplete result on a photo requiring review, the photo remains private while retries run (for approximately three hours) and is refused if age cannot be confirmed; covers, profile photos, and competition entries affected by an unavailable check are turned away and must be tried again later. When staff refuse a photo because someone may be under 18, we retain a record and file fingerprint of that exact file for up to one year—or until the uploader deletes their account where applicable—to prevent the same file from being re-approved. Reported photos and related reports are retained even if the photo, album, or account is deleted, and copies may be preserved when held for legal or law-enforcement reasons.
+        </p>
+
+        <h2 id="privacyrights">12. WHAT ARE YOUR PRIVACY RIGHTS?</h2>
+        <p><strong><em>In Short:</em></strong> <em>Depending on your location, you may have rights to access, correct, delete, restrict, or complain about how we process your personal information.</em></p>
+        <p>
+          You can review, update, or delete your account settings directly in Momento where supported, or submit a request via <a target="_blank" rel="noopener noreferrer" href="https://momento.hexarch.org/support">https://momento.hexarch.org/support</a> or <a href="mailto:team@hexarch.org">team@hexarch.org</a>.
+        </p>
+        <p>
+          <strong>UK Complaints:</strong> Contact us at <a href="mailto:team@hexarch.org">team@hexarch.org</a> or <a target="_blank" rel="noopener noreferrer" href="https://momento.hexarch.org/support">https://momento.hexarch.org/support</a>. We aim to acknowledge complaints within 30 days. You also have the right to complain to the UK Information Commissioner’s Office (<a target="_blank" rel="noopener noreferrer" href="https://ico.org.uk/make-a-complaint">ico.org.uk/make-a-complaint</a>, 0303 123 1113, Wycliffe House, Water Lane, Wilmslow, Cheshire, SK9 5AF), your <a target="_blank" rel="noopener noreferrer" href="https://ec.europa.eu/justice/data-protection/bodies/authorities/index_en.htm">EU/EEA supervisory authority</a>, or the Swiss <a target="_blank" rel="noopener noreferrer" href="https://www.edoeb.admin.ch/edoeb/en/home.html">FDPIC</a>.
+        </p>
+        <p>
+          <strong>Withdrawing Consent:</strong> Where processing relies on consent, you may withdraw it at any time via <a href="mailto:team@hexarch.org">team@hexarch.org</a> without affecting prior lawful processing.
+        </p>
+
+        <h2 id="DNT">13. CONTROLS FOR DO-NOT-TRACK FEATURES</h2>
+        <p>
+          No uniform technical standard for Do-Not-Track (DNT) signals is finalized, so we do not currently respond to DNT browser signals. Global Privacy Control (GPC) is not actively enabled on the site; because we do not sell data or share it for cross-context behavioral advertising, our disclosures reflect a service-provider-only posture.
+        </p>
+
+        <h2 id="uslaws">14. DO UNITED STATES RESIDENTS HAVE SPECIFIC PRIVACY RIGHTS?</h2>
+        <p>
+          Residents of covered US states (including California under CCPA/CPRA, Colorado, Connecticut, Delaware, Florida, Indiana, Iowa, Kentucky, Louisiana, Maryland, Minnesota, Montana, Nebraska, New Hampshire, New Jersey, Oklahoma, Oregon, Rhode Island, Tennessee, Texas, Utah, and Virginia) may have statutory rights to know, access, correct, delete, port, or appeal decisions regarding personal information.
+        </p>
+
+        <table className="cats">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Examples</th>
+              <th>Collected</th>
+            </tr>
+          </thead>
           <tbody>
-            <tr><td>Your name and email</td><td>To create your account, show album members who added each photo or comment, and send you account emails.</td></tr>
-            <tr><td>Your password</td><td>Stored only as a one-way scrambled hash; nobody at Momento can see it.</td></tr>
-            <tr><td>Google account details</td><td>If you use “Continue with Google”: your name, email, profile picture and Google account ID, so you can sign in. We never get your Google password.</td></tr>
-            <tr><td>Your date of birth</td><td>Checked at sign-up (with your email or Google) so that nobody under 16 creates an account. We keep only the result (whether you&apos;re under 18) and when it was checked, never the date itself. If you&apos;re 16 or 17, we also record when you confirmed that a parent or guardian agrees.</td></tr>
-            <tr><td>Photos you upload</td><td>To share them with the people in that album. Before storing a photo we remove where it was taken (GPS) and the hidden details that identify a person or camera (in its EXIF, XMP and IPTC data: owner and author names, copyright and contact notes, serial numbers, and face or person tags). We keep the camera make and model and the date it was taken, so albums can be sorted by it. Camera RAW files are kept as full-size JPEGs.</td></tr>
-            <tr><td>Comments, reactions and bookmarks</td><td>To show your comments and reactions to the people in the album; bookmarks are only visible to you.</td></tr>
-            <tr><td>Event games</td><td>Your poll votes, quiz answers, game points and any photos you enter in a photo competition, to run the games and their leaderboard for that event.</td></tr>
-            <tr><td>Albums you create</td><td>The album&apos;s name, date and times, the venue you choose on the map and its sharing zone, so guests can join and add photos.</td></tr>
-            <tr><td>Your location, only if the host turns on the venue check, or when you look for events nearby</td><td>Your browser asks before sharing it. We use it only to check you&apos;re near the venue, or to find public events around you, and we don&apos;t store it. While an event with a venue check is open, your phone may share its position again every few seconds so we can keep checking. Most events don&apos;t ask for it at all.</td></tr>
-            <tr><td>Camera</td><td>Used only while you take a photo or scan a QR code in Momento.</td></tr>
-            <tr><td>Logged-in devices</td><td>For each device: a name such as “iPhone • Safari”, the start of its IP address (for example 203.0.113.x), and when it was last active. So you can see your devices in Settings and sign them out, and so we can keep your account secure.</td></tr>
-            <tr><td>Reviews and messages to support</td><td>What you send us, so we can reply and improve Momento.</td></tr>
+            <tr>
+              <td>A. Identifiers</td>
+              <td>Name, username, email, IP address, online/account identifiers</td>
+              <td>YES</td>
+            </tr>
+            <tr>
+              <td>B. California Customer Records</td>
+              <td>Account contact details provided by users</td>
+              <td>YES</td>
+            </tr>
+            <tr>
+              <td>C. Protected classifications</td>
+              <td>Age-range indicators where relevant to safety screening</td>
+              <td>YES</td>
+            </tr>
+            <tr>
+              <td>D. Commercial information</td>
+              <td>Purchase history or payment cards</td>
+              <td>NO</td>
+            </tr>
+            <tr>
+              <td>E. Biometric / safety-screening records</td>
+              <td>Refused-upload file fingerprints / moderation screening artifacts where applicable</td>
+              <td>YES</td>
+            </tr>
+            <tr>
+              <td>F. Internet / network activity</td>
+              <td>Logs, diagnostics, feature interactions</td>
+              <td>YES</td>
+            </tr>
+            <tr>
+              <td>G. Geolocation data</td>
+              <td>Coarse/IP location or permitted device location</td>
+              <td>YES</td>
+            </tr>
+            <tr>
+              <td>H. Sensory / visual media</td>
+              <td>User-uploaded photos and event media (no audio/call recordings or surveillance)</td>
+              <td>YES</td>
+            </tr>
+            <tr>
+              <td>I. Professional / employment</td>
+              <td>Business/employment records</td>
+              <td>NO</td>
+            </tr>
+            <tr>
+              <td>J. Education information</td>
+              <td>Student records</td>
+              <td>NO</td>
+            </tr>
+            <tr>
+              <td>K. Inferences</td>
+              <td>Consumer profiling or behavioral inference summaries</td>
+              <td>NO</td>
+            </tr>
+            <tr>
+              <td>L. Sensitive personal information</td>
+              <td>Account authentication data and safety/moderation records</td>
+              <td>YES</td>
+            </tr>
           </tbody>
         </table>
-        <p>If you don&apos;t give us the information marked as needed (such as your email), you can still look at a public album but you can&apos;t create an account or add photos.</p>
 
-        <h2>Who can see your photos</h2>
-        <p>Only people who have joined the album (with its code, link or QR code), or the friend group it&apos;s shared with, can see and download its photos and comments. A public event can also be found on the Events map by people near the venue. Anyone you give an album code to can join, so share it with care. The host can remove any photo or comment in their album, and you can remove your own.</p>
+        <p>
+          <strong>Retention by Category:</strong> Categories A, B, C, F, G, H, and L generally follow account lifetime (subject to ~3-hour unconfirmed upload cleanup, reports, and legal holds); Category E / safety-refusal fingerprints are retained for up to 1 year or until account deletion where applicable.
+        </p>
+        <p>
+          <strong>No Sale or Behavioral Ad Sharing:</strong> We have not sold personal information or shared it for cross-context behavioral advertising in the preceding 12 months. Service providers that process personal information for us do so under their written data-processing terms; the outside services listed in <a href="#whoshare">Section 4</a> handle what they receive under their own terms.
+        </p>
+        <p>
+          <strong>Exercising Rights &amp; Appeals:</strong> Submit requests at <a target="_blank" rel="noopener noreferrer" href="https://momento.hexarch.org/support">https://momento.hexarch.org/support</a> or email <a href="mailto:team@hexarch.org">team@hexarch.org</a>. Identity verification may be required (including signed authorization for agents). Appeals can be sent to <a href="mailto:team@hexarch.org">team@hexarch.org</a>.
+        </p>
 
-        <h2>Automatic photo checks and staff review</h2>
-        <p>To keep nudity and illegal content off Momento, every uploaded photo is checked automatically by Amazon Rekognition, a service of Amazon Web Services. It gives the photo a content level; photos at the higher levels are kept private and are never shown to the album, and you can ask a person to review the decision. A small Momento staff team (at most six people, each with their own access) can see photos that are waiting for review or have been reported. Their decisions are recorded so we can check how the automatic check is working, and they help it improve. If a photo shows a lot of skin, Rekognition also estimates an age range for the faces in it; if anyone may be under 18, the photo goes to staff review instead of being published. We don&apos;t store a face template or identify anyone. For photo competitions, Rekognition also describes entries (for example the objects and smiling faces in them) to suggest a shortlist to the host.</p>
+        <h2 id="otherlaws">15. DO OTHER REGIONS HAVE SPECIFIC PRIVACY RIGHTS?</h2>
+        <h3>Australia</h3>
+        <p>
+          We handle personal information in accordance with Australia’s <em>Privacy Act 1988</em> (Cth) and the Australian Privacy Principles (APPs), including APP 1 transparency expectations and cross-border disclosure obligations. You may request access to or correction of your personal information via <a target="_blank" rel="noopener noreferrer" href="https://momento.hexarch.org/support">https://momento.hexarch.org/support</a> or <a href="mailto:team@hexarch.org">team@hexarch.org</a>. Unresolved complaints may be lodged with the <a target="_blank" rel="noopener noreferrer" href="https://www.oaic.gov.au/privacy/privacy-complaints/lodge-a-privacy-complaint-with-us">Office of the Australian Information Commissioner (OAIC)</a>.
+        </p>
 
-        <h2>Cookies and storage in your browser</h2>
-        <ul>
-          <li><strong>A login cookie</strong>, so you stay signed in. It can&apos;t be read by the page&apos;s scripts and is only sent to Momento.</li>
-          <li><strong>Small settings</strong> saved in your browser, such as light or dark mode and your language.</li>
-        </ul>
-        <p>We don&apos;t use advertising or tracking cookies.</p>
+        <h2 id="clausea">16. PHOTO MODERATION, SAFETY EXCEPTIONS &amp; MEDIA SCOPE</h2>
+        <p>
+          Any sensory or media references in this policy apply solely to user-uploaded photos and event media on Momento (momento.hexarch.org) and do not include audio recording, thermal imaging, or continuous surveillance. Uploaded images may undergo automated safety screening (including Amazon Rekognition) and human review to detect policy violations, and these checks are used strictly for trust, safety, and moderation rather than consumer profiling, data sales, or third-party behavioral advertising. Most data retention follows your account lifetime, except that unconfirmed uploads are scheduled for cleanup after approximately three hours, reported content and safety records may be retained as needed, records or fingerprints relating to staff-refused under-18 access attempts are kept for up to one year or until account deletion where applicable, and preservation may occur where required by law enforcement or legal holds. Privacy inquiries or requests relating to these exceptions can be sent to <a href="mailto:team@hexarch.org">team@hexarch.org</a> or via <a target="_blank" rel="noopener noreferrer" href="https://momento.hexarch.org/support">https://momento.hexarch.org/support</a>.
+        </p>
 
-        <h2>Where your information is kept, and who we share it with</h2>
-        <p>We share your information only with the service providers that run Momento for us, who may use it only to provide their service:</p>
-        <ul>
-          <li><strong>Amazon Web Services</strong>, in its Sydney (Australia) region: the website&apos;s pages, Momento&apos;s server, photo storage (Amazon S3), automatic photo checks (Amazon Rekognition) and emails (Amazon SES).</li>
-          <li><strong>MongoDB Atlas</strong>: stores accounts, albums, comments and photo details (not the photo files).</li>
-          <li><strong>Google</strong>: “Continue with Google” sign-in, and the reCAPTCHA check when you create an account. Both load only when you open sign-in or press Create account.</li>
-          <li><strong>Google Workspace</strong>: our team&apos;s email, so support messages, reviews and photo reports you send us are received and kept there.</li>
-          <li><strong>Esri</strong>: the map pictures on the Social page. It receives your IP address and which part of the map you look at.</li>
-          <li><strong>unpkg</strong>: delivers the map software on the Social page. It receives your IP address.</li>
-          <li><strong>GeoJS</strong>: only if you tap “Use my approximate area”, it turns your IP address into a rough town.</li>
-          <li><strong>Your browser&apos;s notification service</strong> (Google, Mozilla or Apple): only if you turn on notifications, it delivers them to your device.</li>
-          <li><strong>Photon (komoot)</strong>: the place search when a host chooses a venue or you look for events nearby. It receives the place name you type and, only if you have already allowed location, your position rounded to about 10 km so nearby places come first. It never receives your account details.</li>
-        </ul>
-        <p><strong>Overseas disclosure:</strong> photos and most information are stored in Australia, but some of these providers (including Google and MongoDB) may store or handle information in other countries, such as the United States. We choose providers that protect information to standards comparable to the Australian Privacy Principles. We may also disclose information when the law requires it (for example a valid request from an Australian authority such as the eSafety Commissioner or the police).</p>
-        <p><strong>Child safety:</strong> if we find child sexual abuse material, Australian law requires us to report it. We keep a secure copy as evidence (no one at Momento can view it through the app), remove it everywhere, suspend the account that added it and report it to the Australian Centre to Counter Child Exploitation (Australian Federal Police), including the account&apos;s details. That evidence is kept, separately from everything else, until the police tell us it&apos;s no longer needed.</p>
+        <h2 id="policyupdates">17. DO WE MAKE UPDATES TO THIS NOTICE?</h2>
+        <p>
+          We may update this Privacy Notice periodically and revise the “Last updated” date above. Material changes will be communicated via prominent notice on the Services or direct notification where appropriate.
+        </p>
 
-        <h2>Emails</h2>
-        <p>We send account emails (confirming your address, resetting your password, security alerts such as a new device signing in) and album emails (invites, reminders, photo review results). You can turn album notifications off in Settings, and every email that isn&apos;t about your account has a one-click unsubscribe link. We don&apos;t send marketing emails.</p>
+        <h2 id="contact">18. HOW CAN YOU CONTACT US ABOUT THIS NOTICE?</h2>
+        <p>
+          Email <a href="mailto:team@hexarch.org">team@hexarch.org</a>, visit <a target="_blank" rel="noopener noreferrer" href="https://momento.hexarch.org/support">https://momento.hexarch.org/support</a>, or write to:
+        </p>
+        <p>
+          Studio Hexarch<br />
+          Melbourne, Victoria, Australia
+        </p>
 
-        <h2>How long we keep things</h2>
-        <ul>
-          <li>Your account stays until you delete it. Sign-ups never confirmed are deleted after 7 days.</li>
-          <li>Albums and their photos stay until the host deletes the album or their account. After an event, albums stop taking new photos but stay available to view and download.</li>
-          <li>Photos you delete stay in the host&apos;s “Recently deleted” bin for 30 days, then are removed. Photos kept private by the automatic check are deleted after 30 days unless you ask for a review.</li>
-          <li>Photo competition entries: when a competition ends only the top 10 are kept with the event; every other entry is deleted straight away.</li>
-          <li>Reported photos: if a photo that was reported or flagged to our staff team is deleted before they decide on it, we keep a copy that only they can see, with the album&apos;s name and the uploader&apos;s name and email. This applies even if the album or account is deleted. The copy is deleted once they decide, unless it has to be kept as evidence.</li>
-          <li>Records of automatic photo decisions are kept for a year; security and staff action logs for two years.</li>
-          <li>Unused data: an album nobody has opened or added to for 24 months, and an account nobody has used for 36 months, is deleted. We email you a month and again two weeks before, and using it once keeps it.</li>
-          <li>Backups: a daily backup is kept for 14 days and a monthly one for about 13 months, in separate locked storage that can&apos;t be changed or deleted early, so deleted information is gone from every backup within 14 months.</li>
-          <li>Evidence kept for the police (see Child safety above) stays until the police no longer need it.</li>
-        </ul>
+        <h2 id="request">19. HOW CAN YOU REVIEW, UPDATE, OR DELETE THE DATA WE COLLECT FROM YOU?</h2>
+        <p>
+          Depending on applicable law, you may request access, correction, or deletion of your personal information by visiting <a target="_blank" rel="noopener noreferrer" href="https://momento.hexarch.org/support">https://momento.hexarch.org/support</a> or emailing <a href="mailto:team@hexarch.org">team@hexarch.org</a>.
+        </p>
 
-        <h2>Keeping your information secure</h2>
-        <p>Photos are stored privately and only shown through short-lived links to people allowed to see them. Information is encrypted in transit and at rest, passwords are hashed, logins are limited to a few devices and can be signed out remotely, and staff access needs a personal code and is logged.</p>
-        <p><strong>Data breaches:</strong> we have a written plan for data breaches. If we suspect one, we contain it at once and assess it within 30 days (usually far sooner). If it&apos;s likely to cause serious harm to anyone, we&apos;ll notify the people affected and the Office of the Australian Information Commissioner (OAIC) as the Notifiable Data Breaches scheme (Part IIIC of the Privacy Act) requires, and, for people in the European Union or the United Kingdom, the relevant regulator within 72 hours where their law requires it. We&apos;ll tell you what happened, what we&apos;re doing about it and what you can do.</p>
-
-        <h2>Seeing, correcting and deleting your information</h2>
-        <ul>
-          <li><strong>See and download:</strong> Settings → Download my data gives you a copy of your information, and any album can be downloaded as a .zip.</li>
-          <li><strong>Correct:</strong> change your name and email in Settings, or ask us to correct anything else.</li>
-          <li><strong>Delete:</strong> delete any photo or comment you added, or your whole account in Settings. Deleting your account permanently removes it, the albums you host (with all their photos) and the photos and comments you added elsewhere. This can&apos;t be undone, so download anything you want to keep first.</li>
-          <li>You can also ask us by email at <a href="mailto:team@hexarch.org?subject=Privacy">team@hexarch.org</a>. We reply within 30 days and don&apos;t charge for it.</li>
-        </ul>
-        <p>If you&apos;re in the European Union or the United Kingdom, you also have the right to object to or restrict how we use your information and to move it elsewhere; ask us at the same address.</p>
-
-        <h2>Complaints</h2>
-        <p>If you&apos;re worried about how we&apos;ve handled your information, email <a href="mailto:team@hexarch.org?subject=Privacy%20complaint">team@hexarch.org</a> with the subject “Privacy complaint” and we&apos;ll reply within 30 days. If you&apos;re not happy with our answer, you can complain to the OAIC at <a href="https://www.oaic.gov.au" rel="noopener">oaic.gov.au</a>, or to the privacy regulator where you live.</p>
-
-        <h2>Children</h2>
-        <p>Momento isn&apos;t for children under 16, and they can&apos;t create an account: sign-up asks for a date of birth and turns away anyone under 16. People aged 16 and 17 need a parent or guardian&apos;s agreement. If we learn an account belongs to someone under 16, we delete it. A parent or guardian can ask us to see or delete a teenager&apos;s information at <a href="mailto:team@hexarch.org?subject=Privacy">team@hexarch.org</a>.</p>
-
-        <h2>Changes</h2>
-        <p>If we change this policy, we&apos;ll update this page and the date at the top. For bigger changes we&apos;ll let account holders know by email before they apply.</p>
-
-        <h2>Contact</h2>
-        <p>HexArch Limited, Victoria, Australia. Privacy questions: <a href="mailto:team@hexarch.org?subject=Privacy">team@hexarch.org</a>, or use the <a href="support">support page</a>.</p>
+        <p>
+          This Privacy Policy was adapted from output generated using Termly’s <a href="https://termly.io/products/privacy-policy-generator/" target="_blank" rel="noopener noreferrer">Privacy Policy Generator</a>.
+        </p>
+        </div>
       </main>
 
-      <footer>© 2026 HexArch Limited · <a href="/">Momento</a> · <a href="terms">Terms</a> · <a href="albums">My albums</a> · <a href="events">Events near you</a> · <a href="support">Support</a></footer>
+      <footer>© 2026 Studio Hexarch · <a href="/">Momento</a> · <a href="terms">Terms</a> · <a href="albums">My albums</a> · <a href="events">Events near you</a> · <a href="support">Support</a></footer>
     </>
   );
 }

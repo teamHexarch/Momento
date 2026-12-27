@@ -1,5 +1,5 @@
 import { User } from '../models/User.js';
-import { readSession, rotateSession, ROTATE_MS, GRACE_MS, ACTIVE_EVERY_MS, ipPrefix } from '../utils/session.js';
+import { readSession, moveSession, rotateSession, ROTATE_MS, GRACE_MS, ACTIVE_EVERY_MS, ipPrefix } from '../utils/session.js';
 import { HttpError } from '../utils/httpError.js';
 import { isStaffPlan } from '../utils/plans.js';
 import { switches } from '../services/switches.js';
@@ -40,7 +40,7 @@ export async function loadUser(req, res, next) {
     }
   } else if (now - session.iat * 1000 > ROTATE_MS) {
     await rotateSession(res, user._id, session.jti);
-  }
+  } else if (session.old) moveSession(res, user._id, session.jti);
   // "Last active" for the device list, at most every 5 minutes
   if (!record.lastActiveAt || now - record.lastActiveAt > ACTIVE_EVERY_MS) {
     await User.updateOne({ _id: user._id, 'sessions.id': record.id },
@@ -65,7 +65,7 @@ export function requireStaff(req, res, next) {
 const ACTIONS = [
   [/^POST \/api\/albums\/join$|^POST \/api\/events\/[^/]+\/join$/, 'join', 'Log in or sign up to join this album. It only takes a moment.'],
   [/^POST \/api\/albums\/[^/]+\/photos$/, 'upload', 'Log in or sign up to add your photos to this album.'],
-  [/^POST \/api\/photos\/[^/]+\/(like|comments)/, 'react', 'Log in or sign up to like and comment on photos.'],
+  [/^POST \/api\/photos\/[^/]+\/(like|bookmark|reaction|comments)$/, 'react', 'Log in or sign up to bookmark, react to or comment on photos.'],
   [/^POST \/api\/albums$/, 'create', 'Log in or sign up to create your album. It’s free.'],
   [/^(POST|PATCH|DELETE) \/api\/groups/, 'groups', 'Log in or sign up to share albums with your friends.'],
   [/^(POST|DELETE) \/api\/reviews/, 'review', 'Log in or sign up to write a review. It only takes a moment.'],

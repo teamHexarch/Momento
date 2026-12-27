@@ -103,7 +103,7 @@ export async function finishEmailChange(token) {
 // decisions about them, zips, their profile photo, then the account itself.
 // Kept, without anything that identifies them: audit-log rows (an account id and a hashed IP, for
 // security; they expire after 2 years) and takedown records (the legal record of a complaint).
-// Backups: the daily ones roll over within a week, monthly ones within 12 months.
+// Backups: the daily ones roll over within 14 days (BACKUP_DAYS), monthly ones within 13 months.
 //
 // It's resumable: the account is marked first (no login works from then on), every step can run again
 // safely, and the hourly job finishes any deletion that stopped halfway.

@@ -142,7 +142,7 @@ export default function start() {
       // "Add your photos" only while photos can still be added (the host can always add)
       const canAddHere = album.open !== false || (album.role === 'host' && !!album.startsAt);
       liveEl.innerHTML = `
-        <div class="live-media" role="button" tabindex="0" aria-label="Open ${esc(album.name)}">
+        <div class="live-media" role="button" tabindex="0">
           ${coverPic(album) ? `<img class="live-img${shownSrc === coverPic(album) ? ' is-on' : ''}" src="${esc(coverPic(album))}" alt="" decoding="async">` : '<div class="cover-new"><small>No photos yet</small></div>'}
           <span class="live-pill${live ? ' is-live' : ''}">${live ? '<i></i>' : ''}${esc(label)}</span>
           <div class="live-over"><h2 id="liveTitle">${esc(album.name)}</h2><p>${esc([album.place, `${num(album.photos)} photos`].filter(Boolean).join(' · '))}</p></div>
@@ -691,10 +691,14 @@ export default function start() {
       const below = abScroll.scrollHeight - abScroll.clientHeight - abScroll.scrollTop;
       const room = abScroll.scrollHeight - abScroll.clientHeight > 160 && !albumCard.classList.contains('is-empty');
       abMore.hidden = !room;
-      abMore.classList.toggle('is-gone', !room || abScroll.scrollTop > 60 || below < 120 || albumSel.on);
+      // (on a small phone, or with an upload's results showing, it would sit on the sort and filter buttons, not on photos)
+      const onPhotos = abMore.offsetTop >= thumbsEl.offsetTop;
+      abMore.classList.toggle('is-gone', !room || !onPhotos || abScroll.scrollTop > 60 || below < 120 || albumSel.on);
     }
     abScroll.addEventListener('scroll', () => { if (!moreFrame) moreFrame = requestAnimationFrame(paintMore); }, { passive: true });
-    new ResizeObserver(() => { if (albumModal.open) paintMore(); }).observe(thumbsEl);
+    const moreSize = new ResizeObserver(() => { if (albumModal.open) paintMore(); });
+    // (everything in the panel: the games card and the filters arrive after the photos and push them down)
+    for (const el of [abScroll, ...abScroll.children]) moreSize.observe(el);
     albumModal.addEventListener('close', () => { abMore.hidden = true; });
     abMore.addEventListener('click', () => abScroll.scrollBy({ top: abScroll.clientHeight * .75, behavior: still ? 'auto' : 'smooth' }));
     pullToClose(albumCard, albumModal.querySelector('.album-scroll'), closeAlbum, () => albumSel.on || !menuEl.hidden || !pulseEl.hidden || M.closing);
@@ -1269,7 +1273,7 @@ export default function start() {
         if (i === files.length - 1) batches.push(cur);
       }
       const sent = new Map(files.map((f) => [f, 0]));   // bytes of each photo sent so far
-      const r = { added: 0, queued: 0, dupes: 0, blocked: 0, unsure: 0, explicit: 0, removed: 0, tooBig: [], failed: [], errors: [], notSent: [], stopped: '' };
+      const r = { added: 0, queued: 0, dupes: 0, blocked: 0, unsure: 0, explicit: 0, declined: [], kept: [], removed: 0, tooBig: [], failed: [], errors: [], notSent: [], stopped: '' };
       let stop = false, lastRefresh = 0, offline = false;
       const paint = () => {
         const done = [...sent.values()].reduce((t, n) => t + n, 0), p = Math.min(1, done / total);
@@ -1316,7 +1320,7 @@ export default function start() {
             // as a copy, but for this guest it simply went up
             if (retried) r.added += d.skipped || 0; else r.dupes += d.skipped || 0;
             r.queued += (d.checks || []).filter((c) => ['checking', 'publish'].includes(c.state)).length;
-            for (const c of d.checks || []) if (c.state === 'rejected') { if (c.explicit) r.explicit++; else r.unsure++; }
+            for (const c of d.checks || []) if (c.state === 'rejected') { if (c.explicit) { r.explicit++; r.declined.push(c.name); } else { r.unsure++; r.kept.push(c.name); } }
             r.tooBig.push(...(d.tooBig || [])); r.failed.push(...(d.failed || []));
             setSent(b, 'all');
             // The photos show up in the album while the rest are still going (not while one is open full size)
@@ -1374,8 +1378,8 @@ export default function start() {
         if (left.length || r.tooBig.length) lines.push(bigLine([...left.map((f) => f.name), ...r.tooBig]));
         if (r.failed.length) lines.push(`${listNames(r.failed)} couldn’t be read. Try exporting ${r.failed.length === 1 ? 'it' : 'them'} as JPEG.`);
         if (r.dupes) lines.push(`${plural(r.dupes, 'photo was', 'photos were')} already in the album.`);
-        if (r.unsure) lines.push(`${plural(r.unsure, 'photo was', 'photos were')} kept private: the automatic check thinks ${r.unsure === 1 ? 'it may show' : 'they may show'} nudity. If that’s wrong, press Request review below.`);
-        if (r.explicit) lines.push(`${plural(r.explicit, 'photo was', 'photos were')} declined: ${r.explicit === 1 ? 'it looks' : 'they look'} like ${r.explicit === 1 ? 'it contains' : 'they contain'} nudity, which isn’t allowed on Momento.`);
+        if (r.unsure) lines.push(`${listNames(r.kept)} ${r.unsure === 1 ? 'was' : 'were'} kept private: the automatic check thinks ${r.unsure === 1 ? 'it may show' : 'they may show'} nudity. If that’s wrong, press Request review below.`);
+        if (r.explicit) lines.push(`${listNames(r.declined)} ${r.explicit === 1 ? 'was' : 'were'} declined: ${r.explicit === 1 ? 'it looks' : 'they look'} like ${r.explicit === 1 ? 'it contains' : 'they contain'} nudity, which isn’t allowed on Momento.`);
         if (r.blocked && !r.unsure && !r.explicit) lines.push(`${plural(r.blocked, 'photo was', 'photos were')} declined by the automatic check.`);
         if (r.removed) lines.push(`${plural(r.removed, 'photo was', 'photos were')} removed from Momento before and can’t be added again.`);
         // What didn't go up, by name, and why; kept so it can be sent again with one tap
@@ -1678,7 +1682,9 @@ export default function start() {
     document.getElementById('abBinHere').addEventListener('click', () => openBin({ album: M.a?.id, tab: 'deleted' }));
     document.getElementById('albumUnhide').addEventListener('click', () => openBin({ album: M.a?.id, tab: 'hidden' }));
     document.getElementById('albumDownload').addEventListener('click', () => {
-      if (M.a) saveFile(window.MOMENTO_API + '/api/albums/' + M.a.id + '/download');
+      if (!M.a) return;
+      saveFile(window.MOMENTO_API + '/api/albums/' + M.a.id + '/download');
+      Momento.toast('Preparing your download');
     });
     albumRemove.addEventListener('click', () => Momento.removeAlbum(M.a, albumRemove));
     // ---- Likes and emoji reactions ----
@@ -3542,7 +3548,9 @@ export default function start() {
       ].filter(([k]) => k);
       // the dot takes the colour of the most pressing one: declined or unreadable, then waiting, then checking
       const worst = ['is-rejected', 'is-failed', 'is-unsure', 'is-review', 'is-checking'].find((c) => parts.some((p) => p[2] === c)) || '';
-      return { text: `${checks.length} of your photos: ${parts.map(([k, w]) => `${k} ${w}`).join(', ')}`, worst };
+      // The ones that didn't go in, by name (the ones waiting are named in the list)
+      const out = checks.filter((c) => c.state === 'rejected' || c.state === 'failed').map((c) => c.name).filter(Boolean);
+      return { text: `${checks.length} of your photos: ${parts.map(([k, w]) => `${k} ${w}`).join(', ')}`, names: out.slice(0, 2).join(', ') + (out.length > 2 ? ` +${out.length - 2}` : ''), worst };
     }
     function showChecks(a, checks) {
       if (M.a && M.a.id !== a.id && albumModal.open) return;
@@ -3550,7 +3558,7 @@ export default function start() {
       const box = checkList;
       // Each of your photos still on its way: "IMG_204.jpg · Declined" with Request review, and so on
       const labels = {
-        checking: 'Checking…', publish: 'Passed: adding it to the album…', review: 'Waiting for our team (within 1–2 working days)',
+        checking: 'Checking…', publish: 'Passed: adding it to the album…', review: 'Waiting for our team (within 1–2 working days). Nobody else in the album can see it yet.',
         rejected: 'Declined', failed: 'Couldn’t be read: try another copy of this photo',
       };
       // Photos simply still being processed aren't listed: they appear in the album when they're ready (an ordinary
@@ -3599,7 +3607,13 @@ export default function start() {
       }));
       checksBox.hidden = !shown.length;
       const sum = checksSummary(shown);
-      checksSum.querySelector('.checks-sum-text').textContent = sum.text;
+      const sumText = checksSum.querySelector('.checks-sum-text');
+      sumText.textContent = sum.text;
+      if (sum.names) {
+        const names = document.createElement('small');
+        names.className = 'checks-names'; names.textContent = sum.names;
+        sumText.append(' ', names);
+      }
       checksSum.className = 'checks-sum ' + sum.worst;
       paintChecksOpen();
       if (!checks.some(c => ['checking', 'publish', 'review'].includes(c.state))) return;
@@ -3640,10 +3654,13 @@ export default function start() {
       sortPhotos(a);   // in the order chosen on this device
     }
     async function fetchAlbum(a) {
-      // (your own changes reload the album too: the live check takes its next stamp afresh, so they aren't announced)
-      if (a === albumLiveFor) albumLiveVersion = null;
       const load = (a._load = (a._load || 0) + 1);   // a newer load replaces any pages still on their way
       const result = await momentoApi(albumUrl(a, { limit: PAGE }));
+      if (load < a._loaded) return;   // a newer load answered first: this older answer would bring deleted photos back
+      a._loaded = load;
+      // This answer can be older than what the live check has shown since it was asked for: the next check takes its
+      // stamp afresh and asks for everything since this answer
+      if (a === albumLiveFor) albumLiveVersion = null;
       Object.assign(a, fromStore(result.album));
       a._head = JSON.stringify(result.album);
       showChecks(a, result.checks || []);
@@ -3671,6 +3688,9 @@ export default function start() {
       for (const p of rest) if (!have.has(p.id) && !gone.has(p.id)) { have.add(p.id); server.push(p); }
       a._gone = null;
       a._complete = true;
+      // A photo deleted for good while the pages were coming in only shows in the count, which can be checked from now
+      // on: the next live check looks again
+      if (a === albumLiveFor) albumLiveVersion = null;
       const onId = viewer.open ? current()?.id : null;
       setPhotos(a, server);
       if (M.a === a && albumModal.open) redrawKeepingPlace(a, onId);
@@ -3685,9 +3705,10 @@ export default function start() {
       showChecks(a, changes.checks || head.checks || []);
       const headNow = JSON.stringify(head.album), headSame = headNow === a._head;
       a._head = headNow;
-      // (the last photo changed is always sent again, so "nothing new" is: the same album details, no removals, and
-      // every photo the same)
-      const same = headSame && !changes.removed.length && changes.photos.every((p) => { const had = a.photoItems.find((x) => x.id === p.id); return had && JSON.stringify({ ...had, _o: undefined }) === JSON.stringify({ ...p, _o: undefined }); });
+      // (the last photo changed is always sent again, so "nothing new" is: the same album details, no removals, the same
+      // count, and every photo the same)
+      const countSame = !a._complete || !Number.isFinite(changes.total) || changes.total === a.photoItems.length;
+      const same = headSame && !changes.removed.length && countSame && changes.photos.every((p) => { const had = a.photoItems.find((x) => x.id === p.id); return had && JSON.stringify({ ...had, _o: undefined }) === JSON.stringify({ ...p, _o: undefined }); });
       a._since = changes.nextSince;
       if (same) return false;
       const gone = new Set(changes.removed);

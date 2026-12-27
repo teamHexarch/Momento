@@ -88,6 +88,9 @@ export const removeFile = (key) => driver.remove(key);
 // Folders under a prefix, and removing a whole folder (old backups)
 export const listFolders = (prefix) => driver.folders(prefix);
 export const removePrefix = (prefix) => driver.removePrefix(prefix);
+// Up to `most` files after this name, in the order of their names: [{ key, at }] (services/orphanFiles.js)
+export const listFiles = (opts) => driver.list(opts);
+export const removeFiles = (keys) => driver.removeMany(keys);
 
 // Answers a request for the photo; false when the file is gone
 export const sendPhoto = (res, key, mimeType, opts) => driver.send(res, key, mimeType, opts);

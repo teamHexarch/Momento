@@ -413,10 +413,10 @@
 :root:root :is(.panel h3, .modal-card h2, .auth-card h2, .live h2, .lk-title, .faq-panel h3, .sp-card h3, .ev-card h3) {
   font-family: var(--f-display); font-weight: 500; font-size: 1.75rem; line-height: 2rem; letter-spacing: -.015em;
 }
-/* Subhead, the line under a title: 24 / 32 Switzer 500 in ink 3, at most 680 wide; phone 20 / 24 */
+/* Subhead, the line under a title: 24 / 32 Switzer 500 in ink 2 (ink 3 fell to 4.1:1 over the moving background), at most 680 wide; phone 20 / 24 */
 :root:root :is(.hero-copy, .page-wrap .lede, .s-lede, .sp-lede, .so-lede) {
   font-family: var(--f-body); font-size: 1.5rem; line-height: 2rem; font-weight: 500; letter-spacing: -.01em;
-  color: var(--ink-3); max-width: var(--text-max);
+  color: var(--ink-2); max-width: var(--text-max);
 }
 /* Titles are plain ink: no glow by day; at night the faintest moonlit haze (shore.css) */
 :root:root :is(h1, .hero-title, .title, .so-title, .s-title, .sp-title) { text-shadow: none; }

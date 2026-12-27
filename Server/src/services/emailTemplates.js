@@ -4,7 +4,7 @@
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // Who is sending: in every email (the Spam Act and CAN-SPAM want the sender and a contact address). Set
 // EMAIL_POSTAL_ADDRESS in the server settings to add the street address.
-const SENDER = process.env.EMAIL_POSTAL_ADDRESS || 'HexArch Limited, Victoria, Australia';
+const SENDER = process.env.EMAIL_POSTAL_ADDRESS || 'Studio Hexarch, Melbourne, Victoria, Australia';
 const firstName = (user) => (user?.name || '').trim().split(/\s+/)[0];
 
 // Mail apps show the start of an email in the list and on a locked phone. An email with a code starts with this line
@@ -30,7 +30,7 @@ function layout({ heading, paragraphs, button, footer, code, unsubscribe }) {
         ${footer ? `<p style="margin:28px 0 0;font-size:13px;line-height:1.6;color:#8A8697">${esc(footer)}</p>` : ''}
         ${button && !button.plain ? `<p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:#8A8697;word-break:break-all">Button not working? Paste this into your browser:<br>${esc(button.href)}</p>` : ''}
         ${unsubscribe ? `<p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:#8A8697"><a href="${esc(unsubscribe)}" style="color:#8A8697">Unsubscribe from these emails</a></p>` : ''}
-        <p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:#8A8697">Momento, run by ${esc(SENDER)} · team@hexarch.org</p>
+        <p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:#8A8697">Momento, run by ${esc(SENDER)} · team@hexarch.org · https://momento.hexarch.org/support</p>
       </td></tr>
     </table>
   </td></tr></table>
@@ -156,6 +156,17 @@ export function zipReadyHtml(user, albumName, count, link) {
     heading: `Your download of ${albumName} is ready`,
     paragraphs: [`${first ? `Hi ${first}, ` : ''}all ${count} photo${count === 1 ? '' : 's'} from ${albumName} are in one zip file. The link works for 3 days (you may need to log in to Momento first).`],
     button: { href: link, label: 'Download the zip' },
+    footer: 'You asked to download this album from Momento.',
+  });
+}
+
+// Making the zip failed every time (services/zipService.js)
+export function zipFailedHtml(user, albumName, link) {
+  const first = firstName(user);
+  return layout({
+    heading: `We couldn’t prepare your download of ${albumName}`,
+    paragraphs: [`${first ? `Hi ${first}, ` : ''}we tried a few times, but the zip file couldn’t be made. Your photos are safe in the album. Open it to ask for the download again.`, 'If it keeps happening, reply to this email and we’ll help.'],
+    button: { href: link, label: 'Open the album' },
     footer: 'You asked to download this album from Momento.',
   });
 }

@@ -63,6 +63,7 @@ html[data-glass] .auth-tabs[data-kit] + * { margin-top: 0; }
 html:root:root:root:root:root:root glass-tabs [role="radio"] { gap: .35rem; font-family: var(--font-main); }
 glass-tabs .kit-tab { display: inline-flex; align-items: center; gap: .35rem; }
 glass-tabs .kit-tab small { font-size: .78rem; opacity: .65; font-variant-numeric: tabular-nums; }
+glass-tabs [aria-checked="true"] .kit-tab small { opacity: 1; }
 glass-tabs .kit-tab small:empty { display: none; }
 .auth-card glass-tabs, .bin-card glass-tabs { justify-content: center; margin-block: .4rem; }
 /* dropdowns: the library's menu button takes the original's place and size */
@@ -626,7 +627,8 @@ html:root:root:root:root:root:root:not([data-glass]):not([data-theme="dark"]) .h
 html:root:root:root:root:root:root:not([data-glass]):not([data-theme="dark"]) :is(.acct-field input, .acct-field textarea, .acct-field select, .auth-field input, dialog .m-kind label, .ev-who label, .device-choice) {
   background: var(--lg-sheen) !important; box-shadow: var(--lg-edge) !important; border: 1px solid rgba(40, 60, 70, .16) !important;
 }
-html:root:root:root:root:root:root:not([data-glass]):not([data-theme="dark"]) dialog .m-kind label:has(input:checked) { box-shadow: var(--lg-edge), inset 0 0 0 2px rgba(20, 40, 50, .55) !important; }
+/* the chosen card's ring (--lg-edge only exists where the liquid glass runs: naming it alone here dropped the ring) */
+html:root:root:root:root:root:root:not([data-glass]):not([data-theme="dark"]) :is(dialog .m-kind label, .ev-who label, .device-choice):has(input:checked) { box-shadow: var(--lg-edge, 0 0 #0000), inset 0 0 0 2px rgba(20, 40, 50, .55) !important; }
 /* phones, night: the lists that open over the page are nearly solid dark glass, so the page's words never show through them */
 html:root:root:root:root:root:root:not([data-glass])[data-theme="dark"] :is(.inbox-pop, .nav-menu, .acct-menu, .ab-menu, .ms-menu) {
   background: linear-gradient(180deg, rgba(24, 52, 60, .98), rgba(16, 38, 46, .97)) !important;
@@ -876,6 +878,7 @@ html:root:root:root:root:root:root:root:root:root:root .kit-themes .kit-track [r
    Second: the glass as it is. Quiet: no glass (.btn-quiet). The label colour is the same on all three. A button at rest
    is drawn by the page's styles; GlassKit gives the same buttons denser liquid glass while they are touched. */
 html:root:root:root:root:root:root:root:root:root:root:root:root:root :is(.btn-dark, .header .auth-out .btn-pearl, .auth-submit, .vgate-primary, .btn-main):not(.qr-card .btn, :disabled, [aria-disabled="true"]) { background-color: rgba(255, 255, 255, .5) !important; border-color: rgba(255, 255, 255, .95) !important; }
+html:root:root:root:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] .header .auth-out :is(.btn-pearl, .btn-pearl *) { color: #fff !important; }
 html:root:root:root:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] :is(.btn-dark, .header .auth-out .btn-pearl, .auth-submit, .vgate-primary, .btn-main):not(.qr-card .btn, :disabled, [aria-disabled="true"]) { background-color: rgba(255, 255, 255, .16) !important; border-color: rgba(255, 255, 255, .6) !important; }
 html:root:root:root:root:root:root:root:root:root:root:root:root:root .btn-quiet { background: none !important; border-color: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 

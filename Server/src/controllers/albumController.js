@@ -1,7 +1,6 @@
 import { admit, removedFrom, asksNewcomers } from '../services/eventAdmission.js';
 import { audit } from '../services/auditService.js';
 import { tidy, lengthOf, LIMITS } from '../utils/text.js';
-import { once } from 'node:events';
 import mongoose from 'mongoose';
 import { ZipArchive } from 'archiver';
 import { config } from '../config/env.js';
@@ -17,16 +16,17 @@ import { sendEmail } from '../services/emailService.js';
 import { reminderHtml } from '../services/emailTemplates.js';
 import { HttpError } from '../utils/httpError.js';
 import { newAlbumCode, normaliseCode } from '../utils/albumCodes.js';
-import { deletePhotosLater, openPhoto } from '../services/storageService.js';
+import { deletePhotosLater } from '../services/storageService.js';
 import { isRawName } from '../services/imageService.js';
 import { reactionCounts, myReaction } from './photoController.js';
 import { saveCover, removeCover, removeCoverFiles, hostCover } from '../services/coverService.js';
-import { isBig, requestZip, ZipFile } from '../services/zipService.js';
+import { isBig, requestZip, fillZip, ZipFile } from '../services/zipService.js';
 import { discardChecks, discardAllBut, queueUpload, checkNow } from '../services/uploadChecks.js';
 import { UploadCheck } from '../models/UploadCheck.js';
 import { UploadConsent } from '../models/UploadConsent.js';
 import { ModerationDecision } from '../models/ModerationDecision.js';
 import { isBanned, BANNED_MESSAGE } from '../services/contentSafety.js';
+import { publicPlace } from '../utils/publicPlace.js';
 import { sendPhoto, removeFile, presignUpload, headFile } from '../services/storageService.js';
 import { directUploadsOn, issueTicket, readTicket, newKey, hexToBase64, LINK_SECONDS } from '../services/directUploads.js';
 import { chargeDirect, claimDirect } from '../middleware/uploadBudget.js';
@@ -383,7 +383,13 @@ export async function create(req, res) {
       if (err.code !== 11000 || tries >= 5) throw err;
     }
   }
-  await Membership.create({ album: album._id, user: req.user._id, role: 'host' });
+  // Both or neither (W-18): an album without its host would be in nobody's list and could never be opened or deleted
+  try { await Membership.create({ album: album._id, user: req.user._id, role: 'host' }); }
+  catch (err) {
+    try { await Album.deleteOne({ _id: album._id }); }
+    catch (e) { console.error(`Album ${album.id} was left without its host, and not taken back: ${e.message}`); }
+    throw err;
+  }
   const stats = group ? (await statsFor([album._id], req.user._id)).get(String(album._id))
     : { photos: 0, mine: 0, pics: [], guests: 1, hostName: (req.user.name || '').trim() || 'The host', hostIsYou: true };
   res.status(201).json({ album: summary(album, 'host', stats) });
@@ -403,8 +409,6 @@ async function groupFor(userId, groupId) {
 // What someone sees after scanning a QR code or typing a code, before they log in: enough to want
 // to join (the event, who hosts it, how many photos and guests), never the photos themselves, the
 // venue's address or exact position, or anyone's name but the host's first name.
-// (When the venue has no name, the event form puts the address, cut to 60 letters, as the place)
-const placeIsAddress = ({ place, venue }) => !!place && !!venue?.address && [venue.address, venue.address.slice(0, 60).trim()].includes(place);
 export async function preview(req, res) {
   const code = normaliseCode(req.params.code);
   if (code.length !== 7) throw new HttpError(400, 'Codes are 7 letters and numbers, like K7Q-48DM.');
@@ -424,7 +428,7 @@ export async function preview(req, res) {
       code: album.displayCode,
       name: album.name, date: album.date,
       // The street address only once they've joined (audit L5), also when the host gave no other name for the place
-      place: member || !placeIsAddress(album) ? album.place : '',
+      place: member ? album.place : publicPlace(album),
       venue: member && album.venue?.address ? { address: album.venue.address } : undefined,
       startsAt: album.startsAt || undefined, endsAt: album.endsAt || undefined,
       status: life.status, live: life.status === 'live', opensAt: life.opensAt,
@@ -632,7 +636,7 @@ export async function show(req, res) {
   const hidden = m.hidden || [];
   const hiddenSet = new Set(hidden.map(String));
   const withHidden = req.query.hidden === '1';
-  const limit = pageLimit(req.query.limit);
+  const limit = pageLimit(req.query.limit) ?? PAGE_MAX;
   const since = req.query.since !== undefined ? sinceTime(req.query.since) : null;
   const shown = { album: m.album._id, deletedAt: null, ...(!withHidden && { _id: { $nin: hidden } }) };
   const s = sortOrder(req, ['name', 'uploader', 'taken', 'uploaded'], 'uploaded');
@@ -642,7 +646,7 @@ export async function show(req, res) {
 
   // Live updates: only what changed. Uses the { album, updatedAt } index
   if (since) {
-    const cap = limit || PAGE_MAX;
+    const cap = limit;
     const [changed, total] = await Promise.all([
       Photo.find({ album: m.album._id, updatedAt: { $gte: since } }).sort({ updatedAt: 1 }).limit(cap + 1).populate('uploader', 'name'),
       Photo.countDocuments(shown),
@@ -671,11 +675,7 @@ export async function show(req, res) {
     uploadConsent: consent, termsVersion: config.policies.tos };
 
   let photos, page = {};
-  if (!limit) {
-    // Everything at once (today's page, until it pages through albums)
-    photos = await Photo.find(shown).sort({ createdAt: -1 }).populate('uploader', 'name');
-    photos.sort(photoOrder(s));
-  } else if (s.by === 'uploaded') {
+  if (s.by === 'uploaded') {
     // Straight from the { album, createdAt } index, one page at a time
     const op = s.dir === 1 ? '$gt' : '$lt';
     let after = {};
@@ -708,7 +708,7 @@ export async function show(req, res) {
     photos: photos.map(toJson),
     ...page,
     // Where live updates (?since=) start from for this answer
-    ...(limit && { nextSince: startedAt }),
+    nextSince: startedAt,
   });
 }
 
@@ -913,11 +913,14 @@ export async function checkMember(req, res, next) {
     if (status === 'upcoming' && opensAt) throw new HttpError(403, `Photos can be added from ${new Date(opensAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })} UTC.`, 'not-open-yet');
     throw new HttpError(403, `This album closed to new photos on ${closesLabel(closes)}. You can still look at it and download everything.`, 'closed');
   }
-  // The upload agreement (UPLOAD_CONSENT=on), checked before any file is received
-  if (config.policies.uploadConsent && !await uploadConsentOf(album._id, req.user._id)) {
+  await assertUploadConsent(album._id, req.user._id);
+  next();
+}
+// The upload agreement (UPLOAD_CONSENT=on), checked before any file is received (competition entries too: gameRoutes.js)
+export async function assertUploadConsent(albumId, userId) {
+  if (config.policies.uploadConsent && !await uploadConsentOf(albumId, userId)) {
     throw new HttpError(409, 'Tick the box to agree, then upload again.', 'consent-required', { termsVersion: config.policies.tos });
   }
-  next();
 }
 
 // ---- The upload agreement (per person, per album, per Terms version) ----
@@ -1124,15 +1127,13 @@ export async function download(req, res) {
   const zip = new ZipArchive({ store: true });   // photos are already compressed
   zip.on('error', (err) => res.destroy(err));
   zip.pipe(res);
+  // The person left before the end
+  let left = false;
+  const cancelled = new Promise((_, stop) => res.once('close', () => { if (!res.writableFinished) { left = true; stop(new Error('cancelled')); } }));
   try {
-    // One photo at a time: each is fetched (from disk or S3) only when the zip is ready for it
-    for (const [i, p] of photos.entries()) {
-      const ext = p.storageKey.slice(p.storageKey.lastIndexOf('.'));
-      zip.append(await openPhoto(p.storageKey), { name: `${String(i + 1).padStart(4, '0')}${ext}` });
-      await once(zip, 'entry');
-    }
-    await zip.finalize();
+    await fillZip(zip, photos, cancelled);
   } catch (err) {
+    if (left) return;
     // The download has already started, so the only way to report a failure is to cut it off
     console.error(`Zip of album ${m.album.id} failed: ${err.message}`);
     res.destroy(err);

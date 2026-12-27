@@ -297,7 +297,7 @@ Each album is **upcoming** before its date, **live** around the day and the day 
 
 ## How accounts work
 
-- Passwords are hashed with bcrypt (cost 12). The login lives in an httpOnly cookie (`momento_session`, a signed JWT, 30 days by default), so page scripts never see the token.
+- Passwords are hashed with bcrypt (cost 12). The login lives in an httpOnly cookie (`__Host-momento_session`, or `momento_session` on plain http, a signed JWT, 7 days from its last use by default), so page scripts never see the token.
 - One account per email. If someone signed up with a password and later uses Google with the same verified email, they get the same account with that provider linked. If that password account never confirmed its email, linking removes the password, because someone else could have registered that address first. The person then signs in with Google. Confirmed accounts keep their password.
 - Signing up with a password emails a 6-digit code (30 minutes, 5 tries); the account is made, confirmed and logged in when the code is typed into the page that asked for it (`src/services/signupService.js`). The answer is the same whether or not the address already has an account: that person gets a "you already have an account" email instead, so sign-up can't be used to find out who uses Momento. Until then only a waiting sign-up is stored (`pendingsignups`, deleted after 24 hours), with hashes of the password, code and token. Logging in with its password asks for the code again. One address gets at most 5 of these emails an hour and 10 a day. Email has to work for anyone to sign up this way.
 - Accounts from before that change may still be unconfirmed: My albums shows them a "Send it again" link (valid 24 hours, single use) until the address is confirmed.
@@ -327,7 +327,7 @@ All responses are JSON. Errors look like `{ "error": "A sentence for the person"
 | GET / POST | `/api/auth/unsubscribe?u=&k=&s=` | **No login.** The signed one-click unsubscribe link in emails (`k`: closing, recap, photos) |
 | POST | `/api/auth/moderation/:id/review` | Ask a person to look at a declined upload (the album's `checks` id) or a refused cover/profile picture (`decisionId` from the 422). Emails staff |
 | POST | `/api/auth/email` | `{ email, password }`: emails a confirm link to the new address and a notice to the old one |
-| GET | `/api/auth/email/confirm?token=` | The link in that email: switches the address, then goes to `settings.html?email=changed` (or `taken` / `invalid`) |
+| GET | `/api/auth/email/confirm?token=` | The link in that email. Only from a browser signed in to the account that asked: switches the address, then goes to `/?login=1&email=changed` (or `taken` / `invalid`). Signed out, it goes to log in first and nothing changes |
 | GET | `/api/auth/verify-email?token=` | The link in the email: confirms the address, then goes to `/?verified=1` (or `=invalid`) |
 | POST | `/api/auth/verify-email/resend` | Emails a new confirm link to the logged-in person |
 | POST | `/api/auth/password/forgot` | `{ email }` emails a reset link; always `{ ok: true }` |
@@ -363,7 +363,7 @@ All responses are JSON. Errors look like `{ "error": "A sentence for the person"
 | GET | `/api/photos/bookmarked` | The photos you bookmarked, newest first (the Bookmarked tab), each with `bookmarkedAt`. Photos liked before bookmarks count. (`/api/photos/liked` is the old address) |
 | POST | `/api/photos/:id/reaction` | `{ emoji }` one of 😍 😂 🔥 👏 🥹 😮 (one per person; `null` removes yours); returns `{ reactions, reaction }` |
 | POST | `/api/photos/:id/report` | `{ reason: nudity\|abuse\|privacy\|copyright\|other, note? }`: hidden for you at once; at 3 reports, for everyone until staff decide |
-| (staff) | `/api/admin/...` | Staff only (404 for everyone else): `GET reports`, `POST reports/:id/dismiss`, `POST photos/:id/takedown { reason, notice }`, `POST users/:id/unsuspend`, `GET moderation`, `POST moderation/:id { allow }`, `GET/PATCH switches`, `POST sessions/revoke-all`. Owners only (with their authenticator app): `PATCH switches`, `sessions/revoke-all`, and `unsuspend` for an account on legal hold |
+| (staff) | `/api/admin/...` | Staff only (404 for everyone else): `GET reports`, `POST reports/:id/dismiss`, `POST photos/:id/takedown { reason, notice }`, `POST users/:id/unsuspend`, `GET moderation`, `GET moderation/:id/preview`, `POST moderation/:id/reveal` (a refused photo has to be loaded and revealed by the person who approves it), `POST moderation/:id { allow }`, `GET/PATCH switches`, `POST sessions/revoke-all`. Owners only (with their authenticator app): `PATCH switches`, `sessions/revoke-all`, and `unsuspend` for an account on legal hold |
 | GET | `/api/photos/:id/reactions` | Who reacted with what: `{ people: [{ by, emoji, mine, avatarUrl }] }` |
 | POST | `/api/trash` | Host only: `{ photoIds }` moves photos to the Recently deleted bin; returns `{ moved, skipped }` |
 | GET | `/api/trash` | `?album=` Photos in your bin (albums you host), with `deletedAt` and `purgeAt` (30 days later, when they go for good) |
@@ -392,23 +392,30 @@ Every hour (src/services/jobs.js), each job claiming its work first so nothing h
   `node scripts/restoreBackup.js day-2026-11-25` (shows what's in it). It reads `BACKUP_BUCKET` with its own
   read-only key (`BACKUP_READ_ACCESS_KEY_ID` / `BACKUP_READ_SECRET_ACCESS_KEY`). The restore test:
   `--apply --into momento-restore-test --check --drop` (a spare database, counts checked, then deleted);
-  `--apply --into-live` replaces the live data.
+  `--apply --into-live` replaces the live data. (A month's copy made before 27 Dec 2026 has no `_info.json`: copy the one from
+  that month's last day beside it first.)
+- **Counting unused files** (`src/services/orphanFiles.js`), once a day: files in the photo storage that nothing in the database
+  points to. The log says how many (`Job unused files: {"looked":…,"unused":…,"removed":0}`); they are only removed with
+  `ORPHAN_FILES_DELETE=on`, at most 500 a day, when older than 7 days (`ORPHAN_FILES_DAYS`, at least 2). Files of legal holds,
+  backups, albums with an open report, and any name Momento doesn't make itself are never touched. Look at the counts for a
+  week or two before switching it on.
 
 Every 6 hours: photos more than 30 days in the Recently deleted bin are removed for good.
 
 Other things to know:
 - **Nudity check**: AWS Rekognition (services/rekognitionService.js) gives each photo one of 7 levels, with fixed
-  label thresholds. Album photos are saved privately, checked in the background and published at level 0-75; from
-  level 25, only if nobody in it may be under 18 (otherwise staff look first). Level 85-95 is declined: the uploader
+  label thresholds. Album photos are saved privately, checked in the background and published at level 0-50; from
+  level 25, only if nobody in it may be under 18 (otherwise staff look first). Level 75 (suggestive) stays private until
+  staff decide. Level 85-95 is declined: the uploader
   sees "Declined" with **Request review**, which puts the photo on `review.html` for staff and emails
   `STAFF_REVIEW_EMAIL` (team@hexarch.org). Level 100 is never published. Declined photos nobody asks about are deleted
-  after 30 days. Covers and profile pictures are checked as they're added (422, `code: "nsfw"` when explicit).
+  after 30 days. Covers and profile pictures are checked as they're added (422 from level 75: `code: "too-suggestive"` at 75, `"nsfw"` above it).
 - New photos skip duplicates (the same file twice in one album), and their originals are stored in S3
   Intelligent-Tiering (the same speed, cheaper once a photo hasn't been opened for a while).
 - 5 wrong passwords in 15 minutes from one address (IP) stop that address for that account until the 15 minutes are up; 30 from everywhere together stop all of them (`services/loginGuard.js`). Resetting the password lifts it. The owner, somewhere else, isn't locked out by a stranger's tries.
 - The counts behind the login, code and email limits are in the database (`ratecounts`, hashes only), so a restart doesn't forget them.
 - `/api/health` answers 200 only when the database is reachable, so an uptime check catches real outages.
-- `npm test` runs every test (no settings or real data needed). `npm run clean:old-data` shows what's left
+- `npm test` runs every test in the repository (no settings or real data needed); `npm test -- testPaging` runs one. `npm run clean:old-data` shows what's left
   of the old chat, comments and email invites in the database; add `-- --apply` to remove it.
 
 ## Security and privacy
@@ -431,7 +438,7 @@ Accounts that had the old `role: staff` field are moved to the staff plan automa
 **Requests**: JSON up to 100 KB; any key starting with `$` or named `__proto__`/`constructor`/`prototype`
 is refused (no MongoDB operator injection); every route reads only the fields it expects. Uploads are
 fully decoded before anything is stored (the file's real format, not its name or claimed type).
-Rate limits: login (20 wrong per 15 min per IP, and the wrong-password limits above), signup, resets (3 an hour per address), codes, uploads (600 an hour; the page sends big selections as small uploads, 3 at a time), joins,
+New passwords: 8 characters to 72 bytes, and not a common one (`src/utils/password.js`). Rate limits: login (20 wrong per 15 min per IP, and the wrong-password limits above; also for the password asked when signed in), signup, resets (3 an hour per address), codes, uploads (600 an hour; the page sends big selections as small uploads, 3 at a time), joins,
 exports, new albums (30 an hour), album zips (20 an hour), and an overall ceiling. Uploads held in
 memory are capped server-wide (`UPLOAD_MEMORY_MB`, 400) and to 4 at a time per account. Profile photos
 are only shown to people who share an album or group with that person (or are in their inbox). Headers: HSTS, CSP `default-src 'none'`, X-Frame-Options, nosniff,
@@ -468,7 +475,7 @@ uploaded again anywhere) and, for copyright, give the uploader a strike: 3 strik
 | `zipfiles` (+ S3 `zips/`) | album downloads | 3 days; account deletion |
 | `auditlogs` | security events: account id, hashed IP, request id (no names or emails) | 2 years |
 | `takedowns` | file fingerprint, notice text, uploader id | kept (legal record) |
-| S3 `backups/` | copies of all of the above | daily: 7 days; monthly: 12 months |
+| S3 `backups/` | copies of all of the above | daily: 14 days; monthly: 12 months |
 | Amazon SES, Google (sign-in, reCAPTCHA), web push services | email addresses as emails are sent; Google sign-in data | their own policies |
 
 **Your rights**: `GET /api/auth/me/export` downloads everything; `DELETE /api/auth/me` deletes it. Deletion
@@ -481,18 +488,16 @@ nothing stored); 13-17 accounts are marked minors and aren't named on the public
 result is kept, never the date.
 
 **Doesn't apply to Momento** (nothing to secure): payments, credits, subscriptions, invoices and tax
-records, idempotency keys, incoming webhooks, AI/LLM spending or vector search, and BaaS row-level
+records, idempotency keys, AI/LLM spending or vector search, and BaaS row-level
 security (Momento uses its own server with MongoDB Atlas).
 
 **To do outside the code** (AWS / Atlas consoles):
-- Back-ups the server can't delete: turn on S3 **Object Lock** (or versioning plus a lifecycle rule) on a
-  separate backup bucket, and give the server's IAM user `s3:PutObject` only there. Today the same key
-  that writes backups could delete them.
+- Back-ups the server can't delete: a separate bucket (`BACKUP_BUCKET`) with S3 **Object Lock**, written with a key that can
+  only add files. The exact permissions are in "3. An access key for the server"; check the live keys match them.
 - Atlas: limit network access to the Lightsail IP (13.55.151.140) instead of 0.0.0.0/0, and turn on
   Atlas's own backups when the plan allows.
-- Known dependency issue: `npm audit` reports a moderate denial-of-service in `minimatch` (inside
-  `archiver`'s folder globbing). Momento never globs folders (zips are built from photo streams), so it
-  can't be reached; npm's only "fix" downgrades `archiver`. Re-check when archiver updates.
+- `package.json` overrides `minimatch` (inside `archiver`'s folder globbing, which Momento never uses) with a version
+  without its denial-of-service issue. Remove the override when `archiver` brings a fixed one itself.
 
 ## Not built yet
 
@@ -689,6 +694,28 @@ SES > Identities: `hexarch.org` (Easy DKIM, 3 CNAME records at GoDaddy) and `tea
 **Verified**. Production access **granted**, so it can email anyone. No MAIL FROM domain, no
 Virtual Deliverability Manager, no dedicated IPs.
 
+### Bounced emails and spam complaints
+
+When an email comes back for good (the mailbox doesn't exist) or someone marks one as spam, Amazon tells this server, and that
+address isn't emailed again (`src/services/emailSuppression.js`). Only a fingerprint of the address is kept: a year for a bounce,
+without end for a complaint. Until these steps are done nothing changes: `/api/email/events` answers 404.
+
+1. SNS (region Sydney, the same as SES) > **Topics** > **Create topic**: type **Standard**, name `momento-email`. Copy its **ARN**.
+2. Set how it signs, in CloudShell (the server refuses the older SHA-1 kind):
+   `aws sns set-topic-attributes --topic-arn <ARN> --attribute-name SignatureVersion --attribute-value 2`
+3. In `/opt/momento-config/server.env` add `SES_SNS_TOPIC_ARNS=<ARN>`, then run `sudo momento-update`. When it starts, the server's log says
+   `Bounced emails: on (1 topic)`; if it says `off`, the ARN is missing or mistyped.
+4. The topic > **Create subscription**: protocol **HTTPS**, endpoint `https://api.hexarch.org/api/email/events`, *Enable raw message
+   delivery* **off**. It turns **Confirmed** by itself in a few seconds (if not: the server's log says why; then **Request confirmation**).
+5. SES > Identities > `hexarch.org` > **Notifications** > *Feedback notifications* > **Edit**: choose the topic for **Bounce** and for
+   **Complaint** (not Delivery). Do the same for `team@hexarch.org`: a domain's setting doesn't cover an address verified by itself.
+6. Try it: SES > `hexarch.org` > **Send test email** > scenario **Bounce**, then **Complaint**. The log says
+   `Email: 1 address won't be emailed again` each time.
+7. Then *Email feedback forwarding* can be turned off on both identities.
+
+Someone's mailbox works again: `sudo docker compose exec api node scripts/unsuppressEmail.js ann@example.com`, and remove the address
+from SES > **Suppression list** too.
+
 ## 3. An access key for the server
 
 The server needs its own AWS login that may only use the photo bucket and send email.
@@ -705,8 +732,49 @@ bucket name), **Next**, name it `momento-s3-ses`, **Create policy**:
   "Version": "2012-10-17",
   "Statement": [
     { "Effect": "Allow", "Action": ["s3:ListBucket"], "Resource": "arn:aws:s3:::momento-photos-hexarch" },
-    { "Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], "Resource": "arn:aws:s3:::momento-photos-hexarch/*" },
-    { "Effect": "Allow", "Action": ["ses:SendEmail", "ses:SendRawEmail"], "Resource": "*" }
+    { "Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:AbortMultipartUpload"], "Resource": "arn:aws:s3:::momento-photos-hexarch/*" },
+    { "Effect": "Deny", "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], "Resource": "arn:aws:s3:::momento-photos-hexarch/backups/*" },
+    { "Effect": "Allow", "Action": ["ses:SendEmail"],
+      "Resource": ["arn:aws:ses:ap-southeast-2:<account id>:identity/hexarch.org", "arn:aws:ses:ap-southeast-2:<account id>:identity/team@hexarch.org"],
+      "Condition": { "StringEquals": { "ses:FromAddress": "team@hexarch.org" } } },
+    { "Effect": "Allow", "Action": ["rekognition:DetectModerationLabels", "rekognition:DetectLabels", "rekognition:DetectFaces"], "Resource": "*" }
+  ]
+}
+```
+
+What each line is for:
+- **Photos**: this one bucket only. The **Deny** keeps this key away from backups, whatever else allows it. Add it only once
+  `BACKUP_BUCKET` is set (next part): without a separate bucket the server saves its backups under `backups/` here, with this key.
+- **Email**: only from `team@hexarch.org` (the address in `EMAIL_FROM`), only through these two identities. `<account id>` is the
+  12-digit number at the top right of the console.
+- **Photo checks**: the three questions the code asks (nudity; what's in it; faces, for the under-18 check and competitions).
+  Amazon has no smaller scope than `*` for these: they work on a picture sent along, not on anything stored.
+
+**Backups have their own bucket and two keys of their own**, so a stolen server key can't read, change or delete them.
+Bucket: Block all public access **on**, Versioning **on**, Object Lock **on**, and a lifecycle rule that expires `backups/day-` after
+14 days and `backups/month-` after 12 months (the server's key can't delete old ones). Then two more IAM users:
+
+`momento-backup-writer`, whose key goes into the server's settings as `BACKUP_ACCESS_KEY_ID` / `BACKUP_SECRET_ACCESS_KEY`. It can
+add files, nothing else (`AbortMultipartUpload` throws away the parts of its own unfinished upload):
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Effect": "Allow", "Action": ["s3:PutObject", "s3:AbortMultipartUpload"], "Resource": "arn:aws:s3:::<backup bucket>/backups/*" }
+  ]
+}
+```
+
+`momento-backup-reader`, only for a restore: `BACKUP_READ_ACCESS_KEY_ID` / `BACKUP_READ_SECRET_ACCESS_KEY`, typed in when needed
+and **never kept on the server**:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Effect": "Allow", "Action": ["s3:ListBucket"], "Resource": "arn:aws:s3:::<backup bucket>" },
+    { "Effect": "Allow", "Action": ["s3:GetObject"], "Resource": "arn:aws:s3:::<backup bucket>/backups/*" }
   ]
 }
 ```

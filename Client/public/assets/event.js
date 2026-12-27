@@ -458,6 +458,11 @@
     .ev-ask .ev-loc svg { flex: none; margin-top: .15rem; }
     .ev-ask .ev-err { color: #a33a2c; font-weight: 600; }
     .ev-ask .mq-row { justify-content: flex-end; margin-top: 1.2rem; }
+    /* Before an upload: on a short screen only the words and pictures scroll, fading out above Cancel and Upload, which stay in view */
+    .ev-ask.is-upload[open] { display: flex; flex-direction: column; overflow: hidden; }
+    .ev-ask-body { flex: 1 1 auto; min-height: 0; margin: 0 -1.4rem; padding: 0 1.4rem 16px; overflow: hidden auto; overscroll-behavior: contain;
+      -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent 100%); }
+    .ev-ask.is-upload .mq-row { flex: none; margin-top: .7rem; }
     :root[data-theme="dark"] .ev-ask .ev-err { color: #ffb4a8; }
     /* An event that has already happened: the note offering to save it as an album (pastOffer). The form's
        error line lands inside it and leads it */
@@ -1607,21 +1612,21 @@
     }
     return new Promise((resolve) => {
       const d = document.createElement('dialog');
-      d.className = 'ev-ask';
+      d.className = 'ev-ask is-upload';
       d.setAttribute('aria-labelledby', 'evAskTitle');
       const limits = Momento.uploadLimits?.() || { maxPhotoMB: 50 };
       // (camera RAW files, and HEIC on most browsers, can't be shown, so their tile shows the file type instead)
       const items = files.map((f) => ({ f, url: Momento.isRawFile?.(f) ? null : URL.createObjectURL(f) }));
       const ext = (f) => (f.name.split('.').pop() || 'photo').slice(0, 5).toUpperCase();
       d.innerHTML = `
-        <h2 id="evAskTitle"></h2>
+        <div class="ev-ask-body"><h2 id="evAskTitle"></h2>
         <p data-what></p>
         <p class="ev-limit">Up to ${Number(limits.maxPhotoMB) || 50} MB a photo. Camera RAW files (CR3, NEF, ARW, RAF, DNG and more) can be bigger.</p>
         <p class="ev-limit">Works with JPEG, PNG, HEIC and HEIF (iPhone), WebP, AVIF, GIF, TIFF, JPEG XL and camera RAW, including iPhone ProRAW (DNG).</p>
         <label class="ev-consent" data-terms><input type="checkbox" data-consent autofocus><span>I took these photos or have permission to share them, and the people in them are happy for them to be shared with this album. I let Momento store, check and show them to the album’s members, as set out in the <a href="terms" target="_blank" rel="noopener">Terms</a>.</span></label>
         <p class="ev-consent-note">You’ll only be asked once for this album.</p>
         <ul class="ev-thumbs" aria-label="Photos to upload"></ul>
-        <p class="ev-none" data-none hidden>${fromCamera ? 'All the photos were taken out. Go back to the camera to take more.' : 'All the photos were taken out. Cancel and choose again.'}</p>
+        <p class="ev-none" data-none hidden>${fromCamera ? 'All the photos were taken out. Go back to the camera to take more.' : 'All the photos were taken out. Cancel and choose again.'}</p></div>
         <div class="mq-row"><button class="mq-btn is-light" type="button" data-no>${fromCamera ? 'Back to camera' : 'Cancel'}</button><button class="mq-btn" type="button" data-yes>Upload</button></div>`;
       document.body.append(d);
       const list = d.querySelector('.ev-thumbs'), yes = d.querySelector('[data-yes]'), agree = d.querySelector('[data-consent]');

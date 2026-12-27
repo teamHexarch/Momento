@@ -13,9 +13,12 @@ import { readableImage } from './imageService.js';
 // the albums list without logging in, but can't be found by guessing album ids.
 
 export async function saveCover(album, upload) {
-  // An iPhone HEIC is turned into a JPEG first (sharp and the photo check can't read HEIC)
+  // Files staff took down are known by the file as it was uploaded, so that one is looked up first (W-25)
+  await assertNotBanned(upload);
+  // An iPhone HEIC is turned into a JPEG (sharp and the photo check can't read HEIC). The JPEG is looked up too: covers taken
+  // down before 27 Dec 2026 were noted that way
   const buffer = await readableImage(upload);
-  await assertNotBanned(buffer);
+  if (buffer !== upload) await assertNotBanned(buffer);
   let big, small;
   try {
     const img = sharp(buffer, { limitInputPixels: 100_000_000, failOn: 'error' }).autoOrient();
@@ -25,7 +28,7 @@ export async function saveCover(album, upload) {
     throw new HttpError(400, 'That file isn’t a photo Momento can read. Try a JPEG, PNG, HEIC or WebP.');
   }
   // The check looks at the picture people will see (the fingerprint is the uploaded file's, as staff decisions use)
-  await assertAllowed(big, 'This cover', { user: album.host, album: album._id, kind: 'cover', hash: sha256(buffer) });
+  await assertAllowed(big, 'This cover', { user: album.host, album: album._id, kind: 'cover', hash: sha256(upload) });
   const token = crypto.randomBytes(12).toString('hex');
   const key = `covers/${album.id}/${token}.webp`, thumbKey = `covers/${album.id}/${token}.thumb.webp`;
   await saveFile(key, big, 'image/webp');

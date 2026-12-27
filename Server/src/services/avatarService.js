@@ -4,7 +4,7 @@ import { config } from '../config/env.js';
 import { saveFile, removeFile } from './storageService.js';
 import { HttpError } from '../utils/httpError.js';
 import { assertAllowed } from './nsfwService.js';
-import { assertNotBanned } from './contentSafety.js';
+import { assertNotBanned, sha256 } from './contentSafety.js';
 import { readableImage } from './imageService.js';
 
 // Profile photos. An uploaded photo is decoded and re-encoded as a 256 x 256 WebP (so nothing but
@@ -42,15 +42,18 @@ export async function adoptGoogleAvatar(user) {
     const res = await fetch(user.avatarUrl.replace(/=s\d+(-c)?$/, '=s256-c'), { signal: AbortSignal.timeout(8000), redirect: 'error' });
     const bytes = res.ok ? Buffer.from(await res.arrayBuffer()) : null;
     if (!bytes || bytes.length > 2 * 1024 * 1024) return;   // tried again at the next visit
-    await saveAvatar(user, bytes);
+    // (a picture that isn't allowed is given up on, rather than checked again at every visit)
+    await saveAvatar(user, bytes).catch((err) => { if (err.status !== 422) throw err; });
     await User.updateOne({ _id: user._id }, { $set: { avatarUrl: '' } });
   } finally { adopting.delete(id); }
 }
 
 export async function saveAvatar(user, upload) {
-  // An iPhone HEIC is turned into a JPEG first (sharp and the photo check can't read HEIC)
+  // Files staff took down are known by the file as it was uploaded (W-25), or, before 27 Dec 2026, by the JPEG made from it
+  await assertNotBanned(upload);
+  // An iPhone HEIC is turned into a JPEG (sharp and the photo check can't read HEIC)
   const buffer = await readableImage(upload);
-  await assertNotBanned(buffer);
+  if (buffer !== upload) await assertNotBanned(buffer);
   let webp;
   try {
     webp = await sharp(buffer, { limitInputPixels: 50_000_000, failOn: 'error' })
@@ -61,7 +64,7 @@ export async function saveAvatar(user, upload) {
   } catch {
     throw new HttpError(400, 'That file isn’t a photo Momento can read. Try a JPEG, PNG, HEIC or WebP.');
   }
-  await assertAllowed(buffer, 'This profile photo', { user: user._id, kind: 'avatar' });
+  await assertAllowed(buffer, 'This profile photo', { user: user._id, kind: 'avatar', hash: sha256(upload) });
   const key = `avatars/${user.id}/${crypto.randomUUID()}.webp`;
   await saveFile(key, webp, 'image/webp');
   const old = user.avatarKey;

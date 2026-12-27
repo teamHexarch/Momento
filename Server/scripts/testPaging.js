@@ -59,24 +59,31 @@ async function walk(query) {
 }
 
 console.log('Album paging (B1)');
+// The right order, worked out here from the database rather than from another answer of the server
+const rows = await Photo.find({ album: album._id }).lean(), nameOf = new Map([[String(host.user._id), 'host'], [String(guest.user._id), 'guest']]);
+const KEY = { uploaded: () => 0, name: (p) => p.originalName, uploader: (p) => nameOf.get(String(p.uploader)), taken: (p) => p.takenAt.getTime() };
+const inOrder = (sort, order) => {
+  const key = KEY[sort], by = (x, y) => (x < y ? -1 : x > y ? 1 : 0);
+  const sorted = [...rows].sort((a, b) => by(key(a), key(b)) || by(a.createdAt, b.createdAt) || by(String(a._id), String(b._id)));
+  return (order === 'desc' ? sorted.reverse() : sorted).map((p) => String(p._id));
+};
+const newest = inOrder('uploaded', 'desc');
 const all = await get(A);
-await check('no limit: every photo at once, as before (no paging fields)', () => {
-  assert.equal(all.body.photos.length, N);
-  assert.equal(all.body.nextBefore, undefined);
-  assert.equal(all.body.total, undefined);
+await check('no limit: one page of 500, and where the next one starts (audit BE-13)', async () => {
+  assert.deepEqual(all.body.photos.map((p) => p.id), newest.slice(0, 500));
+  assert.equal(all.body.total, N); assert.ok(all.body.nextBefore);
+  assert.deepEqual((await walk('')).ids, newest);
 });
 for (const sort of ['uploaded', 'name', 'uploader', 'taken']) for (const order of ['asc', 'desc']) {
-  await check(`limit=200 sort_by=${sort} order=${order}: same photos in the same order as the all-at-once answer`, async () => {
-    const full = (await get(`${A}?sort_by=${sort}&order=${order}`)).body.photos.map((p) => p.id);
+  await check(`limit=200 sort_by=${sort} order=${order}: every photo once, in the right order`, async () => {
     const { ids, pages, total } = await walk(`limit=200&sort_by=${sort}&order=${order}`);
     assert.equal(total, N); assert.equal(pages, Math.ceil(N / 200));
     assert.equal(new Set(ids).size, N, 'no repeats');
-    if (sort === 'uploaded') assert.deepEqual(ids, full); // other orders may tie-break differently, but none lost
-    else assert.deepEqual([...ids].sort(), [...full].sort());
+    assert.deepEqual(ids, inOrder(sort, order));
   });
 }
 await check('default order (uploaded, newest first) pages match the full list exactly', async () => {
-  assert.deepEqual((await walk('limit=97')).ids, all.body.photos.map((p) => p.id));
+  assert.deepEqual((await walk('limit=97')).ids, newest);
 });
 await check('limit is capped at 500', async () => {
   const r = await get(`${A}?limit=100000`);

@@ -28,6 +28,9 @@ const isProduction = env.NODE_ENV === 'production';
 const corsOrigins = (env.CORS_ORIGINS || [frontendUrl, ...(isProduction ? [] : ['http://localhost:3000', 'http://127.0.0.1:3000'])].join(','))
   .split(',').map((o) => trimSlash(o.trim())).filter(Boolean);
 
+const topics = (env.SES_SNS_TOPIC_ARNS || '').split(',').map((s) => s.trim()).filter(Boolean);
+const isTopic = (s) => /^arn:aws:sns:[a-z]{2}(-[a-z]+)+-\d:\d{12}:[\w-]{1,256}$/.test(s);
+
 export const config = {
   // The sign-up "are you human?" check (Google reCAPTCHA). Sign-up is closed until both keys are set.
   // Only tokens solved on CAPTCHA_HOSTNAMES (default: FRONTEND_URL's) count.
@@ -87,6 +90,11 @@ export const config = {
     from: env.EMAIL_FROM || '',
     // Where replies go, so "reply to this email" reaches a person
     replyTo: env.EMAIL_REPLY_TO || '',
+    // The Amazon SNS topics that tell this server about bounces and spam complaints (routes/emailEventRoutes.js), by their
+    // full names, comma-separated: arn:aws:sns:ap-southeast-2:<account number>:<name>. Unset: that address is off
+    // (snsWrong: how many entries aren't one; they are left out, and server.js says so when it starts)
+    snsTopics: topics.filter(isTopic),
+    snsWrong: topics.filter((s) => !isTopic(s)).length,
   },
   // The team inbox for everything people send us (reviews, support messages, photo reports): TEAM_EMAIL, e.g. the
   // team's Gmail (the older SUPPORT_EMAIL works too). services/teamMail.js tags each one so a filter can label it.

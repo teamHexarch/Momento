@@ -466,7 +466,7 @@ export default function installGames() {
     const used = new Set(G.pick?.used || []);
     return `${G.pick?.title ? `<p class="gm-q">${esc(G.pick.title)}</p>` : ''}<p class="gm-hint">${esc(G.pick?.prompt || 'Choose one of your photos from this event.')}</p>
       ${mine.length ? `<div class="gm-thumbs">${mine.map((p, i) => `<button class="gm-thumb gm-choose" type="button" data-choose="${esc(p.id)}" aria-label="Photo ${i + 1} of ${mine.length}" ${used.has(p.id) ? 'disabled' : ''}><img src="${esc(p.thumbnailUrl || p.url)}" alt=""></button>`).join('')}</div>`
-        : '<p class="gm-empty">You haven’t added any photos to this event yet. Close Games, add photos, then come back.</p>'}
+        : '<p class="gm-empty">You haven’t added any photos to this event yet.</p><button class="gm-ghost" type="button" data-addphotos>Add photos</button>'}
       ${G.pick?.remove ? '<button class="gm-ghost gm-danger" type="button" data-unclaim>Empty this square</button>' : ''}`;
   }
   function pickPhoto(prompt, onPick, extra = {}) {
@@ -617,6 +617,8 @@ export default function installGames() {
     }
     if (d.withdraw && r) { act(() => api(`/${r.id}/entries/${encodeURIComponent(d.withdraw)}`, { method: 'DELETE' })); return; }
     if (d.tile !== undefined && r) { tileTap(r, +d.tile); return; }
+    // None of your photos here yet: back to the album, straight into choosing some (its own Add photos button does the rest)
+    if (d.addphotos !== undefined) { close(); document.getElementById('albumAdd').click(); return; }
     if (d.choose && G.pick) { const fn = G.pick.onPick; G.pick = null; fn(d.choose); return; }
     if (d.unclaim !== undefined && G.pick) { const fn = G.pick.remove; G.pick = null; fn(); return; }
     if (d.unsubmit && r) {
@@ -629,10 +631,21 @@ export default function installGames() {
     const input = e.target.closest('[data-submit]');
     const r = roundOf(G.round);
     if (!input || !r || !input.files[0]) return;
-    const fd = new FormData();
-    fd.append('photo', input.files[0]);
-    act(() => api(`/${r.id}/submissions`, { method: 'POST', body: fd }), () => toast('Entry uploaded', 'Good luck!'));
+    submitEntry(r.id, input.files[0]);
   });
+  // Entering a photo needs the same agreement as adding one to the album, asked once per album (Momento.event)
+  async function submitEntry(roundId, file, asked = false) {
+    const album = window.momentoAlbum?.() || G.album, ev = window.Momento?.event;
+    if (ev && !await ev.confirmUpload(album, [file])) { G.html = ''; paint(); return; }
+    const fd = new FormData();
+    fd.append('photo', file);
+    let again = false;
+    await act(() => api(`/${roundId}/submissions`, { method: 'POST', body: fd }).catch((err) => {
+      if (err.code !== 'consent-required' || asked || !ev) throw err;
+      again = true;   // this device remembered an agreement the server has no record of: ask again
+    }), () => { if (!again) toast('Entry uploaded', 'Good luck!'); });
+    if (again) { ev.forgetConsent(album); await submitEntry(roundId, file, true); }
+  }
   body.addEventListener('submit', (e) => {
     e.preventDefault();
     const form = e.target;

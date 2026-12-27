@@ -542,12 +542,18 @@ function useOver(host: HTMLElement, button: HTMLElement) {
   }, [host, button]);
 }
 
+/** The library's Select shows only what is chosen: a screen reader is also told what the choice is about */
+function useName(host: HTMLElement, name: () => string) {
+  useEffect(() => { const set = name().trim(); if (set) host.querySelector('[data-slot="select-trigger"]')?.setAttribute('aria-label', set); });
+}
+
 /** Sort and Added by: the library's Select, choosing through the original list */
 function Pick({ trigger, host }: { trigger: HTMLElement; host: HTMLElement }) {
   useOver(host, trigger);
   const menu = document.getElementById(trigger.getAttribute('aria-controls') ?? '') as HTMLElement;
   const items = () => [...menu.querySelectorAll<HTMLElement>('.ab-item')];
   const state = useRead(() => items().map((el, i) => ({ value: String(i), label: (el.textContent ?? '').trim(), on: el.getAttribute('aria-checked') === 'true' })), [menu]);
+  useName(host, () => `${menu.getAttribute('aria-label') ?? ''}: ${state.find((o) => o.on)?.label ?? ''}`);
   return (
     <GlassSelect label="" tempo="default" className="kit-select" options={state.map(({ value, label }) => ({ value, label }))} value={state.find((o) => o.on)?.value ?? null}
       onValueChange={(v) => { if (v !== null) items()[Number(v)]?.click(); }} />
@@ -699,6 +705,10 @@ function Picker({ original, host }: { original: HTMLSelectElement; host: HTMLEle
     sync();
     return () => { seen.disconnect(); original.removeEventListener('change', sync); clearInterval(again); };
   }, [original]);
+  useName(host, () => {
+    const by = original.getAttribute('aria-labelledby'), said = original.getAttribute('aria-label') ?? (by ? document.getElementById(by)?.textContent : original.labels?.[0]?.textContent) ?? '';
+    return `${said.trim()}: ${state.options.find((o) => o.value === state.value)?.label ?? ''}`;
+  });
   return (
     <GlassSelect label="" tempo="default" className="kit-select" options={state.options} value={state.value} disabled={state.off}
       onValueChange={(next) => {
@@ -993,6 +1003,21 @@ export default function GlassKit({ cardsOnly = false }: { cardsOnly?: boolean })
     if (document.querySelector('dialog[open]')) { behind(); opened(); }   // a window opened before the glass had started
     new MutationObserver(opened).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
     addEventListener('resize', () => { fitWindows(); compact(); });
+    // Members' photos come from the API with the login. The glass can't draw a picture from another address, so it asks for it again
+    // without the login, is refused (401), and leaves it out: that second request is saved by leaving it out from the start (W-20).
+    // Covers need no login and can be drawn, so they stay
+    const leaveOut = (img: HTMLImageElement) => {
+      let away = false;
+      try { const u = new URL(img.currentSrc || img.src, location.href); away = !!img.src && /^https?:$/.test(u.protocol) && u.origin !== location.origin && !img.crossOrigin && !/\/cover\//.test(u.pathname); } catch { /* no address yet */ }
+      img.toggleAttribute('data-glass-skip', away);
+    };
+    document.querySelectorAll('img').forEach(leaveOut);
+    new MutationObserver((list) => {
+      for (const m of list) {
+        if (m.target instanceof HTMLImageElement) leaveOut(m.target);
+        for (const n of m.addedNodes) if (n instanceof HTMLImageElement) leaveOut(n); else if (n instanceof Element) n.querySelectorAll('img').forEach(leaveOut);
+      }
+    }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['src', 'srcset'] });
     const grown = new MutationObserver(() => { if (started && !queued) queued = requestAnimationFrame(scan); });
     grown.observe(document.body, { childList: true, subtree: true });
     // after the page scripts have built their controls and dressed the buttons

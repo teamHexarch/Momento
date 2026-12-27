@@ -36,6 +36,8 @@ adminRoutes.get('/reports', admin.reports);
 adminRoutes.get('/reports/:id/preview', admin.reportPreview);
 adminRoutes.post('/reports/:id/dismiss', admin.dismissReport);
 adminRoutes.post('/photos/:id/takedown', admin.takedown);
+adminRoutes.post('/contest-entries/:id/takedown', admin.takedownEntry);
+adminRoutes.post('/contest-entries/:id/legal-hold', admin.legalHoldEntry);
 // Legal hold (suspected CSAM or a police request): docs/legal/csam-procedure.md
 adminRoutes.post('/photos/:id/legal-hold', admin.legalHoldPhoto);
 adminRoutes.post('/moderation/:id/legal-hold', admin.legalHoldUpload);
@@ -53,6 +55,7 @@ adminRoutes.post('/users/:id/unsuspend', admin.unsuspend);
 adminRoutes.get('/moderation', admin.decisions);
 adminRoutes.get('/moderation-status', admin.moderationStatus);
 adminRoutes.get('/moderation/:id/preview', admin.moderationPreview);
+adminRoutes.post('/moderation/:id/reveal', admin.reveal);
 adminRoutes.get('/moderation/:id', admin.decisionStatus);
 adminRoutes.post('/moderation/:id', admin.decide);
 // The emergency controls: owners only (security audit M7); everyone on the team can see how they're set

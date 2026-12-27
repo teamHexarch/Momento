@@ -13,7 +13,8 @@
 //       REPLACES those collections in the live database. Can't be undone: take a fresh backup first.
 // On the server: sudo docker compose -f /opt/momento/Server/deploy/docker-compose.yml exec api node scripts/restoreBackup.js …
 import zlib from 'node:zlib';
-import { promisify } from 'node:util';
+import { pipeline } from 'node:stream/promises';
+import { StringDecoder } from 'node:string_decoder';
 import mongoose from 'mongoose';
 
 const args = process.argv.slice(2);
@@ -31,20 +32,37 @@ if (into && intoLive) fail('Either --into <name> or --into-live, not both.');
 if (into && !/^[A-Za-z0-9_-]{1,38}$/.test(into)) fail('--into needs a database name (letters, numbers, - and _).');
 
 // ---- Reading the backup ----
-let read;
+let open;
 if (process.env.BACKUP_BUCKET) {
   const { S3Client, GetObjectCommand } = await import('@aws-sdk/client-s3');
   const id = process.env.BACKUP_READ_ACCESS_KEY_ID, secret = process.env.BACKUP_READ_SECRET_ACCESS_KEY;
   if (!id || !secret) fail('Set BACKUP_READ_ACCESS_KEY_ID and BACKUP_READ_SECRET_ACCESS_KEY (the read-only backup key) to read from BACKUP_BUCKET.');
   const s3 = new S3Client({ region: process.env.AWS_REGION || 'ap-southeast-2', credentials: { accessKeyId: id, secretAccessKey: secret } });
-  read = async (key) => Buffer.from(await (await s3.send(new GetObjectCommand({ Bucket: process.env.BACKUP_BUCKET, Key: key }))).Body.transformToByteArray());
+  open = async (key) => (await s3.send(new GetObjectCommand({ Bucket: process.env.BACKUP_BUCKET, Key: key }))).Body;
   console.log(`Reading from the backup bucket "${process.env.BACKUP_BUCKET}" with the read-only key.`);
 } else {
   const { openPhoto } = await import('../src/services/storageService.js');
-  read = async (key) => { const chunks = []; for await (const c of await openPhoto(key)) chunks.push(c); return Buffer.concat(chunks); };
+  open = openPhoto;
   console.log('Reading from the photo storage (BACKUP_BUCKET isn’t set).');
 }
-const gunzip = promisify(zlib.gunzip);
+const read = async (key) => { const chunks = []; for await (const c of await open(key)) chunks.push(c); return Buffer.concat(chunks); };
+// A collection's documents, 1,000 at a time, read a little at a time: a big one never has to fit in memory. (Only \n ends
+// a line: people's text can have other line breaks in it)
+async function eachBatch(name, use) {
+  let batch = [], rest = '', n = 0;
+  const add = async (line) => { batch.push(EJSON.parse(line, { relaxed: false })); n++; if (batch.length === 1000) { await use(batch); batch = []; } };
+  await pipeline(await open(`backups/${folder}/${name}.jsonl.gz`), zlib.createGunzip(), async (chunks) => {
+    const text = new StringDecoder('utf8');
+    for await (const chunk of chunks) {
+      const lines = (rest + text.write(chunk)).split('\n');
+      rest = lines.pop();
+      for (const line of lines) await add(line);
+    }
+    if (rest) await add(rest);
+  });
+  if (batch.length) await use(batch);
+  return n;
+}
 
 await mongoose.connect(process.env.MONGODB_URI, into ? { dbName: into } : {});
 const db = mongoose.connection.db;
@@ -60,14 +78,15 @@ console.log(`Backup from ${info.at}: ${info.collections.length} collections, ${i
 const counts = {};
 for (const name of info.collections) {
   if (only && !only.has(name)) continue;
-  const text = (await gunzip(await read(`backups/${folder}/${name}.jsonl.gz`))).toString();
-  const docs = text ? text.split('\n').map((l) => EJSON.parse(l, { relaxed: false })) : [];
-  counts[name] = docs.length;
-  console.log(`  ${name.padEnd(28)} ${docs.length} documents`);
-  if (!apply) continue;
+  // Read to the end once first, so a damaged file is noticed before anything is replaced
+  try { counts[name] = await eachBatch(name, async () => {}); }
+  catch (err) { fail(`The backup of "${name}" is damaged, so nothing was changed: ${err.message}`); }
+  console.log(`  ${name.padEnd(28)} ${counts[name]} documents`);
+}
+for (const name of apply ? Object.keys(counts) : []) {
   const coll = db.collection(name);
   if (intoLive) await coll.deleteMany({});
-  if (docs.length) await coll.insertMany(docs, { ordered: false });
+  await eachBatch(name, (docs) => coll.insertMany(docs, { ordered: false }));
 }
 
 // ---- Checking: every collection has as many documents as the backup ----

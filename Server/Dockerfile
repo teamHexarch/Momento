@@ -18,6 +18,7 @@ COPY src ./src
 COPY scripts ./scripts
 
 # Photos go to S3 on AWS; this folder is only used if S3_BUCKET is left empty
+# (deploy/docker-compose.yml makes everything else read-only: only this folder and /tmp can be written to)
 RUN mkdir -p uploads && chown node:node uploads
 USER node
 

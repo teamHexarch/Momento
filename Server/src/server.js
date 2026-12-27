@@ -7,6 +7,8 @@ import { purgeExpired } from './controllers/trashController.js';
 import { runJobs } from './services/jobs.js';
 import { sweepTimedGames } from './services/gameService.js';
 import { startUploadChecks } from './services/uploadChecks.js';
+import { watchForCrashes } from './services/crashGuard.js';
+import { resumeZips } from './services/zipService.js';
 import { startRefusalCleanup } from './services/albumAudit.js';
 import { moveStaffRoleToPlan } from './services/planMigration.js';
 import { seedFromEnv, listTeam, MAX_ADMIN_STAFF } from './services/adminStaffService.js';
@@ -22,6 +24,10 @@ if (storageName === 'disk' && config.isProduction) {
 }
 if (isEmailConfigured()) console.log(`Email: ${emailProviderName}, from ${emailFrom}`);
 else console.warn('Email isn’t set up (EMAIL_FROM + the AWS keys); confirm links will be printed here instead.');
+// Bounces and spam complaints (README, "Bounced emails and spam complaints"): a mistyped topic would otherwise go unnoticed
+const { snsTopics, snsWrong } = config.email;
+if (snsWrong) console.warn(`SES_SNS_TOPIC_ARNS: ${snsWrong} ${snsWrong === 1 ? 'entry' : 'entries'} left out, because it isn’t a full topic name (arn:aws:sns:<region>:<account number>:<name>).`);
+console.log(snsTopics.length ? `Bounced emails: on (${snsTopics.length} topic${snsTopics.length === 1 ? '' : 's'})` : 'Bounced emails: off (no topic in SES_SNS_TOPIC_ARNS), so addresses that bounce keep being emailed.');
 const emptyBin = () => purgeExpired()
   .then((n) => n && console.log(`Recently deleted: removed ${n} photo(s) older than 30 days`))
   .catch((err) => console.error(`Emptying the bin failed: ${err.message}`));
@@ -35,8 +41,11 @@ setInterval(sweepTimedGames, 15000).unref();
 // The nudity check for album photos runs its queue here (services/uploadChecks.js), with AWS Rekognition
 startUploadChecks();
 startRefusalCleanup();
-console.log('Photo checks: AWS Rekognition (7 levels). 0-75 publish (from 25, staff look first if someone may be under 18), '
-  + '85-95 stay private (the uploader may ask for a review), 100 is never published.');
+// Big album downloads that a restart or update cut off are made again
+resumeZips().then((n) => n && console.log(`Album downloads: ${n} cut off by the restart, being made again`))
+  .catch((err) => console.error(`Album downloads not resumed: ${err.message}`));
+console.log('Photo checks: AWS Rekognition (7 levels). 0-50 publish (from 25, staff look first if someone may be under 18), '
+  + '75 waits for staff, 85-95 stay private (the uploader may ask for a review), 100 is never published.');
 // The admin team (at most 6, each with their own code): empty slots filled from ADMIN_STAFF_JSON / ADMIN_OWNER_* at start-up
 try {
   const added = await seedFromEnv();
@@ -64,6 +73,7 @@ async function shutdown(signal) {
 }
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('SIGINT', () => shutdown('SIGINT'));
+watchForCrashes();
 // A promise nobody caught is logged (with the redaction in utils/logRedaction.js) instead of passing silently
 process.on('unhandledRejection', (err) => console.error(`Unhandled rejection: ${err?.stack || err}`));
 
