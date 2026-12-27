@@ -703,7 +703,8 @@ without end for a complaint. Until these steps are done nothing changes: `/api/e
 1. SNS (region Sydney, the same as SES) > **Topics** > **Create topic**: type **Standard**, name `momento-email`. Copy its **ARN**.
 2. Set how it signs, in CloudShell (the server refuses the older SHA-1 kind):
    `aws sns set-topic-attributes --topic-arn <ARN> --attribute-name SignatureVersion --attribute-value 2`
-3. In `/opt/momento-config/server.env` add `SES_SNS_TOPIC_ARNS=<ARN>`, then run `sudo momento-update`.
+3. In `/opt/momento-config/server.env` add `SES_SNS_TOPIC_ARNS=<ARN>`, then run `sudo momento-update`. When it starts, the server's log says
+   `Bounced emails: on (1 topic)`; if it says `off`, the ARN is missing or mistyped.
 4. The topic > **Create subscription**: protocol **HTTPS**, endpoint `https://api.hexarch.org/api/email/events`, *Enable raw message
    delivery* **off**. It turns **Confirmed** by itself in a few seconds (if not: the server's log says why; then **Request confirmation**).
 5. SES > Identities > `hexarch.org` > **Notifications** > *Feedback notifications* > **Edit**: choose the topic for **Bounce** and for

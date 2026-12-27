@@ -24,6 +24,10 @@ if (storageName === 'disk' && config.isProduction) {
 }
 if (isEmailConfigured()) console.log(`Email: ${emailProviderName}, from ${emailFrom}`);
 else console.warn('Email isn’t set up (EMAIL_FROM + the AWS keys); confirm links will be printed here instead.');
+// Bounces and spam complaints (README, "Bounced emails and spam complaints"): a mistyped topic would otherwise go unnoticed
+const { snsTopics, snsWrong } = config.email;
+if (snsWrong) console.warn(`SES_SNS_TOPIC_ARNS: ${snsWrong} ${snsWrong === 1 ? 'entry' : 'entries'} left out, because it isn’t a full topic name (arn:aws:sns:<region>:<account number>:<name>).`);
+console.log(snsTopics.length ? `Bounced emails: on (${snsTopics.length} topic${snsTopics.length === 1 ? '' : 's'})` : 'Bounced emails: off (no topic in SES_SNS_TOPIC_ARNS), so addresses that bounce keep being emailed.');
 const emptyBin = () => purgeExpired()
   .then((n) => n && console.log(`Recently deleted: removed ${n} photo(s) older than 30 days`))
   .catch((err) => console.error(`Emptying the bin failed: ${err.message}`));
