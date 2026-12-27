@@ -256,7 +256,8 @@ async function writeBackup(now, day) {
   // Read, compressed and stored a little at a time (W-16): a big collection never has to fit in memory. Both copies are
   // written from one reading; when either fails, or the reading does, all of it stops and the backup counts as failed
   for (const name of names) {
-    const zip = zlib.createGzip();
+    // (the listener: a stream stopped after its own part is done still says 'error', which would end the server unheard)
+    const zip = zlib.createGzip().on('error', () => {});
     const copies = folders.map(() => new PassThrough().on('error', () => {}));
     for (const copy of copies) zip.pipe(copy);
     const work = [pipeline(Readable.from(lines(name)), zip), ...copies.map((copy, i) => putStream(`${folders[i]}/${name}.jsonl.gz`, copy, 'application/gzip'))];
