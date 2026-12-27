@@ -27,7 +27,8 @@ const OURS = [
   new RegExp(`^(?<main>(?<album>${ID})/${UUID}(?:\\.[a-z0-9]{2,5})?)(?:\\.(?:thumb|mini|view|preview)\\.(?:webp|jpg))?$`),
   new RegExp(`^(?<main>covers/(?<album>${ID})/[\\w-]+(?:\\.thumb)?\\.webp)$`),
   new RegExp(`^(?<main>avatars/${ID}/${UUID}\\.webp)$`),
-  new RegExp(`^(?<main>(?:temp-minigames|minigames-top10)/(?<album>${ID})/${ID}/${ID}\\.jpg)(?:\\.thumb\\.webp)?$`),
+  new RegExp(`^(?<main>temp-minigames/(?<album>${ID})/${ID}/${UUID}\\.jpg)(?:\\.thumb\\.webp)?$`),
+  new RegExp(`^(?<main>minigames-top10/(?<album>${ID})/${ID}/${ID}\\.jpg)(?:\\.thumb\\.webp)?$`),
   new RegExp(`^(?<main>zips/(?<album>${ID})/[0-9a-f]{32}\\.zip)$`),
   new RegExp(`^(?<main>quarantine/${UUID})$`),
 ];
