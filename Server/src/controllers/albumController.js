@@ -383,7 +383,13 @@ export async function create(req, res) {
       if (err.code !== 11000 || tries >= 5) throw err;
     }
   }
-  await Membership.create({ album: album._id, user: req.user._id, role: 'host' });
+  // Both or neither (W-18): an album without its host would be in nobody's list and could never be opened or deleted
+  try { await Membership.create({ album: album._id, user: req.user._id, role: 'host' }); }
+  catch (err) {
+    try { await Album.deleteOne({ _id: album._id }); }
+    catch (e) { console.error(`Album ${album.id} was left without its host, and not taken back: ${e.message}`); }
+    throw err;
+  }
   const stats = group ? (await statsFor([album._id], req.user._id)).get(String(album._id))
     : { photos: 0, mine: 0, pics: [], guests: 1, hostName: (req.user.name || '').trim() || 'The host', hostIsYou: true };
   res.status(201).json({ album: summary(album, 'host', stats) });
