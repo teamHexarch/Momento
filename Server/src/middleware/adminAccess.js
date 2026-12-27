@@ -1,5 +1,5 @@
 import { HttpError } from '../utils/httpError.js';
-import { ADMIN_COOKIE, cookieOptions, readPass, staffForUser, isSharedAccount } from '../services/adminStaffService.js';
+import { sentStaffPass, clearStaffPass, staffPass, staffForUser, isSharedAccount } from '../services/adminStaffService.js';
 
 // /api/admin is for the admin team only (models/AdminStaff.js: at most 6 people).
 // 1. requireTeamAccount: signed in, email confirmed, and that email has an active slot. Anyone else gets a plain 404,
@@ -20,9 +20,9 @@ export async function requireTeamAccount(req, res, next) {
 }
 
 export async function requireAdminCode(req, res, next) {
-  const pass = await readPass(req.cookies?.[ADMIN_COOKIE], req.user);
+  const pass = await staffPass(req, res);
   if (!pass) {
-    if (req.cookies?.[ADMIN_COOKIE]) res.clearCookie(ADMIN_COOKIE, { ...cookieOptions(), maxAge: undefined });
+    if (sentStaffPass(req)) clearStaffPass(req, res);
     return next(new HttpError(403, 'Enter your 6-character admin code to continue.', 'ADMIN_CODE_REQUIRED'));
   }
   const { staff } = pass;

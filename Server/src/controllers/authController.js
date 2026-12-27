@@ -21,7 +21,7 @@ import { readNewPassword } from '../utils/password.js';
 import { switches } from '../services/switches.js';
 import { recordConsent } from './privacyController.js';
 import { currentPolicies, hasAccepted } from '../middleware/authMiddleware.js';
-import { ADMIN_COOKIE, cookieOptions as adminCookieOptions } from '../services/adminStaffService.js';
+import { sentStaffPass, clearStaffPass } from '../services/adminStaffService.js';
 
 // ---- Age check (before anything about the person is stored) ----
 // birthDate 'YYYY-MM-DD'. Under 16: refused, and nothing is kept (not the email, not the IP). 16 and 17:
@@ -138,7 +138,7 @@ export async function login(req, res) {
 export async function logout(req, res) {
   await endSession(req, res);
   // Logging out also ends this browser's admin pass (the 6-character code is needed again)
-  if (req.cookies?.[ADMIN_COOKIE]) res.clearCookie(ADMIN_COOKIE, { ...adminCookieOptions(), maxAge: undefined });
+  if (sentStaffPass(req)) clearStaffPass(req, res);
   res.json({ ok: true });
 }
 

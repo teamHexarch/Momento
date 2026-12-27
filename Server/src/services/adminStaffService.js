@@ -17,8 +17,11 @@ import { AdminAuditLog, ipPrefix } from '../models/AdminAuditLog.js';
 import * as totp from '../utils/totp.js';
 
 export { MAX_ADMIN_STAFF };
-// (__Host-: see utils/session.js. A pass from before the change isn't read: the person types their code again)
-export const ADMIN_COOKIE = config.secureCookies ? '__Host-momento_admin' : 'momento_admin';
+// (__Host-: see utils/session.js. Until 27 Dec 2026 it was "momento_admin", sent to /api only. Those passes carry on until
+// their 4 hours are up, moved to the new name on their first use: staffPass. Every pass made since has a mark (h) and is
+// refused under the old name. A day after this is live, OLD_ADMIN_COOKIE can go.)
+const OLD_ADMIN_COOKIE = 'momento_admin';
+export const ADMIN_COOKIE = config.secureCookies ? '__Host-momento_admin' : OLD_ADMIN_COOKIE;
 export const PASS_HOURS = 4;
 export const CODE_PATTERN = /^(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{6}$/;
 export const normaliseCode = (code) => String(code ?? '').toUpperCase().replace(/[\s-]/g, '');
@@ -295,7 +298,7 @@ const passSecret = () => crypto.createHmac('sha256', config.jwtSecret).update('m
 // mfa: their authenticator code was given for this pass (team management needs it: middleware/adminAccess.js)
 export function issuePass(staff, user, { mfa = false } = {}) {
   const id = crypto.randomUUID();
-  const token = jwt.sign({ typ: 'admin', sid: String(staff._id), slot: staff.slot, uid: String(user._id), v: staff.tokenVersion, jti: id, ...(mfa && { m: 1 }) },
+  const token = jwt.sign({ typ: 'admin', sid: String(staff._id), slot: staff.slot, uid: String(user._id), v: staff.tokenVersion, jti: id, h: 1, ...(mfa && { m: 1 }) },
     passSecret(), { expiresIn: `${PASS_HOURS}h`, algorithm: 'HS256' });
   return { token, id, expiresAt: new Date(Date.now() + PASS_HOURS * 3600000) };
 }
@@ -309,8 +312,27 @@ export async function readPass(token, user) {
   if (p.typ !== 'admin' || p.uid !== String(user._id)) return null;
   const staff = await AdminStaff.findOne({ _id: p.sid, isActive: true }).lean();
   if (!staff || staff.tokenVersion !== p.v || (!isSharedAccount(user) && staff.email !== normaliseEmail(user.email))) return null;
-  return { staff, passId: p.jti, expiresAt: new Date(p.exp * 1000), mfa: p.m === 1 };
+  return { staff, passId: p.jti, expiresAt: new Date(p.exp * 1000), mfa: p.m === 1, claims: p };
 }
+// The pass this browser sent. One under the old name gets the new name, and still ends when it would have
+export async function staffPass(req, res) {
+  const pass = await readPass(req.cookies?.[ADMIN_COOKIE], req.user);
+  if (pass || ADMIN_COOKIE === OLD_ADMIN_COOKIE) return pass;
+  const before = await readPass(req.cookies?.[OLD_ADMIN_COOKIE], req.user);
+  if (!before || before.claims.h) return null;
+  res.cookie(ADMIN_COOKIE, jwt.sign({ ...before.claims, h: 1 }, passSecret(), { algorithm: 'HS256' }), { ...cookieOptions(), maxAge: before.expiresAt - Date.now() });
+  dropOldPass(req, res);
+  return before;
+}
+const dropOldPass = (req, res) => {
+  if (ADMIN_COOKIE !== OLD_ADMIN_COOKIE && req.cookies?.[OLD_ADMIN_COOKIE]) res.clearCookie(OLD_ADMIN_COOKIE, { ...cookieOptions(), path: '/api', maxAge: undefined });
+};
+export function clearStaffPass(req, res) {
+  res.clearCookie(ADMIN_COOKIE, { ...cookieOptions(), maxAge: undefined });
+  dropOldPass(req, res);
+}
+// (whether the browser sent one, valid or not)
+export const sentStaffPass = (req) => Boolean(req.cookies?.[ADMIN_COOKIE] || req.cookies?.[OLD_ADMIN_COOKIE]);
 
 // Whether this signed-in account may open the staff tools: the shared staff account ({ shared: true }: the code then
 // says who it is), or the account with a slot's own email (that slot). null for everyone else.
