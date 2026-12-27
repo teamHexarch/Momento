@@ -24,7 +24,7 @@
 
   /* ---------- Footer: full-height rows for thumbs ---------- */
   .sf-col ul { gap: 0; }
-  .sf-link { padding-block: 13.5px; }
+  .sf-link { padding-block: 13.5px; margin-block: 0; }
   .sf-top { min-height: 44px; }
 
   /* ---------- Small round buttons ---------- */
