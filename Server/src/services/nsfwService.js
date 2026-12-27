@@ -62,12 +62,14 @@ export async function staffSawMinor(...hashes) {
 export async function judge(buffer, ctx) {
   const scores = await scan(buffer);
   const level = scores?.level ?? 0;
-  const minor = !isRefused(scores) && await mayBeMinor(buffer, level);
-  if (!isRefused(scores) && !minor) return { blocked: false, level };
   const hash = ctx.hash || sha256(buffer);
+  // A file staff refused because someone in it may be under 18 stays refused here too, whatever the check says this time
+  const staffSaid = !isRefused(scores) && (await staffSawMinor(hash)).size > 0;
+  const minor = staffSaid || (!isRefused(scores) && await mayBeMinor(buffer, level));
+  if (!isRefused(scores) && !minor) return { blocked: false, level };
   const { ModerationDecision } = await import('../models/ModerationDecision.js');
   await ModerationDecision.create({ user: ctx.user, album: ctx.album, kind: ctx.kind, hash, model: MODEL_NAME, threshold: threshold(), scores,
-    autoLevel: level, ...(minor ? { minor, reason: `Level ${level}: someone in it may be under 18` } : level === 75 && { reason: 'Level 75: suggestive' }) });
+    autoLevel: level, ...(minor ? { minor, reason: staffSaid ? 'Staff said someone in it may be under 18' : `Level ${level}: someone in it may be under 18` } : level === 75 && { reason: 'Level 75: suggestive' }) });
   return { blocked: true, level, minor };
 }
 
