@@ -30,13 +30,13 @@
     /* The site's palette and type (as albums.html and index.html) */
     :root {
       --paper: #F8F7FA; --dusk: #2E2C3A; --slate: #5C596B; --stone: #6F6B7D; --line: #D6D2DE; --surface: #FFFFFF;
-      --tide: #6F9896; --safe: #2F7D4F; --pass: #6B8F2E; --hold: #A86A12; --stop: #B4503F;
+      --tide: #6F9896; --safe: #2F7D4F; --pass: #856600; --hold: #A86A12; --stop: #B4503F;
       --font-main: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif;
       --spring: cubic-bezier(0.34, 1.4, 0.64, 1); --out: cubic-bezier(0.16, 1, 0.3, 1);
       --focus-ring: #2E2C3A;
     }
     :root[data-theme="dark"] { --paper: #121119; --dusk: #F2EFF8; --slate: #B4AFC8; --stone: #9A95AE; --line: #2C2A38; --surface: #1C1B25;
-      --safe: #7CC79A; --pass: #C2DB8A; --hold: #E2B062; --stop: #F0A3A3; --focus-ring: #F2EFF8; }
+      --safe: #7CC79A; --pass: #F2CF5B; --hold: #E2B062; --stop: #F0A3A3; --focus-ring: #F2EFF8; }
     html { background: radial-gradient(120% 80% at 20% 10%, #FFF8EC, transparent 55%), linear-gradient(160deg, #EDECF2, #C9D0E4) fixed; }
     * { box-sizing: border-box; }
     /* One screen, nothing scrolls: the photo takes whatever room is left */
@@ -105,7 +105,7 @@
     .lv b { font-size: 1.2rem; font-weight: 750; letter-spacing: -.02em; line-height: 1.1; }
     .lv small { font-size: .72rem; font-weight: 600; color: var(--slate); }
     .lv[data-group="safe"] b { color: var(--safe); }
-    /* 75 waits for staff, who often publish it: a softer green than 0-50, not the amber of the levels refused by default */
+    /* 75 is held until someone decides, so it warns: a yellower amber than the levels refused by default, never green */
     .lv[data-group="pass"] b { color: var(--pass); }
     .lv[data-group="pass"]:hover:not(:disabled), .lv.is-on[data-group="pass"] { color: var(--pass); }
     .lv[data-group="hold"] b { color: var(--hold); }
