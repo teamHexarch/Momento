@@ -17,7 +17,8 @@ import { AdminAuditLog, ipPrefix } from '../models/AdminAuditLog.js';
 import * as totp from '../utils/totp.js';
 
 export { MAX_ADMIN_STAFF };
-export const ADMIN_COOKIE = 'momento_admin';
+// (__Host-: see utils/session.js. A pass from before the change isn't read: the person types their code again)
+export const ADMIN_COOKIE = config.secureCookies ? '__Host-momento_admin' : 'momento_admin';
 export const PASS_HOURS = 4;
 export const CODE_PATTERN = /^(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{6}$/;
 export const normaliseCode = (code) => String(code ?? '').toUpperCase().replace(/[\s-]/g, '');
@@ -298,7 +299,7 @@ export function issuePass(staff, user, { mfa = false } = {}) {
     passSecret(), { expiresIn: `${PASS_HOURS}h`, algorithm: 'HS256' });
   return { token, id, expiresAt: new Date(Date.now() + PASS_HOURS * 3600000) };
 }
-export const cookieOptions = () => ({ httpOnly: true, secure: config.secureCookies, sameSite: 'strict', path: '/api', maxAge: PASS_HOURS * 3600000 });
+export const cookieOptions = () => ({ httpOnly: true, secure: config.secureCookies, sameSite: 'strict', path: '/', maxAge: PASS_HOURS * 3600000 });
 
 // The team member a pass belongs to, or null (expired, tampered, code changed since, slot revoked, another account)
 export async function readPass(token, user) {
