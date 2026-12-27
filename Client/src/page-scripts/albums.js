@@ -3640,10 +3640,13 @@ export default function start() {
       sortPhotos(a);   // in the order chosen on this device
     }
     async function fetchAlbum(a) {
-      // (your own changes reload the album too: the live check takes its next stamp afresh, so they aren't announced)
-      if (a === albumLiveFor) albumLiveVersion = null;
       const load = (a._load = (a._load || 0) + 1);   // a newer load replaces any pages still on their way
       const result = await momentoApi(albumUrl(a, { limit: PAGE }));
+      if (load < a._loaded) return;   // a newer load answered first: this older answer would bring deleted photos back
+      a._loaded = load;
+      // This answer can be older than what the live check has shown since it was asked for: the next check takes its
+      // stamp afresh and asks for everything since this answer
+      if (a === albumLiveFor) albumLiveVersion = null;
       Object.assign(a, fromStore(result.album));
       a._head = JSON.stringify(result.album);
       showChecks(a, result.checks || []);
@@ -3671,6 +3674,9 @@ export default function start() {
       for (const p of rest) if (!have.has(p.id) && !gone.has(p.id)) { have.add(p.id); server.push(p); }
       a._gone = null;
       a._complete = true;
+      // A photo deleted for good while the pages were coming in only shows in the count, which can be checked from now
+      // on: the next live check looks again
+      if (a === albumLiveFor) albumLiveVersion = null;
       const onId = viewer.open ? current()?.id : null;
       setPhotos(a, server);
       if (M.a === a && albumModal.open) redrawKeepingPlace(a, onId);
@@ -3685,9 +3691,10 @@ export default function start() {
       showChecks(a, changes.checks || head.checks || []);
       const headNow = JSON.stringify(head.album), headSame = headNow === a._head;
       a._head = headNow;
-      // (the last photo changed is always sent again, so "nothing new" is: the same album details, no removals, and
-      // every photo the same)
-      const same = headSame && !changes.removed.length && changes.photos.every((p) => { const had = a.photoItems.find((x) => x.id === p.id); return had && JSON.stringify({ ...had, _o: undefined }) === JSON.stringify({ ...p, _o: undefined }); });
+      // (the last photo changed is always sent again, so "nothing new" is: the same album details, no removals, the same
+      // count, and every photo the same)
+      const countSame = !a._complete || !Number.isFinite(changes.total) || changes.total === a.photoItems.length;
+      const same = headSame && !changes.removed.length && countSame && changes.photos.every((p) => { const had = a.photoItems.find((x) => x.id === p.id); return had && JSON.stringify({ ...had, _o: undefined }) === JSON.stringify({ ...p, _o: undefined }); });
       a._since = changes.nextSince;
       if (same) return false;
       const gone = new Set(changes.removed);
