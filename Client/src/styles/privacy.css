@@ -41,3 +41,13 @@
       tr { padding: .5rem 0; border-bottom: 1px solid var(--line); }
       td { border: none; padding: .15rem 0; }
     }
+    /* The long policy: sub-headings, a jump to a section stops a little above it, long addresses wrap */
+    h3 { margin: 1.5rem 0 .5rem; font-size: 1.08rem; line-height: 1.35; }
+    .policy :is(h2, h3) { scroll-margin-top: 1rem; }
+    .policy a { overflow-wrap: anywhere; }
+    .policy #toc + ul { padding-left: 0; list-style: none; }
+    @media (pointer: coarse) { .policy #toc + ul a { display: inline-block; padding-block: 6px; } }
+    .cats td:first-child { white-space: normal; }
+    .cats th:last-child { width: 6.2rem; min-width: 6.2rem; }
+    /* phones show each row as a block with no headings, so "YES" says what it answers */
+    @media (max-width: 560px) { .cats td:last-child::before { content: "Collected: "; color: var(--slate); font-weight: 400; } }
