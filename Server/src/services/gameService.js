@@ -204,18 +204,18 @@ export async function endRound(album, roundId) {
       await GameAward.updateOne({ round: round._id, user: e.user }, { $setOnInsert: { album: album._id, place: i + 1, points: PODIUM[i] } }, { upsert: true });
     }
   }
-  // A competition: keep the top 10, delete the rest (services/contestService.js)
-  if (ended.modifiedCount && round.type === 'contest') await contest.finishContest(round);
   // The winners: saved on the game (for the celebration and the event's wins board) and told they won
   if (ended.modifiedCount) await crownWinners(album, round).catch((err) => console.error(`Game winners failed: ${err.message}`));
+  // A competition: keep the top 10, delete the rest (services/contestService.js)
+  if (ended.modifiedCount && round.type === 'contest') await contest.finishContest(round);
   forget(album._id);
   return GameRound.findById(round._id);
 }
 
-// A competition whose end was cut off halfway (contestService.sweepContests): its clean-up, and its winners if nobody was told yet
+// A competition whose end was cut off halfway (contestService.sweepContests): its winners if they weren't saved, and its clean-up
 export async function finishEnded(album, round) {
+  await crownWinners(album, round).catch((err) => console.error(`Game winners failed: ${err.message}`));
   await contest.finishContest(round);
-  if (!round.podium) await crownWinners(album, round).catch((err) => console.error(`Game winners failed: ${err.message}`));
   forget(album._id);
 }
 
@@ -246,14 +246,16 @@ export function rankPlaces(totals, top = 3) {
   return rows.map(([user, points]) => ({ user, points, place: 1 + rows.filter(([, p]) => p > points).length }))
     .filter((r) => r.place <= top).slice(0, 12);
 }
-// A poll is a vote, not a contest: nobody wins it
+// A poll is a vote, not a contest: nobody wins it. Saved once, and told once; nobody is told about a game from days ago
 async function crownWinners(album, round) {
   if (round.type === 'poll') return;
   const fresh = await GameRound.findById(round._id).lean();
+  if (fresh.podium) return;
   const places = rankPlaces(await roundPoints(fresh));
   const names = new Map((await User.find({ _id: { $in: places.map((p) => p.user) } }, 'name').lean()).map((u) => [String(u._id), firstOf(u.name)]));
   const podium = places.map((p) => ({ user: new mongoose.Types.ObjectId(p.user), name: names.get(p.user) || 'Guest', points: p.points, place: p.place }));
-  await GameRound.updateOne({ _id: round._id }, { $set: { podium } });
+  const saved = await GameRound.updateOne({ _id: round._id, podium: { $exists: false } }, { $set: { podium } });
+  if (!saved.modifiedCount || fresh.endedAt < Date.now() - contest.WINNERS_HOURS * 3600000) return;
   const { notify } = await import('./notifyService.js');
   for (const w of podium.filter((p) => p.place === 1)) {
     await notify({ user: w.user, type: 'game-won', album: album._id, game: round._id, gameTitle: fresh.title });

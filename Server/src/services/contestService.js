@@ -23,7 +23,7 @@ import { sanitizePhoto } from './imageService.js';
 import { saveFile, removeFile, openPhoto } from './storageService.js';
 import { assertAllowed } from './nsfwService.js';
 
-export const KEEP_TOP = 10, MIN_FINALISTS = 5, MAX_FINALISTS = 7, CONTEST_HOURS = 24, FINISH_AFTER_MIN = 10, SHORTLIST_MAX_LEVEL = 75;
+export const KEEP_TOP = 10, MIN_FINALISTS = 5, MAX_FINALISTS = 7, CONTEST_HOURS = 24, FINISH_AFTER_MIN = 10, WINNERS_HOURS = 48, SHORTLIST_MAX_LEVEL = 75;
 
 export function readContest(b) {
   const maxEntries = b.maxEntries === undefined ? 1 : Number(b.maxEntries);
@@ -76,8 +76,13 @@ export async function withdraw(album, user, roundId, entryId) {
   forgetGames(album._id);
   return { ok: true };
 }
+// Returns the entries whose files are really gone (storage can refuse)
 async function dropFiles(entries) {
-  await Promise.allSettled(entries.flatMap((e) => [e.key && removeFile(e.key), e.thumbKey && removeFile(e.thumbKey)].filter(Boolean)));
+  const gone = await Promise.all(entries.map(async (e) => {
+    const done = await Promise.allSettled([e.key && removeFile(e.key), e.thumbKey && removeFile(e.thumbKey)]);
+    return done.every((r) => r.status === 'fulfilled');
+  }));
+  return entries.filter((e, i) => gone[i]);
 }
 
 // ---- The shortlist ----
@@ -161,7 +166,8 @@ export async function setPodium(album, roundId, body = {}) {
 }
 
 // ---- The end: delete all but the top 10, which are moved to minigames-top10/ and marked kept ----
-// Safe to run again after a stop at any point: it then does what is left.
+// Safe to run again after a stop at any point: it then does what is left. A photo that can't be moved or deleted doesn't
+// hold up the others: its entry stays as it is, and the error comes at the end.
 export async function finishContest(round) {
   const entries = await ContestEntry.find({ round: round._id });
   const podium = (round.settings.podium || []).map(String);
@@ -173,30 +179,36 @@ export async function finishContest(round) {
   });
   const keep = ranked.slice(0, KEEP_TOP).filter((e) => (e.level ?? 0) < SHORTLIST_MAX_LEVEL || podium.includes(String(e._id)));
   const drop = ranked.filter((e) => !keep.includes(e));
-  // The rest first, so a problem with a kept photo never leaves these behind
-  await dropFiles(drop);
-  await ContestEntry.deleteMany({ _id: { $in: drop.map((e) => e._id) } });
-  for (const [i, e] of keep.entries()) {
+  // The rest first. An entry goes only once its files have, so one that storage refused to delete is tried again
+  const gone = await dropFiles(drop);
+  await ContestEntry.deleteMany({ _id: { $in: gone.map((e) => e._id) } });
+  let failed = gone.length < drop.length ? new Error(`${drop.length - gone.length} photos could not be deleted`) : null;
+  const keepOne = async (i, e) => {
     const key = `minigames-top10/${round.album}/${round._id}/${e._id}.jpg`, thumbKey = `${key}.thumb.webp`;
     const moves = !e.key.startsWith('minigames-top10/');
     if (moves) {
       await saveFile(key, await streamToBuffer(await openPhoto(e.key)), e.mime || 'image/jpeg');
       await saveFile(thumbKey, await streamToBuffer(await openPhoto(e.thumbKey)), 'image/webp');
     }
-    await ContestEntry.updateOne({ _id: e._id }, { $set: { key, thumbKey, kept: true, rank: i + 1 } });
+    const { matchedCount } = await ContestEntry.updateOne({ _id: e._id }, { $set: { key, thumbKey, kept: true, rank: i + 1 } });
+    if (!matchedCount) await dropFiles([{ key, thumbKey }]);   // removed meanwhile: the new copies go too
     // Only now the first copies (e still has their names): a stop in between leaves two spare files, never an entry without its photo
     if (moves) await dropFiles([e]);
-  }
+  };
+  for (const [i, e] of keep.entries()) await keepOne(i, e).catch((err) => { failed ||= err; });
+  if (failed) throw failed;
   return { kept: keep.length, deleted: drop.length };
 }
 
 // Hourly: competitions still open CONTEST_HOURS after they started are ended (top 10 kept, the rest deleted), and ended
-// ones that still have an entry not marked kept are finished (not in the first minutes: the end may still be running)
+// ones that still have an entry not marked kept, or whose winners were never saved, are finished (not in the first minutes:
+// the end may still be running)
 export async function sweepContests(now = new Date()) {
   const { endRound, finishEnded } = await games();
   const stale = await GameRound.find({ type: 'contest', status: 'live', startedAt: { $lt: new Date(now - CONTEST_HOURS * 3600000) } }).limit(20);
   const open = await ContestEntry.distinct('round', { kept: { $ne: true } });
-  const unfinished = await GameRound.find({ _id: { $in: open }, type: 'contest', status: 'ended', endedAt: { $lt: new Date(now - FINISH_AFTER_MIN * 60000) } }).limit(20);
+  const unfinished = await GameRound.find({ type: 'contest', status: 'ended', endedAt: { $lt: new Date(now - FINISH_AFTER_MIN * 60000) },
+    $or: [{ _id: { $in: open } }, { podium: { $exists: false }, endedAt: { $gt: new Date(now - WINNERS_HOURS * 3600000) } }] }).sort({ endedAt: -1, _id: 1 }).limit(20);
   let ended = 0, finished = 0;
   // One that fails is tried again next hour, and doesn't hold up the others
   const each = async (rounds, run) => {
@@ -238,12 +250,12 @@ export function contestView(round, entries, userId, host, names) {
   };
 }
 
-// The picture of one entry (members of the event; while it's open, only its owner, the host, or once shortlisted)
+// The picture of one entry (members of the event once it's kept in the top 10; before that only its owner, the host, or once shortlisted)
 export async function entryImage(album, roundId, entryId, userId, host, size) {
   if (!mongoose.isValidObjectId(roundId) || !mongoose.isValidObjectId(entryId)) throw new HttpError(404, 'Not found.', 'GAME_NOT_FOUND');
   const [round, e] = await Promise.all([GameRound.findOne({ _id: roundId, album: album._id }).lean(), ContestEntry.findOne({ _id: entryId, round: roundId }).lean()]);
   if (!round || !e) throw new HttpError(404, 'Not found.', 'GAME_NOT_FOUND');
-  const visible = host || String(e.user) === String(userId) || round.status === 'ended'
+  const visible = host || String(e.user) === String(userId) || (round.status === 'ended' && e.kept)
     || (round.settings.finalists || []).some((f) => f.entry === String(e._id)) || (round.settings.podium || []).includes(String(e._id));
   if (!visible) throw new HttpError(404, 'Not found.', 'GAME_NOT_FOUND');
   return size === 'thumb' ? { key: e.thumbKey, mime: 'image/webp' } : { key: e.key, mime: e.mime || 'image/jpeg' };
