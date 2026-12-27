@@ -4,6 +4,7 @@ import { PassThrough } from 'node:stream';
 import { ZipArchive } from 'archiver';
 import mongoose from 'mongoose';
 import { config } from '../config/env.js';
+import { Album } from '../models/Album.js';
 import { Photo } from '../models/Photo.js';
 import { User } from '../models/User.js';
 import { openPhoto, saveStream, removeFile } from './storageService.js';
@@ -136,21 +137,28 @@ async function giveUp(id) {
   } catch (err) { console.error(`Zip email failed: ${err.message}`); }
 }
 
-async function build(id) {
-  const z = await ZipFile.findByIdAndUpdate(id, { status: 'building', $inc: { tries: 1 } }, { returnDocument: 'after' }).populate('album', 'name host group removed');
-  if (!z) return;   // (tidied away meanwhile)
+// The album, when this person may still have its photos: read fresh each time
+async function albumFor(z) {
   const { Membership } = await import('../models/Membership.js');
   const { hasGroupAccess, wasRemoved } = await import('./groupAccess.js');
-  const m = z.album && await Membership.findOne({ album: z.album._id, user: z.user });
-  if (!z.album || wasRemoved(z.user, z.album) || z.expiresAt <= new Date() || !(z.album.host.equals(z.user) ||
-      (m && m.via !== 'group') || await hasGroupAccess(z.user, z.album))) {
+  const album = await Album.findById(z.album, 'name host group removed');
+  if (!album || wasRemoved(z.user, album)) return {};
+  const m = await Membership.findOne({ album: album._id, user: z.user });
+  return album.host.equals(z.user) || (m && m.via !== 'group') || await hasGroupAccess(z.user, album) ? { album, m } : {};
+}
+
+async function build(id) {
+  const z = await ZipFile.findByIdAndUpdate(id, { status: 'building', $inc: { tries: 1 } }, { returnDocument: 'after' });
+  if (!z) return;   // (tidied away meanwhile)
+  const { album, m } = await albumFor(z);
+  if (!album || z.expiresAt <= new Date()) {
     await ZipFile.updateOne({ _id: id }, { status: 'failed' });
     return;
   }
   if (z.tries > MAX_TRIES || (z.resumed || 0) >= 2) { await giveUp(id); return; }
   const excluded = [...(z.hidden || []), ...(m?.hidden || [])];
-  const photos = await Photo.find({ album: z.album._id, _id: { $nin: excluded }, deletedAt: null }, 'storageKey').sort({ createdAt: 1 });
-  const key = `zips/${z.album._id}/${z.token}.zip`;
+  const photos = await Photo.find({ album: album._id, _id: { $nin: excluded }, deletedAt: null }, 'storageKey').sort({ createdAt: 1 });
+  const key = `zips/${album._id}/${z.token}.zip`;
   const body = new PassThrough();
   const saving = saveStream(key, body, 'application/zip');
   try {
@@ -158,6 +166,12 @@ async function build(id) {
     zip.pipe(body);
     await fillZip(zip, photos, new Promise((_, stop) => saving.catch(stop)));
     await saving;
+    // (a big album takes a while: removed, or the album deleted, meanwhile? Then no email and no file)
+    if (!(await albumFor(z)).album) {
+      await ZipFile.updateOne({ _id: z._id }, { status: 'failed' });
+      await removeFile(key).catch((err) => console.error(`Zip not removed: ${err.message}`));
+      return;
+    }
     await ZipFile.updateOne({ _id: z._id }, { status: 'ready', key, photos: photos.length });
   } catch (err) {
     body.destroy();
@@ -166,8 +180,8 @@ async function build(id) {
     throw err;
   }
   const user = await User.findById(z.user, 'name email');
-  const link = `${config.publicUrl}/api/albums/${z.album._id}/zip/${z.token}`;
-  if (user) await sendEmail({ to: user.email, subject: `Your download of ${z.album.name} is ready`, html: zipReadyHtml(user, z.album.name, photos.length, link) })
+  const link = `${config.publicUrl}/api/albums/${album._id}/zip/${z.token}`;
+  if (user) await sendEmail({ to: user.email, subject: `Your download of ${album.name} is ready`, html: zipReadyHtml(user, album.name, photos.length, link) })
     .catch((err) => console.error(`Zip email failed: ${err.message}`));
 }
 
