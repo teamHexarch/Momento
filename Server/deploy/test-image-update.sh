@@ -12,7 +12,7 @@ digest() { docker pull -q "$1" > /dev/null; docker image inspect -f '{{index .Re
 
 # ---- The real API builds and loads on the newest Node, the way image-update.sh tries it ----
 docker build -q --build-arg NODE_IMAGE=node:24-bookworm-slim -t momento-real . > /dev/null
-check "the real API loads" "docker run --rm -e JWT_SECRET=only-for-this-test-0123456789-0123456789 -e MONGODB_URI=mongodb://127.0.0.1:1/x \
+check "the real API loads, with the limits docker-compose.yml sets" "docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges:true --tmpfs /tmp:size=64m,noexec -e JWT_SECRET=only-for-this-test-0123456789-0123456789 -e MONGODB_URI=mongodb://127.0.0.1:1/x \
   momento-real node --input-type=module -e \"await import('./src/app.js'); process.exit(0)\""
 
 # ---- A small server with the real deploy folder ----
@@ -52,6 +52,12 @@ caddy_now() { docker compose exec -T caddy caddy version | cut -d' ' -f1; }
 answers() { curl -fs -H 'Host: api.test' http://127.0.0.1/api/health | grep -q '"ok":true' && curl -fs http://127.0.0.1/ | grep -q home; }
 
 start "A=1"
+# ---- The containers' limits (docker-compose.yml, W-22) ----
+check "the API's own files can't be changed" '! docker compose exec -T api sh -c "echo x > /app/x" 2> /dev/null'
+check "the API can write to /tmp and the photo folder" 'docker compose exec -T api sh -c "echo x > /tmp/x && echo x > /app/uploads/x"'
+check "the API has no powers and can't gain any" 'docker compose exec -T api sh -c "grep -Eq ^CapBnd:.0+$ /proc/1/status && grep -Eq ^NoNewPrivs:.1 /proc/1/status"'
+check "Caddy's own files can't be changed" '! docker compose exec -T caddy sh -c "echo x > /etc/x" 2> /dev/null'
+check "Caddy has only the power to use ports 80 and 443" 'docker compose exec -T caddy sh -c "grep -Eq ^CapBnd:.0*400$ /proc/1/status && grep -Eq ^NoNewPrivs:.1 /proc/1/status"'
 n="$(node_now)"; c="$(caddy_now)"
 bash image-update.sh | tee /tmp/out
 check "both moved on (Node $n to $(node_now), Caddy $c to $(caddy_now))" '[ "$(node_now)" != "$n" ] && [ "$(caddy_now)" != "$c" ]'
