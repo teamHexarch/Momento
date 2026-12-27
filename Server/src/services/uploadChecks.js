@@ -183,8 +183,11 @@ export async function processCheck(step, infer = classify, only, ages = minorsCh
   try {
     if (!step) {
       // The last stop, whoever or whatever approved it: staff refused this file because someone in it may be under 18
-      if ((await staffSawMinor(job.hash)).size) {
-        await decline(job, owns, { reason: 'Staff refused this file: someone in it may be under 18', minor: true });
+      // (or a closer look said so while this one was being approved)
+      const d = await ModerationDecision.findById(job._id, 'minor secondLook.minor').lean();
+      const seen = d?.minor || d?.secondLook?.minor;
+      if (seen || (await staffSawMinor(job.hash)).size) {
+        await decline(job, owns, { reason: seen ? 'A closer look found that someone in it may be under 18' : 'Staff refused this file: someone in it may be under 18', minor: true });
         await ModerationDecision.updateOne({ _id: job._id }, { $set: { status: 'upheld' } });
       } else await publish(job);
       return true;
@@ -333,14 +336,27 @@ export async function secondLook(checkId) {
 // look'), unless someone in it may be under 18 (either look); otherwise what it found is kept for staff. True when it
 // published.
 export async function secondLookDecides(checkId, { userId } = {}) {
+  // Refused with no answer about ages (the check couldn't run, or it's from before they were asked): that stays so, whatever
+  // a later look says. Uploading the photo again has it checked from the start
   const known = await ModerationDecision.findById(checkId, 'hash minor secondLook').lean();
-  if (known?.minor || known?.secondLook?.minor || (known && (await staffSawMinor(known.hash)).size)) return false;
+  if (!known || known.minor !== false || known.secondLook?.minor || (await staffSawMinor(known.hash)).size) return false;
+  // One closer look at a time: two could disagree about someone's age after one of them published the photo
+  const now = new Date(), until = new Date(now.getTime() + 5 * 60000);
+  const mineToLook = await ModerationDecision.updateOne({ _id: checkId, $or: [{ lookingUntil: null }, { lookingUntil: { $lt: now } }] }, { $set: { lookingUntil: until } });
+  if (!mineToLook.modifiedCount) return false;
+  try { return await lookAgain(checkId, userId); }
+  finally { await ModerationDecision.updateOne({ _id: checkId, lookingUntil: until }, { $unset: { lookingUntil: 1 } }); }
+}
+async function lookAgain(checkId, userId) {
   const look = await secondLook(checkId);
   if (!look) return false;
   const record = { level: look.level, labels: look.labels, ...(look.ages && { ages: look.ages, minor: look.minor }), at: new Date() };
   const mine = userId ? { user: userId } : {};
+  // What an earlier look found is only ever replaced by something as strict: "may be under 18" by nothing else, "age not
+  // known" (or level 100, whose ages aren't asked) not by an adult answer. Part of the write itself, so nothing slips between
+  const asStrict = look.minor ? {} : look.minor === false ? { $or: [{ secondLook: null }, { 'secondLook.minor': false }] } : { 'secondLook.minor': { $ne: true } };
   if (rekognition.actionOf(look.level) === 'publish' && !look.minor) {
-    const allowed = await ModerationDecision.findOneAndUpdate({ _id: checkId, ...mine, status: { $in: ['final', 'review-requested'] } },
+    const allowed = await ModerationDecision.findOneAndUpdate({ _id: checkId, ...mine, ...asStrict, minor: false, status: { $in: ['final', 'review-requested'] } },
       { $set: { status: 'allowed', reviewer: 'Automatic second look', reviewedAt: new Date(), secondLook: record } });
     if (allowed) {
       await UploadCheck.updateOne({ _id: checkId, state: { $in: ['rejected', 'review'] } }, { $set: { state: 'publish', attempts: 0, due: new Date() },
@@ -349,7 +365,7 @@ export async function secondLookDecides(checkId, { userId } = {}) {
       return true;
     }
   }
-  await ModerationDecision.updateOne({ _id: checkId, ...mine }, { $set: { secondLook: record } });
+  await ModerationDecision.updateOne({ _id: checkId, ...mine, ...asStrict }, { $set: { secondLook: record } });
   // Level 100 now: final, as when the first look finds it
   if (look.level === 100) await UploadCheck.updateOne({ _id: checkId, ...mine }, { $set: { explicit: true } });
   return false;
