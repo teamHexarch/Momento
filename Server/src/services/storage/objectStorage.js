@@ -80,6 +80,15 @@ export function objectStorage({ name, label, client, bucket, keyHint, cdn }) {
       const out = await client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, Delimiter: '/' }));
       return (out.CommonPrefixes || []).map((p) => p.Prefix);
     },
+    async list({ after = '', most = 1000 }) {
+      const files = [];
+      while (files.length < most) {
+        const page = await client.send(new ListObjectsV2Command({ Bucket: bucket, StartAfter: files.at(-1)?.key || after || undefined, MaxKeys: Math.min(1000, most - files.length) }));
+        files.push(...(page.Contents || []).map((o) => ({ key: o.Key, at: o.LastModified })));
+        if (!page.IsTruncated) break;
+      }
+      return files;
+    },
     // ---- Direct uploads (audit B3): the browser puts the file straight into the bucket ----
     // A signed PUT link for one file, good for `seconds`. S3 itself checks the file's SHA-256 (the signed
     // x-amz-checksum-sha256 header, which the browser must send as given), so what arrives is exactly the file the

@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import zlib from 'node:zlib';
-import { promisify } from 'node:util';
+import { PassThrough, Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { config } from '../config/env.js';
 import { Album } from '../models/Album.js';
 import { Membership } from '../models/Membership.js';
@@ -9,7 +10,7 @@ import { Photo } from '../models/Photo.js';
 import { User } from '../models/User.js';
 import { sendEmail } from './emailService.js';
 import { closingHtml, recapHtml } from './emailTemplates.js';
-import { saveFile, listFolders, removePrefix } from './storageService.js';
+import { saveFile, saveStream, listFolders, removePrefix } from './storageService.js';
 import { unsubscribeUrl } from '../controllers/privacyController.js';
 import { notify } from './notifyService.js';
 import { alert } from './securityAlerts.js';
@@ -22,7 +23,6 @@ import { alert } from './securityAlerts.js';
 //  - A daily backup of the database, kept 14 days, plus one per month for a year (in the photo bucket)
 
 const HOUR = 3600000, DAY = 24 * HOUR;
-const gzip = promisify(zlib.gzip);
 
 // Who is in an album (members, and the people in its friend group)
 async function peopleIn(album) {
@@ -243,14 +243,34 @@ async function writeBackup(now, day) {
   let docs = 0;
   const vault = await backupStore();
   const put = vault ? (key, body, type) => vault.save(key, body, type) : saveFile;
-  for (const name of names) {
-    const lines = [];
-    for await (const d of db.collection(name).find({})) { lines.push(EJSON.stringify(d, { relaxed: false })); docs++; }
-    const file = await gzip(Buffer.from(lines.join('\n')));
-    await put(`backups/day-${day}/${name}.jsonl.gz`, file, 'application/gzip');
-    await put(`backups/month-${month}/${name}.jsonl.gz`, file, 'application/gzip');
+  const putStream = vault ? (key, body, type) => vault.saveStream(key, body, type) : saveStream;
+  const folders = [`backups/day-${day}`, `backups/month-${month}`];
+  // One line per document, no line break at the end
+  async function* lines(name) {
+    let first = true;
+    for await (const d of db.collection(name).find({})) {
+      yield (first ? '' : '\n') + EJSON.stringify(d, { relaxed: false });
+      first = false; docs++;
+    }
   }
-  await put(`backups/day-${day}/_info.json`, Buffer.from(JSON.stringify({ at: now, collections: names, documents: docs }, null, 2)), 'application/json');
+  // Read, compressed and stored a little at a time (W-16): a big collection never has to fit in memory. Both copies are
+  // written from one reading; when either fails, or the reading does, all of it stops and the backup counts as failed
+  for (const name of names) {
+    const zip = zlib.createGzip();
+    const copies = folders.map(() => new PassThrough().on('error', () => {}));
+    for (const copy of copies) zip.pipe(copy);
+    const work = [pipeline(Readable.from(lines(name)), zip), ...copies.map((copy, i) => putStream(`${folders[i]}/${name}.jsonl.gz`, copy, 'application/gzip'))];
+    try { await Promise.all(work); }
+    catch (err) {
+      for (const s of [zip, ...copies]) s.destroy(err);
+      await Promise.allSettled(work);
+      throw err;
+    }
+  }
+  // Last: it says the backup is complete (restoreBackup.js needs it). Until 27 Dec 2026 only the day's copy had one, so
+  // restoring a month's copy from before then needs the day's _info.json put beside it
+  const info = Buffer.from(JSON.stringify({ at: now, collections: names, documents: docs }, null, 2));
+  for (const folder of folders) await put(`${folder}/_info.json`, info, 'application/json');
   // In the separate backup bucket, old backups are expired by the bucket's own lifecycle rule (the server's key there
   // can only add files), so nothing more to do here
   if (vault) return { collections: names.length, documents: docs, bucket: config.aws.backupBucket };
@@ -259,10 +279,10 @@ async function writeBackup(now, day) {
   // Daily backups go after BACKUP_DAYS days. The older weekday folders (day-Mon … day-Sun, before 2026-11-25) go once
   // a week of dated ones exists, so there's never a gap.
   const firstKept = new Date(Date.parse(day) - (BACKUP_DAYS - 1) * DAY).toISOString().slice(0, 10);
-  const folders = await listFolders('backups/');
-  const dated = folders.filter((f) => /backups\/day-\d{4}-\d{2}-\d{2}\/$/.test(f)).length;
+  const kept = await listFolders('backups/');
+  const dated = kept.filter((f) => /backups\/day-\d{4}-\d{2}-\d{2}\/$/.test(f)).length;
   let expired = 0, expiredDays = 0;
-  for (const folder of folders) {
+  for (const folder of kept) {
     const m = /backups\/month-(\d{4}-\d{2})\/$/.exec(folder);
     if (m && m[1] < oldest) { await removePrefix(folder); expired++; }
     const d = /backups\/day-(\d{4}-\d{2}-\d{2})\/$/.exec(folder);
@@ -289,6 +309,7 @@ export async function runJobs() {
   await step('host feedback', async () => (await import('./betaMetrics.js')).hostFeedback());
   await step('beta numbers', async () => (await import('./betaMetrics.js')).weeklyBetaEmail());
   await step('orphans', () => orphans());
+  await step('unused files', async () => (await import('./orphanFiles.js')).orphanFiles());
   await step('unused data', async () => (await claimDaily('retention', new Date())) ? (await import('./retention.js')).retention() : null);
   // Link-preview pictures used to be kept under og/ in storage, and stayed after their photo was deleted (audit M8).
   // Nothing is saved there any more; what's left goes (looked at once a day)

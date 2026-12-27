@@ -392,7 +392,13 @@ Every hour (src/services/jobs.js), each job claiming its work first so nothing h
   `node scripts/restoreBackup.js day-2026-11-25` (shows what's in it). It reads `BACKUP_BUCKET` with its own
   read-only key (`BACKUP_READ_ACCESS_KEY_ID` / `BACKUP_READ_SECRET_ACCESS_KEY`). The restore test:
   `--apply --into momento-restore-test --check --drop` (a spare database, counts checked, then deleted);
-  `--apply --into-live` replaces the live data.
+  `--apply --into-live` replaces the live data. (A month's copy made before 27 Dec 2026 has no `_info.json`: copy the one from
+  that month's last day beside it first.)
+- **Counting unused files** (`src/services/orphanFiles.js`), once a day: files in the photo storage that nothing in the database
+  points to. The log says how many (`Job unused files: {"looked":…,"unused":…,"removed":0}`); they are only removed with
+  `ORPHAN_FILES_DELETE=on`, at most 500 a day, when older than 7 days (`ORPHAN_FILES_DAYS`, at least 2). Files of legal holds,
+  backups, albums with an open report, and any name Momento doesn't make itself are never touched. Look at the counts for a
+  week or two before switching it on.
 
 Every 6 hours: photos more than 30 days in the Recently deleted bin are removed for good.
 
@@ -409,7 +415,7 @@ Other things to know:
 - 5 wrong passwords in 15 minutes from one address (IP) stop that address for that account until the 15 minutes are up; 30 from everywhere together stop all of them (`services/loginGuard.js`). Resetting the password lifts it. The owner, somewhere else, isn't locked out by a stranger's tries.
 - The counts behind the login, code and email limits are in the database (`ratecounts`, hashes only), so a restart doesn't forget them.
 - `/api/health` answers 200 only when the database is reachable, so an uptime check catches real outages.
-- `npm test` runs every test (no settings or real data needed). `npm run clean:old-data` shows what's left
+- `npm test` runs every test in the repository (no settings or real data needed); `npm test -- testPaging` runs one. `npm run clean:old-data` shows what's left
   of the old chat, comments and email invites in the database; add `-- --apply` to remove it.
 
 ## Security and privacy
@@ -469,7 +475,7 @@ uploaded again anywhere) and, for copyright, give the uploader a strike: 3 strik
 | `zipfiles` (+ S3 `zips/`) | album downloads | 3 days; account deletion |
 | `auditlogs` | security events: account id, hashed IP, request id (no names or emails) | 2 years |
 | `takedowns` | file fingerprint, notice text, uploader id | kept (legal record) |
-| S3 `backups/` | copies of all of the above | daily: 7 days; monthly: 12 months |
+| S3 `backups/` | copies of all of the above | daily: 14 days; monthly: 12 months |
 | Amazon SES, Google (sign-in, reCAPTCHA), web push services | email addresses as emails are sent; Google sign-in data | their own policies |
 
 **Your rights**: `GET /api/auth/me/export` downloads everything; `DELETE /api/auth/me` deletes it. Deletion
