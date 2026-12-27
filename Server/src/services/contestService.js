@@ -173,12 +173,14 @@ export async function finishContest(round) {
   const drop = ranked.filter((e) => !keep.includes(e));
   for (const [i, e] of keep.entries()) {
     const key = `minigames-top10/${round.album}/${round._id}/${e._id}.jpg`, thumbKey = `${key}.thumb.webp`;
-    if (!e.key.startsWith('minigames-top10/')) {
+    const moves = !e.key.startsWith('minigames-top10/');
+    if (moves) {
       await saveFile(key, await streamToBuffer(await openPhoto(e.key)), e.mime || 'image/jpeg');
       await saveFile(thumbKey, await streamToBuffer(await openPhoto(e.thumbKey)), 'image/webp');
-      await dropFiles([e]);
     }
     await ContestEntry.updateOne({ _id: e._id }, { $set: { key, thumbKey, kept: true, rank: i + 1 } });
+    // Only now the first copies (e still has their names): a stop in between leaves two spare files, never an entry without its photo
+    if (moves) await dropFiles([e]);
   }
   await dropFiles(drop);
   await ContestEntry.deleteMany({ _id: { $in: drop.map((e) => e._id) } });
