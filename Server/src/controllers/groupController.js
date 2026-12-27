@@ -91,17 +91,18 @@ async function ownerOf(req) {
 
 // A group as its members see it: people, invites still waiting, and the shared albums
 const view = async (group, userId) => (await views([group], userId))[0];
-// Several at once: the same few queries however many groups there are (audit BE-13)
+// Several at once: the same few queries however many groups there are (audit BE-13). Each sort ends with _id: rows with
+// the same time, date or name have no fixed order without it, and a list and one group alone could differ
 async function views(groups, userId) {
   if (!groups.length) return [];
   const ids = groups.map((g) => g._id);
   const [members, invites, albums, owned] = await Promise.all([
-    GroupMember.find({ group: { $in: ids } }).sort({ createdAt: 1 }).populate('user', AVATAR_FIELDS),
-    GroupInvite.find({ group: { $in: ids }, expiresAt: { $gt: new Date() } }).sort({ createdAt: 1 }).populate('invitedBy', 'name'),
+    GroupMember.find({ group: { $in: ids } }).sort({ createdAt: 1, _id: 1 }).populate('user', AVATAR_FIELDS),
+    GroupInvite.find({ group: { $in: ids }, expiresAt: { $gt: new Date() } }).sort({ createdAt: 1, _id: 1 }).populate('invitedBy', 'name'),
     // (an album whose host removed this person isn't shown to them)
-    Album.find({ group: { $in: ids }, removed: { $ne: userId } }).sort({ date: -1 }),
+    Album.find({ group: { $in: ids }, removed: { $ne: userId } }).sort({ date: -1, _id: -1 }),
     // Who each group's owner removed, for the owner only: they can allow them back
-    User.find({ _id: { $in: groups.filter((g) => g.owner?.equals(userId)).flatMap((g) => g.removed || []) } }, AVATAR_FIELDS).sort({ name: 1 }),
+    User.find({ _id: { $in: groups.filter((g) => g.owner?.equals(userId)).flatMap((g) => g.removed || []) } }, AVATAR_FIELDS).sort({ name: 1, _id: 1 }),
   ]);
   const summaries = new Map((await albumSummaries(albums, userId)).map((a) => [String(a.id), a]));
   const of = (rows, group) => rows.filter((r) => r.group.equals(group._id));
@@ -177,7 +178,7 @@ export async function deleteGroupsOf(user) {
 
 // Your groups, and invites waiting for you
 export async function list(req, res) {
-  const mine = await GroupMember.find({ user: req.user._id }).sort({ createdAt: 1 });
+  const mine = await GroupMember.find({ user: req.user._id }).sort({ createdAt: 1, _id: 1 });
   const groups = await Group.find({ _id: { $in: mine.map((m) => m.group) } });
   const order = new Map(mine.map((m, i) => [String(m.group), i]));
   groups.sort((a, b) => order.get(a.id) - order.get(b.id));
