@@ -124,7 +124,8 @@ questions and prompts 160. (Server/src/utils/text.js `LIMITS`.)
   `403 may-be-minor` when someone may be under 18, or a refused photo's ages were never read (`…/preview` answers the
   same; an album photo held at level 25 or 50 can still be seen and approved),
   `400 level-100-locked` when either look found level 100, and `409 view-first` for a refused photo until that person has
-  loaded `…/preview`. `GET /api/admin/moderation` says so beforehand (`cannotApprove`, `viewFirst`). `allow: false`
+  loaded `…/preview`, then `409 reveal-first` until they have pressed Reveal (`POST …/reveal`, noted for that person, photo and
+  file). `409 checked-again`: a closer look ended at that moment; load the list again. `GET /api/admin/moderation` says so beforehand (`cannotApprove`, `viewFirst`). `allow: false`
   works until the photo is approved (then `409`). Refusing with `possible-minor` is for good: every later `allow: true` for
   that file, in any album, gets `403 may-be-minor`, and `reasons` keeps it after another refusal.
 
@@ -262,6 +263,7 @@ Paths are full paths. Generated from the server's route files on 2026-11-25; reg
 | GET | /api/admin/moderation |
 | GET | /api/admin/moderation-status |
 | GET | /api/admin/moderation/:id/preview |
+| POST | /api/admin/moderation/:id/reveal |
 | GET | /api/admin/moderation/:id |
 | POST | /api/admin/moderation/:id |
 | GET | /api/admin/switches |

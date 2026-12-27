@@ -55,6 +55,7 @@ adminRoutes.post('/users/:id/unsuspend', admin.unsuspend);
 adminRoutes.get('/moderation', admin.decisions);
 adminRoutes.get('/moderation-status', admin.moderationStatus);
 adminRoutes.get('/moderation/:id/preview', admin.moderationPreview);
+adminRoutes.post('/moderation/:id/reveal', admin.reveal);
 adminRoutes.get('/moderation/:id', admin.decisionStatus);
 adminRoutes.post('/moderation/:id', admin.decide);
 // The emergency controls: owners only (security audit M7); everyone on the team can see how they're set

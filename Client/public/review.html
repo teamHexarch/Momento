@@ -741,7 +741,9 @@
       'may-be-minor': 'Someone in this photo may be under 18, or their age couldn’t be checked, so it can’t be seen or approved. Keep it private.',
       'level-100-locked': 'The automatic check found level 100 here, so it isn’t shown and can’t be approved. Keep it private, or hold it for police.' };
     const loaded = (it) => $('photo').dataset.id === it.id && !$('photo').classList.contains('is-loading');
-    const whyNot = (it) => NEVER[it.cannotApprove] || (it.viewFirst && !loaded(it) ? 'The photo has to finish loading before you can approve it.' : '');
+    const revealedIds = new Set();   // refused photos you pressed Reveal on, once the server has noted it
+    const whyNot = (it) => NEVER[it.cannotApprove] || (it.viewFirst && !loaded(it) ? 'The photo has to finish loading before you can approve it.'
+      : it.viewFirst && !revealedIds.has(it.id) ? 'Press Reveal and look at the photo before you approve it.' : '');
 
     for (const [value, word, meaning, group] of LEVELS) {
       const b = document.createElement('button');
@@ -811,7 +813,21 @@
       $('revealLabel').textContent = revealed ? 'Blur again' : 'Reveal photo';
       $('whyShot').querySelector('img')?.classList.toggle('is-blurred', !revealed);
     }
-    const toggleReveal = () => { if (!$('photo').getAttribute('src')) return; revealed = !revealed; showReveal(); };
+    const toggleReveal = () => { if (!$('photo').getAttribute('src')) return; revealed = !revealed; showReveal(); if (revealed) noteReveal(items[index]); };
+    // The server notes who revealed which refused photo: it can't be approved without that (adminController.reveal)
+    async function noteReveal(it, again = true) {
+      if (!it?.viewFirst || revealedIds.has(it.id)) return;
+      try {
+        await momentoApi('/api/admin/moderation/' + encodeURIComponent(it.id) + '/reveal', momentoJson('POST', {}));
+        revealedIds.add(it.id);
+      } catch (err) {
+        if (isDevEnd(err)) return lockOut(err.message);
+        // (pressed the moment the photo appeared, before the server had noted that it was sent)
+        if (err.code === 'view-first' && again) { await new Promise((r) => setTimeout(r, 400)); return noteReveal(it, false); }
+        if (items[index] === it) { revealed = false; showReveal(); say(err.message); }
+      }
+      if (items[index] === it) render();
+    }
 
     const fmt = (d) => new Date(d).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
     const today = () => new Date().toLocaleDateString('en-CA', { timeZone: TZ });
@@ -1106,7 +1122,9 @@
         if (isDevEnd(err)) { if ($('whyPop').open) back(); return lockOut(err.message); }
         if ([404, 409].includes(err.status) && $('whyPop').open) back();
         if (err.status === 409 && await alreadyReviewed(it.id, true)) return;
-        if (err.code === 'view-first') { previews.delete(it.id); $('photo').dataset.id = ''; }   // (a new pass: loaded again)
+        if (['view-first', 'reveal-first'].includes(err.code)) {   // (a new pass: loaded and revealed again)
+          previews.delete(it.id); revealedIds.delete(it.id); $('photo').dataset.id = ''; revealed = false; showReveal();
+        }
         if (err.status === 404) { notStaff(); return; }
         render();
         // In the pop-up the error shows there (the page's own status line sits behind it)
