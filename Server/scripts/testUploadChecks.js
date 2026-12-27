@@ -176,7 +176,11 @@ try {
   await request('/api/admin/moderation/' + declined.id, 400, staff, 'POST', { allow: true, severity: 100, reasons: ['sexual-act'] });
   await request('/api/admin/moderation/' + declined.id, 400, staff, 'POST', { allow: true, severity: 0, reasons: ['clothed', 'possible-minor'] });
   assert.equal((await ModerationDecision.findById(declined.id)).status, 'review-requested', 'refused reviews change nothing');
-  // Publishing needs only the level
+  // Publishing a refused photo needs a press of Reveal by the person who approves it, and the level
+  await (await request('/api/admin/moderation/' + declined.id + '/preview', 200, staff)).arrayBuffer();
+  await new Promise(r => setTimeout(r, 50));
+  assert.equal((await (await request('/api/admin/moderation/' + declined.id, 409, staff, 'POST', { allow: true, severity: 15 })).json()).code, 'reveal-first');
+  await request('/api/admin/moderation/' + declined.id + '/reveal', 200, staff, 'POST', {});
   const reviewed = await (await request('/api/admin/moderation/' + declined.id, 200, staff, 'POST', { allow: true, severity: 15 })).json();
   assert.deepEqual([reviewed.severity, reviewed.reasons], [15, []]);
   // The thresholds don't move with staff decisions
@@ -216,6 +220,7 @@ try {
   await request('/api/admin/moderation/' + first.id, 409, staff, 'POST', { allow: true, severity: 15 });   // not looked at yet
   await (await request('/api/admin/moderation/' + first.id + '/preview', 200, staff)).arrayBuffer();
   await new Promise(r => setTimeout(r, 50));
+  await request('/api/admin/moderation/' + first.id + '/reveal', 200, staff, 'POST', {});
   await request('/api/admin/moderation/' + first.id, 200, staff, 'POST', { allow: true, severity: 15 });
   const { album: other } = await (await request('/api/albums', 201, cookie, 'POST', { kind: 'album', name: 'Second album', date: today })).json();
   const again = await (await request('/api/albums/' + other.id + '/photos', 201, cookie, 'POST', sameForm())).json();
