@@ -22,7 +22,7 @@ import { ADMIN_PLANS } from './plans.js';
 const OLD_COOKIE = 'momento_session';
 export const SESSION_COOKIE = config.secureCookies ? '__Host-momento_session' : OLD_COOKIE;
 export const MAX_SESSIONS = 3;
-// Accounts on the 'admin' plan (every account since 2026-11-10) and 'staff' have no device limit. Unused logins
+// Accounts on the 'admin' and 'staff' plans have no device limit; every new account starts as 'free' (plans.js), with it. Unused logins
 // still end after TOKEN_DAYS, and "sign everyone out" / a password reset ends them all.
 // Neither have the staff team, whatever their plan: the shared staff account (many people use it at once) and each team
 // member's own account.
