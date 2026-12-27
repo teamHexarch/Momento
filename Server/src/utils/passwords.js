@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { HttpError } from './httpError.js';
 
 // Rules for a newly chosen password (sign-up, changing it, the reset link), after the 8-character minimum. Logging in
@@ -26,8 +27,13 @@ a1b2c3d4e5 qwer1234 1234qwer 123qwe123 asdf1234 zxcv1234 abcd1234 1234abcd abc12
 const RUNS = ['01234567890123456789', '98765432109876543210', 'abcdefghijklmnopqrstuvwxyz', 'zyxwvutsrqponmlkjihgfedcba'];
 const LOOKALIKES = { '@': 'a', 4: 'a', 0: 'o', 1: 'i', '!': 'i', 3: 'e', $: 's', 5: 's', 7: 't' };
 
+// The 10,000 most used passwords, from a published list that comes with the server (W-06, ASVS 6.2.4): nothing is asked online
+const listed = fs.readFileSync(new URL('../data/common-passwords.txt', import.meta.url), 'utf8').replaceAll('\r', '');
+const LIST = new Set(listed.slice(listed.indexOf('\n\n') + 2).split('\n').filter(Boolean));
+
 export function isCommonPassword(password) {
-  const p = password.toLowerCase();
+  const p = password.normalize('NFKC').toLowerCase();
+  if (LIST.has(p)) return true;
   if (EXACT.has(p) || /^(.{1,4})\1+$/.test(p) || RUNS.some((run) => run.includes(p))) return true;
   // What's left without the numbers and symbols at either end: as typed, and with P@ssw0rd's lookalikes read as letters
   const core = (s) => s.replace(/^[^a-z]+|[^a-z]+$/g, '');
@@ -39,11 +45,12 @@ export function isCommonPassword(password) {
 // bcrypt reads 72 bytes and ignores the rest, so a longer password would be weaker than it looks (W-11)
 export const MAX_PASSWORD_BYTES = 72;
 
+export const TOO_COMMON = 'That password is one of the most common ones, so it’s easy to guess. Choose another.';
 export function checkNewPassword(password) {
   if (Buffer.byteLength(password) > MAX_PASSWORD_BYTES) {
     throw new HttpError(400, 'Keep your password to 72 characters or fewer. Accented letters and emoji count as more than one.', 'password-too-long');
   }
   if (isCommonPassword(password)) {
-    throw new HttpError(400, 'That password is one of the most common ones, so it’s easy to guess. Choose another.', 'common-password');
+    throw new HttpError(400, TOO_COMMON, 'common-password');
   }
 }

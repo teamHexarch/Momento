@@ -1,11 +1,9 @@
-import { checkNewPassword } from './passwords.js';
+import { checkNewPassword, TOO_COMMON } from './passwords.js';
 // The rules for a new password (audit BE-05, BE-06): signing up, changing it, resetting it. Logging in doesn't use them, so
 // nobody with an older password is locked out.
 import { HttpError } from './httpError.js';
 
 const MIN = 8;
-// bcrypt only looks at the first 72 bytes: anything after them would count for nothing
-const MAX_BYTES = 72;
 
 // The words behind the most common passwords. Each is refused with capitals, look-alikes (p@ssw0rd) and any digits or
 // signs around it (Sunshine99!), so one word here stands for thousands of passwords.
@@ -61,8 +59,8 @@ export function isCommonPassword(password) {
 export function readNewPassword(raw, what = 'your password') {
   const password = String(raw ?? '');
   if (password.length < MIN) throw new HttpError(400, `Use at least ${MIN} characters for ${what}.`);
-  if (Buffer.byteLength(password) > MAX_BYTES) throw new HttpError(400, `Keep ${what} to ${MAX_BYTES} letters or fewer (fewer still with accents, emoji or Chinese).`, 'password-too-long');
-  if (isCommonPassword(password)) throw new HttpError(400, 'That password is too easy to guess. Try a few unrelated words together.', 'common-password');
+  // Length, the published list of common passwords and the first patterns (utils/passwords.js), then the patterns above
   checkNewPassword(password);
+  if (isCommonPassword(password)) throw new HttpError(400, TOO_COMMON, 'common-password');
   return password;
 }
