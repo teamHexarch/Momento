@@ -297,7 +297,7 @@ Each album is **upcoming** before its date, **live** around the day and the day 
 
 ## How accounts work
 
-- Passwords are hashed with bcrypt (cost 12). The login lives in an httpOnly cookie (`momento_session`, a signed JWT, 30 days by default), so page scripts never see the token.
+- Passwords are hashed with bcrypt (cost 12). The login lives in an httpOnly cookie (`__Host-momento_session`, or `momento_session` on plain http, a signed JWT, 7 days from its last use by default), so page scripts never see the token.
 - One account per email. If someone signed up with a password and later uses Google with the same verified email, they get the same account with that provider linked. If that password account never confirmed its email, linking removes the password, because someone else could have registered that address first. The person then signs in with Google. Confirmed accounts keep their password.
 - Signing up with a password emails a 6-digit code (30 minutes, 5 tries); the account is made, confirmed and logged in when the code is typed into the page that asked for it (`src/services/signupService.js`). The answer is the same whether or not the address already has an account: that person gets a "you already have an account" email instead, so sign-up can't be used to find out who uses Momento. Until then only a waiting sign-up is stored (`pendingsignups`, deleted after 24 hours), with hashes of the password, code and token. Logging in with its password asks for the code again. One address gets at most 5 of these emails an hour and 10 a day. Email has to work for anyone to sign up this way.
 - Accounts from before that change may still be unconfirmed: My albums shows them a "Send it again" link (valid 24 hours, single use) until the address is confirmed.
@@ -482,7 +482,7 @@ nothing stored); 13-17 accounts are marked minors and aren't named on the public
 result is kept, never the date.
 
 **Doesn't apply to Momento** (nothing to secure): payments, credits, subscriptions, invoices and tax
-records, idempotency keys, incoming webhooks, AI/LLM spending or vector search, and BaaS row-level
+records, idempotency keys, AI/LLM spending or vector search, and BaaS row-level
 security (Momento uses its own server with MongoDB Atlas).
 
 **To do outside the code** (AWS / Atlas consoles):
@@ -688,6 +688,27 @@ S3 > **Create bucket**: `momento-photos-hexarch`, region Sydney, General purpose
 SES > Identities: `hexarch.org` (Easy DKIM, 3 CNAME records at GoDaddy) and `team@hexarch.org`, both
 **Verified**. Production access **granted**, so it can email anyone. No MAIL FROM domain, no
 Virtual Deliverability Manager, no dedicated IPs.
+
+### Bounced emails and spam complaints
+
+When an email comes back for good (the mailbox doesn't exist) or someone marks one as spam, Amazon tells this server, and that
+address isn't emailed again (`src/services/emailSuppression.js`). Only a fingerprint of the address is kept: a year for a bounce,
+without end for a complaint. Until these steps are done nothing changes: `/api/email/events` answers 404.
+
+1. SNS (region Sydney, the same as SES) > **Topics** > **Create topic**: type **Standard**, name `momento-email`. Copy its **ARN**.
+2. Set how it signs, in CloudShell (the server refuses the older SHA-1 kind):
+   `aws sns set-topic-attributes --topic-arn <ARN> --attribute-name SignatureVersion --attribute-value 2`
+3. In `/opt/momento-config/server.env` add `SES_SNS_TOPIC_ARNS=<ARN>`, then run `sudo momento-update`.
+4. The topic > **Create subscription**: protocol **HTTPS**, endpoint `https://api.hexarch.org/api/email/events`, *Enable raw message
+   delivery* **off**. It turns **Confirmed** by itself in a few seconds (if not: the server's log says why; then **Request confirmation**).
+5. SES > Identities > `hexarch.org` > **Notifications** > *Feedback notifications* > **Edit**: choose the topic for **Bounce** and for
+   **Complaint** (not Delivery). Do the same for `team@hexarch.org`: a domain's setting doesn't cover an address verified by itself.
+6. Try it: SES > `hexarch.org` > **Send test email** > scenario **Bounce**, then **Complaint**. The log says
+   `Email: 1 address won't be emailed again` each time.
+7. Then *Email feedback forwarding* can be turned off on both identities.
+
+Someone's mailbox works again: `sudo docker compose exec api node scripts/unsuppressEmail.js ann@example.com`, and remove the address
+from SES > **Suppression list** too.
 
 ## 3. An access key for the server
 

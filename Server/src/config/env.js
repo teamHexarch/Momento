@@ -87,6 +87,9 @@ export const config = {
     from: env.EMAIL_FROM || '',
     // Where replies go, so "reply to this email" reaches a person
     replyTo: env.EMAIL_REPLY_TO || '',
+    // The Amazon SNS topics that tell this server about bounces and spam complaints (routes/emailEventRoutes.js), by their
+    // full names, comma-separated: arn:aws:sns:ap-southeast-2:<account number>:<name>. Unset: that address is off
+    snsTopics: (env.SES_SNS_TOPIC_ARNS || '').split(',').map((s) => s.trim()).filter((s) => /^arn:aws:sns:[a-z]{2}(-[a-z]+)+-\d:\d{12}:[\w-]{1,256}$/.test(s)),
   },
   // The team inbox for everything people send us (reviews, support messages, photo reports): TEAM_EMAIL, e.g. the
   // team's Gmail (the older SUPPORT_EMAIL works too). services/teamMail.js tags each one so a filter can label it.

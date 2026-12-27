@@ -14,6 +14,7 @@ import { PendingSignup } from '../models/PendingSignup.js';
 import { HttpError } from '../utils/httpError.js';
 import { countHit, hashKey } from '../utils/dbLimit.js';
 import { sendEmail, isEmailConfigured } from './emailService.js';
+import { suppressedFor } from './emailSuppression.js';
 import { signupCodeHtml, alreadyRegisteredHtml } from './emailTemplates.js';
 
 const CODE_MINUTES = 30, MAX_TRIES = 5, KEEP_MS = 86400000, RESEND_MS = 60000;
@@ -58,6 +59,8 @@ const answer = (row, token) => ({ pending: true, signupToken: token, email: row.
 
 export async function startSignup({ email, name, password, age, joinCode, accepted, ip }) {
   await countEmail(email, ip);
+  // (a spam complaint isn't mentioned: it would tell a stranger that someone here uses Momento)
+  if (await suppressedFor(email) === 'bounce') throw new HttpError(422, 'Emails to this address come back to us. Check how it’s written, or use another one.', 'email-bounced');
   const passwordHash = await bcrypt.hash(password, 12);
   const token = newToken(), code = newCode(), now = Date.now();
   const row = new PendingSignup({ tokenHash: sha256(token), email, name, passwordHash, age, joinCode, accepted,
