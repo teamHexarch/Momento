@@ -19,8 +19,12 @@ import { ADMIN_PLANS } from './plans.js';
 // was plain "momento_session" (as it still is on http, where __Host- isn't allowed). Those logins carry on: the first request
 // moves them to the new name (moveSession). Every login made since says so in its token (h), and is refused under the old
 // name; the last older one runs out TOKEN_DAYS after the update.
+// The phone app looks for "momento_session" by name (Momento-Mobile: src/auth/accountList.ts, which allows an upload only when
+// it finds exactly one), so it keeps that name: its logins say "a" in the token, and are refused when a real browser sends
+// them. Those say where a request comes from (Sec-Fetch-Site); the app doesn't, nor does its web view count (wv: Terms, Privacy).
 const OLD_COOKIE = 'momento_session';
 export const SESSION_COOKIE = config.secureCookies ? '__Host-momento_session' : OLD_COOKIE;
+const fromBrowser = (req) => Boolean(req?.headers['sec-fetch-site']) && !/; app\)$|; wv\)/.test(req.headers['user-agent'] || '');
 export const MAX_SESSIONS = 3;
 // Accounts on the 'admin' and 'staff' plans have no device limit; every new account starts as 'free' (plans.js), with it. Unused logins
 // still end after TOKEN_DAYS, and "sign everyone out" / a password reset ends them all.
@@ -69,21 +73,22 @@ export const deviceView = (s, currentId) => ({
   current: !!currentId && (s.id === currentId || s.prev === currentId),
 });
 
-function sign(userId, jti) {
-  const token = jwt.sign({ sub: String(userId), jti, h: 1 }, config.jwtSecret, { algorithm: 'HS256', expiresIn: Math.floor(tokenMs() / 1000), issuer: ISSUER, audience: AUDIENCE });
+function sign(res, userId, jti) {
+  const token = jwt.sign({ sub: String(userId), jti, ...(fromBrowser(res.req) ? { h: 1 } : { a: 1 }) }, config.jwtSecret, { algorithm: 'HS256', expiresIn: Math.floor(tokenMs() / 1000), issuer: ISSUER, audience: AUDIENCE });
   return { token, expiresAt: new Date(jwt.decode(token).exp * 1000) };
 }
 const dropOldCookie = (res) => { if (SESSION_COOKIE !== OLD_COOKIE) res.clearCookie(OLD_COOKIE, cookieOptions()); };
 const setCookie = (res, token) => {
+  if (!fromBrowser(res.req)) return res.cookie(OLD_COOKIE, token, { ...cookieOptions(), maxAge: tokenMs() });
   res.cookie(SESSION_COOKIE, token, { ...cookieOptions(), maxAge: tokenMs() });
   if (res.req?.cookies?.[OLD_COOKIE]) dropOldCookie(res);
 };
 // The same login under the new name. (Its id stays, so if this answer is lost the old cookie simply works again)
-export const moveSession = (res, userId, id) => setCookie(res, sign(userId, id).token);
+export const moveSession = (res, userId, id) => setCookie(res, sign(res, userId, id).token);
 
 export async function startSession(res, user, replacement) {
   const id = crypto.randomUUID();
-  const { token, expiresAt } = sign(user.id, id);
+  const { token, expiresAt } = sign(res, user.id, id);
   const now = new Date();
   const session = { id, deviceName: describeDevice(res.req?.headers['user-agent']), ipPrefix: ipPrefix(res.req?.ip),
     loggedInAt: now, lastActiveAt: now, expiresAt };
@@ -112,7 +117,7 @@ export async function startSession(res, user, replacement) {
 // together does the swap (the update only matches while the old id is still current).
 export async function rotateSession(res, userId, oldId) {
   const id = crypto.randomUUID();
-  const { token, expiresAt } = sign(userId, id);
+  const { token, expiresAt } = sign(res, userId, id);
   const done = await User.updateOne(
     { _id: userId, sessions: { $elemMatch: { id: oldId, expiresAt: { $gt: new Date() } } } },
     { $set: { 'sessions.$.id': id, 'sessions.$.prev': oldId, 'sessions.$.rotatedAt': new Date(), 'sessions.$.expiresAt': expiresAt } },
@@ -136,7 +141,9 @@ export function readSession(req) {
   const now = readToken(req.cookies?.[SESSION_COOKIE]);
   if (now || SESSION_COOKIE === OLD_COOKIE) return now;
   const before = readToken(req.cookies?.[OLD_COOKIE]);
-  return before && !before.h ? { ...before, old: true } : null;
+  if (!before || before.h) return null;
+  if (!fromBrowser(req)) return before;
+  return before.a ? null : { ...before, old: true };
 }
 function readToken(token) {
   if (!token || typeof token !== 'string' || token.length > 2000) return null;
