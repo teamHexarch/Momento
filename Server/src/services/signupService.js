@@ -6,6 +6,7 @@
 // A code typed into the page that signed up, not a link: a link would let a stranger who signs up with your address have
 // you confirm an account with their password in it.
 import crypto from 'node:crypto';
+import { ipKeyGenerator } from 'express-rate-limit';
 import bcrypt from 'bcryptjs';
 import { config } from '../config/env.js';
 import { User } from '../models/User.js';
@@ -17,6 +18,7 @@ import { signupCodeHtml, alreadyRegisteredHtml } from './emailTemplates.js';
 
 const CODE_MINUTES = 30, MAX_TRIES = 5, KEEP_MS = 86400000, RESEND_MS = 60000;
 const PER_HOUR = 5, PER_DAY = 10;   // emails to one address, from anywhere
+const MINE_PER_HOUR = 3, MINE_PER_DAY = 6;   // ...and from one place, so a stranger can't use them all up (audit BE-09)
 const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const newToken = () => crypto.randomBytes(32).toString('base64url');
 const newCode = () => String(crypto.randomInt(0, 1000000)).padStart(6, '0');
@@ -24,11 +26,17 @@ const hashCode = (id, code) => sha256(`${id}:${code}`);
 const started = () => new HttpError(400, 'This sign-up has expired. Start again.', 'signup-expired');
 
 // Each of these is a real email, so one address only gets so many (whether or not it has an account)
-async function countEmail(email) {
+async function countEmail(email, ip) {
   const who = hashKey(email);
+  const tooMany = () => new HttpError(429, 'We’ve sent several emails to this address already. Look in your inbox and spam folder, or try again later.', 'signup-emails');
+  if (ip) {
+    const here = `${who}:${hashKey(ipKeyGenerator(ip))}`;
+    if ((await countHit(`signup-hour-here:${here}`, 3600000)).hits > MINE_PER_HOUR) throw tooMany();
+    if ((await countHit(`signup-day-here:${here}`, 86400000)).hits > MINE_PER_DAY) throw tooMany();
+  }
   const hour = await countHit(`signup-hour:${who}`, 3600000);
   const day = await countHit(`signup-day:${who}`, 86400000);
-  if (hour.hits > PER_HOUR || day.hits > PER_DAY) throw new HttpError(429, 'We’ve sent several emails to this address already. Look in your inbox and spam folder, or try again later.', 'signup-emails');
+  if (hour.hits > PER_HOUR || day.hits > PER_DAY) throw tooMany();
 }
 
 // Sent after the response, so neither a slow mail server nor how long it takes says anything about the address
@@ -48,8 +56,8 @@ export async function sendTakenEmail(email) {
 
 const answer = (row, token) => ({ pending: true, signupToken: token, email: row.email, minutes: CODE_MINUTES });
 
-export async function startSignup({ email, name, password, age, joinCode, accepted }) {
-  await countEmail(email);
+export async function startSignup({ email, name, password, age, joinCode, accepted, ip }) {
+  await countEmail(email, ip);
   const passwordHash = await bcrypt.hash(password, 12);
   const token = newToken(), code = newCode(), now = Date.now();
   const row = new PendingSignup({ tokenHash: sha256(token), email, name, passwordHash, age, joinCode, accepted,
@@ -63,12 +71,12 @@ export async function startSignup({ email, name, password, age, joinCode, accept
 const byToken = (token) => (typeof token === 'string' && token.length >= 20 && token.length <= 100
   ? { tokenHash: sha256(token), expiresAt: { $gt: new Date() } } : null);
 
-export async function resendSignup(token) {
+export async function resendSignup(token, ip) {
   const filter = byToken(token), now = Date.now();
   const row = filter && await PendingSignup.findOne(filter);
   if (!row) throw started();
   if (now - row.sentAt < RESEND_MS) throw new HttpError(429, 'Wait a minute before asking for another email.', 'signup-wait', { retryAt: new Date(row.sentAt.getTime() + RESEND_MS) });
-  await countEmail(row.email);
+  await countEmail(row.email, ip);
   const code = newCode();
   // (only if nobody asked at the same moment)
   const claimed = await PendingSignup.updateOne({ _id: row._id, sentAt: row.sentAt }, { $set: {

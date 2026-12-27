@@ -7,6 +7,7 @@ import { purgeExpired } from './controllers/trashController.js';
 import { runJobs } from './services/jobs.js';
 import { sweepTimedGames } from './services/gameService.js';
 import { startUploadChecks } from './services/uploadChecks.js';
+import { watchForCrashes } from './services/crashGuard.js';
 import { resumeZips } from './services/zipService.js';
 import { startRefusalCleanup } from './services/albumAudit.js';
 import { moveStaffRoleToPlan } from './services/planMigration.js';
@@ -68,6 +69,7 @@ async function shutdown(signal) {
 }
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('SIGINT', () => shutdown('SIGINT'));
+watchForCrashes();
 // A promise nobody caught is logged (with the redaction in utils/logRedaction.js) instead of passing silently
 process.on('unhandledRejection', (err) => console.error(`Unhandled rejection: ${err?.stack || err}`));
 

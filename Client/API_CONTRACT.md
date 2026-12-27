@@ -253,6 +253,8 @@ Paths are full paths. Generated from the server's route files on 2026-11-25; reg
 | GET | /api/admin/reports/:id/preview |
 | POST | /api/admin/reports/:id/dismiss |
 | POST | /api/admin/photos/:id/takedown |
+| POST | /api/admin/contest-entries/:id/takedown |
+| POST | /api/admin/contest-entries/:id/legal-hold |
 | DELETE | /api/admin/comments/:id |
 | DELETE | /api/admin/albums/:id/cover |
 | DELETE | /api/admin/users/:id/avatar |

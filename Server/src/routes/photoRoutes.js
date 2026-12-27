@@ -2,6 +2,7 @@ import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { requireVerified } from '../middleware/authMiddleware.js';
 import * as photos from '../controllers/photoController.js';
+import { dbStore } from '../utils/dbLimit.js';
 
 export const photoRoutes = Router();
 photoRoutes.use(requireVerified);
@@ -13,6 +14,7 @@ photoRoutes.delete('/:id', photos.remove);
 
 // Bookmarks and reactions. Writing is capped per account so a stuck key or a script can't flood an album
 const socialLimit = rateLimit({
+  store: dbStore('social'),   // (in the database, so a restart doesn't forget it: audit BE-14)
   windowMs: 10 * 60000,
   limit: 120,
   keyGenerator: (req) => `user:${req.user.id}`,

@@ -1,0 +1,11 @@
+# The GitHub Actions are pinned to exact commits (audit BE-17), so nobody can change what they run by moving a tag.
+# Dependabot opens a pull request when one has a new version; nothing is updated by itself.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # A new version waits a week first, in case it turns out to be a bad one
+    cooldown:
+      default-days: 7

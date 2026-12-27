@@ -36,11 +36,20 @@ async function hosted(userId, only) {
 
 // The photos a restore or purge applies to: the ones listed, or all of them ({ all: true }, optionally
 // in one album), always only in the bin of albums this person hosts
-async function picked(req, own = false) {
+async function picked(req, own = false, stillIn = false) {
   const names = await hosted(req.user._id, req.body?.album);
   const filter = { $or: [{ album: { $in: [...names.keys()] } }, ...(own ? [{ deletedBy: req.user._id, uploader: req.user._id }] : [])], deletedAt: { $ne: null } };
   if (req.body?.all !== true) filter._id = { $in: readIds(req.body) };
-  return Photo.find(filter, 'storageKey flaggedAt');
+  const photos = await Photo.find(filter, 'storageKey flaggedAt album');
+  if (!stillIn) return photos;
+  // Their own photos, in albums they don't host: only while they're still in the album (audit BE-12)
+  const others = [...new Set(photos.map((p) => String(p.album)))].filter((id) => !names.has(id));
+  const open = new Set(names.keys());
+  for (const album of await Album.find({ _id: { $in: others } }, 'group removed')) {
+    const m = await Membership.findOne({ album: album._id, user: req.user._id }, 'via').lean();
+    if ((m && m.via !== 'group') || await hasGroupAccess(req.user._id, album)) open.add(String(album._id));
+  }
+  return photos.filter((p) => open.has(String(p.album)));
 }
 
 // POST /api/trash  { photoIds }  → { moved, skipped }
@@ -120,7 +129,7 @@ export async function purgeAlbum(req, res) {
 
 // POST /api/trash/restore  { photoIds } | { all: true[, album] }  → { restored }
 export async function restore(req, res) {
-  const photos = await picked(req, true);
+  const photos = await picked(req, true, true);
   // Photos hidden by reports stay hidden until staff decide
   const r = await Photo.updateMany({ _id: { $in: photos.map((p) => p._id) }, flaggedAt: null }, { $unset: { deletedAt: 1, deletedBy: 1 } });
   res.json({ restored: r.modifiedCount });
