@@ -17,7 +17,7 @@ const oneLine = (s) => String(s).replace(/[\r\n\t]+/g, ' ').trim();
 const limit = rateLimit({
   windowMs: 60 * 60000, limit: 5, standardHeaders: 'draft-8', legacyHeaders: false,
   keyGenerator: (req) => (req.user ? `user:${req.user.id}` : `ip:${ipKeyGenerator(req.ip)}`),
-  message: { error: 'You’ve sent a few messages already. Wait an hour, or email support@hexarch.org.' },
+  message: { error: 'You’ve sent a few messages already. Wait an hour, or email team@hexarch.org.' },
 });
 
 supportRoutes.post('/', limit, async (req, res) => {

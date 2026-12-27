@@ -15,7 +15,7 @@ export default function NotFoundBody() {
         </div>
       </main>
 
-      <footer>© 2026 HexArch Limited · <a href="/support">Support</a> · <a href="/privacy">Privacy policy</a> · <a href="/terms">Terms</a></footer>
+      <footer>© 2026 Studio Hexarch · <a href="/support">Support</a> · <a href="/privacy">Privacy policy</a> · <a href="/terms">Terms</a></footer>
     </>
   );
 }

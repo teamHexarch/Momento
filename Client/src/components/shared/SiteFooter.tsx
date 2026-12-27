@@ -96,7 +96,7 @@ export default function SiteFooter({ home = false }: { home?: boolean }) {
       </div>
       <div className="sf-base">
         <div className="sf-legal">
-          <span>© 2026 HexArch Limited</span>
+          <span>© 2026 Studio Hexarch</span>
           <nav className="sf-legal-links" aria-label="Legal">
             <a className="sf-link" href="privacy">Privacy policy</a>
             <a className="sf-link" href="terms">Terms of Service</a>

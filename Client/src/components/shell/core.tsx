@@ -13,7 +13,7 @@ export const shell = {
 };
 
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-export const SUPPORT = 'support@hexarch.org'; // placeholder address
+export const SUPPORT = 'team@hexarch.org';
 export const firstName = (n: string | undefined | null) => (n || '').trim().split(/\s+/)[0] || '';
 
 /** The card grows out of what opened it and shrinks back into it: that element's box against the card's, as a move and a scale */

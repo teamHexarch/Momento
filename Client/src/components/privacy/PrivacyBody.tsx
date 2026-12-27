@@ -9,7 +9,7 @@ export default function PrivacyBody() {
 
       <main id="main-content">
         <h1>PRIVACY POLICY</h1>
-        <p className="updated">Last updated December 26, 2026</p>
+        <p className="updated">Last updated December 27, 2026</p>
         {/* LEGAL REVIEW: text supplied on 27 December 2026, not yet checked by a lawyer. Remove this note only once it has been. */}
         <p className="draft-note" role="note"><strong>Draft:</strong> this updated policy is waiting for a legal review and may still change.</p>
 
@@ -52,7 +52,7 @@ export default function PrivacyBody() {
           <strong>How do we process your information?</strong> To provide, improve, and administer our Services, communicate with you, moderate uploads, protect safety, and comply with law. Learn more about <a href="#infouse">how we process your information</a>.
         </p>
         <p>
-          <strong>In what situations and with which parties do we share personal information?</strong> We disclose data only to contracted service providers/processors and in specific legal or safety situations—we do not sell personal information or share it for third-party behavioral advertising. Learn more about <a href="#whoshare">when and with whom we share your personal information</a>.
+          <strong>In what situations and with which parties do we share personal information?</strong> We disclose data to the service providers that run Momento, to the outside services that some features use (such as maps and place search), and in specific legal or safety situations. We do not sell personal information or share it for third-party behavioral advertising. Learn more about <a href="#whoshare">when and with whom we share your personal information</a>.
         </p>
         <p>
           <strong>How do we keep your information safe?</strong> We use organizational and technical safeguards, though no transmission or storage method is 100% secure. Learn more about <a href="#infosafe">how we keep your information safe</a>.
@@ -168,7 +168,7 @@ export default function PrivacyBody() {
         </p>
 
         <h2 id="whoshare">4. WHEN AND WITH WHOM DO WE SHARE YOUR PERSONAL INFORMATION?</h2>
-        <p><strong><em>In Short:</em></strong> <em>We disclose personal information only to contracted service providers/processors and in limited legal or safety circumstances—never for third-party behavioral advertising or data sales.</em></p>
+        <p><strong><em>In Short:</em></strong> <em>We disclose personal information to the service providers that run Momento, to the outside services that some features use, and in limited legal or safety circumstances—never for third-party behavioral advertising or data sales.</em></p>
         <ul>
           <li><strong>AI Service Providers:</strong> Amazon Rekognition</li>
           <li><strong>Third-Party Account Connection:</strong> Google account</li>
@@ -202,9 +202,9 @@ export default function PrivacyBody() {
         </p>
 
         <h2 id="ai">6. DO WE OFFER ARTIFICIAL INTELLIGENCE-BASED PRODUCTS?</h2>
-        <p><strong><em>In Short:</em></strong> <em>We use automated image-analysis services strictly for trust, safety, and moderation.</em></p>
+        <p><strong><em>In Short:</em></strong> <em>We use automated image analysis for trust, safety, and moderation, and to help hosts shortlist photo competitions.</em></p>
         <p>
-          Selected uploads are processed through <strong>Amazon Web Services (AWS) AI</strong> (including Amazon Rekognition) for <strong>image analysis</strong> (safety screening and age-range estimation on flagged/thresholded uploads), not for consumer profiling or ad targeting.
+          Every uploaded photo is processed through <strong>Amazon Web Services (AWS) AI</strong> (including Amazon Rekognition) for <strong>image analysis</strong> (safety screening on every photo, and an age-range estimation on photos that screening flags), not for consumer profiling or ad targeting. When a host asks for a shortlist in a photo competition, Rekognition also looks at the entries (what is in the picture, smiles, open eyes, and sharpness) to suggest finalists. The host chooses the winners, and we do not use image analysis to identify anyone.
         </p>
 
         <h2 id="sociallogins">7. HOW DO WE HANDLE YOUR SOCIAL LOGINS?</h2>
@@ -341,7 +341,7 @@ export default function PrivacyBody() {
           <strong>Retention by Category:</strong> Categories A, B, C, F, G, H, and L generally follow account lifetime (subject to ~3-hour unconfirmed upload cleanup, reports, and legal holds); Category E / safety-refusal fingerprints are retained for up to 1 year or until account deletion where applicable.
         </p>
         <p>
-          <strong>No Sale or Behavioral Ad Sharing:</strong> We have not sold personal information or shared it for cross-context behavioral advertising in the preceding 12 months. Disclosures to service providers are governed by written processor terms.
+          <strong>No Sale or Behavioral Ad Sharing:</strong> We have not sold personal information or shared it for cross-context behavioral advertising in the preceding 12 months. Service providers that process personal information for us do so under their written data-processing terms; the outside services listed in <a href="#whoshare">Section 4</a> handle what they receive under their own terms.
         </p>
         <p>
           <strong>Exercising Rights &amp; Appeals:</strong> Submit requests at <a target="_blank" rel="noopener noreferrer" href="https://momento.hexarch.org/support">https://momento.hexarch.org/support</a> or email <a href="mailto:team@hexarch.org">team@hexarch.org</a>. Identity verification may be required (including signed authorization for agents). Appeals can be sent to <a href="mailto:team@hexarch.org">team@hexarch.org</a>.
