@@ -50,6 +50,9 @@ jobs:
           cache-dependency-path: Client/package-lock.json
 
       - name: Build the site
+        env:
+          # Where photos come from, when it isn't the usual bucket (Client/scripts/csp.mjs); empty means the usual one
+          CSP_PHOTO_ORIGINS: ${{ vars.CSP_PHOTO_ORIGINS }}
         run: |
           npm ci --no-audit --no-fund
           npm run build

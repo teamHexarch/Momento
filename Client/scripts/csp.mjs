@@ -14,8 +14,12 @@ import crypto from 'node:crypto';
 // Where the API is: the live one, and this computer (the local preview and the smoke test use :4000)
 // (localhost: the API while developing; the published site has no use for it, QA MOM-002)
 const API = ['https://api.hexarch.org', ...(process.env.CSP_LOCAL_API === 'on' ? ['http://localhost:4000'] : [])];
-// Photos and downloads: the API sends signed links to the photo storage (Amazon S3, or a CloudFront domain)
-const PHOTO_STORAGE = ['https://*.amazonaws.com', 'https://*.cloudfront.net', 'https://*.hexarch.org'];
+// Photos and downloads: the API sends signed links to the photo storage. Only Momento's own bucket: "*.amazonaws.com" and
+// "*.cloudfront.net" are anyone's, so a page that was tricked could have sent things to somebody else's (W-15).
+// If the photos move (another S3_BUCKET or AWS_REGION, or CLOUDFRONT_DOMAIN on the server), build with the new address:
+// CSP_PHOTO_ORIGINS="https://dxxxx.cloudfront.net" (several: with commas). On GitHub it's the repository variable of that name
+const PHOTO_STORAGE = (process.env.CSP_PHOTO_ORIGINS || 'https://momento-photos-hexarch.s3.ap-southeast-2.amazonaws.com').split(',').map((o) => o.trim()).filter(Boolean);
+for (const o of PHOTO_STORAGE) if (!/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(o)) throw new Error(`CSP_PHOTO_ORIGINS: "${o}" isn't one exact address like https://bucket.s3.ap-southeast-2.amazonaws.com`);
 // Google: sign-in and reCAPTCHA only (audit 17). The live server has no Maps key, so no Maps domains are allowed;
 // if one is ever added, list only the Maps hosts it needs, never whole Google domains in script-src
 const GOOGLE_SIGN_IN = ['https://accounts.google.com/gsi/'];
