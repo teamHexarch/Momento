@@ -542,12 +542,18 @@ function useOver(host: HTMLElement, button: HTMLElement) {
   }, [host, button]);
 }
 
+/** The library's Select shows only what is chosen: a screen reader is also told what the choice is about */
+function useName(host: HTMLElement, name: () => string) {
+  useEffect(() => { const set = name().trim(); if (set) host.querySelector('[data-slot="select-trigger"]')?.setAttribute('aria-label', set); });
+}
+
 /** Sort and Added by: the library's Select, choosing through the original list */
 function Pick({ trigger, host }: { trigger: HTMLElement; host: HTMLElement }) {
   useOver(host, trigger);
   const menu = document.getElementById(trigger.getAttribute('aria-controls') ?? '') as HTMLElement;
   const items = () => [...menu.querySelectorAll<HTMLElement>('.ab-item')];
   const state = useRead(() => items().map((el, i) => ({ value: String(i), label: (el.textContent ?? '').trim(), on: el.getAttribute('aria-checked') === 'true' })), [menu]);
+  useName(host, () => `${menu.getAttribute('aria-label') ?? ''}: ${state.find((o) => o.on)?.label ?? ''}`);
   return (
     <GlassSelect label="" tempo="default" className="kit-select" options={state.map(({ value, label }) => ({ value, label }))} value={state.find((o) => o.on)?.value ?? null}
       onValueChange={(v) => { if (v !== null) items()[Number(v)]?.click(); }} />
@@ -699,6 +705,10 @@ function Picker({ original, host }: { original: HTMLSelectElement; host: HTMLEle
     sync();
     return () => { seen.disconnect(); original.removeEventListener('change', sync); clearInterval(again); };
   }, [original]);
+  useName(host, () => {
+    const by = original.getAttribute('aria-labelledby'), said = original.getAttribute('aria-label') ?? (by ? document.getElementById(by)?.textContent : original.labels?.[0]?.textContent) ?? '';
+    return `${said.trim()}: ${state.options.find((o) => o.value === state.value)?.label ?? ''}`;
+  });
   return (
     <GlassSelect label="" tempo="default" className="kit-select" options={state.options} value={state.value} disabled={state.off}
       onValueChange={(next) => {

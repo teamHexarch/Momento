@@ -19,7 +19,7 @@ function ChipAvatar({ account }: { account: Account | null }) {
   const name = (account && account.name) || '';
   const pic = account?.avatarUrl as string | undefined;
   if (pic && broken !== pic) return <i className="acct-av"><img src={pic} alt="" referrerPolicy="no-referrer" onError={() => setBroken(pic)} /></i>;
-  return <i className="acct-av">{(name || 'You')[0].toUpperCase()}</i>;
+  return <i className="acct-av" aria-hidden="true" data-initial={(name || 'You')[0].toUpperCase()} />;   // (drawn by glass.css: a picture, not words)
 }
 
 /** The chip and its menu: Account settings, Appearance, Help and support, Log out */
@@ -72,8 +72,9 @@ function Chip({ logoutTo }: { logoutTo: string | null }) {
 
   return (
     <div className="acct" ref={wrap} onKeyDown={onKeyDown}>
-      {/* (a keyboard click, detail 0, also moves focus into the menu) */}
-      <button className="acct-btn glass" type="button" aria-haspopup="menu" aria-expanded={open} aria-controls="acctMenu" aria-label="Account menu" ref={btn} onClick={(e) => setOpen(!isOpen.current, e.detail === 0)}><ChipAvatar account={account} /><span className="acct-name">{firstName(name) || 'You'}</span>{ICON.chev('acct-chev')}</button>
+      {/* (a keyboard click, detail 0, also moves focus into the menu. Its name is the words on it, then its aria-label, which
+          assets/inbox.js changes: someone who says "click Hana" reaches it) */}
+      <button className="acct-btn glass" type="button" id="acctBtn" aria-labelledby="acctName acctBtn" aria-haspopup="menu" aria-expanded={open} aria-controls="acctMenu" aria-label="Account menu" ref={btn} onClick={(e) => setOpen(!isOpen.current, e.detail === 0)}><ChipAvatar account={account} /><span className="acct-name" id="acctName">{firstName(name) || 'You'}</span>{ICON.chev('acct-chev')}</button>
       <div className={open ? 'acct-menu glass is-open' : 'acct-menu glass'} id="acctMenu" role="menu" aria-label="Account" ref={menu}>
         <div className="acct-head"><ChipAvatar account={account} /><span><b>{name || 'You'}</b><small>{(account && account.email) || 'Your account'}</small></span></div>
         <button className="acct-item" type="button" role="menuitem" data-act="settings" onClick={() => act('settings')}>{ICON.settings()}Account settings</button>

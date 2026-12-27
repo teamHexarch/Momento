@@ -1369,7 +1369,6 @@ export default function start() {
         el.type = 'button';
         el.className = 'gt panel';
         el.dataset.id = g.id;
-        el.setAttribute('aria-label', `${g.name}, ${plural(g.members.length, 'person', 'people')}, ${plural(g.albums.length, 'shared album', 'shared albums')}. Open group`);
         el.innerHTML = `
           <span class="grc-faces" aria-hidden="true">${shown.map((m, i) => face(m, i)).join('')}${more > 0 ? `<span class="grc-face is-more">+${more}</span>` : ''}</span>
           <span class="gt-name"><b>${esc(g.name)}</b><small>${plural(g.members.length, 'person', 'people')}, ${plural(g.albums.length, 'album', 'albums')}</small></span>

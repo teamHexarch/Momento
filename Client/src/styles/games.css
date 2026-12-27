@@ -100,7 +100,7 @@
 .gm-stat { display: grid; align-content: center; padding: .45rem .9rem; border-radius: 16px; background: color-mix(in srgb, var(--gc) 16%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--gc) 40%, transparent); }
 .gm-stat b { font-size: 1.35rem; font-weight: 850; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .gm-stat small { color: var(--slate); font-size: .74rem; font-weight: 650; }
-.gm-me .gm-new { --gc: #2F7F77; margin-left: auto; }
+.gm-me .gm-new { --gc: #2F7F77; color: #fff; margin-left: auto; }   /* (dark words on this green were 3.7:1) */
 
 /* A game in the list */
 .gm-list, .gm-board, .gm-standings, .gm-finalists { display: grid; gap: .4rem; margin: 0; padding: 0; list-style: none; }
