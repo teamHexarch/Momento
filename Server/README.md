@@ -492,9 +492,8 @@ records, idempotency keys, AI/LLM spending or vector search, and BaaS row-level
 security (Momento uses its own server with MongoDB Atlas).
 
 **To do outside the code** (AWS / Atlas consoles):
-- Back-ups the server can't delete: turn on S3 **Object Lock** (or versioning plus a lifecycle rule) on a
-  separate backup bucket, and give the server's IAM user `s3:PutObject` only there. Today the same key
-  that writes backups could delete them.
+- Back-ups the server can't delete: a separate bucket (`BACKUP_BUCKET`) with S3 **Object Lock**, written with a key that can
+  only add files. The exact permissions are in "3. An access key for the server"; check the live keys match them.
 - Atlas: limit network access to the Lightsail IP (13.55.151.140) instead of 0.0.0.0/0, and turn on
   Atlas's own backups when the plan allows.
 - `package.json` overrides `minimatch` (inside `archiver`'s folder globbing, which Momento never uses) with a version
@@ -732,8 +731,49 @@ bucket name), **Next**, name it `momento-s3-ses`, **Create policy**:
   "Version": "2012-10-17",
   "Statement": [
     { "Effect": "Allow", "Action": ["s3:ListBucket"], "Resource": "arn:aws:s3:::momento-photos-hexarch" },
-    { "Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], "Resource": "arn:aws:s3:::momento-photos-hexarch/*" },
-    { "Effect": "Allow", "Action": ["ses:SendEmail", "ses:SendRawEmail"], "Resource": "*" }
+    { "Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:AbortMultipartUpload"], "Resource": "arn:aws:s3:::momento-photos-hexarch/*" },
+    { "Effect": "Deny", "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], "Resource": "arn:aws:s3:::momento-photos-hexarch/backups/*" },
+    { "Effect": "Allow", "Action": ["ses:SendEmail"],
+      "Resource": ["arn:aws:ses:ap-southeast-2:<account id>:identity/hexarch.org", "arn:aws:ses:ap-southeast-2:<account id>:identity/team@hexarch.org"],
+      "Condition": { "StringEquals": { "ses:FromAddress": "team@hexarch.org" } } },
+    { "Effect": "Allow", "Action": ["rekognition:DetectModerationLabels", "rekognition:DetectLabels", "rekognition:DetectFaces"], "Resource": "*" }
+  ]
+}
+```
+
+What each line is for:
+- **Photos**: this one bucket only. The **Deny** keeps this key away from backups, whatever else allows it. Add it only once
+  `BACKUP_BUCKET` is set (next part): without a separate bucket the server saves its backups under `backups/` here, with this key.
+- **Email**: only from `team@hexarch.org` (the address in `EMAIL_FROM`), only through these two identities. `<account id>` is the
+  12-digit number at the top right of the console.
+- **Photo checks**: the three questions the code asks (nudity; what's in it; faces, for the under-18 check and competitions).
+  Amazon has no smaller scope than `*` for these: they work on a picture sent along, not on anything stored.
+
+**Backups have their own bucket and two keys of their own**, so a stolen server key can't read, change or delete them.
+Bucket: Block all public access **on**, Versioning **on**, Object Lock **on**, and a lifecycle rule that expires `backups/day-` after
+14 days and `backups/month-` after 12 months (the server's key can't delete old ones). Then two more IAM users:
+
+`momento-backup-writer`, whose key goes into the server's settings as `BACKUP_ACCESS_KEY_ID` / `BACKUP_SECRET_ACCESS_KEY`. It can
+add files, nothing else (`AbortMultipartUpload` throws away the parts of its own unfinished upload):
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Effect": "Allow", "Action": ["s3:PutObject", "s3:AbortMultipartUpload"], "Resource": "arn:aws:s3:::<backup bucket>/backups/*" }
+  ]
+}
+```
+
+`momento-backup-reader`, only for a restore: `BACKUP_READ_ACCESS_KEY_ID` / `BACKUP_READ_SECRET_ACCESS_KEY`, typed in when needed
+and **never kept on the server**:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Effect": "Allow", "Action": ["s3:ListBucket"], "Resource": "arn:aws:s3:::<backup bucket>" },
+    { "Effect": "Allow", "Action": ["s3:GetObject"], "Resource": "arn:aws:s3:::<backup bucket>/backups/*" }
   ]
 }
 ```
