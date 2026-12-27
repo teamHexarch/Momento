@@ -7,7 +7,8 @@
 //  3. The host picks 1st, 2nd and 3rd (any entries): 100, 60 and 30 points on the event's leaderboard.
 //  4. When it ends, only the top 10 are kept (the podium, then the best-scored): copied to minigames-top10/<event>/
 //     and shown to the event. Every other entry is deleted from storage and the database at once. A competition still
-//     open 24 hours after it started is ended the same way by the hourly jobs (sweepContests).
+//     open 24 hours after it started is ended the same way by the hourly jobs (sweepContests), which also finish one that
+//     was cut off halfway (the server stopped, or storage failed).
 import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import sharp from 'sharp';
@@ -22,7 +23,7 @@ import { sanitizePhoto } from './imageService.js';
 import { saveFile, removeFile, openPhoto } from './storageService.js';
 import { assertAllowed } from './nsfwService.js';
 
-export const KEEP_TOP = 10, MIN_FINALISTS = 5, MAX_FINALISTS = 7, CONTEST_HOURS = 24, SHORTLIST_MAX_LEVEL = 75;
+export const KEEP_TOP = 10, MIN_FINALISTS = 5, MAX_FINALISTS = 7, CONTEST_HOURS = 24, FINISH_AFTER_MIN = 10, SHORTLIST_MAX_LEVEL = 75;
 
 export function readContest(b) {
   const maxEntries = b.maxEntries === undefined ? 1 : Number(b.maxEntries);
@@ -159,7 +160,8 @@ export async function setPodium(album, roundId, body = {}) {
   return { podium: picks.map(String) };
 }
 
-// ---- The end: keep the top 10 (moved to minigames-top10/), delete the rest ----
+// ---- The end: delete all but the top 10, which are moved to minigames-top10/ and marked kept ----
+// Safe to run again after a stop at any point: it then does what is left.
 export async function finishContest(round) {
   const entries = await ContestEntry.find({ round: round._id });
   const podium = (round.settings.podium || []).map(String);
@@ -167,10 +169,13 @@ export async function finishContest(round) {
     const pa = podium.indexOf(String(a._id)), pb = podium.indexOf(String(b._id));
     if (pa !== -1 || pb !== -1) return (pa === -1 ? 99 : pa) - (pb === -1 ? 99 : pb);
     const la = (a.level ?? 0) >= SHORTLIST_MAX_LEVEL, lb = (b.level ?? 0) >= SHORTLIST_MAX_LEVEL;   // never above a shortlistable one
-    return (la - lb) || ((b.score ?? -1) - (a.score ?? -1)) || (a.createdAt - b.createdAt);
+    return (la - lb) || ((b.score ?? -1) - (a.score ?? -1)) || (a.createdAt - b.createdAt) || String(a._id).localeCompare(String(b._id));
   });
   const keep = ranked.slice(0, KEEP_TOP).filter((e) => (e.level ?? 0) < SHORTLIST_MAX_LEVEL || podium.includes(String(e._id)));
   const drop = ranked.filter((e) => !keep.includes(e));
+  // The rest first, so a problem with a kept photo never leaves these behind
+  await dropFiles(drop);
+  await ContestEntry.deleteMany({ _id: { $in: drop.map((e) => e._id) } });
   for (const [i, e] of keep.entries()) {
     const key = `minigames-top10/${round.album}/${round._id}/${e._id}.jpg`, thumbKey = `${key}.thumb.webp`;
     const moves = !e.key.startsWith('minigames-top10/');
@@ -182,21 +187,27 @@ export async function finishContest(round) {
     // Only now the first copies (e still has their names): a stop in between leaves two spare files, never an entry without its photo
     if (moves) await dropFiles([e]);
   }
-  await dropFiles(drop);
-  await ContestEntry.deleteMany({ _id: { $in: drop.map((e) => e._id) } });
   return { kept: keep.length, deleted: drop.length };
 }
 
-// Hourly: competitions still open CONTEST_HOURS after they started are ended (top 10 kept, the rest deleted)
+// Hourly: competitions still open CONTEST_HOURS after they started are ended (top 10 kept, the rest deleted), and ended
+// ones that still have an entry not marked kept are finished (not in the first minutes: the end may still be running)
 export async function sweepContests(now = new Date()) {
-  const { endRound } = await games();
+  const { endRound, finishEnded } = await games();
   const stale = await GameRound.find({ type: 'contest', status: 'live', startedAt: { $lt: new Date(now - CONTEST_HOURS * 3600000) } }).limit(20);
-  let ended = 0;
-  for (const r of stale) {
-    const album = await Album.findById(r.album);
-    if (album) { await endRound(album, r._id); ended++; }
-  }
-  return { ended };
+  const open = await ContestEntry.distinct('round', { kept: { $ne: true } });
+  const unfinished = await GameRound.find({ _id: { $in: open }, type: 'contest', status: 'ended', endedAt: { $lt: new Date(now - FINISH_AFTER_MIN * 60000) } }).limit(20);
+  let ended = 0, finished = 0;
+  // One that fails is tried again next hour, and doesn't hold up the others
+  const each = async (rounds, run) => {
+    for (const r of rounds) {
+      try { const album = await Album.findById(r.album); if (album) await run(album, r); }
+      catch (err) { console.error(`Ending a competition failed: ${err.message}`); }
+    }
+  };
+  await each(stale, async (album, r) => { await endRound(album, r._id); ended++; });
+  await each(unfinished, async (album, r) => { await finishEnded(album, r); finished++; });
+  return { ended, finished };
 }
 
 // ---- What the event sees ----

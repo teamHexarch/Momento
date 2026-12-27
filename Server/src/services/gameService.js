@@ -212,6 +212,13 @@ export async function endRound(album, roundId) {
   return GameRound.findById(round._id);
 }
 
+// A competition whose end was cut off halfway (contestService.sweepContests): its clean-up, and its winners if nobody was told yet
+export async function finishEnded(album, round) {
+  await contest.finishContest(round);
+  if (!round.podium) await crownWinners(album, round).catch((err) => console.error(`Game winners failed: ${err.message}`));
+  forget(album._id);
+}
+
 // ---- Winners ----
 // Each person's points in one game: their answers, votes and claims (bingo with its line and card bonuses) and the
 // host's awards (podium places in battles and competitions)
