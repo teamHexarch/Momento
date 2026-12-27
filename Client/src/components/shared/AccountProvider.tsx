@@ -81,7 +81,10 @@ export default function AccountProvider({ activity = false, children }: { activi
     let live = true;
     let said = false;   // the server's answer, before the page has been told (sessionReady waits for every old script)
     const asked = api.auth.me();
-    asked.then(({ user }) => { said = !!user; }, () => {});
+    // No answer (offline, or none within 15 s): the header stops waiting and offers Log in after all (html.was-in, home.css)
+    const noAnswer = () => root.classList.add('no-answer');
+    const late = setTimeout(noAnswer, 15000);
+    asked.then(({ user }) => { said = !!user; clearTimeout(late); }, () => { clearTimeout(late); noAnswer(); });
     M.sessionReady = asked.then(({ user }) => new Promise((resolve) => {
       onLegacyReady(() => {
         if (live) { if (user) store.set(user as Partial<Account>); else store.clear(); }
@@ -105,7 +108,7 @@ export default function AccountProvider({ activity = false, children }: { activi
       finally { waiting = false; from?.removeAttribute('aria-busy'); from?.removeAttribute('data-waiting'); }
       return !!current || said;
     };
-    return () => { live = false; if (M.account === store) delete M.account; };
+    return () => { live = false; clearTimeout(late); if (M.account === store) delete M.account; };
   }, [activity]);
 
   return <AccountContext.Provider value={account}>{children}</AccountContext.Provider>;

@@ -4,7 +4,7 @@
 (() => {
   const Momento = (window.Momento ||= {});
   const box = (n) => `<input type="text" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="•" aria-label="Character ${n} of 7">`;
-  let d = null, form, otp, boxes, hidden, note, restoreCursor = false;
+  let d = null, form, otp, boxes, hidden, note, restoreCursor = false, refused = false;   // refused: the code in the boxes was turned down
   const CODE_CHAR = /[^A-Z0-9]/g;
 
   function build() {
@@ -48,21 +48,31 @@
   function sync() {
     const chars = boxes.map((b) => b.value).join('');
     hidden.value = chars.length > 3 ? chars.slice(0, 3) + '-' + chars.slice(3) : chars;
-    boxes.forEach((b) => b.classList.toggle('is-filled', !!b.value));
+    boxes.forEach((b) => { b.classList.toggle('is-filled', !!b.value); b.removeAttribute('aria-invalid'); });
     otp.classList.remove('is-error');
     return chars;
   }
   function setCode(code) {
+    refused = false;
     const chars = String(code || '').toUpperCase().replace(CODE_CHAR, '').slice(0, 7);
     boxes.forEach((b, i) => { b.value = chars[i] || ''; });
     sync();
   }
   const focusFirstEmpty = () => (boxes.find((b) => !b.value) || boxes[boxes.length - 1]).focus();
   // The seven boxes are one value (as on the Social page, assets/event-albums.js): what is before the box typed in is
-  // kept, the new characters follow it, and every box after them is emptied. The seventh character sends the form
+  // kept, the new characters follow it, and every box after them is emptied. The seventh character sends the form.
+  // After a code was turned down, a letter changes only its own box (Join, or typing on to the last box, sends it)
   function fillFrom(i, text) {
     const typed = text.toUpperCase().replace(CODE_CHAR, '');
     if (!typed) { sync(); return; }
+    if (refused && typed.length === 1) {
+      boxes[i].value = typed;
+      const whole = sync().length === 7, last = boxes.length - 1;
+      boxes[Math.min(i + 1, last)].focus();
+      if (whole && i === last) form.requestSubmit();
+      return;
+    }
+    if (typed.length >= 7) i = 0;
     const chars = (boxes.slice(0, i).map((b) => b.value).join('') + typed).slice(0, 7);
     boxes.forEach((b, k) => { b.value = chars[k] || ''; });
     const full = sync().length === 7;
@@ -71,6 +81,7 @@
   }
   function wrong(message) {
     note.classList.add('error'); note.textContent = message;
+    boxes.forEach((b) => b.setAttribute('aria-invalid', 'true'));
     otp.classList.add('is-error'); otp.classList.remove('is-shake'); void otp.offsetWidth; otp.classList.add('is-shake');
   }
   function open(code = '') {
@@ -109,7 +120,7 @@
       Momento.toast?.('You’re in', album?.name ? `Opening ${album.name}.` : 'Opening the album.');
       // My albums reloads its list and opens the album right here
       document.dispatchEvent(new CustomEvent('momento:open-album', { detail: album.id }));
-    } catch (err) { setCode(''); wrong(err.message); focusFirstEmpty(); }
+    } catch (err) { refused = true; wrong(err.message); boxes[0].focus(); }   // (the code stays: a wrong letter can be put right)
     finally { button.disabled = false; }
   }
   Momento.openJoin = (code) => open(code);

@@ -63,6 +63,7 @@
     .mq-slab-qr .mq-slab-err { margin: 0; display: grid; place-items: center; height: 100%; color: #2F4F48; font-size: .88rem; line-height: 1.5; }
     .mq-slab-code { margin: 0; font: 750 1.5rem/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: .12em; color: var(--dusk, #14332E); }
     .mq-slab .acct-actions { width: 100%; margin-top: .5rem; }
+    .mq-slab .acct-actions.is-last { margin-top: 0; }
     .mq-row { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
 
     /* The small tile on the "Album created" screen */
@@ -120,6 +121,18 @@
     .mq-ask .mq-row { justify-content: flex-end; margin-top: .9rem; }
     .mq-ask .mq-btn { min-height: 2.6rem; }
 
+    /* Printing a code: the sheet is all that is printed */
+    .mq-print { display: none; }
+    @media print {
+      html.is-qr-print, html.is-qr-print body { min-height: 0 !important; height: auto !important; margin: 0 !important; background: #fff !important; }
+      /* (the ids match nothing: they only outweigh the phone header's own rule, styles/liquid.css) */
+      html.is-qr-print body > :not(.mq-print, #mq#mq) { display: none !important; }
+      html.is-qr-print .mq-print { display: block; padding: 12mm 0 0; text-align: center; color: #000; font-family: var(--font-main, 'Switzer', -apple-system, 'Segoe UI Variable', Roboto, sans-serif); }
+      .mq-print h1 { margin: 0 0 4mm; font-size: 26pt; line-height: 1.2; color: #000; }
+      .mq-print p { margin: 0; font-size: 14pt; color: #000; }
+      .mq-print svg { display: block; width: 120mm; height: 120mm; margin: 4mm auto; }
+      .mq-print b { font: 700 24pt/1.2 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: .12em; }
+    }
     @media (prefers-reduced-motion: reduce) {
       .mq-dlg[open], .mq-ask { animation: none; }
       .mq-beam { animation: none; top: 50%; }
@@ -136,6 +149,27 @@
     let d = '';
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + pad} ${r + pad}h1v1h-1z`;
     return `<svg viewBox="0 0 ${n + 2 * pad} ${n + 2 * pad}" shape-rendering="crispEdges" role="img" aria-label="${esc(label)}"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#181B1B"/></svg>`;
+  }
+
+  // The code as a picture to keep or put on a poster: the name, the code and its letters on white (PNG, 1200 wide)
+  async function qrPicture(svg, name, letters) {
+    const W = 1200, side = 960, top = 210, H = top + side + (letters ? 210 : 90);
+    const img = new Image();
+    const src = svg.replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}" `);
+    await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = () => reject(new Error('The picture could not be made')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src); });
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+    g.imageSmoothingEnabled = false; g.drawImage(img, (W - side) / 2, top, side, side);
+    g.fillStyle = '#14332E'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const font = getComputedStyle(document.body).fontFamily || 'sans-serif';
+    // A long name gets smaller, then is cut with …
+    let size = 76, text = name; const fit = () => { g.font = `700 ${size}px ${font}`; return g.measureText(text).width <= W - 120; };
+    while (!fit() && size > 44) size -= 4;
+    for (const all = [...name]; !fit() && all.length > 1;) { all.pop(); text = all.join('') + '…'; }
+    g.fillText(text, W / 2, 130);
+    if (letters) { g.font = '700 92px ui-monospace, Menlo, Consolas, monospace'; g.fillText(letters, W / 2, top + side + 80); }
+    return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('The picture could not be made'))), 'image/png'));
   }
 
   // ---- Keeping the screen awake (and as bright as a page can make it) while a code is shown ----
@@ -180,6 +214,10 @@
         <div class="mq-slab-qr"></div>
         ${album.hideCode || !album.code ? '' : `<p class="mq-slab-code">${esc(album.code)}</p>`}
         <div class="acct-actions">
+          <button class="acct-ghost" type="button" data-save disabled>Save</button>
+          <button class="acct-ghost" type="button" data-print disabled>Print</button>
+        </div>
+        <div class="acct-actions is-last">
           <button class="acct-ghost" type="button" data-copy>Copy link</button>
           <button class="acct-primary" type="button" data-close autofocus>Done</button>
         </div>
@@ -229,7 +267,26 @@
         { duration: 420, delay: 160 + i * 40, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'backwards' }));
       try { d.animate({ opacity: [0, 1] }, { duration: 300, pseudoElement: '::backdrop' }); } catch (e) {}
     }
-    try { card.querySelector('.mq-slab-qr').innerHTML = await qrSvg(url, `QR code to join ${album.name || (album.url ? 'the group' : 'the album')}`); }
+    const letters = album.hideCode || !album.code ? '' : album.code, name = album.name || 'Momento album', save = d.querySelector('[data-save]'), print = d.querySelector('[data-print]');
+    let svg = '';
+    save.addEventListener('click', async () => {
+      try {
+        const a = document.createElement('a'), href = URL.createObjectURL(await qrPicture(svg, name, letters));
+        a.href = href; a.download = `${name.replace(/[/\\:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Momento'} QR.png`;
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(href), 60000);
+      } catch (err) { toast('QR code', 'The picture couldn’t be saved. Take a screenshot instead.'); }
+    });
+    // The sheet stays until this window closes: some phones start printing after print() has returned
+    print.addEventListener('click', () => {
+      let sheet = document.querySelector('.mq-print');
+      if (!sheet) { sheet = document.createElement('div'); sheet.className = 'mq-print'; document.body.append(sheet); }
+      sheet.innerHTML = `<h1>${esc(name)}</h1><p>${esc(album.kicker || 'Scan to join')}</p>${svg}${letters ? `<b>${esc(letters)}</b>` : ''}`;
+      document.documentElement.classList.add('is-qr-print');
+      window.print();
+    });
+    d.addEventListener('close', () => { document.querySelector('.mq-print')?.remove(); document.documentElement.classList.remove('is-qr-print'); });
+    try { card.querySelector('.mq-slab-qr').innerHTML = svg = await qrSvg(url, `QR code to join ${album.name || (album.url ? 'the group' : 'the album')}`); save.disabled = print.disabled = false; }
     catch (err) { card.querySelector('.mq-slab-qr').innerHTML = `<p class="mq-slab-err">The QR code could not be drawn. ${album.code ? `Share the code ${esc(album.code)} instead.` : 'Copy the link instead.'}</p>`; }
   }
 

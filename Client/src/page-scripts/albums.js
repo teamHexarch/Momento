@@ -1273,7 +1273,7 @@ export default function start() {
         if (i === files.length - 1) batches.push(cur);
       }
       const sent = new Map(files.map((f) => [f, 0]));   // bytes of each photo sent so far
-      const r = { added: 0, queued: 0, dupes: 0, blocked: 0, unsure: 0, explicit: 0, removed: 0, tooBig: [], failed: [], errors: [], notSent: [], stopped: '' };
+      const r = { added: 0, queued: 0, dupes: 0, blocked: 0, unsure: 0, explicit: 0, declined: [], kept: [], removed: 0, tooBig: [], failed: [], errors: [], notSent: [], stopped: '' };
       let stop = false, lastRefresh = 0, offline = false;
       const paint = () => {
         const done = [...sent.values()].reduce((t, n) => t + n, 0), p = Math.min(1, done / total);
@@ -1320,7 +1320,7 @@ export default function start() {
             // as a copy, but for this guest it simply went up
             if (retried) r.added += d.skipped || 0; else r.dupes += d.skipped || 0;
             r.queued += (d.checks || []).filter((c) => ['checking', 'publish'].includes(c.state)).length;
-            for (const c of d.checks || []) if (c.state === 'rejected') { if (c.explicit) r.explicit++; else r.unsure++; }
+            for (const c of d.checks || []) if (c.state === 'rejected') { if (c.explicit) { r.explicit++; r.declined.push(c.name); } else { r.unsure++; r.kept.push(c.name); } }
             r.tooBig.push(...(d.tooBig || [])); r.failed.push(...(d.failed || []));
             setSent(b, 'all');
             // The photos show up in the album while the rest are still going (not while one is open full size)
@@ -1378,8 +1378,8 @@ export default function start() {
         if (left.length || r.tooBig.length) lines.push(bigLine([...left.map((f) => f.name), ...r.tooBig]));
         if (r.failed.length) lines.push(`${listNames(r.failed)} couldn’t be read. Try exporting ${r.failed.length === 1 ? 'it' : 'them'} as JPEG.`);
         if (r.dupes) lines.push(`${plural(r.dupes, 'photo was', 'photos were')} already in the album.`);
-        if (r.unsure) lines.push(`${plural(r.unsure, 'photo was', 'photos were')} kept private: the automatic check thinks ${r.unsure === 1 ? 'it may show' : 'they may show'} nudity. If that’s wrong, press Request review below.`);
-        if (r.explicit) lines.push(`${plural(r.explicit, 'photo was', 'photos were')} declined: ${r.explicit === 1 ? 'it looks' : 'they look'} like ${r.explicit === 1 ? 'it contains' : 'they contain'} nudity, which isn’t allowed on Momento.`);
+        if (r.unsure) lines.push(`${listNames(r.kept)} ${r.unsure === 1 ? 'was' : 'were'} kept private: the automatic check thinks ${r.unsure === 1 ? 'it may show' : 'they may show'} nudity. If that’s wrong, press Request review below.`);
+        if (r.explicit) lines.push(`${listNames(r.declined)} ${r.explicit === 1 ? 'was' : 'were'} declined: ${r.explicit === 1 ? 'it looks' : 'they look'} like ${r.explicit === 1 ? 'it contains' : 'they contain'} nudity, which isn’t allowed on Momento.`);
         if (r.blocked && !r.unsure && !r.explicit) lines.push(`${plural(r.blocked, 'photo was', 'photos were')} declined by the automatic check.`);
         if (r.removed) lines.push(`${plural(r.removed, 'photo was', 'photos were')} removed from Momento before and can’t be added again.`);
         // What didn't go up, by name, and why; kept so it can be sent again with one tap
@@ -3548,7 +3548,9 @@ export default function start() {
       ].filter(([k]) => k);
       // the dot takes the colour of the most pressing one: declined or unreadable, then waiting, then checking
       const worst = ['is-rejected', 'is-failed', 'is-unsure', 'is-review', 'is-checking'].find((c) => parts.some((p) => p[2] === c)) || '';
-      return { text: `${checks.length} of your photos: ${parts.map(([k, w]) => `${k} ${w}`).join(', ')}`, worst };
+      // The ones that didn't go in, by name (the ones waiting are named in the list)
+      const out = checks.filter((c) => c.state === 'rejected' || c.state === 'failed').map((c) => c.name).filter(Boolean);
+      return { text: `${checks.length} of your photos: ${parts.map(([k, w]) => `${k} ${w}`).join(', ')}`, names: out.slice(0, 2).join(', ') + (out.length > 2 ? ` +${out.length - 2}` : ''), worst };
     }
     function showChecks(a, checks) {
       if (M.a && M.a.id !== a.id && albumModal.open) return;
@@ -3605,7 +3607,13 @@ export default function start() {
       }));
       checksBox.hidden = !shown.length;
       const sum = checksSummary(shown);
-      checksSum.querySelector('.checks-sum-text').textContent = sum.text;
+      const sumText = checksSum.querySelector('.checks-sum-text');
+      sumText.textContent = sum.text;
+      if (sum.names) {
+        const names = document.createElement('small');
+        names.className = 'checks-names'; names.textContent = sum.names;
+        sumText.append(' ', names);
+      }
       checksSum.className = 'checks-sum ' + sum.worst;
       paintChecksOpen();
       if (!checks.some(c => ['checking', 'publish', 'review'].includes(c.state))) return;

@@ -1002,6 +1002,10 @@
     /* Signed in earlier in this tab (html.has-account, set before the first paint, kept up to date by AccountProvider):
        the chip shows from the start instead of Log in / Sign up first. With the bell's place held (glass.css, .bell-ready) */
     :root.has-account .auth-out { display: none; }
+    /* This browser has had an account here (html.was-in) and the server hasn't answered yet: Log in / Sign up keep their place but
+       aren't shown, so a signed-in person on a slow connection isn't asked to log in. AccountProvider ends the wait
+       (html.is-guest, or html.no-answer when no answer comes) */
+    :root.was-in:not(.has-account, .is-guest, .no-answer) .auth-out { visibility: hidden; }
     /* (laid out as the bell and chip are once shown: a row, assets/inbox.js. !important: over the page's [hidden] rule, line 1.
        The bell can arrive while the area is still marked [hidden]; laid out as a block, it stacked above the chip and the
        header grew for a moment, moving the hero with it) */
@@ -1156,6 +1160,17 @@
     }
     .auth-scroll[data-fit="1"] { overflow-y: hidden; -webkit-mask-image: none; mask-image: none; }   /* all of it fits (GlassKit.tsx sets data-fit) */
     .auth-scroll .auth-sub { margin-top: 0; }
+    /* Logging in on a small phone: a little less air, so the Log in button is in view without scrolling */
+    @media (max-height: 720px) {
+      .auth-card[data-mode="login"] > .win-head { padding-top: 1.4rem; padding-bottom: 0; }
+      .auth-card[data-mode="login"] .auth-scroll { padding-top: .5rem; }
+      .auth-card[data-mode="login"] .auth-sub { margin-bottom: .6rem; }
+      .auth-card[data-mode="login"] .auth-social { margin-top: .6rem; }
+      .auth-card[data-mode="login"] .auth-or { margin: .6rem 0 .45rem; }
+      .auth-card[data-mode="login"] .auth-field { margin-bottom: .5rem; }
+      .auth-card[data-mode="login"] .auth-forgot { margin-bottom: 0; }
+      .auth-card[data-mode="login"] .auth-error { min-height: .5rem; margin: 0 0 .3rem; }
+    }
     .auth-done { display: grid; justify-items: center; gap: .6rem; padding: 1.4rem 0 1rem; text-align: center; }
     .auth-done i { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 50%; background: var(--dusk); color: #fff; animation: auth-in .5s var(--spring); }
     .auth-done b { font-size: 1.4rem; letter-spacing: -.02em; }
