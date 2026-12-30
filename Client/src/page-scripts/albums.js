@@ -121,7 +121,8 @@ export default function start() {
         return;
       }
       const gone = () => { liveEl.hidden = true; liveEl.classList.remove('is-leaving'); liveEl.replaceChildren(); };
-      if (first && !liveEl.hidden && !still) { liveEl.classList.add('is-leaving'); liveTimer = setTimeout(gone, 350); }
+      // (no room was held for it this time, html.quiet-live: there is nothing on screen to fade out)
+      if (first && !liveEl.hidden && !still && !rc.contains('quiet-live')) { liveEl.classList.add('is-leaving'); liveTimer = setTimeout(gone, 350); }
       else gone();
     }
     // The card beside "My albums" is only there when something is happening: the album that's live now, or
@@ -3751,6 +3752,8 @@ export default function start() {
       document.querySelector('#empty > span').textContent = ALBUMS.length ? 'Try another name or place.' : 'Your event and group albums will appear here.';
       renderFeed(result);
       renderTodo(result);
+      // Remembered for the next visit, before its first paint (legacy/headScripts.ts)
+      try { localStorage.setItem('momento-held', [featuredAlbum() && 'live', todos.length && 'todo'].filter(Boolean).join(' ')); } catch {}
       // The host's activity count rides along with the list: keep the open album's bell in step with it
       if (M.a && albumModal.open) { paintPulse(M.a); if (!pulseEl.hidden) loadPulse(); }
       binCounts.trash = result.trashCount || 0; binCounts.hidden = result.hiddenCount || 0;

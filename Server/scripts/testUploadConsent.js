@@ -47,7 +47,9 @@ const upload = async (album, who) => {
 const host = await login('host@example.test');
 const guest = await login('guest@example.test');
 const stranger = await login('stranger@example.test');
-const album = await Album.create({ name: 'Consent', date: '2026-11-27', code: 'CONS001', host: host.user._id });
+// Today, not a fixed day: an album stops taking photos 30 days after its date, and then these checks fail
+const today = new Date().toISOString().slice(0, 10);
+const album = await Album.create({ name: 'Consent', date: today, code: 'CONS001', host: host.user._id });
 await Membership.create([{ album: album._id, user: host.user._id, role: 'host' }, { album: album._id, user: guest.user._id, role: 'guest' }]);
 const A = `/api/albums/${album.id}`;
 
@@ -121,7 +123,7 @@ await check('new Terms: the old agreement no longer counts (asked again)', async
 
 console.log('Cleaning up');
 await check('deleting the album keeps its agreements while it is in the bin; deleting it for good removes them', async () => {
-  const other = await Album.create({ name: 'Gone', date: '2026-11-27', code: 'CONS002', host: host.user._id });
+  const other = await Album.create({ name: 'Gone', date: today, code: 'CONS002', host: host.user._id });
   await Membership.create({ album: other._id, user: host.user._id, role: 'host' });
   await call('POST', `/api/albums/${other.id}/consent`, host, { termsVersion: '2026-11-20' });
   assert.equal(await UploadConsent.countDocuments({ album: other._id }), 1);

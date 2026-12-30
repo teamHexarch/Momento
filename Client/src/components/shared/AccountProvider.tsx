@@ -45,7 +45,7 @@ export default function AccountProvider({ activity = false, children }: { activi
     const persist = () => {
       try {
         if (current) { sessionStorage.setItem(AKEY, JSON.stringify(current)); sessionStorage.removeItem(GKEY); localStorage.setItem(WKEY, '1'); }
-        else { sessionStorage.removeItem(AKEY); sessionStorage.removeItem('momento-user'); sessionStorage.setItem(GKEY, '1'); localStorage.removeItem(WKEY); }
+        else { sessionStorage.removeItem(AKEY); sessionStorage.removeItem('momento-user'); sessionStorage.setItem(GKEY, '1'); localStorage.removeItem(WKEY); localStorage.removeItem('momento-held'); }
       } catch {}
     };
     const root = document.documentElement;

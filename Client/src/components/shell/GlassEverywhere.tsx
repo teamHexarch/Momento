@@ -15,8 +15,11 @@ export default function GlassEverywhere() {
     const full = fullGlass();
     const gl = full ? null : document.createElement('canvas').getContext('webgl2');
     const software = !full && !!gl && softwareGraphics(gl);
+    // Some phones (many with an ARM Mali chip) can't prepare a graphics program in the background: the page stopped for a third of a
+    // second or more on every page, just as the first scroll began. Those keep the site's own glass tab bars
+    const background = !!gl?.getExtension('KHR_parallel_shader_compile');
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
-    if (!full && (!gl || software)) return;
+    if (!full && (!gl || software || !background)) return;
     setCardsOnly(!full);
     // the library's code and the graphics program it draws with are fetched side by side; neither holds up the page
     // (a connection that has dropped by the time it is asked for leaves the page as it is, plain, rather than reporting an error)

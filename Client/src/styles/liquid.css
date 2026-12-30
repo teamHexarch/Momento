@@ -353,6 +353,11 @@ html:root:root:root:root[data-glass][data-theme="dark"] .album-code { background
 /* a window that scrolls keeps its own surface, with the same lit edge as the glass */
 html:root:root:root:root:root:root:root:root:root:root:root[data-glass] .acct-card.as-card { box-shadow: var(--lg-edge) !important; }
 
+/* The page's own tab bar (phones and tablets): the highlight's thin outer line was cut off by the scrolling box around the tabs, so it
+   stays a pixel inside; and once the albums are here, a filter with no count holds no room for one, so its name sits in the middle */
+html:not([data-glass]) .tabs > .tab-pill { top: 1px; bottom: 1px; }
+html.years-in:not([data-glass]) .tabs > .tab small:empty { display: none; }
+
 /* the same aqua bead where the page draws its own tab highlight (phones and tablets) */
 html:root:root:root:root:root:root:not([data-glass]) :is(.acct-seg-pill, .tab-pill, .auth-tab-pill, .ev-reach-pill) {
   background: linear-gradient(180deg, rgba(255, 255, 255, .7), rgba(255, 255, 255, .1) 52%, rgba(255, 255, 255, .34)), rgba(255, 255, 255, .26) !important;

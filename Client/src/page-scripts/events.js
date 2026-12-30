@@ -99,12 +99,17 @@ export default function start() {
         im.onerror = () => { if (im.src.endsWith('.jpg')) no(); else im.src = NIGHT_IMG.replace(/\.webp$/, '.jpg'); };
         im.src = NIGHT_IMG;
       }));
+      // One tile at a time, with a breath between them: they all wait for the same picture, and drawn in one go when it arrived
+      // they held a phone up for a third of a second
+      let nightQueue = Promise.resolve();
+      const nightTurn = () => (nightQueue = nightQueue.then(() => new Promise((go) => setTimeout(go, 0))));
       function nightTiles() {
         if (maplibregl.__momentoNight) return;
         maplibregl.__momentoNight = true;
         maplibregl.addProtocol('momento-night', async (params) => {
           const [z, x, y] = params.url.replace('momento-night://', '').split(/[/?]/).map(Number);
           const img = await loadNight();
+          await nightTurn();
           const S = 256, n = 2 ** z, IW = img.naturalWidth, IH = img.naturalHeight;
           const c = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(S, S) : Object.assign(document.createElement('canvas'), { width: S, height: S });
           const ctx = c.getContext('2d', { willReadFrequently: true });
@@ -1226,7 +1231,16 @@ export default function start() {
         // already allowed it, it scans when you reach the Events section; otherwise it waits for a tap on "Scan nearby"
         // The globe is made once it's about to come on screen (its library, about 1 MB, loads then: see mapLib), and never
         // before the page has loaded and is idle: on a phone it held everything else back (QA MOM-045)
-        const nearGlobe = new IntersectionObserver(([en]) => { if (en.isIntersecting) { nearGlobe.disconnect(); ensureMap(); } }, { rootMargin: '150px 0px' });
+        // Starting it takes a phone up to half a second, which nobody notices while the page rests but freezes a scroll: it waits for
+        // the scroll to pause (2 seconds at most). A tap on "Scan nearby" doesn't wait
+        const whenScrollRests = (go) => {
+          let rest = 0;
+          const done = () => { clearTimeout(rest); clearTimeout(limit); removeEventListener('scroll', again); go(); };
+          const again = () => { clearTimeout(rest); rest = setTimeout(done, 180); };
+          const limit = setTimeout(done, 2000);
+          addEventListener('scroll', again, { passive: true }); again();
+        };
+        const nearGlobe = new IntersectionObserver(([en]) => { if (en.isIntersecting) { nearGlobe.disconnect(); whenScrollRests(ensureMap); } }, { rootMargin: '150px 0px' });
         const watchGlobe = () => (window.requestIdleCallback ? requestIdleCallback(() => nearGlobe.observe(box), { timeout: 2000 }) : setTimeout(() => nearGlobe.observe(box), 400));
         if (document.readyState === 'complete') watchGlobe(); else addEventListener('load', watchGlobe, { once: true });
         let allowed = false;
