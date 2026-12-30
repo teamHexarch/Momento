@@ -3753,7 +3753,7 @@ export default function start() {
       renderFeed(result);
       renderTodo(result);
       // Remembered for the next visit, before its first paint (legacy/headScripts.ts)
-      try { localStorage.setItem('momento-quiet', [!featuredAlbum() && 'live', !todos.length && 'todo'].filter(Boolean).join(' ')); } catch {}
+      try { localStorage.setItem('momento-held', [featuredAlbum() && 'live', todos.length && 'todo'].filter(Boolean).join(' ')); } catch {}
       // The host's activity count rides along with the list: keep the open album's bell in step with it
       if (M.a && albumModal.open) { paintPulse(M.a); if (!pulseEl.hidden) loadPulse(); }
       binCounts.trash = result.trashCount || 0; binCounts.hidden = result.hiddenCount || 0;
