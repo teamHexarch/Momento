@@ -246,6 +246,9 @@
     .todo-list .todo-ghost { min-height: 108px; padding: 0; box-sizing: border-box; opacity: .55; }
     @media (max-width: 960px) { .todo-list .todo-ghost + .todo-ghost { display: none; } }
     @media (max-width: 600px) { .todo-list .todo-ghost { min-height: 162px; } }
+    /* Neither was there last time (set before the first paint): no room is held, or everything below jumped up once they weren't */
+    :root.quiet-live:is(.has-account, .was-in):not(.is-guest) .live.is-pending { display: none; }
+    :root.quiet-todo:is(.has-account, .was-in):not(.is-guest, .years-in) .pulse { display: none; }
     #years.is-loading { min-height: 100svh; }
     /* While the albums load: quiet stand-in cards in the grid's own shape (they hold the room instead of #years),
        breathing like the live card's placeholder. They go as soon as the first album is drawn */

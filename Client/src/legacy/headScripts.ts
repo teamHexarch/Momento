@@ -82,6 +82,9 @@ const bootTemplate = `
     // Not this tab, but this browser has had an account here before (kept by AccountProvider, wiped on log out): the page
     // may be someone's, so it doesn't draw its signed-out version first (html.was-in). With neither hint it is drawn
     else if (localStorage.getItem('momento-was-in') === '1') root.classList.add('was-in');
+    // My albums had no live card or nothing waiting last time (kept by albums.js, wiped on log out): no room is held for them,
+    // so the page doesn't jump up when they turn out not to be there (html.quiet-live, html.quiet-todo)
+    for (const part of (localStorage.getItem('momento-quiet') || '').split(' ')) if (part === 'live' || part === 'todo') root.classList.add('quiet-' + part);
   } catch (e) {}
 
   // Social and Settings: their pieces rise in (html.is-ready) as soon as the page is on screen, not once every script has
