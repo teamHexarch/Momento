@@ -10,7 +10,7 @@ import { test, expect } from '@playwright/test';
 
 const seedFile = path.join(path.dirname(fileURLToPath(import.meta.url)), '.run', 'seed.json');
 const seed = () => JSON.parse(fs.readFileSync(seedFile, 'utf8'));
-const PAGES = ['/', '/albums', '/events', '/settings', '/support', '/privacy', '/terms', '/reviews', '/groups.html', '/review.html', '/no-such-page'];
+const PAGES = ['/', '/albums', '/events', '/settings', '/support', '/privacy', '/terms', '/licences', '/reviews', '/groups.html', '/review.html', '/no-such-page'];
 
 // Every block the browser reports (in this page and the frames inside it), with what was blocked and by which rule
 async function watchBlocks(page) {

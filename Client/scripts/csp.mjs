@@ -32,7 +32,7 @@ const GLOBE_DATA = ['https://server.arcgisonline.com', 'https://photon.komoot.io
 
 // Pages with no style attributes and nothing that adds styles while they run (the staff pages, the legal pages, the not-found
 // pages and the old Groups address). A style attribute in one of them stops the build: use a class, or take the page off this list
-export const PLAIN_STYLES = new Set(['404.html', '_not-found.html', 'groups.html', 'privacy.html', 'review.html', 'set-code.html', 'terms.html']);
+export const PLAIN_STYLES = new Set(['404.html', '_not-found.html', 'groups.html', 'licences.html', 'privacy.html', 'review.html', 'set-code.html', 'terms.html']);
 
 // styleHashes: null keeps 'unsafe-inline' for styles; a list allows only this site's style sheets and those <style> tags
 export function policy(scriptHashes = [], styleHashes = null) {

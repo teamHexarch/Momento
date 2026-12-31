@@ -102,4 +102,4 @@ The code is there, but these are off unless the server settings turn them on:
 
 ## Licence
 
-Copyright (c) 2026 HexArch Limited. All rights reserved: see [`LICENSE`](LICENSE). Parts made by others keep their own licences, listed in [`Client/public/licences.txt`](Client/public/licences.txt).
+Copyright (c) 2026 Studio Hexarch. All rights reserved: see [`LICENSE`](LICENSE). Parts made by others keep their own licences, listed on [the Licences page](https://momento.hexarch.org/licences) ([`Client/src/components/licences`](Client/src/components/licences)).

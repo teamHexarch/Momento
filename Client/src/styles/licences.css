@@ -1,0 +1,24 @@
+/* The Licences page, on top of terms.css (the same frame, type and colours as the Terms) */
+.lic :is(h2, details) { scroll-margin-top: 1rem; }
+.lic-nav ul { display: flex; flex-wrap: wrap; gap: .2rem 1.4rem; margin: 0; padding: 0; list-style: none; }
+.lic-nav li { margin: 0; }
+.lic-nav a { display: inline-block; padding-block: 10px; font-weight: 600; }
+.lic-intro { margin: 0 0 .9rem; color: var(--slate); }
+.lic-list { margin: 0 0 1.2rem; padding: 0; list-style: none; border-radius: 18px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.lic-list li { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem 1.25rem; margin: 0; padding: 1rem 1.25rem; }
+.lic-list li + li { border-top: 1px solid var(--line); }
+.lic-what { min-width: 0; }
+.lic-list h3 { margin: 0; font-size: 1.12rem; line-height: 1.35; }
+.lic-list h3 a { color: inherit; }
+.lic-list p { margin: .1rem 0 0; line-height: 1.5; }
+.lic-list .lic-by { color: var(--slate); font-size: .92rem; overflow-wrap: anywhere; }
+.lic-tag { flex: none; padding: .3rem .75rem; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); color: var(--dusk); font-size: .85rem; font-weight: 600; line-height: 1.4; text-decoration: none; }
+a.lic-tag { text-decoration: underline; }
+.lic-full { margin: 0 0 .75rem; border-radius: 18px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.lic-full summary { padding: 1rem 1.25rem; border-radius: 18px; font-weight: 600; cursor: pointer; }
+.lic-full > ul { margin: 0 1.25rem 1rem; font-size: .92rem; overflow-wrap: anywhere; }
+.lic-text { margin: 0 1.25rem; padding: 1rem 0 .4rem; border-top: 1px solid var(--line); color: var(--slate); font-size: .9rem; line-height: 1.6; overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .lic-list li { flex-direction: column; padding: .95rem 1rem; }
+}
+@media (pointer: coarse) { a.lic-tag, .lic-list h3 a { position: relative; } a.lic-tag::after, .lic-list h3 a::after { content: ""; position: absolute; inset: -9px 0; } }   /* 44px for a thumb */

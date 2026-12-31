@@ -99,7 +99,7 @@ export function setUpAuth(): () => void {
   // Sent with sign-up and Google so the server keeps a consent record: what was agreed to, and which version. Pressing
   // Create account or Continue with Google is the agreement (the line next to each button says so).
   // The server's current version (/api/config termsVersion, audit 9); public/assets/api.js is the fallback until it answers
-  let termsVersion: string = (window as unknown as { MOMENTO_TERMS_VERSION?: string }).MOMENTO_TERMS_VERSION || '2026-11-20';
+  let termsVersion: string = (window as unknown as { MOMENTO_TERMS_VERSION?: string }).MOMENTO_TERMS_VERSION || '2026-12-31';
   const consent = () => ({ acceptTerms: true, termsVersion });
   // ---- The age check: date of birth on Sign up (and before a new Google account). Under 16 can't join; 16 and 17
   // tick the parent/guardian box. The server checks the same and keeps only the result, never the date ----

@@ -209,8 +209,8 @@ CLOUDFRONT_PRIVATE_KEY=
 # SECURITY_ALERT_EMAIL=
 # SECURITY_ALERT_WEBHOOK=
 # The current Terms and Privacy Policy versions. Change one when the policy changes.
-# TOS_VERSION=2026-11-19
-# PRIVACY_VERSION=2026-11-19
+# TOS_VERSION=2026-12-31
+# PRIVACY_VERSION=2026-12-31
 # on: people must accept the current versions before using the site (only once the site asks them to)
 # REQUIRE_CONSENT=on
 # on: sign-up needs a date of birth (under 13s are refused either way when the form sends one)
