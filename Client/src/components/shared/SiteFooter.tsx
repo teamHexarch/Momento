@@ -100,7 +100,7 @@ export default function SiteFooter({ home = false }: { home?: boolean }) {
           <nav className="sf-legal-links" aria-label="Legal">
             <a className="sf-link" href="privacy">Privacy policy</a>
             <a className="sf-link" href="terms">Terms of Service</a>
-            <a className="sf-link" href="licences.txt">Licences</a>
+            <a className="sf-link" href="licences">Licences</a>
           </nav>
         </div>
         <button className="sf-top" type="button" onClick={() => scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' })}>Back to top<Icon size={15}><path d="M12 19V5M6 11l6-6 6 6" /></Icon></button>

@@ -9,9 +9,9 @@ export default function PrivacyBody() {
 
       <main id="main-content">
         <h1>PRIVACY POLICY</h1>
-        <p className="updated">Last updated December 27, 2026</p>
-        {/* LEGAL REVIEW: text supplied on 27 December 2026, not yet checked by a lawyer. Remove this note only once it has been. */}
-        <p className="draft-note" role="note"><strong>Draft:</strong> this updated policy is waiting for a legal review and may still change.</p>
+        <p className="updated">Last updated December 31, 2026</p>
+        {/* Final since 31 December 2026: the owner's decision, without a lawyer's review. When this policy changes, change the date
+            above and the privacy version in Server/src/config/env.js: people are then asked to agree again. */}
 
         {/* The words are in English only for now, so the site doesn’t translate odd pieces of them */}
         <div className="policy" data-no-i18n="" lang="en" dir="ltr">
@@ -178,7 +178,7 @@ export default function PrivacyBody() {
           <li><strong>User Account Registration and Authentication:</strong> Google Sign-In</li>
           <li><strong>Website Hosting:</strong> Amazon Lightsail</li>
           <li><strong>Transactional Email Delivery:</strong> Amazon Simple Email Service (SES)</li>
-          <li><strong>Email Support &amp; Privacy Inquiries:</strong> Microsoft 365</li>
+          <li><strong>Email Support &amp; Privacy Inquiries:</strong> Google Workspace (Gmail)</li>
           <li><strong>Cloud Database Hosting:</strong> MongoDB Atlas</li>
         </ul>
         <p>
@@ -207,6 +207,25 @@ export default function PrivacyBody() {
           Every uploaded photo is processed through <strong>Amazon Web Services (AWS) AI</strong> (including Amazon Rekognition) for <strong>image analysis</strong> (safety screening on every photo, and an age-range estimation on photos that screening flags), not for consumer profiling or ad targeting. When a host asks for a shortlist in a photo competition, Rekognition also looks at the entries (what is in the picture, smiles, open eyes, and sharpness) to suggest finalists. The host chooses the winners, and we do not use image analysis to identify anyone.
         </p>
 
+        <h3 id="automated">Decisions made by computer</h3>
+        <p>Some decisions on Momento are made by a computer program, without a person:</p>
+        <ul>
+          <li><strong>Your photos:</strong> whether a photo you upload is shown, kept private, or refused. This uses the photo itself, how much nudity the check finds, and an estimate of the age range of people in it if the check flags it. A file we have already removed is refused when it is uploaded again, using its file fingerprint.</li>
+          <li><strong>Reported photos:</strong> a photo is hidden from everyone, until our staff decide, once three people in the album have reported it. This uses the reports, when those people joined, and whether they have added photos.</li>
+          <li><strong>Signing up:</strong> whether you are old enough for an account. This uses your date of birth, which we do not keep.</li>
+          <li><strong>Joining an event:</strong> if the host asks for guests to be at the venue, whether you are let in straight away or the host is asked first. This uses your device location, if you allow it.</li>
+          <li><strong>Security:</strong> whether a sign-up or login is stopped for a while. This uses your email address, IP address, failed tries, and the result of Google reCAPTCHA.</li>
+        </ul>
+        <p>For other decisions, a computer program helps a person decide:</p>
+        <ul>
+          <li><strong>Photo reviews:</strong> our staff see what the automatic check found when they review a photo.</li>
+          <li><strong>Photo competitions:</strong> the host sees suggested finalists, then chooses the winners.</li>
+          <li><strong>Copyright:</strong> our staff decide each complaint. An account is suspended automatically after three photos have been removed for copyright.</li>
+        </ul>
+        <p>
+          If you think one of these decisions is wrong, use Request review where Momento offers it, or email <a href="mailto:team@hexarch.org">team@hexarch.org</a> and a person will read it. A photo cannot be reviewed when we did not keep it, or when the check found nudity and is very sure.
+        </p>
+
         <h2 id="sociallogins">7. HOW DO WE HANDLE YOUR SOCIAL LOGINS?</h2>
         <p><strong><em>In Short:</em></strong> <em>Momento supports Google Sign-In; we do not request social-network friends lists.</em></p>
         <p>
@@ -222,13 +241,16 @@ export default function PrivacyBody() {
         <h2 id="inforetain">9. HOW LONG DO WE KEEP YOUR INFORMATION?</h2>
         <p><strong><em>In Short:</em></strong> <em>Baseline retention matches account lifetime, subject to narrow cleanup, safety, and legal exceptions.</em></p>
         <p>
-          We retain personal information only as long as necessary for the purposes described in this notice (generally for the lifetime of your account), subject to the carve-outs in <a href="#infominors">Section 11</a> and <a href="#clausea">Section 16</a>. Backup archives are isolated until rotation or deletion is possible.
+          We retain personal information only as long as necessary for the purposes described in this notice (generally for the lifetime of your account), subject to the carve-outs in <a href="#infominors">Section 11</a> and <a href="#clausea">Section 16</a>. Backups of our database are kept apart from the live Service and are deleted on a schedule: daily backups within about 7 weeks, and monthly backups within 15 months. They do not include the photo files.
         </p>
 
         <h2 id="infosafe">10. HOW DO WE KEEP YOUR INFORMATION SAFE?</h2>
         <p><strong><em>In Short:</em></strong> <em>We maintain technical and organizational safeguards proportional to risk.</em></p>
         <p>
           We use TLS encryption in transit, access controls, and cloud security features across our infrastructure. However, no internet transmission or storage system can be guaranteed 100% secure.
+        </p>
+        <p>
+          If a data breach is likely to cause you serious harm, we will tell you and the Office of the Australian Information Commissioner as soon as we can, and tell you what you can do to protect yourself.
         </p>
 
         <h2 id="infominors">11. DO WE COLLECT INFORMATION FROM MINORS?</h2>
@@ -383,7 +405,7 @@ export default function PrivacyBody() {
         </div>
       </main>
 
-      <footer>© 2026 Studio Hexarch · <a href="/">Momento</a> · <a href="terms">Terms</a> · <a href="albums">My albums</a> · <a href="events">Events near you</a> · <a href="support">Support</a></footer>
+      <footer>© 2026 Studio Hexarch · <a href="/">Momento</a> · <a href="terms">Terms</a> · <a href="licences">Licences</a> · <a href="albums">My albums</a> · <a href="events">Events near you</a> · <a href="support">Support</a></footer>
     </>
   );
 }

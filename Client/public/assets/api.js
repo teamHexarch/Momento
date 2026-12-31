@@ -292,7 +292,7 @@ window.addEventListener('cancel', (e) => { if (e.target instanceof HTMLInputElem
   window.MOMENTO_SHARE = location.hostname === 'momento.hexarch.org' ? location.origin : window.MOMENTO_API;
   // The Terms and Privacy Policy version people agree to (the Privacy Policy's "Last updated" date): sign-up and Google
   // send it (components/home/authLogic.ts), and agreeing to upload to an album is remembered against it (assets/event.js)
-  window.MOMENTO_TERMS_VERSION = '2026-11-20';
+  window.MOMENTO_TERMS_VERSION = '2026-12-31';
   // Logging out takes this device off push first (audit 11), so a shared or lost phone stops getting notifications
   window.momentoDropPush = async () => {
     try {

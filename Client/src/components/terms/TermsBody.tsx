@@ -9,13 +9,10 @@ export default function TermsBody() {
 
       <main id="main-content">
         <h1>Terms of Service</h1>
-        <p className="updated">Last updated 27 December 2026</p>
-        {/* LEGAL REVIEW: these terms were rewritten for Australian law on 26 November 2026 (child safety, age check
-            and photo details updated 28 November) and have not yet been checked by a lawyer (in particular the
-            consumer-law wording, liability, governing law, the takedown process, the age rules and whether the
-            social media minimum age law applies). Remove the draft note below once they have been reviewed and
-            approved, and raise the terms version in public/assets/api.js and the server. */}
-        <p className="draft-note" role="note"><strong>Draft:</strong> these updated terms are waiting for a legal review and may still change.</p>
+        <p className="updated">Last updated 31 December 2026</p>
+        {/* Final since 31 December 2026: the owner's decision, without a lawyer's review. When these terms change, change the date
+            above and the version in public/assets/api.js, components/home/authLogic.ts and Server/src/config/env.js: people are then
+            asked to agree again. */}
 
         <p className="lede">These terms are the agreement between you and Studio Hexarch, which runs Momento (momento.hexarch.org) from Victoria, Australia. By creating an account or using Momento you agree to them, and to our <a href="privacy">Privacy policy</a>. They&apos;re written to be short and plain. Nothing in them takes away rights you have under the Australian Consumer Law or the consumer laws where you live.</p>
 
@@ -36,7 +33,7 @@ export default function TermsBody() {
         <h2>Your photos, and what you let us do with them</h2>
         <ul>
           <li><strong>Your photos stay yours.</strong> You keep all the rights you have in them.</li>
-          <li>When you add a photo (or a comment) to an album, you give Studio Hexarch permission to store it, make smaller copies of it, check it automatically, and show it to the people in that album (and, for a public event or one shared with a group, to the people it&apos;s shared with), only to run Momento. This permission ends when it&apos;s deleted, except for copies in backups, which are gone within 14 months.</li>
+          <li>When you add a photo (or a comment) to an album, you give Studio Hexarch permission to store it, make smaller copies of it, check it automatically, and show it to the people in that album (and, for a public event or one shared with a group, to the people it&apos;s shared with), only to run Momento. This permission ends when it&apos;s deleted. Our backups hold details such as captions and comments, not the photo files, and old backups are gone within 15 months.</li>
           <li>Camera RAW files are kept as full-size, high-quality JPEGs; other photos keep the same picture at full quality, but we remove where they were taken (GPS), details that identify a person or camera (such as the owner&apos;s name, author, copyright notes and serial numbers), and extra data hidden in the file (such as the short video in a motion photo, or the extra brightness layer in an HDR JPEG). The camera make and model and the date taken stay.</li>
           <li>Everyone in an album can see and download its photos. Only add photos you&apos;re happy for them to have.</li>
           <li><strong>You confirm that you took each photo or have permission to share it</strong>, and that sharing it doesn&apos;t break anyone&apos;s copyright or privacy. Ask before adding photos of people who wouldn&apos;t want them shared.</li>
@@ -59,7 +56,7 @@ export default function TermsBody() {
         <ul>
           <li><strong>0 to 50</strong> (everyday photos to mildly sexy, no clear sexual intent): shown in the album, unless someone in the photo may be under 18: then our staff look at it first.</li>
           <li><strong>75</strong> (clearly suggestive, still covered): kept private until our staff decide whether it can be shown in the album. If someone in it may be under 18, or we can&apos;t check that, it isn&apos;t shown.</li>
-          <li><strong>85 and 95</strong> (near-nude, or nude with key areas hidden): kept private; you can ask a person to review it.</li>
+          <li><strong>85 and 95</strong> (near-nude, or nude with key areas hidden): kept private. You can ask a person to review it, unless the check is very sure.</li>
           <li><strong>100</strong> (nudity or sexual activity): kept private and never published.</li>
         </ul>
         <p>Album covers, profile photos and photo competition entries are different: at level 75 or higher they aren&apos;t accepted, and neither is one that shows a lot of skin if someone in it may be under 18. We don&apos;t keep the picture, so there is nothing to review.</p>
@@ -90,16 +87,26 @@ export default function TermsBody() {
         <p>Our services come with guarantees that can&apos;t be excluded under the Australian Consumer Law (Schedule 2 of the <em>Competition and Consumer Act 2010</em> (Cth)), and consumers elsewhere may have similar rights. Nothing in these terms excludes, restricts or changes those rights.</p>
 
         <h2>Disclaimers</h2>
-        <p>Subject to your consumer rights, Momento is provided “as is” and “as available”. We work hard to keep it running and your photos safe, and we keep daily backups, but we can&apos;t promise it will always be available or free of errors, so keep your own copies of photos that matter to you (any album can be downloaded as a .zip).</p>
+        <p>Subject to your consumer rights, Momento is provided “as is” and “as available”. We work hard to keep it running and your photos safe, and we back up accounts, albums and comments every day, but those backups don&apos;t include the photo files, and we can&apos;t promise Momento will always be available or free of errors. So keep your own copies of photos that matter to you (any album can be downloaded as a .zip).</p>
 
         <h2>Limitation of liability</h2>
         <p>To the extent the law allows, Studio Hexarch isn&apos;t liable for indirect or consequential losses, or for content other people upload. Where the Australian Consumer Law lets us limit our liability for failing to meet a consumer guarantee, our liability is limited to supplying the service again or paying the cost of having it supplied again. Nothing in these terms limits any liability that can&apos;t be limited by law.</p>
 
         <h2>Changes to these terms</h2>
-        <p>If we change these terms, we&apos;ll update the date at the top and, for important changes, tell you in Momento or by email before they apply. If you keep using Momento after that, the new terms apply.</p>
+        <p>If we change these terms, we&apos;ll update the date at the top and, for important changes, tell you in Momento or by email before they apply. When you next log in to the website, we&apos;ll ask you to agree to the new terms. If you don&apos;t agree, you can stop using Momento, download your data and delete your account.</p>
+
+        <h2>If something goes wrong</h2>
+        <p>Please email us first at <a href="mailto:team@hexarch.org">team@hexarch.org</a>, so we can try to put it right. You don&apos;t have to: you can go to your consumer protection agency (in Victoria, <a href="https://www.consumer.vic.gov.au" rel="noopener">Consumer Affairs Victoria</a>) or a court or tribunal at any time.</p>
 
         <h2>Governing law</h2>
         <p>These terms are governed by the laws of Victoria, Australia, and the courts of Victoria (and courts able to hear appeals from them) have jurisdiction. If you live outside Australia, this doesn&apos;t take away any protection you have under the law of the place where you live.</p>
+
+        <h2>The small print</h2>
+        <ul>
+          <li>If a court finds that part of these terms can&apos;t be enforced, the rest still applies.</li>
+          <li>If we don&apos;t act on a breach straight away, we can still act on it later.</li>
+          <li>If someone else takes over running Momento, these terms move to them, and we&apos;ll tell you before that happens. You can delete your account if you don&apos;t want that.</li>
+        </ul>
 
         <h2>Accessibility</h2>
         <p>We want everyone to be able to use Momento, and we aim to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA. Momento partially conforms to that standard today: some parts don&apos;t meet it yet. We check it with automated accessibility tests. The problems we know about and are working on: in My albums and Social, your place on the page (keyboard focus) is sometimes lost after an action; some moving effects can only be stopped with your device&apos;s reduce motion setting; Arabic and Urdu pages aren&apos;t laid out right to left yet; and some form error messages aren&apos;t linked to their fields. Last reviewed 29 November 2026. If anything is hard to use, or you need something in another format, email <a href="mailto:team@hexarch.org?subject=Accessibility">team@hexarch.org</a> with the subject “Accessibility”. We&apos;ll reply within 5 working days.</p>
@@ -107,11 +114,11 @@ export default function TermsBody() {
         <h2>Contact</h2>
         <p>Studio Hexarch, Melbourne, Victoria, Australia, <a href="mailto:team@hexarch.org">team@hexarch.org</a>, or use the support page at <a href="https://momento.hexarch.org/support">https://momento.hexarch.org/support</a>.</p>
 
-        <h2>Credits</h2>
-        <p>On devices without flag emoji (such as Windows), country flags are drawn with <a href="https://github.com/twitter/twemoji" rel="noopener">Twemoji</a> by Twitter, used under the <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a> licence, through the country-flag-emoji-polyfill font by TalkJS (MIT licence).</p>
+        <h2>Licences and credits</h2>
+        <p>Momento is built with fonts, photos and software made by other people. They&apos;re all listed, with their licences, on the <a href="licences">Licences page</a>.</p>
       </main>
 
-      <footer>© 2026 Studio Hexarch · <a href="/">Momento</a> · <a href="privacy">Privacy</a> · <a href="albums">My albums</a> · <a href="events">Events near you</a> · <a href="support">Support</a></footer>
+      <footer>© 2026 Studio Hexarch · <a href="/">Momento</a> · <a href="privacy">Privacy</a> · <a href="licences">Licences</a> · <a href="albums">My albums</a> · <a href="events">Events near you</a> · <a href="support">Support</a></footer>
     </>
   );
 }
