@@ -735,7 +735,8 @@ bucket name), **Next**, name it `momento-s3-ses`, **Create policy**:
     { "Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:AbortMultipartUpload"], "Resource": "arn:aws:s3:::momento-photos-hexarch/*" },
     { "Effect": "Deny", "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], "Resource": "arn:aws:s3:::momento-photos-hexarch/backups/*" },
     { "Effect": "Allow", "Action": ["ses:SendEmail"],
-      "Resource": ["arn:aws:ses:ap-southeast-2:<account id>:identity/hexarch.org", "arn:aws:ses:ap-southeast-2:<account id>:identity/team@hexarch.org"],
+      "Resource": ["arn:aws:ses:ap-southeast-2:<account id>:identity/hexarch.org", "arn:aws:ses:ap-southeast-2:<account id>:identity/team@hexarch.org",
+        "arn:aws:ses:ap-southeast-2:<account id>:configuration-set/<name>"],
       "Condition": { "StringEquals": { "ses:FromAddress": "team@hexarch.org" } } },
     { "Effect": "Allow", "Action": ["rekognition:DetectModerationLabels", "rekognition:DetectLabels", "rekognition:DetectFaces"], "Resource": "*" }
   ]
@@ -746,7 +747,10 @@ What each line is for:
 - **Photos**: this one bucket only. The **Deny** keeps this key away from backups, whatever else allows it. Add it only once
   `BACKUP_BUCKET` is set (next part): without a separate bucket the server saves its backups under `backups/` here, with this key.
 - **Email**: only from `team@hexarch.org` (the address in `EMAIL_FROM`), only through these two identities. `<account id>` is the
-  12-digit number at the top right of the console.
+  12-digit number at the top right of the console. **`configuration-set/<name>` matters:** if an identity has a default
+  configuration set (SES > **Identities** > the identity > **Configuration set**; here it is `my-first-configuration-set`), every
+  email uses it, so the key needs permission for it too: without this line, no email may go out. No default set on either identity: leave the line out.
+  After any change here, send yourself one email from the site to check.
 - **Photo checks**: the three questions the code asks (nudity; what's in it; faces, for the under-18 check and competitions).
   Amazon has no smaller scope than `*` for these: they work on a picture sent along, not on anything stored.
 
@@ -754,7 +758,7 @@ What each line is for:
 Bucket: Block all public access **on**, Versioning **on**, Object Lock **on**, and a lifecycle rule that expires `backups/day-` after
 14 days and `backups/month-` after 12 months (the server's key can't delete old ones). Then two more IAM users:
 
-`momento-backup-writer`, whose key goes into the server's settings as `BACKUP_ACCESS_KEY_ID` / `BACKUP_SECRET_ACCESS_KEY`. It can
+`momento-backup`, whose key goes into the server's settings as `BACKUP_ACCESS_KEY_ID` / `BACKUP_SECRET_ACCESS_KEY`. It can
 add files, nothing else (`AbortMultipartUpload` throws away the parts of its own unfinished upload):
 
 ```json
@@ -766,7 +770,7 @@ add files, nothing else (`AbortMultipartUpload` throws away the parts of its own
 }
 ```
 
-`momento-backup-reader`, only for a restore: `BACKUP_READ_ACCESS_KEY_ID` / `BACKUP_READ_SECRET_ACCESS_KEY`, typed in when needed
+`momento-backup-read`, only for a restore: `BACKUP_READ_ACCESS_KEY_ID` / `BACKUP_READ_SECRET_ACCESS_KEY`, typed in when needed
 and **never kept on the server**:
 
 ```json
