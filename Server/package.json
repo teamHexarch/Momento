@@ -62,7 +62,7 @@
     "web-push": "^3.6.7"
   },
   "overrides": {
-    "minimatch": "11.0.13"
+    "minimatch": "11.0.25"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.1",
